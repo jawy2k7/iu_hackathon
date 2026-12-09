@@ -1,0 +1,1 @@
+"""Đọc input, ghi output."""
