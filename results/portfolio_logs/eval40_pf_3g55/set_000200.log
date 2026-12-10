@@ -1,0 +1,18 @@
+khởi động: nạp + biên dịch 0.7s (biên dịch 0.3s)
+cận đã chứng minh: {'area': 24, 'width': None, 'disk': None, 'best': 24} (45 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p2/models/target_lgbm_fold0.json
+[goc] BLF xen kẽ: 18 bộ (cận trên 24), còn 89.6s
+[goc] BLF xen kẽ không ghép cặp: 17 bộ, còn 86.8s
+[goc] ML: mục tiêu 19, hi 20 (cũ: 19)
+[goc] BLF lượt 1: mục tiêu 19 -> 19 bộ (cận trên 24), còn 84.5s
+[goc] BLF lượt 2: mục tiêu 20 -> 9 bộ (cận trên 24), còn 82.4s
+[goc] BLF lượt 3: mục tiêu 20 -> 11 bộ (cận trên 24), còn 80.4s
+[goc] xong: 19 bộ, dải 5834.9 mm, 13.3s, còn 80.4s
+[khongcap] BLF lượt 1: mục tiêu 20 -> 16 bộ (cận trên 24), còn 78.8s
+[khongcap] BLF lượt 2: mục tiêu 20 -> 18 bộ (cận trên 24), còn 77.8s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 2.6s, còn 77.8s
+[xao1] BLF lượt 1: mục tiêu 20 -> 11 bộ (cận trên 24), còn 75.6s
+[xao1] BLF lượt 2: mục tiêu 20 -> 13 bộ (cận trên 24), còn 73.2s
+[xao1] xong: 0 bộ, dải 0.0 mm, 4.6s, còn 73.2s
+portfolio: thắng goc (19 bộ, dải 5834.9 mm); goc=19, khongcap=0, xao1=0
+GLS lượt 1: 20 bộ -> chưa được (dải còn 6131.4 mm), còn -0.0s

@@ -1,0 +1,23 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 12, 'width': None, 'disk': None, 'best': 12} (50 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p2/models/target_lgbm_fold3.json
+[goc] BLF xen kẽ: 9 bộ (cận trên 12), còn 86.6s
+[goc] BLF xen kẽ không ghép cặp: 9 bộ, còn 82.2s
+[goc] ML: mục tiêu 10, hi 11 (cũ: 10)
+[goc] BLF lượt 1: mục tiêu 10 -> 5 bộ (cận trên 12), còn 79.5s
+[goc] BLF lượt 2: mục tiêu 10 -> 8 bộ (cận trên 12), còn 76.6s
+[goc] xong: 9 bộ, dải 5923.8 mm, 16.6s, còn 76.6s
+[khongcap] BLF lượt 1: mục tiêu 10 -> 2 bộ (cận trên 12), còn 74.0s
+[khongcap] BLF lượt 2: mục tiêu 10 -> 8 bộ (cận trên 12), còn 71.7s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 4.9s, còn 71.7s
+[xao1] BLF lượt 1: mục tiêu 10 -> 4 bộ (cận trên 12), còn 68.5s
+[xao1] BLF lượt 2: mục tiêu 10 -> 4 bộ (cận trên 12), còn 65.3s
+[xao1] xong: 0 bộ, dải 0.0 mm, 6.4s, còn 65.3s
+[dai] BLF lượt 1: mục tiêu 10 -> 5 bộ (cận trên 12), còn 62.3s
+[dai] BLF lượt 2: mục tiêu 10 -> 5 bộ (cận trên 12), còn 58.8s
+[dai] xong: 0 bộ, dải 0.0 mm, 6.5s, còn 58.8s
+[buoc6] BLF lượt 1: mục tiêu 10 -> 4 bộ (cận trên 12), còn 55.8s
+[buoc6] BLF lượt 2: mục tiêu 10 -> 1 bộ (cận trên 12), còn 51.5s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 7.3s, còn 51.5s
+portfolio: thắng goc (9 bộ, dải 5923.8 mm); goc=9, khongcap=0, xao1=0, dai=0, buoc6=0
+GLS lượt 1: 10 bộ -> chưa được (dải còn 6302.0 mm), còn -0.0s
