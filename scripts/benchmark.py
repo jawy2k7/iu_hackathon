@@ -37,6 +37,9 @@ def run_one(path: str, out_dir: str, budget: float, extra: list[str] = ()) -> di
     proc = subprocess.run([sys.executable, os.path.join(ROOT, "solve.py"), path, out, "--time", str(budget), *extra],
                           capture_output=True, text=True)
     elapsed = time.monotonic() - t0
+    if proc.stderr:  # lưu log (vd. khi chạy với --solver-args "--verbose") cạnh output
+        with open(os.path.join(out_dir, name + ".log"), "w", encoding="utf-8") as f:
+            f.write(proc.stderr)
     inp, L, W, types = read_problem(path)
     row = {"file": name, "n_ub": upper_bound(L, W, types, 1.0), "time_s": round(elapsed, 2)}
     if proc.returncode != 0 or not os.path.exists(out):
