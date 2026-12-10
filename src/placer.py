@@ -937,10 +937,13 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     stats: dict tùy chọn, nhận thông tin chạy (kết quả từng cấu hình, cấu hình thắng, lý do dừng).
     Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
     """
+    stats = {} if stats is None else stats
+    if proven_ub is not None and proven_ub <= 0:
+        stats["proven_optimal"] = True  # đã chứng minh không xếp được bộ nào
+        return 0, []
     p = prepare(L, W, types, gap, tol, use_pairs)
     shapes, arr, groups, qty, n_ub = p.shapes, p.arr, p.groups, p.qty, p.n_ub
     stop_at = n_ub if proven_ub is None else min(n_ub, proven_ub)
-    stats = {} if stats is None else stats
     rng = random.Random(seed)
     t0_left = deadline.left()
     if portfolio is None:

@@ -41,13 +41,28 @@ def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool =
         return None
 
 
+def proven_bound(L: float, W: float, types: list, log=None) -> int | None:
+    """Cận trên số bộ đã chứng minh (src/bounds.py); lỗi gì cũng trả về None (không dừng sớm)."""
+    try:
+        from src.bounds import proven_upper_bound
+        t0 = time.monotonic()
+        b = proven_upper_bound(L, W, types)
+        if log:
+            log(f"cận đã chứng minh: {b} ({(time.monotonic() - t0) * 1000:.0f} ms)")
+        return int(b["best"])
+    except Exception as e:
+        if log:
+            log(f"cận: lỗi ({type(e).__name__}: {e}), không dừng sớm theo cận")
+        return None
+
+
 def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadline,
           log=None, tile_share: float = 0.0, interleave: bool = True,
-          predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE
-          ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE,
+          proven_ub: int | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
-                             predict=predict, portfolio=portfolio, gls_share=gls_share)
+                             predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -79,6 +94,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--portfolio-set", default="", help='danh sách tên cấu hình (src/placer.py CONFIGS), vd "xao1,dai"')
     ap.add_argument("--gls-share", type=float, default=PORTFOLIO_GLS_SHARE,
                     help="phần thời gian luôn chừa cho GLS khi --portfolio on")
+    ap.add_argument("--bound-stop", choices=("on", "off"), default="on",
+                    help="dừng mọi pha ngay khi n đạt cận trên ĐÃ CHỨNG MINH (src/bounds.py)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
@@ -89,12 +106,13 @@ def main(argv: list[str] | None = None) -> int:
         log(f"khởi động: nạp + biên dịch {time.monotonic() - START:.1f}s (biên dịch {t_warm:.1f}s)")
     # chừa thời gian cho verifier và ghi file
     deadline = Deadline(a.time - 10.0, start=START)
+    proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
     placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
                             interleave=not a.no_interleave, predict=predict,
                             portfolio=((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
                                         PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None),
-                            gls_share=a.gls_share)
+                            gls_share=a.gls_share, proven_ub=proven_ub)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")
