@@ -1,0 +1,15 @@
+[project]
+name = "iu-hackathon-nesting"
+version = "0.1.0"
+description = "IT Hackathon 2026: xếp mảnh rập 2D lên tấm vải (2D irregular fabric nesting)"
+readme = "README.md"
+# Numba chưa hỗ trợ Python 3.15, nên cả đội dùng chung Python 3.13 (xem .python-version).
+requires-python = ">=3.13,<3.14"
+# Chỉ dùng thư viện giấy phép BSD/MIT/Apache (CLAUDE.md): numba BSD-2, numpy BSD-3.
+dependencies = [
+    "numba>=0.68",
+    "numpy>=2.0",
+]
+
+[tool.uv]
+package = false

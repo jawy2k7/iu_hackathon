@@ -30,10 +30,17 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 09/12/2026 | scripts/gen_stress.py, tests/stress/ | Claude Code (Opus 5.5) | Sinh toàn bộ | Sinh 14 bộ test khó (hình tròn, 256 đỉnh, 30 loại/40 mảnh, L/T/U/sao, n = 0/1/2, khe đúng 1 mm, xoay chéo) và bộ ngẫu nhiên | |
 | 09/12/2026 | tests/test_verifier.py | Claude Code (Opus 5.5) | Sinh toàn bộ | 34 test cho verifier, gồm ví dụ trong đề và lời giải dựng tay cho các ca stress | |
 | 09/12/2026 | src/verifier.py, scripts/draw_svg.py, scripts/gen_stress.py, tests/test_verifier.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Thêm type hint, docstring tiếng Việt và test ví dụ xoay R1 90° trong đề | |
-| | src/io_json.py | | | | |
-| | src/geometry.py | | | | |
-| | scripts/benchmark.py | | | | |
-| | solve.py | | | | |
+| 09/12/2026 | spikes/s2_speed/ (gen_scene.py, bench_py.py, bench_rs.rs, README.md) | Claude Code (Opus 5.5) | Sinh toàn bộ | Thử nghiệm S2: so tốc độ kiểm tra va chạm giữa Python thuần, Numba và Rust | |
+| 09/12/2026 | src/geometry.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Xoay/dời từ đỉnh gốc, rút gọn đa giác chỉ phình ra ngoài, chia phần lồi (ear clipping + Hertel-Mehlhorn), nới phần lồi gap/2, đa giác ngoại tiếp hình tròn | |
+| 09/12/2026 | src/nfp.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Tổng Minkowski của 2 phần lồi (Numba): giao với đường thẳng ra khoảng cấm, hoặc tính độ sâu lấn | |
+| 09/12/2026 | src/placer.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Solver v0 BLF (quét X, Y thấp nhất, trượt trái/xuống, 4 góc + góc xiên), tìm nhị phân số bộ, cận trên n_ub; v1 thêm ghép cặp 180° và pha GLS co dải | |
+| 09/12/2026 | src/gls.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Guided Local Search kiểu sparrow: độ lấn theo cặp phần lồi, trọng số cặp, dời mảnh (mẫu toàn cục + cục bộ + tinh chỉnh) | |
+| 09/12/2026 | src/timer.py, src/io_json.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Đồng hồ hạn giờ; đọc đề, xuất placements (set_id, đỉnh gốc đã xoay/dời, tâm hình tròn) | |
+| 09/12/2026 | solve.py | Claude Code (Opus 5.5) | Sinh toàn bộ | CLI giải một file: hạn ~95 s, tự kiểm tra bằng verifier (khe 1,0005 mm), bỏ bộ lỗi trước khi ghi | |
+| 09/12/2026 | scripts/benchmark.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Chạy solve.py song song trên file train, kiểm tra lại (khe 1 mm), ghi CSV từng dòng vào results/ | |
+| 09/12/2026 | tests/test_solver.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Test geometry (ví dụ đề, phần lồi phủ hình, khoảng nới), độ lấn GLS = 0 ⇒ khe ≥ 1,0005 mm, solver hợp lệ trên ví dụ và bộ stress | |
+| 09/12/2026 | src/placer.py (_compress, _period, _tile_phase), solve.py (--tile-share), scripts/benchmark.py (--solver-args), tests/test_solver.py (TestTile) | Claude Code (Opus 5.5) | Sinh một phần | Phương án A – lặp khối: xếp chặt k bộ thành khối, nhân khối dọc tấm vải với chu kỳ nhỏ nhất, BLF lấp đuôi; lấy kết quả tốt hơn rồi chạy GLS tiếp | |
+| 09/12/2026 | Script chạy benchmark trên Kaggle (run.py, make.sh, ngoài repo) | Claude Code (Opus 5.5) | Sinh toàn bộ | Đóng gói code + dữ liệu train thành dataset riêng tư, kernel CPU chạy benchmark.py 1000 file | |
 
 ## Phần do đội tự viết hoàn toàn
 

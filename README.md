@@ -1,0 +1,53 @@
+# IT Hackathon 2026: xếp mảnh rập lên tấm vải
+
+Bài dự thi IT Hackathon 2026: xếp nhiều bộ mảnh rập (đa giác, hình tròn) nhất lên tấm vải 6000 × 1500 mm,
+các mảnh cách nhau ít nhất 1 mm, được xoay góc bất kỳ nhưng không được lật.
+
+## Cài đặt
+
+Cần [uv](https://docs.astral.sh/uv/) để quản lý Python. Lõi solver dùng Numba, mà Numba chưa hỗ trợ
+Python 3.15, nên cả đội dùng chung **Python 3.13** (ghi trong `.python-version`).
+
+```bash
+brew install uv          # hoặc xem https://docs.astral.sh/uv/getting-started/installation/
+uv sync                  # tự tải Python 3.13 và cài numba, numpy vào .venv/
+```
+
+Dataset nằm ngoài repo, cạnh thư mục này:
+
+```bash
+git clone https://github.com/miqua2308/ITHackathon.git ../ITHackathon
+```
+
+## Chạy
+
+Mọi lệnh đều chạy qua `uv run` để dùng đúng Python 3.13 và thư viện trong `.venv/`.
+
+```bash
+uv run python solve.py input.json output.json                          # giải một bộ
+uv run python -m src.verifier input.json output.json --gap 1.0005      # kiểm tra lời giải
+uv run python scripts/draw_svg.py input.json output.json --labels      # vẽ sơ đồ ra results/
+uv run python scripts/gen_stress.py                                    # sinh bộ test khó vào tests/stress/
+uv run python scripts/benchmark.py --files 20 --time 40 --jobs 5       # benchmark trên dataset train
+uv run python -m unittest discover -s tests                            # chạy test
+```
+
+## Cấu trúc
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `solve.py` | Điểm vào: đọc input, chạy solver, ghi output |
+| `src/` | Đọc/ghi JSON, hình học, thuật toán xếp, hẹn giờ, verifier |
+| `scripts/` | Vẽ SVG, benchmark, sinh bộ test khó |
+| `tests/` | Test và bộ test khó (`tests/stress/`) |
+| `spikes/` | Code thử nghiệm để team chốt quyết định (ví dụ S2: Numba so với Rust) |
+| `results/` | Kết quả benchmark và ảnh SVG |
+
+## Khai báo sử dụng AI
+
+Đội có dùng công cụ AI khi phát triển. Chi tiết từng phần ghi trong [AI_USAGE.md](AI_USAGE.md).
+
+## Thư viện và giấy phép
+
+- [Numba](https://numba.pydata.org/): BSD-2-Clause
+- [NumPy](https://numpy.org/): BSD-3-Clause

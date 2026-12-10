@@ -16,7 +16,7 @@ Lý do: Thể lệ phạt tới 30 điểm hoặc truất quyền thi nếu khai
 ## Cấu trúc repo
 
 ```
-solve.py            # python solve.py input.json output.json
+solve.py            # uv run python solve.py input.json output.json
 src/io_json.py      # đọc đề, ghi kết quả
 src/geometry.py     # xoay, dời, đơn giản hóa đa giác
 src/verifier.py     # kiểm tra mảnh nằm trong vải và khe ≥ 1 mm
@@ -39,6 +39,7 @@ Dataset nằm ngoài repo, ở `../ITHackathon/train/set_000000.json` … `set_0
 
 ## Nguyên tắc kỹ thuật
 
+- Lõi solver viết bằng Python + Numba (team chốt 09/12, xem `spikes/s2_speed/`). Numba cần Python 3.13, nên mọi lệnh chạy qua `uv run python ...`, không gọi `python3` trực tiếp.
 - Bên trong chương trình chỉ lưu `(theta, tx, ty)` cho mỗi mảnh. Khi xuất, tính tọa độ từ **đỉnh gốc** bằng float64 và in ít nhất 10 chữ số thập phân.
 - Luôn chạy `verifier.py` trước khi ghi output, với biên an toàn khe 1,0005 mm. Nếu có lỗi thì lùi về nghiệm hợp lệ trước đó (n − 1).
 - Không dùng bitmap hoặc ảnh để quyết định va chạm, chỉ dùng hình học vector.
