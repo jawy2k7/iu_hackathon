@@ -1,0 +1,32 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 16, 'width': None, 'disk': None, 'best': 16} (60 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p3/models/target_lgbm_fold1.json
+[goc] BLF xen kẽ: 13 bộ (cận trên 16), còn 88.7s
+[goc] BLF xen kẽ không ghép cặp: 13 bộ, còn 85.0s
+[goc] ML: mục tiêu 14, hi 14 (cũ: 14)
+[goc] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 16), còn 82.9s
+[goc] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 16), còn 80.7s
+[goc] xong: 13 bộ, dải 5953.3 mm, 12.8s, còn 80.7s
+[khongcap] BLF lượt 1: mục tiêu 14 -> 11 bộ (cận trên 16), còn 78.6s
+[khongcap] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 16), còn 77.0s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 3.7s, còn 77.0s
+[dai] BLF lượt 1: mục tiêu 14 -> 11 bộ (cận trên 16), còn 74.2s
+[dai] BLF lượt 2: mục tiêu 14 -> 11 bộ (cận trên 16), còn 71.1s
+[dai] xong: 0 bộ, dải 0.0 mm, 5.9s, còn 71.1s
+[buoc6] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 16), còn 68.1s
+[buoc6] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 16), còn 65.0s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 6.0s, còn 65.0s
+[cocap] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 16), còn 62.8s
+[cocap] BLF lượt 2: mục tiêu 14 -> 9 bộ (cận trên 16), còn 60.0s
+[cocap] xong: 0 bộ, dải 0.0 mm, 5.0s, còn 60.0s
+[xao1] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 16), còn 57.4s
+[xao1] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 16), còn 55.0s
+[xao1] xong: 0 bộ, dải 0.0 mm, 5.0s, còn 55.0s
+[cao] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 16), còn 52.7s
+[cao] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 16), còn 50.3s
+[cao] xong: 0 bộ, dải 0.0 mm, 4.7s, còn 50.3s
+[xao2] BLF lượt 1: mục tiêu 14 -> 9 bộ (cận trên 16), còn 47.6s
+[xao2] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 16), còn 45.4s
+[xao2] xong: 0 bộ, dải 0.0 mm, 4.9s, còn 45.4s
+portfolio: thắng goc (13 bộ, dải 5953.3 mm); goc=13, khongcap=0, dai=0, buoc6=0, cocap=0, xao1=0, cao=0, xao2=0
+GLS lượt 1: 14 bộ -> chưa được (dải còn 6339.0 mm), còn -0.0s

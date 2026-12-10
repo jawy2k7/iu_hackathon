@@ -46,6 +46,14 @@ uv run --group train python scripts/train_target.py results/kaggle_v1_1000x105s.
 
 Chi tiết: `results/lgbm_report.md`.
 
+### Danh mục cấu hình BLF (portfolio) và cận trên đã chứng minh
+
+- `--portfolio {on,off}` (mặc định `on`): sau pha BLF gốc, chạy thêm các cấu hình BLF khác (bước quét, cặp ghép, thứ tự loại mảnh;
+  danh sách `PORTFOLIO` trong `src/placer.py`, chọn tay bằng `--portfolio-set khongcap,dai`) khi còn đủ giờ, luôn chừa
+  `--gls-share` (0,4) thời gian cho GLS; giữ bố cục nhiều bộ nhất (bằng bộ thì dải ngắn hơn).
+- `--bound-stop {on,off}` (mặc định `on`): `src/bounds.py` tính cận trên số bộ đã chứng minh; đạt cận thì dừng ngay.
+- Chi tiết, số liệu, chứng minh: `results/portfolio_report.md`.
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |

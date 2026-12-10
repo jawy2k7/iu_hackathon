@@ -1,0 +1,32 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 28, 'width': None, 'disk': None, 'best': 28} (48 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p3/models/target_lgbm_fold1.json
+[goc] BLF xen kẽ: 19 bộ (cận trên 28), còn 89.2s
+[goc] BLF xen kẽ không ghép cặp: 19 bộ, còn 85.5s
+[goc] ML: mục tiêu 20, hi 22 (cũ: 20)
+[goc] BLF lượt 1: mục tiêu 20 -> 20 bộ (cận trên 28), còn 82.3s
+[goc] BLF lượt 2: mục tiêu 21 -> 16 bộ (cận trên 28), còn 77.1s
+[goc] BLF lượt 3: mục tiêu 21 -> 16 bộ (cận trên 28), còn 71.9s
+[goc] xong: 20 bộ, dải 5850.8 mm, 21.6s, còn 71.9s
+[khongcap] BLF lượt 1: mục tiêu 21 -> 21 bộ (cận trên 28), còn 69.4s
+[khongcap] BLF lượt 2: mục tiêu 22 -> 7 bộ (cận trên 28), còn 66.7s
+[khongcap] BLF lượt 3: mục tiêu 22 -> 7 bộ (cận trên 28), còn 64.1s
+[khongcap] xong: 21 bộ, dải 5949.6 mm, 7.8s, còn 64.1s
+[dai] BLF lượt 1: mục tiêu 22 -> 6 bộ (cận trên 28), còn 61.9s
+[dai] BLF lượt 2: mục tiêu 22 -> 12 bộ (cận trên 28), còn 59.6s
+[dai] xong: 0 bộ, dải 0.0 mm, 4.5s, còn 59.6s
+[buoc6] BLF lượt 1: mục tiêu 22 -> 19 bộ (cận trên 28), còn 56.0s
+[buoc6] BLF lượt 2: mục tiêu 22 -> 19 bộ (cận trên 28), còn 52.2s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 7.4s, còn 52.2s
+[cocap] BLF lượt 1: mục tiêu 22 -> 7 bộ (cận trên 28), còn 48.3s
+[cocap] BLF lượt 2: mục tiêu 22 -> 2 bộ (cận trên 28), còn 43.8s
+[cocap] xong: 0 bộ, dải 0.0 mm, 8.5s, còn 43.8s
+[xao1] BLF lượt 1: mục tiêu 22 -> 4 bộ (cận trên 28), còn 40.7s
+[xao1] BLF lượt 2: mục tiêu 22 -> 17 bộ (cận trên 28), còn 37.7s
+[xao1] xong: 0 bộ, dải 0.0 mm, 6.1s, còn 37.7s
+[cao] BLF lượt 1: mục tiêu 22 -> 3 bộ (cận trên 28), còn 35.1s
+[cao] BLF lượt 2: mục tiêu 22 -> 3 bộ (cận trên 28), còn 32.5s
+[cao] xong: 0 bộ, dải 0.0 mm, 5.2s, còn 32.5s
+[xao2] bỏ qua: còn 9.1s cho BLF, ước cần 10.9s
+portfolio: thắng khongcap (21 bộ, dải 5949.6 mm); goc=20, khongcap=21, dai=0, buoc6=0, cocap=0, xao1=0, cao=0
+GLS lượt 1: 22 bộ -> chưa được (dải còn 6190.9 mm), còn -0.0s

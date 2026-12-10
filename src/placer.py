@@ -749,7 +749,9 @@ CONFIGS: dict[str, BlfConfig] = {c.name: c for c in (
     BlfConfig("xk_buoc4", step=4.0, cost=2.4, seed=7),
     BlfConfig("xk_xao1", order="shuffle:1", seed=8),
 )}
-PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in ("goc", "khongcap", "xao1", "dai", "buoc6"))
+# thứ tự theo số lần đạt nhiều bộ hơn "goc" trên 40 file đo (results/portfolio_report.md); "buoc4" hiếm khi đủ giờ nên bỏ
+PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
+    "goc", "khongcap", "dai", "buoc6", "cocap", "xao1", "cao", "xao2"))
 
 
 def portfolio_from_names(names: str) -> tuple[BlfConfig, ...]:

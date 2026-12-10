@@ -1,0 +1,34 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.3s)
+cận đã chứng minh: {'area': 28, 'width': None, 'disk': None, 'best': 28} (38 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p3/models/target_lgbm_fold2.json
+[goc] BLF xen kẽ: 21 bộ (cận trên 28), còn 89.8s
+[goc] BLF xen kẽ không ghép cặp: 21 bộ, còn 86.3s
+[goc] ML: mục tiêu 22, hi 23 (cũ: 22)
+[goc] BLF lượt 1: mục tiêu 22 -> 22 bộ (cận trên 28), còn 83.8s
+[goc] BLF lượt 2: mục tiêu 23 -> 22 bộ (cận trên 28), còn 81.3s
+[goc] BLF lượt 3: mục tiêu 23 -> 22 bộ (cận trên 28), còn 79.0s
+[goc] xong: 22 bộ, dải 5787.7 mm, 15.1s, còn 79.0s
+[khongcap] BLF lượt 1: mục tiêu 23 -> 20 bộ (cận trên 28), còn 76.0s
+[khongcap] BLF lượt 2: mục tiêu 23 -> 18 bộ (cận trên 28), còn 72.9s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 6.1s, còn 72.9s
+[dai] BLF lượt 1: mục tiêu 23 -> 23 bộ (cận trên 28), còn 68.3s
+[dai] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 65.9s
+[dai] BLF lượt 3: mục tiêu 24 -> 22 bộ (cận trên 28), còn 63.5s
+[dai] xong: 23 bộ, dải 6000.0 mm, 9.4s, còn 63.5s
+[buoc6] BLF lượt 1: mục tiêu 24 -> 21 bộ (cận trên 28), còn 60.5s
+[buoc6] BLF lượt 2: mục tiêu 24 -> 21 bộ (cận trên 28), còn 57.4s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 6.1s, còn 57.4s
+[cocap] BLF lượt 1: mục tiêu 24 -> 22 bộ (cận trên 28), còn 55.0s
+[cocap] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 52.7s
+[cocap] xong: 0 bộ, dải 0.0 mm, 4.6s, còn 52.7s
+[xao1] BLF lượt 1: mục tiêu 24 -> 21 bộ (cận trên 28), còn 49.4s
+[xao1] BLF lượt 2: mục tiêu 24 -> 21 bộ (cận trên 28), còn 46.0s
+[xao1] xong: 0 bộ, dải 0.0 mm, 6.8s, còn 46.0s
+[cao] BLF lượt 1: mục tiêu 24 -> 22 bộ (cận trên 28), còn 43.5s
+[cao] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 41.1s
+[cao] xong: 0 bộ, dải 0.0 mm, 4.9s, còn 41.1s
+[xao2] BLF lượt 1: mục tiêu 24 -> 22 bộ (cận trên 28), còn 38.6s
+[xao2] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 36.2s
+[xao2] xong: 0 bộ, dải 0.0 mm, 4.9s, còn 36.2s
+portfolio: thắng dai (23 bộ, dải 6000.0 mm); goc=22, khongcap=0, dai=23, buoc6=0, cocap=0, xao1=0, cao=0, xao2=0
+GLS lượt 1: 24 bộ -> chưa được (dải còn 6233.2 mm), còn -0.0s
