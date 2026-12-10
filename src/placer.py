@@ -638,14 +638,21 @@ def _tile_phase(shapes: list[Shape], arr: Arrays, groups: list[list[int]], pair_
     return best
 
 
-def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
-                 gap: float = 1.001, tol: float = 0.2, step: float = 8.0, seed: int = 0,
-                 use_pairs: bool = True, use_gls: bool = True, blf_share: float = 0.6,
-                 tile_share: float = 0.0, interleave: bool = True, log=None) -> tuple[int, list[tuple[int, float, float, float]]]:
-    """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
+@dataclass
+class Prepared:
+    """Dữ liệu dựng sẵn cho một đề: các hình (loại × góc), nhóm theo loại, cặp ghép, cận trên."""
+    shapes: list
+    arr: "Arrays"
+    groups: list[list[int]]
+    pair_groups: list[list[int]]
+    qty: list[int]
+    n_ub: int
+    base_order: list[int]
 
-    Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
-    """
+
+def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol: float = 0.2,
+            use_pairs: bool = True) -> Prepared:
+    """Dựng hình, nhóm theo loại, cặp ghép 180° và cận trên (phần đầu của solve_layout)."""
     per_type = build_shapes(types, gap, tol, L, W)
     shapes = [sh for group in per_type for sh in group]
     for k, sh in enumerate(shapes):
@@ -661,6 +668,66 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     pair_groups = add_pairs(types, shapes, groups, L, W) if use_pairs and n_ub > 0 else [[] for _ in types]
     arr = Arrays(shapes)
     base_order = sorted(range(len(types)), key=lambda t: -types[t].area)
+    return Prepared(shapes, arr, groups, pair_groups, qty, n_ub, base_order)
+
+
+def interleave_pass(p: Prepared, L: float, W: float, step: float, blf_deadline: Deadline,
+                    deadline: Deadline | None = None, log=None) -> tuple[int, list]:
+    """Lượt BLF xếp xen kẽ từng bộ (có cặp ghép, rồi thử không ghép cặp).
+
+    Xếp xen kẽ cho ngay số bộ "an toàn", không sụp khi nhắm cao. Cặp ghép 180° không phải lúc
+    nào cũng tốt (vd. 30 loại mảnh, s09): thử cả không ghép cặp, giữ cách cho nhiều bộ hơn
+    (ghi vào p.pair_groups) để các lượt BLF sau dùng tiếp. Trả về (số bộ, mảnh đơn theo loại).
+    """
+    deadline = deadline or blf_deadline
+    n_sets, placed = _blf_run(p.shapes, p.arr, p.groups, p.pair_groups, p.qty, p.base_order, p.n_ub, 0,
+                              L, W, step, blf_deadline, interleave=True)
+    if log:
+        log(f"BLF xen kẽ: {n_sets} bộ (cận trên {p.n_ub}), còn {deadline.left():.1f}s")
+    if any(p.pair_groups) and n_sets < p.n_ub and not blf_deadline.expired():
+        no_pairs = [[] for _ in p.qty]
+        n2, placed2 = _blf_run(p.shapes, p.arr, p.groups, no_pairs, p.qty, p.base_order, p.n_ub, 0,
+                               L, W, step, blf_deadline, interleave=True)
+        if log:
+            log(f"BLF xen kẽ không ghép cặp: {n2} bộ, còn {deadline.left():.1f}s")
+        if n2 > n_sets:
+            n_sets, placed, p.pair_groups = n2, placed2, no_pairs
+    return n_sets, placed
+
+
+def ml_target(nh: float | None, best_n: int, n_ub: int, bias: float = 0.0,
+              hi_margin: float = 1.0) -> tuple[int, int] | None:
+    """Từ dự đoán n̂ (số bộ cuối cùng) ra (mục tiêu BLF đầu tiên, cận hi của tìm nhị phân).
+
+    Mục tiêu = round(n̂ + bias) kẹp trong [best_n + 1, n_ub]; hi = ceil(n̂ + hi_margin) (cũng kẹp).
+    n̂ None/NaN/vô cực → None (dùng hành vi cũ).
+    >>> ml_target(20.4, 15, 30)
+    (20, 22)
+    >>> ml_target(float("nan"), 15, 30) is None
+    True
+    """
+    if nh is None or not isinstance(nh, (int, float)) or not math.isfinite(nh) or best_n >= n_ub:
+        return None
+    target = min(n_ub, max(best_n + 1, int(round(nh + bias))))
+    hi = min(n_ub, max(target, int(math.ceil(nh + hi_margin))))
+    return target, hi
+
+
+def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
+                 gap: float = 1.001, tol: float = 0.2, step: float = 8.0, seed: int = 0,
+                 use_pairs: bool = True, use_gls: bool = True, blf_share: float = 0.6,
+                 tile_share: float = 0.0, interleave: bool = True, log=None,
+                 predict=None) -> tuple[int, list[tuple[int, float, float, float]]]:
+    """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
+
+    predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
+    pha 1 nhắm quanh n̂ thay cho 0,8 × cận trên. Mọi lỗi của predict → hành vi cũ.
+    Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
+    """
+    import time
+    p = prepare(L, W, types, gap, tol, use_pairs)
+    shapes, arr, groups, qty, n_ub, base_order = p.shapes, p.arr, p.groups, p.qty, p.n_ub, p.base_order
+    pair_groups = p.pair_groups
     rng = random.Random(seed)
 
     # pha 1: BLF, tìm nhị phân số bộ mục tiêu; dừng khi hội tụ (2 lần hỏng ở best+1) hoặc hết phần thời gian của pha
@@ -672,26 +739,26 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     queue = [1, max(1, int(0.8 * n_ub))]
     target, fails, attempt = queue.pop(0), 0, 0
     if interleave and n_ub > 0:
-        # xếp xen kẽ từng bộ: một lượt cho ngay số bộ "an toàn", không sụp khi nhắm cao.
-        # Cặp ghép 180° không phải lúc nào cũng tốt (vd. 30 loại mảnh, s09): thử cả không ghép
-        # cặp, giữ cách cho nhiều bộ hơn và dùng tiếp cho các lượt BLF sau.
-        n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, base_order, n_ub, 0,
-                                  L, W, step, blf_deadline, interleave=True)
-        if log:
-            log(f"BLF xen kẽ: {n_sets} bộ (cận trên {n_ub}), còn {deadline.left():.1f}s")
-        if any(pair_groups) and n_sets < n_ub and not blf_deadline.expired():
-            no_pairs = [[] for _ in types]
-            n2, placed2 = _blf_run(shapes, arr, groups, no_pairs, qty, base_order, n_ub, 0,
-                                   L, W, step, blf_deadline, interleave=True)
-            if log:
-                log(f"BLF xen kẽ không ghép cặp: {n2} bộ, còn {deadline.left():.1f}s")
-            if n2 > n_sets:
-                n_sets, placed, pair_groups = n2, placed2, no_pairs
+        t0 = time.monotonic()
+        n_sets, placed = interleave_pass(p, L, W, step, blf_deadline, deadline, log)
+        t_il = time.monotonic() - t0
+        pair_groups = p.pair_groups
         if n_sets > 0:
             best_n = n_sets
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
             queue = [max(best_n + 1, int(0.8 * n_ub))]
             target = queue.pop(0)
+            if predict is not None:
+                try:
+                    tg = ml_target(predict(n_sets, t_il), best_n, n_ub)
+                except Exception as e:  # mô hình lỗi: giữ hành vi cũ
+                    tg = None
+                    if log:
+                        log(f"ML lỗi ({type(e).__name__}: {e}), dùng mục tiêu cũ")
+                if tg is not None:
+                    target, hi = tg
+                    if log:
+                        log(f"ML: mục tiêu {target}, hi {hi} (cũ: {max(best_n + 1, int(0.8 * n_ub))})")
     def gls_can_run() -> bool:
         return use_gls and (best_n + 1) * sum(qty) <= GLS_MAX_PIECES
 
