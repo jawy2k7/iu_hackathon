@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from numba import njit
+from src.jit import njit
 
 TWO_PI = 2.0 * math.pi
 ANG_TIE = 1e-12

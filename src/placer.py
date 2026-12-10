@@ -17,7 +17,7 @@ import random
 from dataclasses import dataclass, field
 
 import numpy as np
-from numba import njit
+from src.jit import njit
 
 from src import geometry as G
 from src.gls import OV_TOL, pair_overlap, resolve
@@ -720,3 +720,28 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     layout = [(t, shapes[s].theta, x - shapes[s].ox, y - shapes[s].oy) for t, s, x, y in best_pieces]
     return best_n, layout
 
+
+def warmup() -> float:
+    """Biên dịch trước mọi hàm Numba (BLF + GLS) trên một bài rất nhỏ; trả về số giây đã tốn.
+
+    Gọi ngay khi khởi động để thời gian biên dịch (khi chưa có cache) nằm ở đầu, đã tính
+    vào ngân sách, thay vì rơi vào giữa pha GLS sát hạn chót.
+    """
+    import time
+    t0 = time.monotonic()
+    L, W = 100.0, 60.0
+    types = [PieceType("w", 1, pts=[(0.0, 0.0), (30.0, 0.0), (30.0, 10.0), (10.0, 10.0), (10.0, 25.0), (0.0, 25.0)])]
+    per_type = build_shapes(types, 1.001, 0.2, L, W)
+    shapes = [sh for g in per_type for sh in g]
+    for k, sh in enumerate(shapes):
+        sh.members = [(k, 0.0, 0.0)]
+    groups = [list(range(len(shapes)))]
+    add_pairs(types, shapes, groups, L, W, min_gain=-1.0, min_area_ratio=0.0)  # best_pair (_line_intervals)
+    arr = Arrays(shapes)
+    packer = Packer(shapes, arr, L, W, 8.0, 8)
+    for _ in range(3):
+        packer.place(groups[0])  # _bl_scan, _line_intervals, _lowest_free, _compact, _slide_stop, _mink_line
+    G_t, G_s, G_x, G_y = _arrays([(0, groups[0][0], 0.0, 0.0), (0, groups[0][0], 5.0, 3.0)])
+    resolve(arr.tup(), np.array([0], dtype=np.int64), np.array([len(groups[0])], dtype=np.int64),
+            G_t, G_s, G_x, G_y, L, W, Deadline(2.0), random.Random(0), chunk=1, patience=1)
+    return time.monotonic() - t0

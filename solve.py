@@ -10,7 +10,7 @@ import sys
 from typing import Any
 
 from src.io_json import read_problem, to_placements, write_output
-from src.placer import solve_layout
+from src.placer import solve_layout, warmup
 from src.timer import Deadline
 from src.verifier import verify
 
@@ -46,6 +46,10 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
     inp, L, W, types = read_problem(a.input)
+    # biên dịch Numba ngay từ đầu (nhanh nếu đã có cache); thời gian này đã nằm trong ngân sách
+    t_warm = warmup()
+    if log:
+        log(f"khởi động: nạp + biên dịch {time.monotonic() - START:.1f}s (biên dịch {t_warm:.1f}s)")
     # chừa thời gian cho verifier và ghi file
     deadline = Deadline(a.time - 10.0, start=START)
     placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share, interleave=not a.no_interleave)

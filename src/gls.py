@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 import numpy as np
-from numba import njit
+from src.jit import njit
 
 from src.nfp import _mink_line
 
