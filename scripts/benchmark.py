@@ -3,6 +3,8 @@
 Chạy:
     uv run python scripts/benchmark.py --files 20 --time 30 --jobs 8
     uv run python scripts/benchmark.py --files 1000 --time 105 --jobs 8 --out results/v0_full.csv
+    uv run python scripts/benchmark.py --list results/eval_files.txt --time 105 --jobs 3
+    uv run python scripts/benchmark.py --data tests/stress --files 100 --time 105 --jobs 3
 
 Mỗi file chạy trong một tiến trình riêng (giống lúc chấm), nên thời gian đo đã gồm
 cả lúc nạp Numba.
@@ -54,16 +56,28 @@ def main() -> int:
     ap.add_argument("--time", type=float, default=105.0, help="ngân sách giây cho mỗi file")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "benchmark.csv"))
+    ap.add_argument("--list", default="", help="file danh sách tên file (mỗi dòng một tên, # là chú thích)")
+    ap.add_argument("--tsv", default="", help="ghi thêm TSV cột: file, n, n_ub, tỉ lệ dùng vải, thời gian, trạng thái")
     ap.add_argument("--solver-args", default="", help='tham số thêm cho solve.py, vd "--tile-share 0"')
     a = ap.parse_args()
 
-    files = sorted(glob.glob(os.path.join(a.data, "*.json")))
+    if a.list:
+        with open(a.list, encoding="utf-8") as f:
+            names = [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
+        files = [n if os.path.isfile(n) else os.path.join(a.data, n if n.endswith(".json") else n + ".json")
+                 for n in names]
+    else:
+        files = sorted(p for p in glob.glob(os.path.join(a.data, "*.json"))
+                       if os.path.basename(p) != "manifest.json")
+        step = max(1, len(files) // a.files)
+        files = files[::step][: a.files]
     if not files:
         print(f"không thấy file nào trong {a.data}", file=sys.stderr)
         return 1
-    step = max(1, len(files) // a.files)
-    files = files[::step][: a.files]
-    out_dir = os.path.join(os.path.dirname(a.out), "outputs")
+    # mỗi lần chạy một thư mục riêng, để chạy song song nhiều benchmark không ghi đè lẫn nhau
+    out_dir = os.path.join(os.path.dirname(a.out), "outputs", os.path.splitext(os.path.basename(a.out))[0])
+    if a.tsv:
+        open(a.tsv, "w").close()
     os.makedirs(out_dir, exist_ok=True)
 
     rows = []
@@ -75,6 +89,10 @@ def main() -> int:
             rows.append(row)
             w.writerow(row)
             f.flush()  # ghi ngay từng dòng: bị ngắt giữa chừng vẫn còn kết quả
+            if a.tsv:
+                with open(a.tsv, "a", encoding="utf-8") as ft:
+                    ft.write(f"{row['file']}\t{row['n']}\t{row['n_ub']}\t{row['utilization']:.3f}\t"
+                             f"{row['time_s']}\t{'OK' if row['valid'] else 'ERR'}\n")
             print(f"{row['file']}: n={row['n']}/{row['n_ub']} dùng vải={row['utilization']:.3f} "
                   f"{row['time_s']}s {'OK' if row['valid'] else 'LỖI ' + row['error']}", flush=True)
     times = sorted(r["time_s"] for r in rows)
