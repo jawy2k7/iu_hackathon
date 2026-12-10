@@ -30,6 +30,12 @@ _DY = np.array([0.0, 0.0, 1.0, -1.0, 0.7071067811865476, 0.7071067811865476, -0.
 @njit(cache=True)
 def pair_overlap(si, xi, yi, sj, xj, yj, A):
     """Độ lấn giữa hình si đặt tại (xi, yi) và hình sj đặt tại (xj, yj); 0 nếu không chồng."""
+    return _pair_overlap_lim(si, xi, yi, sj, xj, yj, A, np.inf)
+
+
+@njit(cache=True)
+def _pair_overlap_lim(si, xi, yi, sj, xj, yj, A, lim):
+    """Như pair_overlap nhưng dừng sớm (trả về giá trị >= lim) khi tổng đã vượt lim."""
     (S_p0, S_np, S_w, S_h, S_ix0, S_ix1, S_iy0, S_iy1, P_v0, P_nv, P_bot, P_top,
      P_x0, P_x1, P_y0, P_y1, V_x, V_y, V_a, V_an) = A
     if xi + S_ix1[si] <= xj + S_ix0[sj] or xj + S_ix1[sj] <= xi + S_ix0[si]:
@@ -50,6 +56,8 @@ def pair_overlap(si, xi, yi, sj, xj, yj, A):
             d, _ = _mink_line(V_x, V_y, V_a, V_an, P_v0[pa], P_nv[pa], P_bot[pa], xj, yj,
                               P_v0[pb], P_nv[pb], P_top[pb], 2, xi, yi)
             tot += d
+            if tot >= lim:
+                return tot
     return tot
 
 
@@ -59,7 +67,8 @@ def _cost(i, s, x, y, N, G_s, G_x, G_y, w, A, bound):
     c = 0.0
     for j in range(N):
         if j != i:
-            o = pair_overlap(s, x, y, G_s[j], G_x[j], G_y[j], A)
+            # dừng sớm trong cặp mảnh: đã chắc chắn vượt bound thì không cần độ lấn chính xác
+            o = _pair_overlap_lim(s, x, y, G_s[j], G_x[j], G_y[j], A, (bound - c) / w[i, j])
             if o > 0.0:
                 c += w[i, j] * o
                 if c >= bound:
