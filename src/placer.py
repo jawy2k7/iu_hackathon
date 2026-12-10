@@ -699,11 +699,14 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
         blf_deadline = deadline  # pha GLS sẽ không chạy (quá nhiều mảnh): BLF dùng hết thời gian
     while best_n < n_ub and not blf_deadline.expired() and not (gls_can_run() and fails >= 2):
         order = list(base_order)
-        if fails and len(order) > 1:  # lượt trước thất bại ở cùng mục tiêu: đổi chỗ 2 loại kề nhau
+        # lượt trước thất bại ở cùng mục tiêu: lần thử lại lẻ dùng bước quét mịn gấp đôi (log 40 file:
+        # đổi chỗ 2 loại kề nhau chỉ thành công 1/51 lần); từ lần thứ 2 mới xáo thứ tự
+        run_step = step / 2 if fails % 2 == 1 else step
+        if fails >= 2 and len(order) > 1:
             i = rng.randrange(len(order) - 1)
             order[i], order[i + 1] = order[i + 1], order[i]
         n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, order, target, best_n,
-                                  L, W, step, blf_deadline)
+                                  L, W, run_step, blf_deadline)
         attempt += 1
         if log:
             log(f"BLF lượt {attempt}: mục tiêu {target} -> {n_sets} bộ (cận trên {n_ub}), còn {deadline.left():.1f}s")
