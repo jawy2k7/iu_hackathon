@@ -135,6 +135,21 @@ class TestPortfolio(unittest.TestCase):
         self.assertEqual(st2["runs"][0][0], "goc")
         self.assertIn(st2["winner"], [r[0] for r in st2["runs"]])
 
+    def test_floor_run_complete(self) -> None:
+        """Hồi quy: cấu hình phụ (có sàn) không được nhận lượt BLF dừng giữa chừng (thiếu loại mảnh)."""
+        from src.placer import blf_phase, prepare
+        path = os.path.join(HERE, "..", "..", "ITHackathon", "train", "set_000000.json")
+        if not os.path.exists(path):
+            self.skipTest("không có dataset")
+        _, L, W, types = read_problem(path)
+        p = prepare(L, W, types)
+        r0 = blf_phase(p, L, W, types, CONFIGS["goc"], Deadline(60), Deadline(60))
+        for name in ("cao", "dai"):
+            r = blf_phase(p, L, W, types, CONFIGS[name], Deadline(30), Deadline(30), floor=r0.n,
+                          pair_hint=r0.pair_groups)
+            for t, pt in enumerate(types):
+                self.assertGreaterEqual(sum(q[0] == t for q in r.pieces), r.n * pt.quantity, name)
+
     def test_proven_stop(self) -> None:
         """Chữ nhật 2900 × 1450 trên 6000 × 1500: cận đã chứng minh 2 bộ; đạt 2 thì dừng ngay (không chạy hết giờ)."""
         import time

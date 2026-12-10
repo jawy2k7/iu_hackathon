@@ -897,7 +897,9 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         if log:
             log(f"[{cfg.name}] BLF lượt {attempt}: mục tiêu {target} -> {n_sets} bộ (cận trên {n_ub}), "
                 f"còn {deadline.left():.1f}s")
-        if n_sets > best_n:
+        # lượt không xen kẽ dừng giữa chừng khi n ≤ lvl (các loại sau chưa xếp): chỉ nhận khi mọi loại đủ mảnh
+        complete = all(len(placed[t]) >= n_sets * qty[t] for t in range(len(qty)))
+        if n_sets > best_n and complete:
             if n_sets > lvl:
                 fails = 0
             best_n = n_sets
