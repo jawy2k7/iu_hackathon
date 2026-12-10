@@ -713,93 +713,315 @@ def ml_target(nh: float | None, best_n: int, n_ub: int, bias: float = 0.0,
     return target, hi
 
 
-def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
-                 gap: float = 1.001, tol: float = 0.2, step: float = 8.0, seed: int = 0,
-                 use_pairs: bool = True, use_gls: bool = True, blf_share: float = 0.6,
-                 tile_share: float = 0.0, interleave: bool = True, log=None,
-                 predict=None) -> tuple[int, list[tuple[int, float, float, float]]]:
-    """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
+@dataclass(frozen=True)
+class BlfConfig:
+    """Một cấu hình của pha BLF (xen kẽ + tìm nhị phân mục tiêu). BLF tất định: cấu hình khác thì kết quả khác.
 
-    predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
-    pha 1 nhắm quanh n̂ thay cho 0,8 × cận trên. Mọi lỗi của predict → hành vi cũ.
-    Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
+    step: bước quét X (mm). pairs: "auto" (thử có/không cặp ghép 180°, giữ cách tốt hơn), "on", "off".
+    order: thứ tự loại mảnh — "area" (diện tích giảm dần), "length" (chiều dài hình bao lớn nhất giảm dần),
+    "height" (bề cao nhỏ nhất qua các góc, giảm dần), "shuffle:<seed>" (diện tích nhân nhiễu ±35%).
+    interleave: có chạy lượt xếp xen kẽ từng bộ trước không (cấu hình phụ thường tắt: chúng nhắm thẳng
+    vào best+1 của bố cục tốt nhất đang có, rẻ hơn nhiều). seed: cho các lần thử lại xáo thứ tự.
+    cost: hệ số thời gian một lượt BLF so với cấu hình gốc (để quyết định còn đủ giờ chạy không).
+    """
+    name: str
+    step: float = 8.0
+    pairs: str = "auto"
+    order: str = "area"
+    interleave: bool = True
+    seed: int = 0
+    cost: float = 1.0
+
+
+# Danh mục cấu hình cho --portfolio on, chạy lần lượt theo thứ tự này khi còn đủ giờ.
+# Cấu hình đầu PHẢI là cấu hình gốc (giống --portfolio off) để portfolio không bao giờ kém pha BLF cũ.
+# Sửa danh sách này để thử cấu hình khác (xem results/portfolio_report.md).
+CONFIGS: dict[str, BlfConfig] = {c.name: c for c in (
+    BlfConfig("goc"),
+    BlfConfig("buoc4", step=4.0, interleave=False, cost=2.4),
+    BlfConfig("buoc6", step=6.0, interleave=False, cost=1.4),
+    BlfConfig("khongcap", pairs="off", interleave=False, seed=2),
+    BlfConfig("cocap", pairs="on", interleave=False, seed=3),
+    BlfConfig("xao1", order="shuffle:1", interleave=False, seed=1),
+    BlfConfig("xao2", order="shuffle:2", interleave=False, seed=4),
+    BlfConfig("dai", order="length", interleave=False, seed=5),
+    BlfConfig("cao", order="height", interleave=False, seed=6),
+    BlfConfig("xk_buoc4", step=4.0, cost=2.4, seed=7),
+    BlfConfig("xk_xao1", order="shuffle:1", seed=8),
+)}
+PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in ("goc", "khongcap", "xao1", "dai", "buoc6"))
+
+
+def portfolio_from_names(names: str) -> tuple[BlfConfig, ...]:
+    """Chuỗi "goc,xao1,dai" -> danh sách cấu hình; luôn bắt đầu bằng "goc".
+
+    >>> [c.name for c in portfolio_from_names("xao1,dai")]
+    ['goc', 'xao1', 'dai']
+    """
+    out = [CONFIGS["goc"]]
+    for k in names.split(","):
+        k = k.strip()
+        if k and k != "goc":
+            out.append(CONFIGS[k])
+    return tuple(out)
+PORTFOLIO_GLS_SHARE = 0.4  # phần thời gian (sau khi dựng hình) luôn chừa cho GLS khi chạy portfolio
+
+
+def type_order(types: list[PieceType], shapes: list[Shape], groups: list[list[int]], order: str) -> list[int]:
+    """Thứ tự xếp các loại mảnh theo tên cấu hình (xem BlfConfig.order).
+
+    >>> type_order([PieceType("a", 1, pts=[(0, 0), (1, 0), (1, 1)])], [], [[]], "area")
+    [0]
+    """
+    idx = list(range(len(types)))
+    if order == "length" and shapes:
+        return sorted(idx, key=lambda t: (-max(max(shapes[s].w, shapes[s].h) for s in groups[t]), -types[t].area))
+    if order == "height" and shapes:
+        return sorted(idx, key=lambda t: (-min(shapes[s].h for s in groups[t]), -types[t].area))
+    if order.startswith("shuffle:"):
+        r = random.Random(int(order.split(":")[1]))
+        noise = [r.uniform(0.65, 1.35) for _ in idx]
+        return sorted(idx, key=lambda t: -types[t].area * noise[t])
+    return sorted(idx, key=lambda t: -types[t].area)
+
+
+def strip_length(shapes: list[Shape], pieces: list[tuple[int, int, float, float]]) -> float:
+    """Mép phải xa nhất của các mảnh (mm): bố cục ngắn hơn để lại nhiều chỗ hơn cho GLS."""
+    return max((x + shapes[s].w for _, s, x, _ in pieces), default=0.0)
+
+
+@dataclass
+class BlfResult:
+    """Kết quả pha BLF của một cấu hình."""
+    name: str
+    n: int
+    pieces: list  # mảnh đơn (loại, hình, x, y)
+    pair_groups: list[list[int]]
+    order: list[int]
+    seconds: float
+    strip: float
+    n_il: int = 0
+    t_il: float = 0.0
+    nh: float | None = None  # dự đoán n̂ đã dùng (để cấu hình sau dùng lại)
+    run_s: float = 0.0  # thời gian trung bình một lượt tìm mục tiêu
+
+
+def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfConfig,
+              deadline: Deadline, blf_deadline: Deadline, use_gls: bool = True, log=None,
+              predict=None, nh: float | None = None, stop_at: int | None = None,
+              rng: random.Random | None = None, floor: int = 0,
+              pair_hint: list[list[int]] | None = None) -> BlfResult:
+    """Pha BLF của một cấu hình: lượt xen kẽ rồi tìm nhị phân mục tiêu; dừng khi hội tụ (2 lần hỏng ở
+    best+1, nếu GLS chạy được), hết blf_deadline, hoặc đạt stop_at (cận trên đã chứng minh).
+
+    predict: hàm (n_il, t_il) -> n̂, chỉ gọi khi nh là None; nh: n̂ đã có sẵn (dùng chung giữa các cấu hình).
+    rng: dùng cho các lần thử lại xáo thứ tự (mặc định Random(cfg.seed)). Không sửa p (cặp ghép chọn riêng
+    trong kết quả). floor: số bộ của bố cục tốt nhất đã có (cấu hình trước): tìm mục tiêu bắt đầu từ
+    floor + 1 và hội tụ khi hỏng 2 lần ở floor + 1, vì kết quả ≤ floor bộ không còn ích.
+    pair_hint: cặp ghép đã chọn ở cấu hình trước, dùng khi cfg.pairs = "auto" mà không chạy lượt xen kẽ.
     """
     import time
-    p = prepare(L, W, types, gap, tol, use_pairs)
-    shapes, arr, groups, qty, n_ub, base_order = p.shapes, p.arr, p.groups, p.qty, p.n_ub, p.base_order
-    pair_groups = p.pair_groups
-    rng = random.Random(seed)
-
-    # pha 1: BLF, tìm nhị phân số bộ mục tiêu; dừng khi hội tụ (2 lần hỏng ở best+1) hoặc hết phần thời gian của pha
-    blf_deadline = Deadline(deadline.left() * blf_share) if use_gls else deadline
+    t_start = time.monotonic()
+    shapes, arr, groups, qty, n_ub = p.shapes, p.arr, p.groups, p.qty, p.n_ub
+    stop_at = n_ub if stop_at is None else min(stop_at, n_ub)
+    no_pairs = [[] for _ in qty]
+    pair_groups = no_pairs if cfg.pairs == "off" else p.pair_groups
+    if cfg.pairs == "auto" and not cfg.interleave and pair_hint is not None:
+        pair_groups = pair_hint
+    base_order = p.base_order if cfg.order == "area" else type_order(types, shapes, groups, cfg.order)
+    rng = random.Random(cfg.seed) if rng is None else rng
     best_n, best_pieces = 0, []  # mảnh đơn: (loại, hình, x, y)
     hi = n_ub
+    n_il, t_il = 0, 0.0
     # lượt đầu chỉ 1 bộ (rất nhanh) để luôn có lời giải; sau đó nhắm ~80% cận trên vì BLF
     # thường đạt cỡ đó, nhắm thẳng cận trên thường hỏng nặng và tốn giờ
     queue = [1, max(1, int(0.8 * n_ub))]
     target, fails, attempt = queue.pop(0), 0, 0
-    if interleave and n_ub > 0:
+    run_t, run_k = 0.0, 0  # thời gian các lượt tìm mục tiêu (để ước lượng giá một lượt)
+    if floor > 0 and not cfg.interleave:
+        tg = ml_target(nh, floor, n_ub)
+        target, hi = tg if tg is not None else (min(n_ub, floor + 1), n_ub)
+        queue = []
+    if cfg.interleave and n_ub > 0:
         t0 = time.monotonic()
-        n_sets, placed = interleave_pass(p, L, W, step, blf_deadline, deadline, log)
+        n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, base_order, n_ub, 0,
+                                  L, W, cfg.step, blf_deadline, interleave=True)
+        if log:
+            log(f"[{cfg.name}] BLF xen kẽ: {n_sets} bộ (cận trên {n_ub}), còn {deadline.left():.1f}s")
+        if cfg.pairs == "auto" and any(pair_groups) and n_sets < n_ub and not blf_deadline.expired():
+            n2, placed2 = _blf_run(shapes, arr, groups, no_pairs, qty, base_order, n_ub, 0,
+                                   L, W, cfg.step, blf_deadline, interleave=True)
+            if log:
+                log(f"[{cfg.name}] BLF xen kẽ không ghép cặp: {n2} bộ, còn {deadline.left():.1f}s")
+            if n2 > n_sets:
+                n_sets, placed, pair_groups = n2, placed2, no_pairs
         t_il = time.monotonic() - t0
-        pair_groups = p.pair_groups
+        n_il = n_sets
         if n_sets > 0:
             best_n = n_sets
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
-            queue = [max(best_n + 1, int(0.8 * n_ub))]
+            queue = [max(max(best_n, floor) + 1, int(0.8 * n_ub))]
             target = queue.pop(0)
-            if predict is not None:
+            if nh is None and predict is not None:
                 try:
-                    tg = ml_target(predict(n_sets, t_il), best_n, n_ub)
+                    nh = predict(n_sets, t_il)
                 except Exception as e:  # mô hình lỗi: giữ hành vi cũ
-                    tg = None
+                    nh = None
                     if log:
                         log(f"ML lỗi ({type(e).__name__}: {e}), dùng mục tiêu cũ")
-                if tg is not None:
-                    target, hi = tg
-                    if log:
-                        log(f"ML: mục tiêu {target}, hi {hi} (cũ: {max(best_n + 1, int(0.8 * n_ub))})")
+            tg = ml_target(nh, max(best_n, floor), n_ub)
+            if tg is not None:
+                target, hi = tg
+                if log:
+                    log(f"[{cfg.name}] ML: mục tiêu {target}, hi {hi} (cũ: {queue[-1] if queue else target})")
+
     def gls_can_run() -> bool:
         return use_gls and (best_n + 1) * sum(qty) <= GLS_MAX_PIECES
 
     if use_gls and not gls_can_run():
         blf_deadline = deadline  # pha GLS sẽ không chạy (quá nhiều mảnh): BLF dùng hết thời gian
-    while best_n < n_ub and not blf_deadline.expired() and not (gls_can_run() and fails >= 2):
+    while best_n < stop_at and not blf_deadline.expired() and not (gls_can_run() and fails >= 2):
+        lvl = max(best_n, floor)
+        if target <= lvl:
+            break
         order = list(base_order)
         if fails and len(order) > 1:  # lượt trước thất bại ở cùng mục tiêu: đổi chỗ 2 loại kề nhau
             i = rng.randrange(len(order) - 1)
             order[i], order[i + 1] = order[i + 1], order[i]
-        n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, order, target, best_n,
-                                  L, W, step, blf_deadline)
+        t1 = time.monotonic()
+        n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, order, target, lvl,
+                                  L, W, cfg.step, blf_deadline)
+        run_t += time.monotonic() - t1
+        run_k += 1
         attempt += 1
         if log:
-            log(f"BLF lượt {attempt}: mục tiêu {target} -> {n_sets} bộ (cận trên {n_ub}), còn {deadline.left():.1f}s")
+            log(f"[{cfg.name}] BLF lượt {attempt}: mục tiêu {target} -> {n_sets} bộ (cận trên {n_ub}), "
+                f"còn {deadline.left():.1f}s")
         if n_sets > best_n:
-            best_n, fails = n_sets, 0
+            if n_sets > lvl:
+                fails = 0
+            best_n = n_sets
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
+        lvl = max(best_n, floor)
         if n_sets < target:
-            if target > best_n + 1:
+            if target > lvl + 1:
                 hi = target - 1  # tìm nhị phân: mục tiêu này quá cao
             else:
                 fails += 1  # đã sát best_n + 1: thử lại với thứ tự xáo nhẹ
-        hi = max(hi, best_n + 1)
+        hi = max(hi, lvl + 1)
         nxt = queue.pop(0) if queue else 0
-        target = nxt if best_n < nxt <= hi else (best_n + 1 + hi) // 2
+        target = nxt if lvl < nxt <= hi else (lvl + 1 + hi) // 2
+    return BlfResult(cfg.name, best_n, best_pieces, pair_groups, base_order, time.monotonic() - t_start,
+                     strip_length(shapes, best_pieces), n_il, t_il, nh, run_t / run_k if run_k else 0.0)
+
+
+def _better(a: BlfResult, b: BlfResult | None) -> bool:
+    """a tốt hơn b: nhiều bộ hơn, bằng bộ thì dải ngắn hơn."""
+    return b is None or a.n > b.n or (a.n == b.n and a.strip < b.strip - 1e-6)
+
+
+def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
+                 gap: float = 1.001, tol: float = 0.2, step: float = 8.0, seed: int = 0,
+                 use_pairs: bool = True, use_gls: bool = True, blf_share: float = 0.6,
+                 tile_share: float = 0.0, interleave: bool = True, log=None,
+                 predict=None, portfolio: tuple[BlfConfig, ...] | None = None,
+                 gls_share: float = PORTFOLIO_GLS_SHARE, proven_ub: int | None = None,
+                 stats: dict | None = None) -> tuple[int, list[tuple[int, float, float, float]]]:
+    """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
+
+    predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
+    pha 1 nhắm quanh n̂ thay cho 0,8 × cận trên. Mọi lỗi của predict → hành vi cũ.
+    portfolio: None = một cấu hình (step, use_pairs, interleave như tham số); danh sách BlfConfig = chạy lần
+    lượt từng cấu hình khi còn đủ giờ (luôn chừa gls_share thời gian cho GLS), giữ bố cục tốt nhất.
+    proven_ub: cận trên ĐÃ CHỨNG MINH (src/bounds.py); đạt tới đó thì dừng mọi pha ngay.
+    stats: dict tùy chọn, nhận thông tin chạy (kết quả từng cấu hình, cấu hình thắng, lý do dừng).
+    Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
+    """
+    p = prepare(L, W, types, gap, tol, use_pairs)
+    shapes, arr, groups, qty, n_ub = p.shapes, p.arr, p.groups, p.qty, p.n_ub
+    stop_at = n_ub if proven_ub is None else min(n_ub, proven_ub)
+    stats = {} if stats is None else stats
+    rng = random.Random(seed)
+    t0_left = deadline.left()
+    if portfolio is None:
+        portfolio = (BlfConfig("goc", step=step, pairs="auto" if use_pairs else "off",
+                               interleave=interleave, seed=seed),)
+        reserve = 0.0
+    else:
+        reserve = t0_left * gls_share if use_gls else 0.0
+    runs: list[BlfResult] = []
+    best: BlfResult | None = None
+    nh = None
+    base_cost = None  # giây cho một lượt BLF tìm mục tiêu của cấu hình đầu (ước lượng giá cấu hình sau)
+    seen = set()  # (bước, cặp ghép, thứ tự, seed) đã chạy: cấu hình trùng thì bỏ (BLF tất định)
+    for k, cfg in enumerate(portfolio):
+        if best is not None and best.n >= stop_at:
+            break
+        budget = deadline.left() - reserve
+        if k == 0:
+            # cấu hình đầu giữ đúng hạn cũ (blf_share thời gian còn lại) để --portfolio off/on giống nhau ở lượt đầu
+            blf_deadline = Deadline(deadline.left() * blf_share) if use_gls else deadline
+        else:
+            if best is None or best.n == 0:
+                break  # cấu hình đầu không xếp nổi bộ nào: các cấu hình phụ (nhắm best+1) cũng vô ích
+            pg = ([[] for _ in qty] if cfg.pairs == "off" else
+                  best.pair_groups if cfg.pairs == "auto" and not cfg.interleave else p.pair_groups)
+            key = (cfg.step, tuple(map(tuple, pg)), tuple(type_order(types, shapes, groups, cfg.order)), cfg.seed)
+            if key in seen:
+                if log:
+                    log(f"[{cfg.name}] bỏ qua: trùng cấu hình đã chạy")
+                continue
+            need = 1.2 * 2 * base_cost * cfg.cost  # ~2 lượt BLF ở best+1
+            if cfg.interleave:
+                need += 1.2 * runs[0].t_il * cfg.cost
+            if budget < need:
+                if log:
+                    log(f"[{cfg.name}] bỏ qua: còn {budget:.1f}s cho BLF, ước cần {need:.1f}s")
+                continue
+            blf_deadline = Deadline(budget)
+        r = blf_phase(p, L, W, types, cfg, deadline, blf_deadline, use_gls=use_gls, log=log,
+                      predict=predict, nh=nh, stop_at=stop_at, rng=rng if k == 0 else None,
+                      floor=best.n if best is not None else 0,
+                      pair_hint=best.pair_groups if best is not None else None)
+        nh = r.nh
+        if k == 0:
+            base_cost = max(r.run_s or r.seconds, 0.05) / cfg.cost
+            seen.add((cfg.step, tuple(map(tuple, r.pair_groups)), tuple(r.order), cfg.seed))
+        else:
+            seen.add(key)
+        runs.append(r)
+        if log:
+            log(f"[{cfg.name}] xong: {r.n} bộ, dải {r.strip:.1f} mm, {r.seconds:.1f}s, còn {deadline.left():.1f}s")
+        if _better(r, best):
+            best = r
+    stats["runs"] = [(r.name, r.n, round(r.strip, 1), round(r.seconds, 2)) for r in runs]
+    stats["winner"] = best.name if best else None
+    if log and len(portfolio) > 1 and best is not None:
+        log(f"portfolio: thắng {best.name} ({best.n} bộ, dải {best.strip:.1f} mm); "
+            + ", ".join(f"{r.name}={r.n}" for r in runs))
+    best_n, best_pieces = (best.n, best.pieces) if best else (0, [])
+    pair_groups = best.pair_groups if best else p.pair_groups
+    order = best.order if best else p.base_order
+    stats["n_blf"] = best_n
 
     # pha 1b: lặp khối; nếu được nhiều bộ hơn BLF thì pha 2 đi tiếp từ cách xếp này
-    if tile_share > 0 and best_n < n_ub and not deadline.expired():
+    if tile_share > 0 and best_n < stop_at and not deadline.expired():
         set_area = sum(q * (math.pi * t.radius ** 2 if t.pts is None else t.area) for q, t in zip(qty, types))
-        tn, tp = _tile_phase(shapes, arr, groups, pair_groups, qty, base_order, set_area, n_ub, L, W, step,
+        tn, tp = _tile_phase(shapes, arr, groups, pair_groups, qty, order, set_area, n_ub, L, W, step,
                              gap, Deadline(deadline.left() * tile_share), rng, log)
         if tn > best_n:
             best_n, best_pieces = tn, tp
 
     # pha 2: GLS + co dải để nhét thêm từng bộ một
-    if use_gls and best_n < n_ub and not deadline.expired():
-        best_n, best_pieces = _strip_phase(shapes, arr, groups, pair_groups, qty, base_order,
-                                           best_n, best_pieces, n_ub, L, W, step, deadline, rng, log)
+    if use_gls and best_n < stop_at and not deadline.expired():
+        best_n, best_pieces = _strip_phase(shapes, arr, groups, pair_groups, qty, order,
+                                           best_n, best_pieces, stop_at, L, W, step, deadline, rng, log)
+    stats["proven_optimal"] = proven_ub is not None and best_n >= proven_ub
+    if log and stats["proven_optimal"]:
+        log(f"đạt cận trên đã chứng minh ({proven_ub} bộ): dừng sớm, còn {deadline.left():.1f}s")
     layout = [(t, shapes[s].theta, x - shapes[s].ox, y - shapes[s].oy) for t, s, x, y in best_pieces]
     return best_n, layout
+
 
 
 def warmup() -> float:

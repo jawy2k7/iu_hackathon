@@ -1,4 +1,5 @@
-"""Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]"""
+"""Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]
+          [--portfolio on|off] [--gls-share 0.4]"""
 from __future__ import annotations
 
 import time
@@ -10,12 +11,13 @@ import sys
 from typing import Any
 
 from src.io_json import read_problem, to_placements, write_output
-from src.placer import solve_layout, warmup
+from src.placer import PORTFOLIO, PORTFOLIO_GLS_SHARE, portfolio_from_names, solve_layout, warmup
 from src.timer import Deadline
 from src.verifier import verify
 
 SAFE_GAP = 1.0005  # biên an toàn khi tự kiểm tra (đề: 1 mm)
 ML_DEFAULT = "on"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
+PORTFOLIO_DEFAULT = "off"  # nhiều cấu hình BLF trong cùng ngân sách; xem results/portfolio_report.md
 
 
 def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):
@@ -41,10 +43,11 @@ def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool =
 
 def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadline,
           log=None, tile_share: float = 0.0, interleave: bool = True,
-          predict=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE
+          ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
-                             predict=predict)
+                             predict=predict, portfolio=portfolio, gls_share=gls_share)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -70,6 +73,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="dùng mô hình dự đoán số bộ để chọn mục tiêu BLF")
     ap.add_argument("--ml-oof", action="store_true",
                     help="benchmark trung thực: dùng mô hình fold KHÔNG chứa file này (models/folds.json)")
+    ap.add_argument("--portfolio", choices=("on", "off"), default=PORTFOLIO_DEFAULT,
+                    help="chạy lần lượt nhiều cấu hình BLF (src/placer.py PORTFOLIO), giữ bố cục tốt nhất rồi GLS")
+    ap.add_argument("--portfolio-size", type=int, default=len(PORTFOLIO), help="số cấu hình đầu danh mục được dùng")
+    ap.add_argument("--portfolio-set", default="", help='danh sách tên cấu hình (src/placer.py CONFIGS), vd "xao1,dai"')
+    ap.add_argument("--gls-share", type=float, default=PORTFOLIO_GLS_SHARE,
+                    help="phần thời gian luôn chừa cho GLS khi --portfolio on")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
@@ -82,7 +91,10 @@ def main(argv: list[str] | None = None) -> int:
     deadline = Deadline(a.time - 10.0, start=START)
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
     placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
-                            interleave=not a.no_interleave, predict=predict)
+                            interleave=not a.no_interleave, predict=predict,
+                            portfolio=((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
+                                        PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None),
+                            gls_share=a.gls_share)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")
