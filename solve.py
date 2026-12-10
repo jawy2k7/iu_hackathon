@@ -1,4 +1,4 @@
-"""Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose]"""
+"""Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]"""
 from __future__ import annotations
 
 import time
@@ -15,12 +15,36 @@ from src.timer import Deadline
 from src.verifier import verify
 
 SAFE_GAP = 1.0005  # biên an toàn khi tự kiểm tra (đề: 1 mm)
+ML_DEFAULT = "off"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
+
+
+def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):
+    """Tạo hàm (n_il, t_il) -> n̂ từ mô hình LightGBM đã xuất JSON; lỗi gì cũng trả về None."""
+    try:
+        from src.features import runtime_features, static_features
+        from src.ml import TargetModel, model_path
+
+        path = model_path(input_path, oof=oof)
+        model = TargetModel.load(path)
+        st = static_features(L, W, types)
+        if log:
+            log(f"ML: dùng {path}")
+
+        def predict(n_il: int, t_il: float) -> float | None:
+            return model.predict_n(runtime_features(st, n_il, t_il))
+        return predict
+    except Exception as e:  # thiếu file, JSON hỏng, ...: dùng hành vi cũ
+        if log:
+            log(f"ML: không dùng được mô hình ({type(e).__name__}: {e})")
+        return None
 
 
 def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadline,
-          log=None, tile_share: float = 0.0, interleave: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          log=None, tile_share: float = 0.0, interleave: bool = True,
+          predict=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
-    n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log)
+    n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
+                             predict=predict)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -42,6 +66,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--time", type=float, default=105.0, help="ngân sách giây (tính từ lúc khởi động)")
     ap.add_argument("--tile-share", type=float, default=0.0, help="phần thời gian cho lặp khối (0 = tắt)")
     ap.add_argument("--no-interleave", action="store_true", help="tắt lượt BLF xếp xen kẽ từng bộ (như v1)")
+    ap.add_argument("--ml", choices=("on", "off"), default=ML_DEFAULT,
+                    help="dùng mô hình dự đoán số bộ để chọn mục tiêu BLF")
+    ap.add_argument("--ml-oof", action="store_true",
+                    help="benchmark trung thực: dùng mô hình fold KHÔNG chứa file này (models/folds.json)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
@@ -52,7 +80,9 @@ def main(argv: list[str] | None = None) -> int:
         log(f"khởi động: nạp + biên dịch {time.monotonic() - START:.1f}s (biên dịch {t_warm:.1f}s)")
     # chừa thời gian cho verifier và ghi file
     deadline = Deadline(a.time - 10.0, start=START)
-    placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share, interleave=not a.no_interleave)
+    predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
+    placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
+                            interleave=not a.no_interleave, predict=predict)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")
