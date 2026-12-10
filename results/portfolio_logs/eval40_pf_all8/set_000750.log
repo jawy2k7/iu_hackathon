@@ -1,0 +1,33 @@
+khởi động: nạp + biên dịch 0.6s (biên dịch 0.4s)
+cận đã chứng minh: {'area': 10, 'width': None, 'disk': None, 'best': 10} (62 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p2/models/target_lgbm_fold0.json
+[goc] BLF xen kẽ: 7 bộ (cận trên 10), còn 88.0s
+[goc] BLF xen kẽ không ghép cặp: 8 bộ, còn 83.5s
+[goc] ML: mục tiêu 9, hi 9 (cũ: 9)
+[goc] BLF lượt 1: mục tiêu 9 -> 5 bộ (cận trên 10), còn 80.8s
+[goc] BLF lượt 2: mục tiêu 9 -> 5 bộ (cận trên 10), còn 78.2s
+[goc] xong: 8 bộ, dải 5709.5 mm, 14.9s, còn 78.2s
+[khongcap] BLF lượt 1: mục tiêu 9 -> 5 bộ (cận trên 10), còn 75.8s
+[khongcap] BLF lượt 2: mục tiêu 9 -> 2 bộ (cận trên 10), còn 73.4s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 4.8s, còn 73.4s
+[xao1] BLF lượt 1: mục tiêu 9 -> 3 bộ (cận trên 10), còn 70.3s
+[xao1] BLF lượt 2: mục tiêu 9 -> 2 bộ (cận trên 10), còn 67.4s
+[xao1] xong: 0 bộ, dải 0.0 mm, 6.0s, còn 67.4s
+[dai] BLF lượt 1: mục tiêu 9 -> 6 bộ (cận trên 10), còn 64.3s
+[dai] BLF lượt 2: mục tiêu 9 -> 7 bộ (cận trên 10), còn 61.5s
+[dai] xong: 0 bộ, dải 0.0 mm, 5.9s, còn 61.5s
+[cao] BLF lượt 1: mục tiêu 9 -> 8 bộ (cận trên 10), còn 59.7s
+[cao] BLF lượt 2: mục tiêu 9 -> 6 bộ (cận trên 10), còn 57.7s
+[cao] xong: 0 bộ, dải 0.0 mm, 3.8s, còn 57.7s
+[buoc6] BLF lượt 1: mục tiêu 9 -> 4 bộ (cận trên 10), còn 54.4s
+[buoc6] BLF lượt 2: mục tiêu 9 -> 4 bộ (cận trên 10), còn 50.9s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 6.8s, còn 50.9s
+[xao2] BLF lượt 1: mục tiêu 9 -> 4 bộ (cận trên 10), còn 48.1s
+[xao2] BLF lượt 2: mục tiêu 9 -> 8 bộ (cận trên 10), còn 45.6s
+[xao2] xong: 0 bộ, dải 0.0 mm, 5.3s, còn 45.6s
+[cocap] BLF lượt 1: mục tiêu 9 -> 4 bộ (cận trên 10), còn 40.8s
+[cocap] BLF lượt 2: mục tiêu 9 -> 0 bộ (cận trên 10), còn 36.4s
+[cocap] xong: 0 bộ, dải 0.0 mm, 9.3s, còn 36.4s
+[buoc4] bỏ qua: còn -0.9s cho BLF, ước cần 15.3s
+portfolio: thắng goc (8 bộ, dải 5709.5 mm); goc=8, khongcap=0, xao1=0, dai=0, cao=0, buoc6=0, xao2=0, cocap=0
+GLS lượt 1: 9 bộ -> chưa được (dải còn 6403.3 mm), còn -0.0s

@@ -1,0 +1,10 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_base/models/target_lgbm_fold3.json
+[goc] BLF xen kẽ: 17 bộ (cận trên 21), còn 89.7s
+[goc] BLF xen kẽ không ghép cặp: 16 bộ, còn 86.4s
+[goc] ML: mục tiêu 18, hi 19 (cũ: 18)
+[goc] BLF lượt 1: mục tiêu 18 -> 18 bộ (cận trên 21), còn 83.7s
+[goc] BLF lượt 2: mục tiêu 19 -> 18 bộ (cận trên 21), còn 80.6s
+[goc] BLF lượt 3: mục tiêu 19 -> 4 bộ (cận trên 21), còn 77.5s
+[goc] xong: 18 bộ, dải 6000.0 mm, 16.1s, còn 77.5s
+GLS lượt 1: 19 bộ -> chưa được (dải còn 6395.6 mm), còn -0.0s

@@ -1,0 +1,33 @@
+khởi động: nạp + biên dịch 0.6s (biên dịch 0.3s)
+cận đã chứng minh: {'area': 28, 'width': None, 'disk': None, 'best': 28} (54 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p2/models/target_lgbm_fold2.json
+[goc] BLF xen kẽ: 21 bộ (cận trên 28), còn 89.7s
+[goc] BLF xen kẽ không ghép cặp: 21 bộ, còn 86.2s
+[goc] ML: mục tiêu 22, hi 23 (cũ: 22)
+[goc] BLF lượt 1: mục tiêu 22 -> 22 bộ (cận trên 28), còn 83.7s
+[goc] BLF lượt 2: mục tiêu 23 -> 22 bộ (cận trên 28), còn 81.3s
+[goc] BLF lượt 3: mục tiêu 23 -> 22 bộ (cận trên 28), còn 78.9s
+[goc] xong: 22 bộ, dải 5787.7 mm, 14.9s, còn 78.9s
+[khongcap] BLF lượt 1: mục tiêu 23 -> 20 bộ (cận trên 28), còn 76.2s
+[khongcap] BLF lượt 2: mục tiêu 23 -> 18 bộ (cận trên 28), còn 73.4s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 5.5s, còn 73.4s
+[xao1] BLF lượt 1: mục tiêu 23 -> 23 bộ (cận trên 28), còn 68.2s
+[xao1] BLF lượt 2: mục tiêu 24 -> 21 bộ (cận trên 28), còn 64.8s
+[xao1] BLF lượt 3: mục tiêu 24 -> 21 bộ (cận trên 28), còn 61.0s
+[xao1] xong: 23 bộ, dải 5931.7 mm, 12.4s, còn 61.0s
+[dai] BLF lượt 1: mục tiêu 24 -> 22 bộ (cận trên 28), còn 58.7s
+[dai] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 56.3s
+[dai] xong: 0 bộ, dải 0.0 mm, 4.7s, còn 56.3s
+[cao] BLF lượt 1: mục tiêu 24 -> 22 bộ (cận trên 28), còn 54.0s
+[cao] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 51.4s
+[cao] xong: 0 bộ, dải 0.0 mm, 4.9s, còn 51.4s
+[buoc6] BLF lượt 1: mục tiêu 24 -> 21 bộ (cận trên 28), còn 48.6s
+[buoc6] BLF lượt 2: mục tiêu 24 -> 21 bộ (cận trên 28), còn 45.7s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 5.8s, còn 45.7s
+[xao2] BLF lượt 1: mục tiêu 24 -> 22 bộ (cận trên 28), còn 43.2s
+[xao2] BLF lượt 2: mục tiêu 24 -> 22 bộ (cận trên 28), còn 40.8s
+[xao2] xong: 0 bộ, dải 0.0 mm, 4.8s, còn 40.8s
+[cocap] bỏ qua: còn 3.3s cho BLF, ước cần 5.8s
+[buoc4] bỏ qua: còn 3.3s cho BLF, ước cần 14.0s
+portfolio: thắng xao1 (23 bộ, dải 5931.7 mm); goc=22, khongcap=0, xao1=23, dai=0, cao=0, buoc6=0, xao2=0
+GLS lượt 1: 24 bộ -> chưa được (dải còn 6207.2 mm), còn -0.0s

@@ -1,0 +1,33 @@
+khởi động: nạp + biên dịch 0.6s (biên dịch 0.3s)
+cận đã chứng minh: {'area': 34, 'width': None, 'disk': None, 'best': 34} (28 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/97edc38a-f752-57fe-bae5-4b0e9c1081c0/scratchpad/snap_p2/models/target_lgbm_fold0.json
+[goc] BLF xen kẽ: 25 bộ (cận trên 34), còn 89.0s
+[goc] BLF xen kẽ không ghép cặp: 25 bộ, còn 86.1s
+[goc] ML: mục tiêu 27, hi 28 (cũ: 27)
+[goc] BLF lượt 1: mục tiêu 27 -> 27 bộ (cận trên 34), còn 82.4s
+[goc] BLF lượt 2: mục tiêu 28 -> 13 bộ (cận trên 34), còn 79.1s
+[goc] BLF lượt 3: mục tiêu 28 -> 13 bộ (cận trên 34), còn 76.1s
+[goc] xong: 27 bộ, dải 5914.9 mm, 17.6s, còn 76.1s
+[khongcap] BLF lượt 1: mục tiêu 28 -> 17 bộ (cận trên 34), còn 73.7s
+[khongcap] BLF lượt 2: mục tiêu 28 -> 17 bộ (cận trên 34), còn 71.5s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 4.6s, còn 71.5s
+[xao1] BLF lượt 1: mục tiêu 28 -> 13 bộ (cận trên 34), còn 68.9s
+[xao1] BLF lượt 2: mục tiêu 28 -> 15 bộ (cận trên 34), còn 66.2s
+[xao1] xong: 0 bộ, dải 0.0 mm, 5.3s, còn 66.2s
+[dai] BLF lượt 1: mục tiêu 28 -> 6 bộ (cận trên 34), còn 63.2s
+[dai] BLF lượt 2: mục tiêu 28 -> 6 bộ (cận trên 34), còn 60.0s
+[dai] xong: 0 bộ, dải 0.0 mm, 6.1s, còn 60.0s
+[cao] BLF lượt 1: mục tiêu 28 -> 22 bộ (cận trên 34), còn 57.4s
+[cao] BLF lượt 2: mục tiêu 28 -> 22 bộ (cận trên 34), còn 54.7s
+[cao] xong: 0 bộ, dải 0.0 mm, 5.3s, còn 54.7s
+[buoc6] BLF lượt 1: mục tiêu 28 -> 4 bộ (cận trên 34), còn 50.7s
+[buoc6] BLF lượt 2: mục tiêu 28 -> 4 bộ (cận trên 34), còn 46.6s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 8.1s, còn 46.6s
+[xao2] BLF lượt 1: mục tiêu 28 -> 13 bộ (cận trên 34), còn 43.9s
+[xao2] BLF lượt 2: mục tiêu 28 -> 15 bộ (cận trên 34), còn 41.1s
+[xao2] xong: 0 bộ, dải 0.0 mm, 5.5s, còn 41.1s
+[cocap] bỏ qua: còn 3.6s cho BLF, ước cần 8.0s
+[buoc4] bỏ qua: còn 3.6s cho BLF, ước cần 19.2s
+portfolio: thắng goc (27 bộ, dải 5914.9 mm); goc=27, khongcap=0, xao1=0, dai=0, cao=0, buoc6=0, xao2=0
+GLS lượt 1: 28 bộ -> được, còn 6.3s
+GLS lượt 2: 29 bộ -> chưa được (dải còn 6355.3 mm), còn -0.0s
