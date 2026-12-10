@@ -169,6 +169,7 @@ def _compact(s, x, y,
 # ---------------------------------------------------------------- dựng hình
 
 MAX_PARTS = 24  # số phần lồi tối đa mong muốn cho một mảnh
+GLS_MAX_PIECES = 2500  # quá số mảnh này thì ma trận N x N của GLS quá lớn: bỏ pha GLS
 
 @dataclass
 class Shape:
@@ -534,7 +535,7 @@ def _arrays(pieces: list[tuple[int, int, float, float]]) -> tuple[np.ndarray, ..
 def _strip_phase(shapes: list[Shape], arr: Arrays, groups: list[list[int]], pair_groups: list[list[int]],
                  qty: list[int], order: list[int], best_n: int, best: list[tuple[int, int, float, float]],
                  n_ub: int, L: float, W: float, step: float, deadline: Deadline, rng: random.Random,
-                 log=None, max_pieces: int = 2500) -> tuple[int, list[tuple[int, int, float, float]]]:
+                 log=None, max_pieces: int = GLS_MAX_PIECES) -> tuple[int, list[tuple[int, int, float, float]]]:
     """Nhét thêm từng bộ: BLF đặt bộ mới trên dải dài 2L (giữ cách xếp cũ), rồi co dải về L."""
     attempt = 0
     while best_n < n_ub and deadline.left() > 1.0:
@@ -683,7 +684,12 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
             queue = [max(best_n + 1, int(0.8 * n_ub))]
             target = queue.pop(0)
-    while best_n < n_ub and not blf_deadline.expired() and not (use_gls and fails >= 2):
+    def gls_can_run() -> bool:
+        return use_gls and (best_n + 1) * sum(qty) <= GLS_MAX_PIECES
+
+    if use_gls and not gls_can_run():
+        blf_deadline = deadline  # pha GLS sẽ không chạy (quá nhiều mảnh): BLF dùng hết thời gian
+    while best_n < n_ub and not blf_deadline.expired() and not (gls_can_run() and fails >= 2):
         order = list(base_order)
         if fails and len(order) > 1:  # lượt trước thất bại ở cùng mục tiêu: đổi chỗ 2 loại kề nhau
             i = rng.randrange(len(order) - 1)
