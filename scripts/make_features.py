@@ -54,15 +54,24 @@ def main() -> int:
     ap.add_argument("--files", type=int, default=0, help="0 = mọi file")
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "features_1000.csv"))
+    ap.add_argument("--resume", action="store_true", help="giữ các dòng đã có trong --out, chỉ tính file còn thiếu")
     a = ap.parse_args()
     files = sorted(glob.glob(os.path.join(a.data, "set_*.json")))
     if a.files:
         files = files[: a.files]
     fields = ["file"] + STATIC_NAMES + RUNTIME_NAMES + ["t_prep", "t_feat_ms"]
+    done: list[dict] = []
+    if a.resume and os.path.exists(a.out):
+        with open(a.out, encoding="utf-8") as f:
+            done = [r for r in csv.DictReader(f) if r.get("t_feat_ms")]  # bỏ dòng ghi dở
+        have = {r["file"] for r in done}
+        files = [p for p in files if os.path.splitext(os.path.basename(p))[0] not in have]
+        print(f"chạy tiếp: đã có {len(done)} dòng, còn {len(files)} file", flush=True)
     t0 = time.monotonic()
     with Pool(a.jobs, initializer=warmup) as pool, open(a.out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
+        w.writerows(done)
         for k, row in enumerate(pool.imap(one, files), 1):
             w.writerow(row)
             f.flush()
