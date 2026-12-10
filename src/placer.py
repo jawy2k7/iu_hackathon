@@ -663,11 +663,21 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     queue = [1, max(1, int(0.8 * n_ub))]
     target, fails, attempt = queue.pop(0), 0, 0
     if interleave and n_ub > 0:
-        # xếp xen kẽ từng bộ: một lượt cho ngay số bộ "an toàn", không sụp khi nhắm cao
+        # xếp xen kẽ từng bộ: một lượt cho ngay số bộ "an toàn", không sụp khi nhắm cao.
+        # Cặp ghép 180° không phải lúc nào cũng tốt (vd. 30 loại mảnh, s09): thử cả không ghép
+        # cặp, giữ cách cho nhiều bộ hơn và dùng tiếp cho các lượt BLF sau.
         n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, base_order, n_ub, 0,
                                   L, W, step, blf_deadline, interleave=True)
         if log:
             log(f"BLF xen kẽ: {n_sets} bộ (cận trên {n_ub}), còn {deadline.left():.1f}s")
+        if any(pair_groups) and n_sets < n_ub and not blf_deadline.expired():
+            no_pairs = [[] for _ in types]
+            n2, placed2 = _blf_run(shapes, arr, groups, no_pairs, qty, base_order, n_ub, 0,
+                                   L, W, step, blf_deadline, interleave=True)
+            if log:
+                log(f"BLF xen kẽ không ghép cặp: {n2} bộ, còn {deadline.left():.1f}s")
+            if n2 > n_sets:
+                n_sets, placed, pair_groups = n2, placed2, no_pairs
         if n_sets > 0:
             best_n = n_sets
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
@@ -709,3 +719,4 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                                            best_n, best_pieces, n_ub, L, W, step, deadline, rng, log)
     layout = [(t, shapes[s].theta, x - shapes[s].ox, y - shapes[s].oy) for t, s, x, y in best_pieces]
     return best_n, layout
+
