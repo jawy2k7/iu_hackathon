@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 results/outputs/
+# Kaggle: thư mục đóng gói tạm, khóa API, dataset (không đưa vào repo)
+.kaggle_build/
+kaggle.json
+.kaggle/
+ITHackathon/
+train/

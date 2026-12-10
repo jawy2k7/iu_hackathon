@@ -1,0 +1,6 @@
+{
+  "title": "__DATASET_TITLE__",
+  "id": "__KAGGLE_USER__/__DATASET_SLUG__",
+  "licenses": [{"name": "other"}],
+  "isPrivate": true
+}
