@@ -140,7 +140,7 @@ class TestSolve(unittest.TestCase):
         for m in manifest:
             exp = m["expect"]
             if "n" not in exp and "n_min" not in exp or m["file"].startswith("s07"):
-                continue  # s07 cần khe đúng 1 mm, solver chừa 1,001 mm
+                continue  # s07 cần khe đúng 1 mm: xem test_s07_margin_optimal
             with open(os.path.join(HERE, "stress", m["file"]), encoding="utf-8") as f:
                 inp = json.load(f)
             n, rep = self._solve(inp, 5)
@@ -149,6 +149,20 @@ class TestSolve(unittest.TestCase):
                 self.assertEqual(n, exp["n"], m["file"])
             else:
                 self.assertGreaterEqual(n, exp["n_min"], m["file"])
+
+    def test_s07_margin_optimal(self) -> None:
+        """s07: 10 bộ chỉ có khi khe đúng 1 mm. Với khe 1,0005 mm, cận trên diện tích (đã nới)
+        chứng minh tối đa 9 bộ; solver phải đạt đúng 9 và mọi khe >= 1,0005 mm."""
+        from src.placer import upper_bound
+        with open(os.path.join(HERE, "stress", "s07_exact_gap_strips.json"), encoding="utf-8") as f:
+            inp = json.load(f)
+        L, W, types = load_problem(inp)
+        types = list(types.values())
+        self.assertEqual(upper_bound(L, W, types, 1.0005), 9)
+        self.assertEqual(upper_bound(L, W, types, 1.0), 10)
+        n, rep = self._solve(inp, 5)
+        self.assertTrue(rep["valid"], rep["errors"][:3])
+        self.assertEqual(n, 9)
 
 
 if __name__ == "__main__":
