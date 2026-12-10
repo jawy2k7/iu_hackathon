@@ -17,3 +17,19 @@ Máy cloud 4 CPU (nproc = 4), mọi mức chạy `--jobs 3`, Python 3.13.14, num
   Dừng khác: số mảnh > `GLS_MAX_PIECES = 2500` (không áp dụng cho 40 file, tối đa ~1000 mảnh), BLF không đặt nổi 1 bộ trên dải 2L.
 - Kết luận: thời gian thêm **được dùng thật** — trừ khi BLF hội tụ sớm (khi đó thời gian dư chuyển sang GLS, không mất).
   Điều kiện có thể làm thời gian thêm kém hiệu quả: BLF chỉ có 60 % và dừng sau 2 lần hỏng ở best+1; GLS không bao giờ quay lại BLF.
+- Chạy thử `set_000547 --time 300 --verbose`: tổng 290,4 s (dùng hết giờ), n = 26. BLF hội tụ sau ~38 s (2 lần hỏng ở 27 bộ),
+  rồi **một lượt GLS duy nhất dùng ~250 s** để co 27 bộ và vẫn hỏng (dải còn 6067 mm).
+
+## 2. Số đo theo mức thời gian (cập nhật dần)
+
+### Mức 105 s (`results/ceiling_105.csv`, log ở `results/ceiling_logs/105/`)
+
+| Nhóm | n tb | cận trên tb | n/cận trên (tb file) | Σn/Σcận trên | Tỉ lệ vải | Lỗi | t max (s) |
+|---|---|---|---|---|---|---|---|
+| (a) | 18,50 | 22,95 | 80,2 % | 80,6 % | 0,7673 | 0 | 95,5 |
+| (b) | 26,60 | 33,95 | 78,1 % | 78,4 % | 0,7592 | 0 | 95,6 |
+| tất cả | 22,55 | 28,45 | 79,1 % | 79,3 % | 0,7633 | 0 | 95,6 |
+
+Log: BLF xen kẽ tb 21,23 bộ; BLF tìm mục tiêu thêm 38 bộ (tổng 40 file); GLS thêm 15 bộ (13 file).
+**Cả 40 file: BLF dừng vì hội tụ** (2 lần hỏng ở best+1) sau tb 19 s; **cả 40 file: GLS dừng vì hết giờ** khi đang co dải
+(dải còn: trung vị 6182 mm, 3/40 file ≤ 6060 mm).

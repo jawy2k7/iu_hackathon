@@ -25,6 +25,7 @@ def parse(path: str, budget: float) -> dict:
     blf_runs = gls_ok = gls_try = 0
     blf_end_left = gls_end_left = None
     last_gls_ok = None
+    strip = None
     blf_lines = []
     for ln in lines:
         m = RE_LEFT.search(ln)
@@ -48,6 +49,8 @@ def parse(path: str, budget: float) -> dict:
             last_gls_ok = "-> được" in ln
             gls_ok += last_gls_ok
             gls_end_left = left
+            m2 = re.search(r"dải còn ([\d.]+) mm", ln)
+            strip = float(m2.group(1)) if m2 else None
     # pha BLF có hạn = 60% thời gian còn lại lúc bắt đầu (trừ khi GLS không chạy được)
     blf_budget_end = 0.4 * (total - warm)
     if blf_end_left is None:
@@ -67,7 +70,7 @@ def parse(path: str, budget: float) -> dict:
     return dict(warm=warm, n_inter=n_inter, n_blf=n_blf, blf_add=n_blf - n_inter, blf_runs=blf_runs,
                 blf_end_left=blf_end_left, blf_used=None if blf_end_left is None else round(total - blf_end_left, 1),
                 blf_stop=blf_stop, gls_try=gls_try, gls_add=gls_ok, gls_end_left=gls_end_left, gls_stop=gls_stop,
-                n_log=n_blf + gls_ok, n_ub=n_ub)
+                n_log=n_blf + gls_ok, n_ub=n_ub, strip=strip)
 
 
 def main() -> int:
@@ -97,7 +100,7 @@ def main() -> int:
         print("không có log", file=sys.stderr)
         return 1
     keys = ["file", "group", "n_ub", "n_inter", "n_blf", "blf_add", "blf_runs", "blf_used", "blf_end_left", "blf_stop",
-            "gls_try", "gls_add", "gls_end_left", "gls_stop", "n_log", "warm"]
+            "gls_try", "gls_add", "gls_end_left", "gls_stop", "strip", "n_log", "warm"]
     with open(os.path.join(a.logdir, "phases.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=keys)
         w.writeheader()
@@ -115,6 +118,11 @@ def main() -> int:
               f"pha BLF dùng tb {sum(r['blf_used'] or 0 for r in rs) / k:.1f}s | "
               f"GLS thêm {sum(r['gls_add'] for r in rs)} bộ ({sum(r['gls_add'] > 0 for r in rs)} file), "
               f"tb {sum(r['gls_try'] for r in rs) / k:.1f} lượt")
+        st = [r["strip"] for r in rs if r["strip"]]
+        if st:
+            st.sort()
+            print(f"   dải khi GLS hỏng (mm): trung vị {st[len(st) // 2]:.0f}, min {st[0]:.0f}, max {st[-1]:.0f}, "
+                  f"<= 6060 mm: {sum(x <= 6060 for x in st)}/{len(st)}")
         print(f"   BLF dừng: {stops_b}")
         print(f"   GLS dừng: {stops_g}")
     return 0
