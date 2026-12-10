@@ -113,3 +113,66 @@ Gốc: `--jobs 1` (`results/stress_baseline.csv`); sau mục 1: `--jobs 3` (`res
 | s14_huge_plus_sand | 1 | 1 | 1 | 0.8 | 0.69 |
 
 Không bộ nào kém đi; s01 +2, s09 +1. s01 và s13 giờ dùng hết thời gian (trước dừng ở 9 s / 18 s).
+
+### Kết quả 40 file sau mục 1 (`results/eval40_muc1.csv`)
+
+| Nhóm | Số file | n tb | Tỉ lệ vải | P90 (s) | Max (s) | Lỗi verifier |
+|---|---|---|---|---|---|---|
+| (a) | 20 | 18,45 (gốc 18,55) | 0,7663 | 96,1 | 96,3 | 0 |
+| (b) | 20 | 26,10 (gốc 26,20) | 0,7446 | 96,1 | 96,3 | 0 |
+| tất cả | 40 | 22,27 (gốc 22,38) | 0,7554 | 96,1 | 96,3 (gốc 100,4) | 0 |
+
+5 file −1 bộ, 1 file +1 bộ. Phần lớn là chi phí của lượt BLF xen kẽ thứ hai (không ghép cặp) cho s09, cộng
+dao động do các tiến trình chạy song song. Mục 1 là sửa an toàn nên vẫn giữ; mục 3 bù lại phần này.
+
+## MỤC 2 — Cải thiện thuật toán xếp
+
+### 3.1 Vải bị phí ở đâu (SVG nhóm (b), ảnh trong `results/svg/`)
+
+Vẽ 6 file nhóm (b) (547, 853, 572, 105, 124, 257) từ output gốc. Quan sát:
+
+1. **Khe giữa các cột mảnh vừa** (lớn nhất): mảnh ống quần thon dần / có cạnh lõm xếp thành cột đứng; hai mảnh cạnh nhau
+   chỉ chạm ở một điểm nên còn khe hình nêm 10–40 mm dọc cả cột (set_000105, 257, 547 giữa tấm). Chỉ có 4 góc 0/90/180/270
+   và BLF chọn góc theo "mép phải nhỏ nhất", không ưu tiên xen kẽ 0°/180° để các cạnh thon lồng vào nhau.
+2. **Vùng mảnh trung bình xếp theo cặp 180°** (set_000853, x ≈ 900–1600 mm/1800 px): cặp có lỗ khuyết ở giữa, các cặp đặt
+   so le kiểu bàn cờ với khoảng trống 20–40 mm — mật độ vùng này chỉ khoảng 60%.
+3. **Mép trên mỗi cột**: tổng chiều cao các mảnh trong cột không vừa 1500 mm, còn dải trống 20–80 mm ở trên/dưới.
+4. Mảnh nhỏ được nhét vào hốc khá tốt (dồn sát mép trái), không phải nguồn phí chính. Mép phải dải: thường còn < 50 mm.
+
+**Phần nào của 4,6 bộ là thật?**
+- Trên 20 file nhóm (b), Kaggle cho n tb 23,5 còn máy cloud 26,2 với cùng code: **~2,7 bộ của khoảng cách nhóm (b) là do máy
+  Kaggle chậm** (4 tiến trình/4 CPU), không phải thuật toán. Nhóm (a): Kaggle 18,25, cloud 18,55.
+- Cận trên `upper_bound` giả định lấp kín 100% diện tích. Nếu mật độ đạt được thực tế cỡ 85% (mức thường gặp của sơ đồ cắt
+  may công nghiệp — giả định, chưa kiểm chứng trên bộ này), n đạt được ≈ n × 0,85 / tỉ lệ vải hiện tại:
+  1000 file: 17,53 × 0,85/0,753 ≈ 19,8 → **khoảng cách "thật" ≈ 2,3 bộ**, ~2,3 bộ còn lại là do cận diện tích lỏng.
+  Nhóm (a) trên cloud: 18,55 → ~20,3 (≈ 1,7 bộ). Nhóm (b): 26,2 → ~29,7 (≈ 3,5 bộ).
+
+### 3.2 Thời gian đi đâu (cProfile + đếm lượt, set_000547, 95 s)
+
+| Phần | Code gốc (dung sai 0,2 mm) | Dung sai 0,5 mm |
+|---|---|---|
+| BLF (`_blf_run`) | 7 lượt, 73,0 s (10,4 s/lượt); riêng `_scan` 64,0 s, `_compact` 8,9 s | 8 lượt, 45,4 s (5,7 s/lượt) |
+| GLS (`gls_rounds`) | 9 lần gọi × 3 vòng, 22,8 s; **0,85 s/vòng** với N = 675 mảnh | 33 lần gọi, 49,3 s; ~0,5 s/vòng, N = 729 |
+| n | 24 | 26 |
+
+- BLF chiếm ~2/3 thời gian. Trung bình mỗi lần `_scan` duyệt ~10 đường X (bước 8 mm), ~0,5 ms/đường.
+- Thử thêm chỉ mục theo trục X cho `_bl_scan` (chỉ duyệt mảnh trong cửa sổ x): **không nhanh hơn** (72,1 s so với 73,0 s) →
+  chi phí không nằm ở vòng duyệt mảnh mà ở phép Minkowski giữa từng **cặp phần lồi** gần đường quét (tỉ lệ bình phương số phần lồi).
+  Bỏ thay đổi này.
+- GLS: mỗi vòng, mỗi mảnh còn lấn thử ~210 vị trí, mỗi vị trí duyệt N mảnh; chi phí cũng dồn vào độ sâu lấn giữa các cặp phần lồi.
+  Với ~30 vòng trong 23 s, GLS hầu như không kịp co dải (log: dải còn 6082–6157 mm khi hết giờ) — đúng với nhận xét "GLS thường
+  chỉ thêm được 1 bộ".
+- Số phần lồi mỗi bộ theo dung sai rút gọn (diện tích tăng): 0,2 mm → 273 phần (+0,15%); 0,5 mm → 184 (+0,39%);
+  1,0 mm → 137 (+1,0%). → Chỗ nóng chung của cả BLF và GLS là số cặp phần lồi; cải tiến 1 nhắm vào đó.
+
+### 3.3–3.4 Các cải tiến đã thử
+
+Điều kiện giữ: trên 40 file (105 s, `--jobs 3`) n tb tăng so với bản trước nó, verifier 0 lỗi, không file nào > 110 s,
+14 bộ stress không kém đi. Mỗi cải tiến được đánh giá trong worktree riêng, chỉ đưa lên `cloud-wip` khi đạt.
+
+Phân tích log `--verbose` của 40 file (bản cải tiến 1 toàn cục) để chọn cải tiến tiếp theo:
+- Lượt BLF xen kẽ không ghép cặp (sửa s09) thắng lượt có cặp ở 4/40 file, thua ở 14, hòa 22.
+- Pha BLF tìm mục tiêu thêm tổng 43 bộ so với lượt xen kẽ; GLS thêm 14 bộ (13/40 file).
+- Lượt BLF ở mục tiêu best+1: lần đầu thành công 23/52; **lần thử lại (đổi chỗ 2 loại mảnh kề nhau) chỉ 1/51**.
+- Mục tiêu ≥ best+2: 60 lượt, 7 thành công, +19 bộ.
+- Khi GLS hỏng, dải còn 6030–6570 mm (thiếu 0,5–9,5%).
