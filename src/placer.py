@@ -169,6 +169,8 @@ def _compact(s, x, y,
 # ---------------------------------------------------------------- dựng hình
 
 MAX_PARTS = 24  # số phần lồi tối đa mong muốn cho một mảnh
+COARSE_TOL = 0.5  # dung sai rút gọn thô (mm), dùng khi giảm được nhiều phần lồi
+COARSE_MIN_GAIN = 0.75  # dùng bản thô nếu số phần lồi <= 75% bản mịn
 GLS_MAX_PIECES = 2500  # quá số mảnh này thì ma trận N x N của GLS quá lớn: bỏ pha GLS
 
 @dataclass
@@ -227,6 +229,12 @@ def build_shapes(types: list[PieceType], gap: float, tol: float,
             cparts = G.convex_parts(G.simplify_outer(t.pts, tl))
             if len(cparts) <= MAX_PARTS:
                 break
+        # thời gian va chạm tỉ lệ bình phương số phần lồi: nếu rút gọn thô hơn (COARSE_TOL) bớt được
+        # nhiều phần lồi thì dùng bản thô (diện tích chỉ tăng ~0,4%, BLF/GLS nhanh ~2 lần)
+        if tl < COARSE_TOL:
+            coarse = G.convex_parts(G.simplify_outer(t.pts, COARSE_TOL))
+            if len(coarse) <= COARSE_MIN_GAIN * len(cparts):
+                cparts = coarse
         parts = [G.inflate_convex(p, r) for p in cparts]
         shapes = []
         for th in candidate_angles(t.pts, L, W):
