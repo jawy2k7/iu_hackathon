@@ -20,6 +20,7 @@ from src.jit import njit
 
 from src.nfp import _mink_line
 
+_ROUND_S = [0.0]  # thời gian một vòng GLS đo được ở lần gọi trước (nhớ giữa các lần resolve)
 OV_TOL = 1e-7  # độ sâu lấn nhỏ hơn mức này coi như không lấn (khe đã chừa dư 0,0005 mm)
 
 _DX = np.array([1.0, -1.0, 0.0, 0.0, 0.7071067811865476, -0.7071067811865476, 0.7071067811865476, -0.7071067811865476])
@@ -204,7 +205,8 @@ def resolve(A: tuple, T_s0: np.ndarray, T_ns: np.ndarray, G_t: np.ndarray, G_s: 
     if ov.sum() <= OV_TOL:
         return True
     best_tot, stall = np.inf, 0
-    per_round = 0.0  # thời gian một vòng đo được (s); Numba không xem giờ được nên chỉ kiểm tra giữa các lần gọi
+    # thời gian một vòng (s), lấy từ lần resolve trước; Numba không xem giờ được nên chỉ kiểm tra giữa các lần gọi
+    per_round = _ROUND_S[0]
     while not deadline.expired():
         # mỗi lần gọi tối đa ~0,3 s để không lố hạn khi N lớn; còn ít giờ hơn một vòng thì dừng
         k = chunk if per_round <= 0.0 else max(1, min(chunk, int(0.3 / per_round)))
@@ -214,6 +216,7 @@ def resolve(A: tuple, T_s0: np.ndarray, T_ns: np.ndarray, G_t: np.ndarray, G_s: 
         tot = gls_rounds(k, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A,
                          n_glob, n_loc, n_ref, rng.randrange(1 << 30))
         per_round = max(per_round * 0.5, (time.monotonic() - t0) / k)
+        _ROUND_S[0] = per_round
         if tot <= 0.0:
             return True
         if tot < best_tot * 0.98:
