@@ -33,3 +33,15 @@ Máy cloud 4 CPU (nproc = 4), mọi mức chạy `--jobs 3`, Python 3.13.14, num
 Log: BLF xen kẽ tb 21,23 bộ; BLF tìm mục tiêu thêm 38 bộ (tổng 40 file); GLS thêm 15 bộ (13 file).
 **Cả 40 file: BLF dừng vì hội tụ** (2 lần hỏng ở best+1) sau tb 19 s; **cả 40 file: GLS dừng vì hết giờ** khi đang co dải
 (dải còn: trung vị 6182 mm, 3/40 file ≤ 6060 mm).
+
+### Mức 300 s (`results/ceiling_300.csv`, log ở `results/ceiling_logs/300/`)
+
+| Nhóm | n tb | n/cận trên (tb file) | Σn/Σcận trên | Tỉ lệ vải | Lỗi | t max (s) |
+|---|---|---|---|---|---|---|
+| (a) | 18,55 | 80,3 % | 80,8 % | 0,7687 | 0 | 290,4 |
+| (b) | 26,85 | 78,9 % | 79,1 % | 0,7670 | 0 | 290,5 |
+| tất cả | 22,70 | 79,6 % | 79,8 % | 0,7679 | 0 | 290,5 |
+
+105 → 300 s: **Δn tb +0,15**; 6/40 file +1 bộ, 0 file +2, 0 file giảm.
+Log: BLF **y hệt** mức 105 (xen kẽ 21,23; +38 bộ; hội tụ ở cả 40 file sau tb 18,6 s — BLF tất định, không dùng thêm giờ).
+GLS thêm 21 bộ (18 file) so với 15 bộ (13 file) ở 105 s; vẫn dừng vì hết giờ ở cả 40 file, dải khi hỏng: trung vị 6152 mm (105 s: 6182).

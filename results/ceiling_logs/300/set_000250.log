@@ -1,0 +1,8 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.1s)
+BLF xen kẽ: 32 bộ (cận trên 41), còn 285.4s
+BLF xen kẽ không ghép cặp: 33 bộ, còn 281.8s
+BLF lượt 1: mục tiêu 34 -> 28 bộ (cận trên 41), còn 279.7s
+BLF lượt 2: mục tiêu 37 -> 16 bộ (cận trên 41), còn 277.9s
+BLF lượt 3: mục tiêu 35 -> 0 bộ (cận trên 41), còn 275.8s
+BLF lượt 4: mục tiêu 34 -> 28 bộ (cận trên 41), còn 273.7s
+GLS lượt 1: 34 bộ -> chưa được (dải còn 6101.1 mm), còn -0.1s
