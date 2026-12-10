@@ -13,6 +13,8 @@
 """
 from __future__ import annotations
 
+import time
+
 import numpy as np
 from src.jit import njit
 
@@ -202,15 +204,22 @@ def resolve(A: tuple, T_s0: np.ndarray, T_ns: np.ndarray, G_t: np.ndarray, G_s: 
     if ov.sum() <= OV_TOL:
         return True
     best_tot, stall = np.inf, 0
+    per_round = 0.0  # thời gian một vòng đo được (s); Numba không xem giờ được nên chỉ kiểm tra giữa các lần gọi
     while not deadline.expired():
-        tot = gls_rounds(chunk, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A,
+        # mỗi lần gọi tối đa ~0,3 s để không lố hạn khi N lớn; còn ít giờ hơn một vòng thì dừng
+        k = chunk if per_round <= 0.0 else max(1, min(chunk, int(0.3 / per_round)))
+        if per_round > 0.0 and deadline.left() < per_round * k:
+            return False
+        t0 = time.monotonic()
+        tot = gls_rounds(k, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A,
                          n_glob, n_loc, n_ref, rng.randrange(1 << 30))
+        per_round = max(per_round * 0.5, (time.monotonic() - t0) / k)
         if tot <= 0.0:
             return True
         if tot < best_tot * 0.98:
             best_tot, stall = tot, 0
         else:
-            stall += 1
-            if stall >= patience:
+            stall += k  # đếm theo số vòng: patience lần gọi x chunk vòng như trước
+            if stall >= patience * chunk:
                 return False
     return False

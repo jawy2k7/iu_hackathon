@@ -120,6 +120,12 @@ class TestTile(unittest.TestCase):
 
 
 class TestSolve(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        # biên dịch Numba trước (chưa có cache mất ~8 s), nếu không các test hạn 3-5 s ra n = 0
+        from src.placer import warmup
+        warmup()
+
     def _solve(self, inp: dict, seconds: float) -> tuple[int, dict]:
         L, W, types = load_problem(inp)
         types = list(types.values())
