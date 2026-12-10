@@ -32,6 +32,20 @@ uv run python scripts/benchmark.py --files 20 --time 40 --jobs 5       # benchma
 uv run python -m unittest discover -s tests                            # chạy test
 ```
 
+### Thành phần AI: dự đoán số bộ (LightGBM)
+
+`solve.py` mặc định dùng `models/target_lgbm.json` (`--ml off` để tắt, `--ml-oof` để benchmark trung thực bằng mô hình fold
+không chứa file đang giải). Lúc chạy chỉ cần Python thuần (`src/ml.py`), **không** cần LightGBM.
+Huấn luyện lại (LightGBM nằm trong nhóm phụ thuộc không mặc định `train`):
+
+```bash
+uv sync --group train
+uv run python scripts/make_features.py --jobs 3                       # results/features_1000.csv (~47 phút)
+uv run --group train python scripts/train_target.py results/kaggle_v1_1000x105s.tsv   # ghi models/
+```
+
+Chi tiết: `results/lgbm_report.md`.
+
 ## Cấu trúc
 
 | Đường dẫn | Nội dung |
@@ -51,3 +65,4 @@ uv run python -m unittest discover -s tests                            # chạy 
 
 - [Numba](https://numba.pydata.org/): BSD-2-Clause
 - [NumPy](https://numpy.org/): BSD-3-Clause
+- [LightGBM](https://github.com/microsoft/LightGBM): MIT (chỉ dùng khi huấn luyện, nhóm `train`; kéo theo SciPy BSD-3, narwhals MIT)

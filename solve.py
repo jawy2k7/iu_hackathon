@@ -15,7 +15,7 @@ from src.timer import Deadline
 from src.verifier import verify
 
 SAFE_GAP = 1.0005  # biên an toàn khi tự kiểm tra (đề: 1 mm)
-ML_DEFAULT = "off"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
+ML_DEFAULT = "on"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
 
 
 def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):
