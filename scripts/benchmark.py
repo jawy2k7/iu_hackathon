@@ -61,7 +61,7 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "benchmark.csv"))
     ap.add_argument("--list", default="", help="file danh sách tên file (mỗi dòng một tên, # là chú thích)")
     ap.add_argument("--tsv", default="", help="ghi thêm TSV cột: file, n, n_ub, tỉ lệ dùng vải, thời gian, trạng thái")
-    ap.add_argument("--solver-args", default="", help='tham số thêm cho solve.py, vd "--tile-share 0"')
+    ap.add_argument("--solver-args", default="", help='tham số thêm cho solve.py; giá trị bắt đầu bằng "--" phải viết liền dấu =, vd --solver-args="--ml-oof --verbose"')
     a = ap.parse_args()
 
     if a.list:

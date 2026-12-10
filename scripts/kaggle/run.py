@@ -68,7 +68,8 @@ def main() -> int:
            "--time", str(BENCH_TIME), "--jobs", str(jobs),
            "--out", os.path.join(WORK, "result.csv"), "--tsv", os.path.join(WORK, "result.tsv")]
     if BENCH_SOLVER_ARGS:
-        cmd += ["--solver-args", BENCH_SOLVER_ARGS]
+        # dạng "--solver-args=..." để argparse không hiểu nhầm giá trị bắt đầu bằng "--" (vd. "--ml-oof") là cờ
+        cmd += [f"--solver-args={BENCH_SOLVER_ARGS}"]
     with open(os.path.join(WORK, "bench.log"), "w") as log:
         p = sh(cmd, stdout=log, stderr=subprocess.STDOUT)
     shutil.rmtree(os.path.join(WORK, "bundle"), ignore_errors=True)  # chỉ giữ kết quả trong output
