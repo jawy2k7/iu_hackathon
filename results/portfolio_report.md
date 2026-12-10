@@ -1,4 +1,4 @@
-TRẠNG THÁI: ĐANG LÀM
+TRẠNG THÁI: XONG
 
 # Báo cáo A2 (portfolio cấu hình BLF) + A1 (cận trên đã chứng minh, dừng sớm) — nhánh `cloud-portfolio`
 
