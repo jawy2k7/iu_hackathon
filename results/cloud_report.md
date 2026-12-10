@@ -1,7 +1,16 @@
 # Báo cáo chạy trên cloud (Claude Code) — nhánh `cloud-wip`
 
-> Bản nháp, cập nhật sau mỗi mục. Máy cloud: 4 CPU (nproc = 4), Python 3.13.14, numba 0.68.1.
+> Mọi commit đã push lên `cloud-wip` (không đụng `main`). Máy cloud: 4 CPU (nproc = 4), Python 3.13.14, numba 0.68.1.
 > Mọi số đo trước/sau trong báo cáo này đo lại trên chính máy cloud (không so trực tiếp với số Kaggle).
+
+## Tóm tắt
+
+- **Lỗi nghiêm trọng đã sửa:** repo chỉ đọc + HOME chỉ đọc làm Numba crash lúc import → không có output (0 điểm). Nay tự chuyển cache sang thư mục tạm hoặc tắt cache.
+- **40 file đánh giá (105 s, cùng máy cloud):** n tb **22,38 → 22,60** (+0,22 bộ/file; nhóm (b) 26,20 → 26,65), max thời gian 100,4 → 95,6 s, 0 lỗi verifier.
+- **14 bộ stress:** 0 lỗi ở khe 1,0005 mm, không bộ nào kém; s01 198 → 200, s09 10 → 11 (bằng v0). s07 = 9 là **tối ưu** khi khe ≥ 1,0005 mm (đã chứng minh); muốn 10 bộ phải hạ biên → team chốt.
+- **Thời gian:** đo nguội `--jobs 1` mọi file < 99 s; thư mục chỉ đọc + chưa cache: biên dịch 7,6 s, tổng 95,4 s.
+- **3 cải tiến thử:** giữ 1 (dung sai rút gọn 0,5 mm cho mảnh nhiều phần lồi), revert 2 (bước quét mịn khi thử lại; GLS dừng sớm).
+- **Kaggle:** `scripts/kaggle/` sẵn sàng (đã chạy thử giả lập), lệnh ở cuối báo cáo. Kết quả test: 43/43 qua, kể cả khi chưa có cache Numba (trước: 1 fail khi chưa có cache).
 
 ## Môi trường và số đo gốc
 
@@ -13,7 +22,7 @@
 - `scripts/benchmark.py` thêm `--list` (danh sách file), `--tsv` (cùng cột với file Kaggle), thư mục output riêng cho mỗi lần chạy; bỏ qua `manifest.json` khi chạy trên `tests/stress`.
 - `scripts/eval_summary.py`: tóm tắt CSV theo nhóm (a)/(b).
 
-## Số đo gốc (code trước khi sửa, commit `a45c885`+WIP `5fdf9e2`)
+## Số đo gốc (code trước khi sửa, commit `5fdf9e2`)
 
 40 file đánh giá, 105 s/file, `--jobs 3` (`results/eval40_baseline.csv`):
 
@@ -27,7 +36,7 @@ Lưu ý: nhóm (b) trên máy cloud đạt n cao hơn nhiều so với số Kagg
 (vd. set_000547: Kaggle 15, cloud 24). Một phần lớn "khoảng cách 4,6 bộ" của nhóm (b) trên Kaggle là do
 máy Kaggle chậm hơn (4 tiến trình/4 CPU), không phải do thuật toán. Xem thêm mục 3.1.
 
-## MỤC 1 — Không bị 0 điểm trên đề ẩn
+## MỤC 1 (mục 2 của prompt) — Không bị 0 điểm trên đề ẩn
 
 ### 1. s07 (khe nội bộ 1,001 mm)
 
@@ -125,7 +134,7 @@ Không bộ nào kém đi; s01 +2, s09 +1. s01 và s13 giờ dùng hết thời 
 5 file −1 bộ, 1 file +1 bộ. Phần lớn là chi phí của lượt BLF xen kẽ thứ hai (không ghép cặp) cho s09, cộng
 dao động do các tiến trình chạy song song. Mục 1 là sửa an toàn nên vẫn giữ; mục 3 bù lại phần này.
 
-## MỤC 2 — Cải thiện thuật toán xếp
+## MỤC 2 (mục 3 của prompt) — Cải thiện thuật toán xếp
 
 ### 3.1 Vải bị phí ở đâu (SVG nhóm (b), ảnh trong `results/svg/`)
 
@@ -176,3 +185,98 @@ Phân tích log `--verbose` của 40 file (bản cải tiến 1 toàn cục) đ�
 - Lượt BLF ở mục tiêu best+1: lần đầu thành công 23/52; **lần thử lại (đổi chỗ 2 loại mảnh kề nhau) chỉ 1/51**.
 - Mục tiêu ≥ best+2: 60 lượt, 7 thành công, +19 bộ.
 - Khi GLS hỏng, dải còn 6030–6570 mm (thiếu 0,5–9,5%).
+
+| # | Cải tiến | 40 file: n tb (trước → sau) | Hơn / kém | Max thời gian | Lỗi | Stress | Kết luận |
+|---|---|---|---|---|---|---|---|
+| 1a | Dung sai rút gọn 0,2 → 0,5 mm cho mọi mảnh | 22,27 → 22,65 | 16 / 2 | 95,6 s | 0 | **s09 11 → 10** | Không giữ (stress kém), làm lại thành 1b |
+| 1b | Dung sai 0,5 mm chỉ cho loại mảnh giảm ≥ 25% số phần lồi | 22,27 → **22,60** | 13 / 1 | 95,6 s | 0 | giống hệt mục 1 | **Giữ** (commit "Cải tiến 1") |
+| 2 | Lượt BLF thử lại ở best+1 dùng bước quét 4 mm thay vì đổi chỗ loại mảnh | 22,60 → 22,50 | 0 / 4 | 97,0 s | 0 | s01 200 → 204 | **Revert** (`git revert`, commit b48a247) |
+| 3 | GLS dừng sớm giữa các cặp phần lồi khi chi phí đã vượt mức tốt nhất (đo vi mô: `_cost` 125 → 77 µs, quyết định GLS giữ nguyên) | 22,60 → 22,52 | 1 / 4 | 95,7 s | 0 | giữ nguyên | **Revert** (commit 550a8a3); số vòng GLS chỉ +10% (144 → 158 trên set_000547) |
+
+Ý tưởng đã thử nhanh nhưng bỏ trước khi chạy 40 file (không đạt ngay trên phép đo nhỏ):
+- **Chỉ mục trục X cho `_bl_scan`** (cửa sổ trượt): BLF 73,0 s → 72,1 s trên set_000547, không đáng kể.
+- **Kiểm tra bao lồi trước các cặp phần lồi trong GLS**: `_cost` 125 → 127 µs (các cặp trong GLS thật sự chồng nhau nên không lọc được).
+- **GLS chèn thẳng bộ mới vào tấm dài L** (đặt ngẫu nhiên rồi gỡ lấn, kiểu sparrow) trước khi dùng dải 2L: 0/4 lần thành công
+  trên set_000543, 000600, 000382, 000000, mỗi lần tốn 17–30 s (patch: không commit).
+
+**Nhận xét về độ nhiễu:** cải tiến 3 không đổi quyết định của GLS mà vẫn ra 1 file hơn / 4 file kém → kết quả từng file dao động ±1 bộ
+theo thời điểm (BLF/GLS dừng theo đồng hồ, 3 tiến trình song song). Chênh lệch trung bình < ~0,1 bộ trên 40 file nên coi là nhiễu;
+cải tiến 1 (+0,33, 13 hơn / 1 kém) vượt rõ mức này.
+
+### Bảng trước/sau cuối cùng (40 file, 105 s, `--jobs 3`, máy cloud)
+
+| Phiên bản | Nhóm | n tb | Tỉ lệ vải | P90 (s) | Max (s) | Lỗi verifier |
+|---|---|---|---|---|---|---|
+| Gốc (`eval40_baseline.csv`) | (a) | 18,55 | 0,7694 | 98,9 | 100,4 | 0 |
+| | (b) | 26,20 | 0,7475 | 97,8 | 100,0 | 0 |
+| | tất cả | 22,38 | 0,7584 | 98,6 | 100,4 | 0 |
+| Sau mục 1 (`eval40_muc1.csv`) | (a) | 18,45 | 0,7663 | 96,1 | 96,3 | 0 |
+| | (b) | 26,10 | 0,7446 | 96,1 | 96,3 | 0 |
+| | tất cả | 22,27 | 0,7554 | 96,1 | 96,3 | 0 |
+| **Cuối: mục 1 + cải tiến 1** (`eval40_exp1b.csv`) | (a) | 18,55 | 0,7687 | 95,5 | 95,5 | 0 |
+| | (b) | 26,65 | 0,7602 | 95,4 | 95,6 | 0 |
+| | tất cả | **22,60** | 0,7645 | 95,5 | 95,6 | 0 |
+
+Ghi chú: "tỉ lệ dùng vải" lấy từ verifier như trong benchmark. Bản cuối trên `cloud-wip` có thêm commit "GLS nhớ thời gian một vòng"
+(chỉ ảnh hưởng thời gian, đã có trong lượt đo `eval40_exp1b`).
+
+### Khởi động nguội và thư mục chỉ đọc — code cuối
+
+`set_000170` (file chậm nhất ở phép đo thời gian), repo mount `ro`, HOME = thư mục chỉ đọc, xóa mọi cache:
+khởi động (nạp + biên dịch) **7,8 s**, tổng **95,4 s**, n = 19, verifier `--gap 1,0005`: hợp lệ.
+
+## Benchmark 1000 file trên Kaggle — lệnh chạy trên máy cá nhân
+
+Chi tiết trong `scripts/kaggle/README.md`. Đã kiểm tra `bash -n make.sh`, `py_compile` cho `run.py`/`compare.py`, JSON metadata hợp lệ,
+và chạy thử đầu-cuối trên máy cloud (giả lập `/kaggle/input` bằng `KAGGLE_INPUT_DIR`, 2 file): cài Python 3.13 + numba qua `uv sync --frozen`,
+xuất `result.tsv` đúng 6 cột. Không chạy gì trên Kaggle.
+
+```bash
+git fetch origin cloud-wip && git checkout cloud-wip
+git clone https://github.com/miqua2308/ITHackathon.git ../ITHackathon      # nếu chưa có
+# khóa API ở ~/.kaggle/kaggle.json (chmod 600)
+export KAGGLE_USER=<tên-tài-khoản-kaggle>
+bash scripts/kaggle/make.sh                       # tạo/cập nhật dataset riêng tư + đẩy kernel CPU (≈ 7,5 giờ)
+uvx kaggle kernels status $KAGGLE_USER/iu-nesting-bench-run
+uvx kaggle kernels output $KAGGLE_USER/iu-nesting-bench-run -p /tmp/kaggle_out
+cp /tmp/kaggle_out/result.tsv results/kaggle_cloudwip_1000x105s.tsv
+uv run python scripts/kaggle/compare.py results/kaggle_v1_1000x105s.tsv results/kaggle_cloudwip_1000x105s.tsv
+```
+
+## Quyết định đang chờ team chốt
+
+1. **Biên an toàn khe (liên quan s07).** Hiện: xếp với khe 1,001 mm, tự kiểm 1,0005 mm. Đã giữ nguyên (an toàn nhất).
+   - (A) Giữ 1,001/1,0005 mm. + An toàn trước sai số làm tròn của máy chấm. − Mất bộ ở ca "vừa khít đúng 1 mm" như s07 (9 thay vì 10); trên dữ liệu train ảnh hưởng không đáng kể.
+   - (B) Hạ xuống 1,0001/1,00005 mm. + Gần như không mất ca vừa khít thật (s07 vẫn chỉ 9 vì cần đúng 1,000). − Biên nhỏ, cần kiểm chứng web checker (việc 6) làm tròn thế nào.
+   - (C) Hai lượt: xếp với biên (A); nếu cận trên với khe đúng 1 mm lớn hơn n thì thử thêm lượt với khe 1,0 + 1e-9 và chỉ nhận nếu verifier ≥ 1,0 mm. + Lấy được s07 = 10. − Có rủi ro bị checker coi 0,9999999999 là vi phạm → mất bộ / bị phạt; cần web checker để quyết.
+2. **Phân thời gian BLF/GLS và vai trò GLS.** Log 40 file: BLF thêm 43 bộ so với lượt xen kẽ, GLS thêm 14 bộ (13/40 file) dù dùng ~70% thời gian.
+   - (A) Giữ như hiện tại. − GLS tốn nhiều giờ cho ít bộ.
+   - (B) Đầu tư tăng tốc GLS (lưới không gian, proxy độ lấn rẻ kiểu sparrow) — đây là hướng có thể lấy lại ~2 bộ "thật". − Tốn công, rủi ro.
+   - (C) Thêm chiến lược xếp nền khác cho mảnh vừa (xen kẽ 0°/180° theo cột, nhiều góc hơn) vì SVG cho thấy phí vải chủ yếu ở khe giữa các cột mảnh thon.
+3. **Dung sai rút gọn (cải tiến 1)**: 0,5 mm cho mảnh nhiều phần lồi làm mảnh "to" ra tối đa 0,5 mm mỗi phía. Hợp lệ (luôn phình ra ngoài), nhưng nếu team muốn khe thực tế sát 1 mm hơn thì có thể đổi `COARSE_TOL` trong `src/placer.py`.
+
+## Gợi ý cho AI_USAGE.md (bảng "Nhật ký sử dụng")
+
+```
+| 10/12/2026 | scripts/benchmark.py (--list, --tsv, log), scripts/eval_summary.py, results/eval_files.txt | Claude Code trên cloud | Sinh toàn bộ | Benchmark theo danh sách file cố định 40 file, xuất TSV kiểu Kaggle, tóm tắt theo nhóm | |
+| 10/12/2026 | scripts/kaggle/ (make.sh, run.py, compare.py, metadata, README.md), .gitignore | Claude Code trên cloud | Sinh toàn bộ | Đóng gói code + dữ liệu train thành dataset Kaggle riêng tư, kernel CPU chạy benchmark 1000 file, so sánh TSV | |
+| 10/12/2026 | src/jit.py, src/gls.py, src/nfp.py, src/placer.py (warmup), solve.py | Claude Code trên cloud | Sinh toàn bộ | Không crash khi thư mục chỉ đọc (cache Numba sang thư mục tạm/tắt cache), biên dịch trước khi khởi động | |
+| 10/12/2026 | src/placer.py (BLF xen kẽ không ghép cặp, BLF dùng hết giờ khi không chạy được GLS), src/gls.py (kiểm tra hạn thích ứng) | Claude Code trên cloud | Sinh toàn bộ | Sửa s09 kém v0, s01/s13 dừng sớm, GLS lố hạn khi N lớn | |
+| 10/12/2026 | src/placer.py (COARSE_TOL: rút gọn 0,5 mm cho mảnh nhiều phần lồi) | Claude Code trên cloud | Sinh toàn bộ | Cải tiến 1 sau khi profile: BLF nhanh ~2 lần, 40 file n tb 22,27 → 22,60 | |
+| 10/12/2026 | tests/test_solver.py (s07, warmup) | Claude Code trên cloud | Sinh toàn bộ | Test chứng minh s07 tối đa 9 bộ với khe 1,0005 mm; test không còn phụ thuộc cache Numba | |
+| 10/12/2026 | results/cloud_report.md | Claude Code trên cloud | Sinh toàn bộ | Báo cáo phân tích, số đo trước/sau, các cải tiến thử và revert | |
+```
+
+## Gợi ý cho PROGRESS.md
+
+- **Bảng công việc:**
+  - Việc 8 (`timer.py`): giữ ✅, sửa ghi chú: "Đo nguội --jobs 1: max 98,7 s; GLS kiểm tra hạn ≤ 0,3 s/lần".
+  - Việc 10 (`benchmark.py`): 🟡 → 🟡 (giữ), ghi chú: "Có --list/--tsv; script Kaggle ở scripts/kaggle/, chờ chạy 1000 file".
+  - Việc 11 (Tối ưu): 🟡 (giữ), ghi chú: "Cải tiến 1 (dung sai 0,5 mm) +0,33 bộ/file trên 40 file; ô lặp khối chưa thắng".
+  - Việc 13 (Test giống đề ẩn): 🟡 → ✅, ghi chú: "14 bộ stress 0 lỗi; s09 = 11 (bằng v0); s07 = 9 là tối ưu với khe 1,0005; repo chỉ đọc không còn crash".
+- **Nhật ký hằng ngày — 10/12:**
+  - Đã làm: (cloud) sửa crash khi thư mục chỉ đọc + biên dịch Numba trước; sửa s09 (11 bộ), s01/s13 dừng sớm; GLS kiểm tra hạn thích ứng; profile: BLF ~2/3 thời gian, chỗ nóng là Minkowski cặp phần lồi; cải tiến 1 dung sai 0,5 mm: 40 file n tb 22,38 → 22,60; thử và revert bước quét mịn; script Kaggle 1000 file.
+  - Vướng: s07 cần khe đúng 1 mm (chờ chốt biên an toàn); GLS vẫn chậm (~0,4 s/vòng với 700 mảnh), chỉ thêm bộ ở 13/40 file.
+  - Ngày mai: chạy scripts/kaggle/make.sh cho 1000 file; thử web checker (việc 6) để chốt biên an toàn; team chọn hướng tăng tốc GLS hay xếp nền mới.
+- **Kết quả benchmark (thêm dòng):**
+  - `| 10/12/2026 | cloud-wip sau mục 1 + cải tiến 1 (105 s, cloud 4 CPU, 3 luồng) | 40 | 22,60 (gốc cùng máy 22,38) | 76,5% | 95,5 s | 0 |`
