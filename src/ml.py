@@ -92,12 +92,13 @@ class TargetModel:
         return n if math.isfinite(n) else None
 
 
-def model_path(input_path: str | None = None, oof: bool = False, model_dir: str = MODEL_DIR) -> str | None:
+def model_path(input_path: str | None = None, oof: bool = False, model_dir: str | None = None) -> str | None:
     """Chọn file mô hình. oof=True: mô hình của fold KHÔNG chứa file input (tra models/folds.json).
 
     Trả về None nếu chế độ oof mà không tra được fold (file không có trong tập huấn luyện thì
     dùng mô hình đầy đủ, vì không có rò rỉ).
     """
+    model_dir = model_dir or MODEL_DIR
     if not oof:
         return os.path.join(model_dir, "target_lgbm.json")
     name = os.path.splitext(os.path.basename(input_path or ""))[0]
