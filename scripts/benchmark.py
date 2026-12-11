@@ -29,10 +29,17 @@ from src.placer import upper_bound  # noqa: E402
 from src.verifier import verify  # noqa: E402
 
 
-def run_one(path: str, out_dir: str, budget: float, extra: list[str] = ()) -> dict:
+def run_one(path: str, out_dir: str, budget: float, extra: list[str] = (), trial_dir: str = "") -> dict:
     """Chạy solve.py cho một file, kiểm tra lại bằng verifier (khe 1 mm như đề)."""
     name = os.path.splitext(os.path.basename(path))[0]
     out = os.path.join(out_dir, name + ".out.json")
+    extra = list(extra)
+    if trial_dir:
+        os.makedirs(trial_dir, exist_ok=True)
+        tl = os.path.join(trial_dir, name + ".jsonl")
+        if os.path.exists(tl):
+            os.remove(tl)
+        extra += ["--trial-log", tl]
     t0 = time.monotonic()
     proc = subprocess.run([sys.executable, os.path.join(ROOT, "solve.py"), path, out, "--time", str(budget), *extra],
                           capture_output=True, text=True)
@@ -61,6 +68,7 @@ def main() -> int:
     ap.add_argument("--out", default=os.path.join(ROOT, "results", "benchmark.csv"))
     ap.add_argument("--list", default="", help="file danh sách tên file (mỗi dòng một tên, # là chú thích)")
     ap.add_argument("--tsv", default="", help="ghi thêm TSV cột: file, n, n_ub, tỉ lệ dùng vải, thời gian, trạng thái")
+    ap.add_argument("--trial-dir", default="", help="thư mục ghi log lượt thử: mỗi file một <tên>.jsonl (solve.py --trial-log)")
     ap.add_argument("--solver-args", default="", help='tham số thêm cho solve.py; giá trị bắt đầu bằng "--" phải viết liền dấu =, vd --solver-args="--ml-oof --verbose"')
     a = ap.parse_args()
 
@@ -88,7 +96,7 @@ def main() -> int:
     with open(a.out, "w", newline="", encoding="utf-8") as f, ThreadPoolExecutor(a.jobs) as ex:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
-        for row in ex.map(lambda p: run_one(p, out_dir, a.time, a.solver_args.split()), files):
+        for row in ex.map(lambda p: run_one(p, out_dir, a.time, a.solver_args.split(), a.trial_dir), files):
             rows.append(row)
             w.writerow(row)
             f.flush()  # ghi ngay từng dòng: bị ngắt giữa chừng vẫn còn kết quả

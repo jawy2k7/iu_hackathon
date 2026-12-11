@@ -23,6 +23,7 @@ from src import geometry as G
 from src.gls import OV_TOL, pair_overlap, resolve
 from src.nfp import TWO_PI, _mink_line
 from src.timer import Deadline
+from src.retry import State, choose_move, first_fail, move_candidates
 from src.verifier import PieceType
 
 
@@ -908,7 +909,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
               deadline: Deadline, blf_deadline: Deadline, use_gls: bool = True, log=None,
               predict=None, nh: float | None = None, stop_at: int | None = None,
               rng: random.Random | None = None, floor: int = 0,
-              pair_hint: list[list[int]] | None = None) -> BlfResult:
+              pair_hint: list[list[int]] | None = None, retry: str = "cu", trial_log=None) -> BlfResult:
     """Pha BLF của một cấu hình: lượt xen kẽ rồi tìm nhị phân mục tiêu; dừng khi hội tụ (2 lần hỏng ở
     best+1, nếu GLS chạy được), hết blf_deadline, hoặc đạt stop_at (cận trên đã chứng minh).
 
@@ -917,6 +918,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     trong kết quả). floor: số bộ của bố cục tốt nhất đã có (cấu hình trước): tìm mục tiêu bắt đầu từ
     floor + 1 và hội tụ khi hỏng 2 lần ở floor + 1, vì kết quả ≤ floor bộ không còn ích.
     pair_hint: cặp ghép đã chọn ở cấu hình trước, dùng khi cfg.pairs = "auto" mà không chạy lượt xen kẽ.
+    retry: "cu" (đổi một cặp kề từ thứ tự gốc, như cũ), "moi" (không lặp trạng thái, nước đi cộng dồn, src/retry.py),
+    "khampha" (như moi nhưng chọn nước đi ngẫu nhiên đều, để thu dữ liệu). trial_log: hàm nhận dict, gọi mỗi lượt tìm mục tiêu.
     """
     import time
     t_start = time.monotonic()
@@ -976,18 +979,57 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     def gls_can_run() -> bool:
         return use_gls and (best_n + 1) * sum(qty) <= GLS_MAX_PIECES
 
+    areas = [t.area for t in types]
+    can_pair = [bool(g) for g in pair_groups]
+    base_state = State(tuple(base_order), tuple(can_pair))
+    cur, last, state_target, tried_by, prev_info = base_state, None, None, {}, None
+    mrng = random.Random(cfg.seed * 7919 + 13)  # rng riêng của nước đi: không đụng rng của chế độ cũ
+    t_total = max(deadline.left(), 1e-9)
+
+    def need_t(tg: int) -> list[int]:
+        return [tg * q for q in qty]
+
     if use_gls and not gls_can_run():
         blf_deadline = deadline  # pha GLS sẽ không chạy (quá nhiều mảnh): BLF dùng hết thời gian
     while best_n < stop_at and not blf_deadline.expired() and not (gls_can_run() and fails >= 2):
         lvl = max(best_n, floor)
         if target <= lvl:
             break
-        order = list(base_order)
-        if fails and len(order) > 1:  # lượt trước thất bại ở cùng mục tiêu: đổi chỗ 2 loại kề nhau
-            i = rng.randrange(len(order) - 1)
-            order[i], order[i + 1] = order[i + 1], order[i]
+        pg_run, move, n_tried = pair_groups, ("none", None), 0
+        if retry == "cu":
+            if not fails:
+                prev_info = None
+            order = list(base_order)
+            if fails and len(order) > 1:  # lượt trước thất bại ở cùng mục tiêu: đổi chỗ 2 loại kề nhau
+                i = rng.randrange(len(order) - 1)
+                order[i], order[i + 1] = order[i + 1], order[i]
+                move = ("cu_swap", i)
+        else:
+            if state_target != target:  # mục tiêu mới: về trạng thái gốc
+                state_target, cur, last, prev_info = target, base_state, None, None
+            tried = tried_by.setdefault(target, set())
+            if last is not None or cur in tried:
+                fail_t = first_fail(cur.order, last[1], need_t(target)) if last is not None else None
+                cands = move_candidates(cur, fail_t, areas, can_pair, tried, mrng)
+                ch = choose_move(cands, retry, mrng)
+                if ch is None:  # hết trạng thái mới ở mục tiêu này: hội tụ
+                    if target > lvl + 1:
+                        hi = target - 1
+                        target = (lvl + 1 + hi) // 2
+                        continue
+                    break
+                move, cur = (ch[0], ch[1]), ch[2]
+            tried.add(cur)
+            n_tried = len(tried)
+            order = list(cur.order)
+            pg_run = [pair_groups[t] if cur.flags[t] else [] for t in range(len(qty))]
+        pre = None
+        if trial_log is not None:
+            pre = dict(attempt=attempt + 1, target=target, lvl=lvl, n_ub=n_ub, order=order,
+                       pairs=[int(bool(g)) for g in pg_run], prev=prev_info, move=move[0], move_param=move[1],
+                       n_tried=n_tried, time_left_frac=round(max(0.0, deadline.left()) / t_total, 4))
         t1 = time.monotonic()
-        n_sets, placed = _blf_run(shapes, arr, groups, pair_groups, qty, order, target, lvl,
+        n_sets, placed = _blf_run(shapes, arr, groups, pg_run, qty, order, target, lvl,
                                   L, W, cfg.step, blf_deadline)
         run_t += time.monotonic() - t1
         run_k += 1
@@ -997,6 +1039,18 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
                 f"còn {deadline.left():.1f}s")
         # lượt không xen kẽ dừng giữa chừng khi n ≤ lvl (các loại sau chưa xếp): chỉ nhận khi mọi loại đủ mảnh
         complete = all(len(placed[t]) >= n_sets * qty[t] for t in range(len(qty)))
+        need_all = max(1, target * sum(qty))
+        got = sum(min(len(placed[t]), target * qty[t]) for t in range(len(qty)))
+        ft = first_fail(tuple(order), [len(x) for x in placed], need_t(target))
+        last = (n_sets, [len(x) for x in placed])
+        prev_info = dict(n_sets=n_sets, placed_frac=round(got / need_all, 4), fail_type=ft,
+                         fail_pos=None if ft is None else order.index(ft),
+                         fail_placed=None if ft is None else len(placed[ft]), fail_need=None if ft is None else target * qty[ft],
+                         target=target)
+        if trial_log is not None:
+            pre.update(success=n_sets >= target, n_sets=n_sets, placed_frac=round(got / need_all, 4),
+                       secs=round(time.monotonic() - t1, 4))
+            trial_log(pre)
         if n_sets > best_n and complete:
             if n_sets > lvl:
                 fails = 0
@@ -1027,7 +1081,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                  tile_share: float = 0.0, interleave: bool = True, log=None,
                  predict=None, portfolio: tuple[BlfConfig, ...] | None = None,
                  gls_share: float = PORTFOLIO_GLS_SHARE, proven_ub: int | None = None,
-                 stats: dict | None = None) -> tuple[int, list[tuple[int, float, float, float]]]:
+                 stats: dict | None = None, retry: str = "cu",
+                 trial_log=None) -> tuple[int, list[tuple[int, float, float, float]]]:
     """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
 
     predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
@@ -1104,7 +1159,9 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
             hint = pc.pair_groups if any(best.pair_groups) else [[] for _ in qty]
         r = blf_phase(pc, L, W, types, cfg, deadline, blf_deadline, use_gls=use_gls, log=log,
                       predict=predict, nh=nh, stop_at=stop_at, rng=rng if k == 0 else None,
-                      floor=best.n if best is not None else 0, pair_hint=hint)
+                      floor=best.n if best is not None else 0, pair_hint=hint,
+                      retry=retry, trial_log=(None if trial_log is None else
+                                              lambda d, _n=cfg.name: trial_log({"cfg": _n, **d})))
         nh = r.nh
         if k == 0:
             base_cost = max(r.run_s or r.seconds, 0.05) / cfg.cost

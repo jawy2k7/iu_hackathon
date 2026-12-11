@@ -1,5 +1,5 @@
 """Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]
-          [--portfolio on|off] [--gls-share 0.4] [--no-gls]"""
+          [--portfolio on|off] [--gls-share 0.4] [--no-gls] [--retry cu|moi|khampha] [--trial-log f.jsonl]"""
 from __future__ import annotations
 
 import time
@@ -59,11 +59,12 @@ def proven_bound(L: float, W: float, types: list, log=None) -> int | None:
 def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadline,
           log=None, tile_share: float = 0.0, interleave: bool = True,
           predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE,
-          proven_ub: int | None = None, use_gls: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          proven_ub: int | None = None, use_gls: bool = True, retry: str = "cu",
+          trial_log=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
                              predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub,
-                             use_gls=use_gls)
+                             use_gls=use_gls, retry=retry, trial_log=trial_log)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -99,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="tắt pha GLS (cả --portfolio on/off): cấu hình đầu chạy BLF tới hạn, không chừa giờ cho GLS")
     ap.add_argument("--bound-stop", choices=("on", "off"), default="on",
                     help="dừng mọi pha ngay khi n đạt cận trên ĐÃ CHỨNG MINH (src/bounds.py)")
+    ap.add_argument("--retry", choices=("cu", "moi", "khampha"), default="cu",
+                    help="cách thử lại khi lượt BLF thất bại: cu (như cũ), moi (không lặp trạng thái), khampha (nước đi ngẫu nhiên, thu dữ liệu)")
+    ap.add_argument("--trial-log", default="", help="ghi mỗi lượt tìm mục tiêu một dòng JSON vào file này (mặc định tắt)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
@@ -111,11 +115,23 @@ def main(argv: list[str] | None = None) -> int:
     deadline = Deadline(a.time - 10.0, start=START)
     proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
+    trial_log, fh = None, None
+    if a.trial_log:
+        import json
+        import os
+        os.makedirs(os.path.dirname(os.path.abspath(a.trial_log)), exist_ok=True)
+        fh = open(a.trial_log, "a", encoding="utf-8")
+        stem = os.path.splitext(os.path.basename(a.input))[0]
+
+        def trial_log(d: dict) -> None:
+            fh.write(json.dumps({"file": stem, "mode": a.retry, **d}, separators=(",", ":")) + "\n")
+            fh.flush()
     placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
                             interleave=not a.no_interleave, predict=predict,
                             portfolio=((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
                                         PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None),
-                            gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls)
+                            gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls,
+                            retry=a.retry, trial_log=trial_log)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")
