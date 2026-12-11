@@ -1,0 +1,29 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 40, 'width': None, 'disk': None, 'best': 40} (38 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold2.json
+[m_goc] dựng hình góc mbr: 30 hình, 0.47s
+[m_goc] BLF xen kẽ: 29 bộ (cận trên 40), còn 87.5s
+[m_goc] BLF xen kẽ không ghép cặp: 29 bộ, còn 83.6s
+[m_goc] ML: mục tiêu 31, hi 32 (cũ: 31)
+[m_goc] BLF lượt 1: mục tiêu 31 -> 31 bộ (cận trên 40), còn 79.0s
+[m_goc] BLF lượt 2: mục tiêu 32 -> 22 bộ (cận trên 40), còn 75.7s
+[m_goc] BLF lượt 3: mục tiêu 32 -> 11 bộ (cận trên 40), còn 72.2s
+[m_goc] xong: 31 bộ, dải 5965.5 mm, 21.8s, còn 72.2s
+[m_khongcap] BLF lượt 1: mục tiêu 32 -> 24 bộ (cận trên 40), còn 70.1s
+[m_khongcap] BLF lượt 2: mục tiêu 32 -> 27 bộ (cận trên 40), còn 67.9s
+[m_khongcap] xong: 0 bộ, dải 0.0 mm, 4.4s, còn 67.9s
+[m_dai] BLF lượt 1: mục tiêu 32 -> 21 bộ (cận trên 40), còn 64.0s
+[m_dai] BLF lượt 2: mục tiêu 32 -> 21 bộ (cận trên 40), còn 59.9s
+[m_dai] xong: 21 bộ, dải 5993.6 mm, 8.0s, còn 59.9s
+[m_buoc6] BLF lượt 1: mục tiêu 32 -> 25 bộ (cận trên 40), còn 55.7s
+[m_buoc6] BLF lượt 2: mục tiêu 32 -> 25 bộ (cận trên 40), còn 51.7s
+[m_buoc6] xong: 0 bộ, dải 0.0 mm, 8.2s, còn 51.7s
+[m_cocap] BLF lượt 1: mục tiêu 32 -> 22 bộ (cận trên 40), còn 48.4s
+[m_cocap] BLF lượt 2: mục tiêu 32 -> 11 bộ (cận trên 40), còn 45.1s
+[m_cocap] xong: 0 bộ, dải 0.0 mm, 6.6s, còn 45.1s
+[g4] bỏ qua: còn 7.4s cho BLF, ước cần 9.6s
+[m_xao1] bỏ qua: còn 7.4s cho BLF, ước cần 9.1s
+[m_cao] bỏ qua: còn 7.4s cho BLF, ước cần 9.1s
+[m_xao2] bỏ qua: còn 7.4s cho BLF, ước cần 9.1s
+portfolio: thắng m_goc (31 bộ, dải 5965.5 mm); m_goc=31, m_khongcap=0, m_dai=21, m_buoc6=0, m_cocap=0
+GLS lượt 1: 32 bộ -> chưa được (dải còn 6161.6 mm), còn -0.0s

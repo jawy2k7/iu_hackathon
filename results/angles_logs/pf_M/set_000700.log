@@ -1,0 +1,33 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 34, 'width': None, 'disk': None, 'best': 34} (42 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold4.json
+[m_goc] dựng hình góc mbr: 30 hình, 0.47s
+[m_goc] BLF xen kẽ: 25 bộ (cận trên 34), còn 90.9s
+[m_goc] BLF xen kẽ không ghép cặp: 24 bộ, còn 88.9s
+[m_goc] ML: mục tiêu 27, hi 28 (cũ: 27)
+[m_goc] BLF lượt 1: mục tiêu 27 -> 27 bộ (cận trên 34), còn 85.4s
+[m_goc] BLF lượt 2: mục tiêu 28 -> 27 bộ (cận trên 34), còn 83.0s
+[m_goc] BLF lượt 3: mục tiêu 28 -> 27 bộ (cận trên 34), còn 80.6s
+[m_goc] xong: 27 bộ, dải 5707.7 mm, 13.4s, còn 80.6s
+[m_khongcap] BLF lượt 1: mục tiêu 28 -> 14 bộ (cận trên 34), còn 78.5s
+[m_khongcap] BLF lượt 2: mục tiêu 28 -> 27 bộ (cận trên 34), còn 77.1s
+[m_khongcap] xong: 0 bộ, dải 0.0 mm, 3.4s, còn 77.1s
+[m_dai] BLF lượt 1: mục tiêu 28 -> 22 bộ (cận trên 34), còn 74.2s
+[m_dai] BLF lượt 2: mục tiêu 28 -> 22 bộ (cận trên 34), còn 71.2s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 6.0s, còn 71.2s
+[m_buoc6] BLF lượt 1: mục tiêu 28 -> 28 bộ (cận trên 34), còn 68.3s
+[m_buoc6] BLF lượt 2: mục tiêu 29 -> 15 bộ (cận trên 34), còn 63.5s
+[m_buoc6] BLF lượt 3: mục tiêu 29 -> 17 bộ (cận trên 34), còn 58.7s
+[m_buoc6] xong: 28 bộ, dải 5887.9 mm, 12.5s, còn 58.7s
+[m_cocap] BLF lượt 1: mục tiêu 29 -> 13 bộ (cận trên 34), còn 55.1s
+[m_cocap] BLF lượt 2: mục tiêu 29 -> 11 bộ (cận trên 34), còn 51.4s
+[m_cocap] xong: 0 bộ, dải 0.0 mm, 7.3s, còn 51.4s
+[g4] dựng hình góc goc: 30 hình, 0.47s
+[g4] BLF lượt 1: mục tiêu 29 -> 8 bộ (cận trên 34), còn 47.1s
+[g4] BLF lượt 2: mục tiêu 29 -> 10 bộ (cận trên 34), còn 43.8s
+[g4] xong: 0 bộ, dải 0.0 mm, 7.1s, còn 43.8s
+[m_xao1] bỏ qua: còn 6.2s cho BLF, ước cần 6.7s
+[m_cao] bỏ qua: còn 6.2s cho BLF, ước cần 6.7s
+[m_xao2] bỏ qua: còn 6.2s cho BLF, ước cần 6.7s
+portfolio: thắng m_buoc6 (28 bộ, dải 5887.9 mm); m_goc=27, m_khongcap=0, m_dai=0, m_buoc6=28, m_cocap=0, g4=0
+GLS lượt 1: 29 bộ -> chưa được (dải còn 6125.1 mm), còn -0.0s
