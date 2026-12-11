@@ -1,0 +1,34 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 41, 'width': None, 'disk': None, 'best': 41} (74 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold2.json
+[m_goc] dựng hình góc mbr: 68 hình, 0.97s
+[m_goc] BLF xen kẽ: 32 bộ (cận trên 41), còn 84.6s
+[m_goc] BLF xen kẽ không ghép cặp: 32 bộ, còn 79.3s
+[m_goc] ML: mục tiêu 33, hi 34 (cũ: 33)
+[m_goc] BLF lượt 1: mục tiêu 33 -> 33 bộ (cận trên 41), còn 74.3s
+[m_goc] BLF lượt 2: mục tiêu 34 -> 33 bộ (cận trên 41), còn 70.2s
+[m_goc] BLF lượt 3: mục tiêu 34 -> 29 bộ (cận trên 41), còn 66.0s
+[m_goc] xong: 33 bộ, dải 5829.3 mm, 27.5s, còn 66.0s
+[m_khongcap] BLF lượt 1: mục tiêu 34 -> 28 bộ (cận trên 41), còn 63.1s
+[m_khongcap] BLF lượt 2: mục tiêu 34 -> 15 bộ (cận trên 41), còn 60.1s
+[m_khongcap] xong: 0 bộ, dải 0.0 mm, 5.9s, còn 60.1s
+[m_dai] BLF lượt 1: mục tiêu 34 -> 28 bộ (cận trên 41), còn 56.2s
+[m_dai] BLF lượt 2: mục tiêu 34 -> 28 bộ (cận trên 41), còn 52.3s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 7.8s, còn 52.3s
+[m_buoc6] BLF lượt 1: mục tiêu 34 -> 34 bộ (cận trên 41), còn 46.7s
+[m_buoc6] BLF lượt 2: mục tiêu 35 -> 16 bộ (cận trên 41), còn 40.1s
+[m_buoc6] BLF lượt 3: mục tiêu 35 -> 17 bộ (cận trên 41), còn 33.7s
+[m_buoc6] xong: 34 bộ, dải 5999.3 mm, 18.6s, còn 33.7s
+[m_cocap] BLF lượt 1: mục tiêu 35 -> 29 bộ (cận trên 41), còn 28.8s
+[m_cocap] BLF lượt 2: mục tiêu 35 -> 29 bộ (cận trên 41), còn 24.0s
+[m_cocap] xong: 0 bộ, dải 0.0 mm, 9.7s, còn 24.0s
+[g4] dựng hình góc goc: 68 hình, 0.88s
+[g4] BLF lượt 1: mục tiêu 35 -> 17 bộ (cận trên 41), còn 18.4s
+[g4] BLF lượt 2: mục tiêu 35 -> 22 bộ (cận trên 41), còn 14.0s
+[g4] xong: 0 bộ, dải 0.0 mm, 9.1s, còn 14.0s
+[m_xao1] BLF lượt 1: mục tiêu 35 -> 28 bộ (cận trên 41), còn 10.6s
+[m_xao1] BLF lượt 2: mục tiêu 35 -> 28 bộ (cận trên 41), còn 7.1s
+[m_xao1] xong: 0 bộ, dải 0.0 mm, 6.9s, còn 7.1s
+[m_cao] bỏ qua: còn 7.1s cho BLF, ước cần 10.6s
+[m_xao2] bỏ qua: còn 7.1s cho BLF, ước cần 10.6s
+portfolio: thắng m_buoc6 (34 bộ, dải 5999.3 mm); m_goc=33, m_khongcap=0, m_dai=0, m_buoc6=34, m_cocap=0, g4=0, m_xao1=0

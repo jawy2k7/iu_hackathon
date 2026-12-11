@@ -1,0 +1,30 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 10, 'width': None, 'disk': None, 'best': 10} (68 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold2.json
+[m_goc] dựng hình góc mbr: 72 hình, 1.43s
+[m_goc] BLF xen kẽ: 8 bộ (cận trên 10), còn 84.5s
+[m_goc] BLF xen kẽ không ghép cặp: 7 bộ, còn 80.0s
+[m_goc] ML: mục tiêu 9, hi 10 (cũ: 9)
+[m_goc] BLF lượt 1: mục tiêu 9 -> 5 bộ (cận trên 10), còn 73.3s
+[m_goc] BLF lượt 2: mục tiêu 9 -> 5 bộ (cận trên 10), còn 66.3s
+[m_goc] xong: 8 bộ, dải 5683.4 mm, 26.7s, còn 66.3s
+[m_khongcap] BLF lượt 1: mục tiêu 9 -> 0 bộ (cận trên 10), còn 64.1s
+[m_khongcap] BLF lượt 2: mục tiêu 9 -> 3 bộ (cận trên 10), còn 61.8s
+[m_khongcap] xong: 0 bộ, dải 0.0 mm, 4.5s, còn 61.8s
+[m_dai] BLF lượt 1: mục tiêu 9 -> 4 bộ (cận trên 10), còn 55.0s
+[m_dai] BLF lượt 2: mục tiêu 9 -> 4 bộ (cận trên 10), còn 48.4s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 13.4s, còn 48.4s
+[m_buoc6] BLF lượt 1: mục tiêu 9 -> 7 bộ (cận trên 10), còn 40.6s
+[m_buoc6] BLF lượt 2: mục tiêu 9 -> 8 bộ (cận trên 10), còn 33.2s
+[m_buoc6] xong: 0 bộ, dải 0.0 mm, 15.2s, còn 33.2s
+[m_cocap] BLF lượt 1: mục tiêu 9 -> 5 bộ (cận trên 10), còn 26.2s
+[m_cocap] BLF lượt 2: mục tiêu 9 -> 5 bộ (cận trên 10), còn 19.4s
+[m_cocap] xong: 0 bộ, dải 0.0 mm, 13.8s, còn 19.4s
+[g4] dựng hình góc goc: 70 hình, 1.35s
+[g4] BLF lượt 1: mục tiêu 9 -> 8 bộ (cận trên 10), còn 12.6s
+[g4] BLF lượt 2: mục tiêu 9 -> 7 bộ (cận trên 10), còn 7.7s
+[g4] xong: 0 bộ, dải 0.0 mm, 10.3s, còn 7.7s
+[m_xao1] bỏ qua: còn 7.7s cho BLF, ước cần 16.4s
+[m_cao] bỏ qua: còn 7.7s cho BLF, ước cần 16.4s
+[m_xao2] bỏ qua: còn 7.7s cho BLF, ước cần 16.4s
+portfolio: thắng m_goc (8 bộ, dải 5683.4 mm); m_goc=8, m_khongcap=0, m_dai=0, m_buoc6=0, m_cocap=0, g4=0
