@@ -48,8 +48,9 @@ Không so với CSV cũ chạy trên máy khác. Tốc độ máy làm số bộ
 
 - Đẩy kernel bằng cách thêm một dòng vào `scripts/kaggle/queue.txt`; GitHub Actions sẽ tự đẩy (xem `scripts/kaggle/README.md`, mục 1b).
 - Mốc hiện tại là kernel `iu-port-nogls`, đạt **17,967 bộ/file**, 0 lỗi, max 98,9 s. Kết quả từng file của mốc nằm ở `results/kaggle_nogls_1000.csv`.
-  - Kernel này chạy cloud-wip với cờ `--no-gls` (lấy từ nhánh thử cờ port). Nhánh này chưa có cờ đó.
-  - Cấu hình gần nhất trên nhánh này là `--portfolio on --portfolio-set =goc --gls-share 0`, nhưng **chưa kiểm chứng** là cho kết quả tương đương.
+  - Kernel này chạy cloud-wip với cờ `--no-gls` (lấy từ nhánh thử cờ port).
+  - Trên nhánh này, cấu hình tương đương là `--portfolio off --no-gls` (một cấu hình `goc`, BLF chạy tới hạn, không GLS; kiểm chứng ở `results/val_report.md`).
+    Lưu ý: `--gls-share 0` **không** tắt GLS (cấu hình đầu vẫn chỉ được 60 % giờ, phần còn lại chạy GLS).
 - So từng file với mốc:
 
   ```bash
