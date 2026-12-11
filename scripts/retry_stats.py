@@ -2,6 +2,7 @@
 
   python scripts/retry_stats.py collect            # results/retry_data/*.jsonl -> trials.csv.gz (có cột file, fold)
   python scripts/retry_stats.py compare            # bảng + hình lượt thử B0 vs B1 (results/trial_stats/B0, B1)
+  python scripts/retry_stats.py collect_mbr        # results/retry_data/mbr/*.jsonl -> trials_mbr.csv.gz (+ cột ang, nen)
   python scripts/retry_stats.py signal             # thống kê tín hiệu của dữ liệu khám phá (cần matplotlib)
 Hình cần: uv run --with matplotlib python scripts/retry_stats.py compare
 """
@@ -60,6 +61,34 @@ def collect() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"{len(rows)} mẫu, {len({r['file'] for r in rows})} đề, {os.path.getsize(path) / 1e6:.2f} MB -> {path}")
+
+
+COLS_MBR = COLS[:10] + ["ang"] + COLS[10:] + ["nen"]
+
+
+def collect_mbr() -> None:
+    """Gộp log nền góc MBR tắt GLS (A2, có M6) + nối dữ liệu A1 (nen = nogls, ang rỗng) vào trials_mbr.csv.gz."""
+    folds = json.load(open(os.path.join(ROOT, "models", "folds.json")))["folds"]
+    rows = []
+    for p in sorted(glob.glob(os.path.join(DATA, "mbr", "*.jsonl"))):
+        for d in read_jsonl(p):
+            r = flat(d, folds.get(d["file"], -1))
+            r["ang"] = "".join(map(str, d.get("ang") or []))
+            r["nen"] = "mbr"
+            rows.append(r)
+    n_mbr = len(rows)
+    old = os.path.join(DATA, "trials.csv.gz")
+    if os.path.exists(old):
+        for r in load_trials(old):
+            r["ang"], r["nen"] = "", "nogls"
+            rows.append(r)
+    path = os.path.join(DATA, "trials_mbr.csv.gz")
+    with gzip.open(path, "wt", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=COLS_MBR)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{n_mbr} mẫu nền mbr ({len({r['file'] for r in rows[:n_mbr]})} đề) + {len(rows) - n_mbr} mẫu nogls, "
+          f"{os.path.getsize(path) / 1e6:.2f} MB -> {path}")
 
 
 def load_trials(path: str) -> list[dict]:
@@ -186,4 +215,4 @@ def signal() -> None:
 
 
 if __name__ == "__main__":
-    {"collect": collect, "compare": compare, "signal": signal}[sys.argv[1]]()
+    {"collect": collect, "collect_mbr": collect_mbr, "compare": compare, "signal": signal}[sys.argv[1]]()
