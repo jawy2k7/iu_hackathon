@@ -1,9 +1,17 @@
-TRẠNG THÁI: ĐANG LÀM
+TRẠNG THÁI: XONG
 
 # Báo cáo kiểm định val100 + cờ --no-gls + profile BLF (nhánh `cloud-val`)
 
 Nhánh `cloud-val` tạo từ `origin/cloud-angles` (b71e082). Máy cloud 4 CPU, Python 3.13 (uv).
 Các lần đo val100 chạy từ bản code đóng băng (`git worktree` ở commit `c9010ae`), lần lượt, `--jobs 3`.
+
+## Tóm tắt
+
+- `--no-gls` mới cho bố cục **giống hệt** nogls của cloud-wip (so mã băm). Nhận định "`--gls-share 0` không tắt GLS" là **đúng**.
+- val100: `=xk_mbr --no-gls` hơn nogls **+23 bộ / 100 file** (hơn 28, kém 6), 0 lỗi, max 96,3 s, stress 0 lỗi
+  → **đã đẩy kernel `iu-mbr-nogls`** lên Kaggle (commit `6733fc4`, Actions đang chạy).
+- GLS 40 %: không lợi trên máy nhanh (cw −6 so với nogls; mbr_gls ≈ mbr_nogls, +1).
+- Profile: ~97 % thời gian BLF là `_mink_line` trong `_bl_scan`; **41–80 % tổng giờ là lượt BLF lặp y hệt** (chỉ k − 1 thứ tự khác nhau).
 
 ## Việc 1: cờ `--no-gls`
 
@@ -41,8 +49,12 @@ so bằng `uv run python scripts/portfolio_compare.py results/val100_nogls.csv r
 | R1 `nogls` (mốc) | `--portfolio off --no-gls --ml-oof` | 18,24 | — | — | 95,8 | 0 |
 | R2 `mbr_nogls` | `--portfolio on --portfolio-set =xk_mbr --no-gls --ml-oof` | **18,47** | **+23** | 28 / 6 | 96,3 | 0 |
 | R3 `cw` (BLF 60 % + GLS) | `--portfolio off --ml-oof` | 18,18 | −6 | 6 / 12 | 95,6 | 0 |
+| R4 `mbr_gls` (như iu-mbr-g0) | `--portfolio on --portfolio-set =xk_mbr --ml-oof` | 18,46 | +22 | 26 / 6 | 95,8 | 0 |
 
 - R3: trên máy nhanh, tắt GLS vẫn lợi (cw kém nogls −6 bộ, cùng chiều với Kaggle 17,829 < 17,967). R2 so với R3: +29 (hơn 34, kém 6).
+- R4: góc MBR + GLS 40 % (= kernel `iu-mbr-g0`) hơn cw +28 (hơn 31, kém 4); R2 so với R4 chỉ +1 (hơn 9, kém 8), trong mức nhiễu.
+  Tức là trên máy nhanh, lợi gần như hoàn toàn đến từ góc MBR; tắt GLS chỉ thêm rất ít khi đã dùng góc MBR.
+  Khi có số Kaggle: so `iu-mbr-g0` với cloud-wip 17,829 và `iu-mbr-nogls` với nogls 17,967.
 - Tải máy: trong ~70 % thời gian R1, CPU thứ 4 bận việc 3 (profile) và stress; R2 thì CPU thứ 4 gần như rảnh.
   Mỗi tiến trình solver đơn luồng nên ảnh hưởng nhỏ, nhưng có thể làm R2 lợi nhẹ.
 - Tham khảo: R1 trên cloud hơn kết quả Kaggle nogls trên cùng 100 file +7 bộ (hơn 7, kém 0): máy cloud nhanh hơn và R1 có ML.
