@@ -1,0 +1,33 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 24, 'width': None, 'disk': None, 'best': 24} (47 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt1/models/target_lgbm_fold0.json
+[goc] BLF xen kẽ: 18 bộ (cận trên 24), còn 88.7s
+[goc] BLF xen kẽ không ghép cặp: 17 bộ, còn 85.6s
+[goc] ML: mục tiêu 19, hi 20 (cũ: 19)
+[goc] BLF lượt 1: mục tiêu 19 -> 19 bộ (cận trên 24), còn 83.0s
+[goc] BLF lượt 2: mục tiêu 20 -> 9 bộ (cận trên 24), còn 80.4s
+[goc] BLF lượt 3: mục tiêu 20 -> 11 bộ (cận trên 24), còn 77.6s
+[goc] xong: 19 bộ, dải 5834.9 mm, 16.1s, còn 77.6s
+[khongcap] BLF lượt 1: mục tiêu 20 -> 16 bộ (cận trên 24), còn 75.8s
+[khongcap] BLF lượt 2: mục tiêu 20 -> 18 bộ (cận trên 24), còn 74.4s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 3.2s, còn 74.4s
+[dai] BLF lượt 1: mục tiêu 20 -> 11 bộ (cận trên 24), còn 71.8s
+[dai] BLF lượt 2: mục tiêu 20 -> 7 bộ (cận trên 24), còn 69.0s
+[dai] xong: 0 bộ, dải 0.0 mm, 5.4s, còn 69.0s
+[buoc6] BLF lượt 1: mục tiêu 20 -> 11 bộ (cận trên 24), còn 65.8s
+[buoc6] BLF lượt 2: mục tiêu 20 -> 11 bộ (cận trên 24), còn 62.5s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 6.6s, còn 62.5s
+[cocap] BLF lượt 1: mục tiêu 20 -> 9 bộ (cận trên 24), còn 59.9s
+[cocap] BLF lượt 2: mục tiêu 20 -> 15 bộ (cận trên 24), còn 57.3s
+[cocap] xong: 0 bộ, dải 0.0 mm, 5.1s, còn 57.3s
+[xao1] BLF lượt 1: mục tiêu 20 -> 11 bộ (cận trên 24), còn 54.7s
+[xao1] BLF lượt 2: mục tiêu 20 -> 13 bộ (cận trên 24), còn 52.0s
+[xao1] xong: 0 bộ, dải 0.0 mm, 5.3s, còn 52.0s
+[cao] BLF lượt 1: mục tiêu 20 -> 7 bộ (cận trên 24), còn 49.3s
+[cao] BLF lượt 2: mục tiêu 20 -> 9 bộ (cận trên 24), còn 46.8s
+[cao] xong: 0 bộ, dải 0.0 mm, 5.2s, còn 46.8s
+[xao2] BLF lượt 1: mục tiêu 20 -> 15 bộ (cận trên 24), còn 44.1s
+[xao2] BLF lượt 2: mục tiêu 20 -> 9 bộ (cận trên 24), còn 41.5s
+[xao2] xong: 0 bộ, dải 0.0 mm, 5.3s, còn 41.5s
+portfolio: thắng goc (19 bộ, dải 5834.9 mm); goc=19, khongcap=0, dai=0, buoc6=0, cocap=0, xao1=0, cao=0, xao2=0
+GLS lượt 1: 20 bộ -> chưa được (dải còn 6131.4 mm), còn -0.0s

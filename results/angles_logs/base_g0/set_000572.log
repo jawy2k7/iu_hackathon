@@ -1,0 +1,32 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 30, 'width': None, 'disk': None, 'best': 30} (68 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt1/models/target_lgbm_fold0.json
+[goc] BLF xen kẽ: 22 bộ (cận trên 30), còn 85.8s
+[goc] BLF xen kẽ không ghép cặp: 21 bộ, còn 81.6s
+[goc] ML: mục tiêu 24, hi 25 (cũ: 24)
+[goc] BLF lượt 1: mục tiêu 24 -> 24 bộ (cận trên 30), còn 77.2s
+[goc] BLF lượt 2: mục tiêu 25 -> 15 bộ (cận trên 30), còn 72.7s
+[goc] BLF lượt 3: mục tiêu 25 -> 15 bộ (cận trên 30), còn 68.4s
+[goc] xong: 24 bộ, dải 5957.2 mm, 25.3s, còn 68.4s
+[khongcap] BLF lượt 1: mục tiêu 25 -> 9 bộ (cận trên 30), còn 66.0s
+[khongcap] BLF lượt 2: mục tiêu 25 -> 24 bộ (cận trên 30), còn 64.1s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 4.3s, còn 64.1s
+[dai] BLF lượt 1: mục tiêu 25 -> 13 bộ (cận trên 30), còn 58.9s
+[dai] BLF lượt 2: mục tiêu 25 -> 14 bộ (cận trên 30), còn 53.9s
+[dai] xong: 0 bộ, dải 0.0 mm, 10.2s, còn 53.9s
+[buoc6] BLF lượt 1: mục tiêu 25 -> 11 bộ (cận trên 30), còn 47.8s
+[buoc6] BLF lượt 2: mục tiêu 25 -> 11 bộ (cận trên 30), còn 41.6s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 12.3s, còn 41.6s
+[cocap] BLF lượt 1: mục tiêu 25 -> 15 bộ (cận trên 30), còn 37.0s
+[cocap] BLF lượt 2: mục tiêu 25 -> 15 bộ (cận trên 30), còn 32.4s
+[cocap] xong: 0 bộ, dải 0.0 mm, 9.1s, còn 32.4s
+[xao1] BLF lượt 1: mục tiêu 25 -> 15 bộ (cận trên 30), còn 27.6s
+[xao1] BLF lượt 2: mục tiêu 25 -> 6 bộ (cận trên 30), còn 21.9s
+[xao1] xong: 0 bộ, dải 0.0 mm, 10.5s, còn 21.9s
+[cao] BLF lượt 1: mục tiêu 25 -> 23 bộ (cận trên 30), còn 17.8s
+[cao] BLF lượt 2: mục tiêu 25 -> 14 bộ (cận trên 30), còn 13.6s
+[cao] xong: 0 bộ, dải 0.0 mm, 8.3s, còn 13.6s
+[xao2] BLF lượt 1: mục tiêu 25 -> 11 bộ (cận trên 30), còn 9.0s
+[xao2] BLF lượt 2: mục tiêu 25 -> 13 bộ (cận trên 30), còn 4.2s
+[xao2] xong: 0 bộ, dải 0.0 mm, 9.4s, còn 4.2s
+portfolio: thắng goc (24 bộ, dải 5957.2 mm); goc=24, khongcap=0, dai=0, buoc6=0, cocap=0, xao1=0, cao=0, xao2=0

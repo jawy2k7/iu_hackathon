@@ -1,0 +1,37 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 33, 'width': None, 'disk': None, 'best': 33} (40 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt1/models/target_lgbm_fold1.json
+[goc] BLF xen kẽ: 23 bộ (cận trên 33), còn 87.1s
+[goc] BLF xen kẽ không ghép cặp: 23 bộ, còn 83.8s
+[goc] ML: mục tiêu 25, hi 26 (cũ: 25)
+[goc] BLF lượt 1: mục tiêu 25 -> 21 bộ (cận trên 33), còn 80.9s
+[goc] BLF lượt 2: mục tiêu 24 -> 24 bộ (cận trên 33), còn 78.0s
+[goc] BLF lượt 3: mục tiêu 25 -> 21 bộ (cận trên 33), còn 74.9s
+[goc] BLF lượt 4: mục tiêu 25 -> 25 bộ (cận trên 33), còn 71.4s
+[goc] BLF lượt 5: mục tiêu 26 -> 25 bộ (cận trên 33), còn 67.9s
+[goc] BLF lượt 6: mục tiêu 26 -> 26 bộ (cận trên 33), còn 63.9s
+[goc] BLF lượt 7: mục tiêu 27 -> 13 bộ (cận trên 33), còn 60.7s
+[goc] BLF lượt 8: mục tiêu 27 -> 14 bộ (cận trên 33), còn 57.6s
+[goc] xong: 26 bộ, dải 5948.3 mm, 35.8s, còn 57.6s
+[khongcap] BLF lượt 1: mục tiêu 27 -> 17 bộ (cận trên 33), còn 54.9s
+[khongcap] BLF lượt 2: mục tiêu 27 -> 20 bộ (cận trên 33), còn 52.2s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 5.5s, còn 52.2s
+[dai] BLF lượt 1: mục tiêu 27 -> 21 bộ (cận trên 33), còn 48.1s
+[dai] BLF lượt 2: mục tiêu 27 -> 17 bộ (cận trên 33), còn 44.1s
+[dai] xong: 0 bộ, dải 0.0 mm, 8.1s, còn 44.1s
+[buoc6] BLF lượt 1: mục tiêu 27 -> 10 bộ (cận trên 33), còn 40.2s
+[buoc6] BLF lượt 2: mục tiêu 27 -> 22 bộ (cận trên 33), còn 35.0s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 9.1s, còn 35.0s
+[cocap] BLF lượt 1: mục tiêu 27 -> 13 bộ (cận trên 33), còn 31.8s
+[cocap] BLF lượt 2: mục tiêu 27 -> 10 bộ (cận trên 33), còn 28.2s
+[cocap] xong: 0 bộ, dải 0.0 mm, 6.8s, còn 28.2s
+[xao1] BLF lượt 1: mục tiêu 27 -> 10 bộ (cận trên 33), còn 24.5s
+[xao1] BLF lượt 2: mục tiêu 27 -> 13 bộ (cận trên 33), còn 21.4s
+[xao1] xong: 0 bộ, dải 0.0 mm, 6.8s, còn 21.4s
+[cao] BLF lượt 1: mục tiêu 27 -> 9 bộ (cận trên 33), còn 16.3s
+[cao] BLF lượt 2: mục tiêu 27 -> 9 bộ (cận trên 33), còn 11.3s
+[cao] xong: 9 bộ, dải 5979.4 mm, 10.1s, còn 11.3s
+[xao2] BLF lượt 1: mục tiêu 27 -> 8 bộ (cận trên 33), còn 7.6s
+[xao2] BLF lượt 2: mục tiêu 27 -> 12 bộ (cận trên 33), còn 4.5s
+[xao2] xong: 0 bộ, dải 0.0 mm, 6.8s, còn 4.5s
+portfolio: thắng goc (26 bộ, dải 5948.3 mm); goc=26, khongcap=0, dai=0, buoc6=0, cocap=0, xao1=0, cao=9, xao2=0
