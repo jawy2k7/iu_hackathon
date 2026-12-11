@@ -1,0 +1,34 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 17, 'width': None, 'disk': None, 'best': 17} (87 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold4.json
+[goc] BLF xen kẽ: 12 bộ (cận trên 17), còn 86.0s
+[goc] BLF xen kẽ không ghép cặp: 12 bộ, còn 81.2s
+[goc] ML: mục tiêu 13, hi 14 (cũ: 13)
+[goc] BLF lượt 1: mục tiêu 13 -> 13 bộ (cận trên 17), còn 75.0s
+[goc] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 17), còn 71.4s
+[goc] BLF lượt 3: mục tiêu 14 -> 13 bộ (cận trên 17), còn 67.7s
+[goc] xong: 13 bộ, dải 5916.4 mm, 25.4s, còn 67.7s
+[mbr] dựng hình góc mbr: 52 hình, 1.38s
+[mbr] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 17), còn 62.8s
+[mbr] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 17), còn 59.2s
+[mbr] xong: 0 bộ, dải 0.0 mm, 7.1s, còn 59.2s
+[m_dai] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 17), còn 54.7s
+[m_dai] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 17), còn 50.5s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 8.7s, còn 50.5s
+[m_buoc6] BLF lượt 1: mục tiêu 14 -> 12 bộ (cận trên 17), còn 46.0s
+[m_buoc6] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 17), còn 41.1s
+[m_buoc6] xong: 0 bộ, dải 0.0 mm, 9.4s, còn 41.1s
+[khongcap] BLF lượt 1: mục tiêu 14 -> 10 bộ (cận trên 17), còn 38.5s
+[khongcap] BLF lượt 2: mục tiêu 14 -> 9 bộ (cận trên 17), còn 35.9s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 5.2s, còn 35.9s
+[dai] BLF lượt 1: mục tiêu 14 -> 11 bộ (cận trên 17), còn 31.8s
+[dai] BLF lượt 2: mục tiêu 14 -> 11 bộ (cận trên 17), còn 27.0s
+[dai] xong: 0 bộ, dải 0.0 mm, 8.9s, còn 27.0s
+[buoc6] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 17), còn 22.2s
+[buoc6] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 17), còn 17.3s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 9.7s, còn 17.3s
+[cocap] BLF lượt 1: mục tiêu 14 -> 13 bộ (cận trên 17), còn 13.6s
+[cocap] BLF lượt 2: mục tiêu 14 -> 13 bộ (cận trên 17), còn 9.7s
+[cocap] xong: 0 bộ, dải 0.0 mm, 7.6s, còn 9.7s
+[xao1] bỏ qua: còn 9.7s cho BLF, ước cần 10.8s
+portfolio: thắng goc (13 bộ, dải 5916.4 mm); goc=13, mbr=0, m_dai=0, m_buoc6=0, khongcap=0, dai=0, buoc6=0, cocap=0

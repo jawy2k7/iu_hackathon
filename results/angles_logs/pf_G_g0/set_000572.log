@@ -1,0 +1,35 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 30, 'width': None, 'disk': None, 'best': 30} (68 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold0.json
+[goc] BLF xen kẽ: 22 bộ (cận trên 30), còn 86.0s
+[goc] BLF xen kẽ không ghép cặp: 21 bộ, còn 81.6s
+[goc] ML: mục tiêu 24, hi 25 (cũ: 24)
+[goc] BLF lượt 1: mục tiêu 24 -> 24 bộ (cận trên 30), còn 77.2s
+[goc] BLF lượt 2: mục tiêu 25 -> 15 bộ (cận trên 30), còn 72.7s
+[goc] BLF lượt 3: mục tiêu 25 -> 15 bộ (cận trên 30), còn 68.4s
+[goc] xong: 24 bộ, dải 5957.2 mm, 25.3s, còn 68.4s
+[mbr] dựng hình góc mbr: 44 hình, 0.80s
+[mbr] BLF lượt 1: mục tiêu 25 -> 25 bộ (cận trên 30), còn 62.9s
+[mbr] BLF lượt 2: mục tiêu 26 -> 9 bộ (cận trên 30), còn 58.4s
+[mbr] BLF lượt 3: mục tiêu 26 -> 9 bộ (cận trên 30), còn 53.9s
+[mbr] xong: 25 bộ, dải 5962.8 mm, 13.6s, còn 53.9s
+[m_dai] BLF lượt 1: mục tiêu 26 -> 10 bộ (cận trên 30), còn 50.2s
+[m_dai] BLF lượt 2: mục tiêu 26 -> 11 bộ (cận trên 30), còn 46.0s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 7.9s, còn 46.0s
+[m_buoc6] BLF lượt 1: mục tiêu 26 -> 1 bộ (cận trên 30), còn 39.4s
+[m_buoc6] BLF lượt 2: mục tiêu 26 -> 22 bộ (cận trên 30), còn 33.7s
+[m_buoc6] xong: 0 bộ, dải 0.0 mm, 12.4s, còn 33.7s
+[khongcap] BLF lượt 1: mục tiêu 26 -> 20 bộ (cận trên 30), còn 31.6s
+[khongcap] BLF lượt 2: mục tiêu 26 -> 20 bộ (cận trên 30), còn 29.6s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 4.0s, còn 29.6s
+[dai] BLF lượt 1: mục tiêu 26 -> 25 bộ (cận trên 30), còn 25.5s
+[dai] BLF lượt 2: mục tiêu 26 -> 25 bộ (cận trên 30), còn 21.4s
+[dai] xong: 0 bộ, dải 0.0 mm, 8.2s, còn 21.4s
+[buoc6] BLF lượt 1: mục tiêu 26 -> 22 bộ (cận trên 30), còn 16.8s
+[buoc6] BLF lượt 2: mục tiêu 26 -> 22 bộ (cận trên 30), còn 12.3s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 9.1s, còn 12.3s
+[cocap] BLF lượt 1: mục tiêu 26 -> 3 bộ (cận trên 30), còn 7.8s
+[cocap] BLF lượt 2: mục tiêu 26 -> 22 bộ (cận trên 30), còn 3.9s
+[cocap] xong: 0 bộ, dải 0.0 mm, 8.4s, còn 3.9s
+[xao1] bỏ qua: còn 3.9s cho BLF, ước cần 10.6s
+portfolio: thắng mbr (25 bộ, dải 5962.8 mm); goc=24, mbr=25, m_dai=0, m_buoc6=0, khongcap=0, dai=0, buoc6=0, cocap=0

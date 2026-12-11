@@ -1,0 +1,34 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 20, 'width': None, 'disk': None, 'best': 20} (81 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold4.json
+[goc] BLF xen kẽ: 15 bộ (cận trên 20), còn 83.9s
+[goc] BLF xen kẽ không ghép cặp: 15 bộ, còn 77.8s
+[goc] ML: mục tiêu 16, hi 17 (cũ: 16)
+[goc] BLF lượt 1: mục tiêu 16 -> 16 bộ (cận trên 20), còn 73.7s
+[goc] BLF lượt 2: mục tiêu 17 -> 10 bộ (cận trên 20), còn 69.4s
+[goc] BLF lượt 3: mục tiêu 17 -> 6 bộ (cận trên 20), còn 65.0s
+[goc] xong: 16 bộ, dải 5811.4 mm, 28.7s, còn 65.0s
+[mbr] dựng hình góc mbr: 60 hình, 0.86s
+[mbr] BLF lượt 1: mục tiêu 17 -> 11 bộ (cận trên 20), còn 59.3s
+[mbr] BLF lượt 2: mục tiêu 17 -> 9 bộ (cận trên 20), còn 54.9s
+[mbr] xong: 0 bộ, dải 0.0 mm, 9.2s, còn 54.9s
+[m_dai] BLF lượt 1: mục tiêu 17 -> 10 bộ (cận trên 20), còn 51.4s
+[m_dai] BLF lượt 2: mục tiêu 17 -> 10 bộ (cận trên 20), còn 48.0s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 6.9s, còn 48.0s
+[m_buoc6] BLF lượt 1: mục tiêu 17 -> 14 bộ (cận trên 20), còn 42.6s
+[m_buoc6] BLF lượt 2: mục tiêu 17 -> 6 bộ (cận trên 20), còn 36.9s
+[m_buoc6] xong: 0 bộ, dải 0.0 mm, 11.1s, còn 36.9s
+[khongcap] BLF lượt 1: mục tiêu 17 -> 13 bộ (cận trên 20), còn 32.9s
+[khongcap] BLF lượt 2: mục tiêu 17 -> 10 bộ (cận trên 20), còn 29.3s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 7.6s, còn 29.3s
+[dai] BLF lượt 1: mục tiêu 17 -> 9 bộ (cận trên 20), còn 25.8s
+[dai] BLF lượt 2: mục tiêu 17 -> 9 bộ (cận trên 20), còn 22.3s
+[dai] xong: 0 bộ, dải 0.0 mm, 7.0s, còn 22.3s
+[buoc6] BLF lượt 1: mục tiêu 17 -> 14 bộ (cận trên 20), còn 16.6s
+[buoc6] BLF lượt 2: mục tiêu 17 -> 11 bộ (cận trên 20), còn 10.8s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 11.5s, còn 10.8s
+[cocap] BLF lượt 1: mục tiêu 17 -> 10 bộ (cận trên 20), còn 6.5s
+[cocap] BLF lượt 2: mục tiêu 17 -> 8 bộ (cận trên 20), còn 2.4s
+[cocap] xong: 0 bộ, dải 0.0 mm, 8.4s, còn 2.4s
+[xao1] bỏ qua: còn 2.4s cho BLF, ước cần 10.2s
+portfolio: thắng goc (16 bộ, dải 5811.4 mm); goc=16, mbr=0, m_dai=0, m_buoc6=0, khongcap=0, dai=0, buoc6=0, cocap=0

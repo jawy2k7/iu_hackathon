@@ -1,4 +1,4 @@
-TRẠNG THÁI: ĐANG LÀM
+TRẠNG THÁI: XONG
 
 # Báo cáo A4: góc xoay lẻ làm cấu hình mới của portfolio (nhánh `cloud-angles`)
 
@@ -96,7 +96,7 @@ Gốc = mặc định hiện tại `--portfolio on` đo lại trên máy này (`
 | **`pf_G` (mặc định mới)** | goc, **mbr, m_dai, m_buoc6**, khongcap, dai, buoc6, cocap, xao1 | 40 % | **22,85** | **+7** | **8 / 1** | 0,7738 | 95,7 | 0 |
 | `base_g0` | như `base` | 0 % | 22,68 | 0 | 1 / 1 | 0,7675 | 96,9 | 0 |
 | `pf_M_g0` | như `pf_M` | 0 % | 22,82 | +6 (so với `base_g0`: +6, 8 / 3) | 9 / 3 | 0,7724 | 96,6 | 0 |
-| `pf_G_g0` | như `pf_G` | 0 % | (đang đo) | | | | | |
+| `pf_G_g0` | như `pf_G` | 0 % | 22,82 | +6 (so với `base_g0`: +6, 6 / 1) | 7 / 1 | 0,7723 | 96,8 | 0 |
 
 Theo nhóm (a)/(b) của `eval_files.txt` (n tb): `base` 18,50 / 26,85; `alone_mbr` 18,70 / 26,95; `pf_M` 18,75 / 26,90.
 
@@ -118,8 +118,9 @@ Nhận xét:
    Kết quả 22,45 (kém `xk_mbr` 15 bộ). Lần đo `a8` một mình bị bỏ vì hết giờ; theo bảng chi phí, nó cùng giá với `goc+mbr`.
 3. **Thứ tự danh mục quan trọng.** `pf_M` (mọi cấu hình góc MBR) bằng `alone_mbr`: các cấu hình phụ không thêm được gì
    (hơn 2 / kém 2 file). `pf_G` giữ `goc` đầu, có cả hai họ góc, nên kém ít nhất (1 file) và được nhiều nhất (+7).
-4. `--gls-share 0` không thay đổi gì với portfolio góc MBR trên 40 file (`pf_M_g0` = `pf_M` = 22,82).
-   Mốc `base_g0` cũng bằng `base` (22,68).
+4. `--gls-share 0` không làm tốt hơn trên 40 file: `pf_G_g0` 22,82 (kém `pf_G` 1 bộ, max 96,8 s), `pf_M_g0` = `pf_M` = 22,82,
+   mốc `base_g0` = `base` = 22,68. Với `--gls-share 0` mọi cấu hình đều kịp chạy (`xao1` 23/40 file thay vì 4/40), nhưng
+   phần GLS bị thu hẹp bù lại. Lợi thế của góc MBR (+6/+7) giữ nguyên ở cả hai mức.
 
 ## Stress 14 bộ (`results/stress_ang_pfG.csv`, `results/stress_ang_pfM.csv`)
 
@@ -174,7 +175,7 @@ Gợi ý ghi vào bảng "Quyết định của team" sau khi có số Kaggle:
    - (a) `pf_G`, `goc` đầu, an toàn: 22,85.
    - (b) `pf_M`, mọi cấu hình góc MBR: 22,82, nhưng stress s09 kém 1 bộ.
    - (c) Danh mục cũ (`PORTFOLIO_GOC`): 22,68.
-2. **`--gls-share` theo số Kaggle** của `iu-angles-run` và `iu-angles-g0`. Trên 40 file, hai mức bằng nhau.
+2. **`--gls-share` theo số Kaggle** của `iu-angles-run` và `iu-angles-g0`. Trên 40 file: 0,4 → 22,85, 0 → 22,82 (trong mức nhiễu).
 3. **Có nên đổi cả pha GLS sang góc MBR** khi bố cục thắng là `goc` không? Chưa thử: GLS hiện chọn góc trong bộ hình của bố cục thắng.
 
 `| 11/12/2026 | Portfolio mặc định thêm góc xoay MBR (goc, mbr, m_dai, m_buoc6, khongcap, dai, buoc6, cocap, xao1) | 40 file: 22,68 → 22,85, 0 lỗi, stress không kém | |`

@@ -1,0 +1,35 @@
+khởi động: nạp + biên dịch 0.4s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 11, 'width': None, 'disk': None, 'best': 11} (87 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt2/models/target_lgbm_fold1.json
+[goc] BLF xen kẽ: 9 bộ (cận trên 11), còn 85.5s
+[goc] BLF xen kẽ không ghép cặp: 9 bộ, còn 79.1s
+[goc] ML: mục tiêu 10, hi 10 (cũ: 10)
+[goc] BLF lượt 1: mục tiêu 10 -> 9 bộ (cận trên 11), còn 75.4s
+[goc] BLF lượt 2: mục tiêu 10 -> 9 bộ (cận trên 11), còn 71.8s
+[goc] xong: 9 bộ, dải 5878.7 mm, 21.7s, còn 71.8s
+[mbr] dựng hình góc mbr: 70 hình, 1.02s
+[mbr] BLF lượt 1: mục tiêu 10 -> 9 bộ (cận trên 11), còn 67.0s
+[mbr] BLF lượt 2: mục tiêu 10 -> 9 bộ (cận trên 11), còn 63.0s
+[mbr] xong: 0 bộ, dải 0.0 mm, 7.8s, còn 63.0s
+[m_dai] BLF lượt 1: mục tiêu 10 -> 5 bộ (cận trên 11), còn 57.6s
+[m_dai] BLF lượt 2: mục tiêu 10 -> 5 bộ (cận trên 11), còn 53.4s
+[m_dai] xong: 0 bộ, dải 0.0 mm, 9.7s, còn 53.4s
+[m_buoc6] BLF lượt 1: mục tiêu 10 -> 9 bộ (cận trên 11), còn 49.1s
+[m_buoc6] BLF lượt 2: mục tiêu 10 -> 8 bộ (cận trên 11), còn 44.2s
+[m_buoc6] xong: 0 bộ, dải 0.0 mm, 9.1s, còn 44.2s
+[khongcap] BLF lượt 1: mục tiêu 10 -> 1 bộ (cận trên 11), còn 41.2s
+[khongcap] BLF lượt 2: mục tiêu 10 -> 1 bộ (cận trên 11), còn 38.1s
+[khongcap] xong: 0 bộ, dải 0.0 mm, 6.1s, còn 38.1s
+[dai] BLF lượt 1: mục tiêu 10 -> 7 bộ (cận trên 11), còn 32.6s
+[dai] BLF lượt 2: mục tiêu 10 -> 9 bộ (cận trên 11), còn 28.6s
+[dai] xong: 0 bộ, dải 0.0 mm, 9.5s, còn 28.6s
+[buoc6] BLF lượt 1: mục tiêu 10 -> 9 bộ (cận trên 11), còn 24.2s
+[buoc6] BLF lượt 2: mục tiêu 10 -> 9 bộ (cận trên 11), còn 19.8s
+[buoc6] xong: 0 bộ, dải 0.0 mm, 8.8s, còn 19.8s
+[cocap] BLF lượt 1: mục tiêu 10 -> 9 bộ (cận trên 11), còn 16.2s
+[cocap] BLF lượt 2: mục tiêu 10 -> 8 bộ (cận trên 11), còn 12.9s
+[cocap] xong: 0 bộ, dải 0.0 mm, 6.9s, còn 12.9s
+[xao1] BLF lượt 1: mục tiêu 10 -> 7 bộ (cận trên 11), còn 9.2s
+[xao1] BLF lượt 2: mục tiêu 10 -> 9 bộ (cận trên 11), còn 5.5s
+[xao1] xong: 0 bộ, dải 0.0 mm, 7.5s, còn 5.5s
+portfolio: thắng goc (9 bộ, dải 5878.7 mm); goc=9, mbr=0, m_dai=0, m_buoc6=0, khongcap=0, dai=0, buoc6=0, cocap=0, xao1=0
