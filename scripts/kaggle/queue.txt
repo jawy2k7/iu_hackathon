@@ -24,3 +24,6 @@ iu-mbr-g0                      | --portfolio on --portfolio-set =xk_mbr --gls-sh
 
 # Thử lại không lặp (results/retry_report.md): val100 hơn mốc nogls +11 bộ, 0 lỗi, stress 0 lỗi
 iu-retry-moi                   | --portfolio off --no-gls --retry moi --ml-oof
+
+# Bản nộp (góc MBR, tắt GLS; iu-mbr-nogls 18,16) + thử lại không lặp (B1 +11 bộ/val100). Đo xem hai phần có cộng dồn không.
+iu-mbr-moi                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof
