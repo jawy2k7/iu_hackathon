@@ -1,5 +1,5 @@
 """Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]
-          [--portfolio on|off] [--gls-share 0.4]"""
+          [--portfolio on|off] [--gls-share 0.4] [--no-gls]"""
 from __future__ import annotations
 
 import time
@@ -59,10 +59,11 @@ def proven_bound(L: float, W: float, types: list, log=None) -> int | None:
 def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadline,
           log=None, tile_share: float = 0.0, interleave: bool = True,
           predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE,
-          proven_ub: int | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          proven_ub: int | None = None, use_gls: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
-                             predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub)
+                             predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub,
+                             use_gls=use_gls)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -94,6 +95,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--portfolio-set", default="", help='danh sách tên cấu hình (src/placer.py CONFIGS), vd "xao1,dai"')
     ap.add_argument("--gls-share", type=float, default=PORTFOLIO_GLS_SHARE,
                     help="phần thời gian luôn chừa cho GLS khi --portfolio on")
+    ap.add_argument("--no-gls", action="store_true",
+                    help="tắt pha GLS (cả --portfolio on/off): cấu hình đầu chạy BLF tới hạn, không chừa giờ cho GLS")
     ap.add_argument("--bound-stop", choices=("on", "off"), default="on",
                     help="dừng mọi pha ngay khi n đạt cận trên ĐÃ CHỨNG MINH (src/bounds.py)")
     ap.add_argument("--verbose", action="store_true")
@@ -112,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
                             interleave=not a.no_interleave, predict=predict,
                             portfolio=((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
                                         PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None),
-                            gls_share=a.gls_share, proven_ub=proven_ub)
+                            gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")
