@@ -3,6 +3,7 @@
   python scripts/retry_stats.py collect            # results/retry_data/*.jsonl -> trials.csv.gz (có cột file, fold)
   python scripts/retry_stats.py compare            # bảng + hình lượt thử B0 vs B1 (results/trial_stats/B0, B1)
   python scripts/retry_stats.py collect_mbr        # results/retry_data/mbr/*.jsonl -> trials_mbr.csv.gz (+ cột ang, nen)
+  python scripts/retry_stats.py signal_mbr         # thống kê + hình dữ liệu nền MBR (results/retry_ai/data_stats.md)
   python scripts/retry_stats.py signal             # thống kê tín hiệu của dữ liệu khám phá (cần matplotlib)
 Hình cần: uv run --with matplotlib python scripts/retry_stats.py compare
 """
@@ -90,6 +91,84 @@ def collect_mbr() -> None:
         w.writerows(rows)
     print(f"{n_mbr} mẫu nền mbr ({len({r['file'] for r in rows[:n_mbr]})} đề) + {len(rows) - n_mbr} mẫu nogls, "
           f"{os.path.getsize(path) / 1e6:.2f} MB -> {path}")
+
+
+def signal_mbr() -> None:
+    """Thống kê dữ liệu nền góc MBR + M6: theo nước đi, theo vị trí loại hỏng, theo tỉ lệ mảnh đã đặt (bảng + hình)."""
+    rows = [r for r in load_trials(os.path.join(DATA, "trials_mbr.csv.gz")) if r["nen"] == "mbr"]
+    mv = [r for r in rows if r["move"] not in ("none", "") and r["prev_placed_frac"] != ""]
+    out = [f"Nền góc MBR tắt GLS + M6 (--retry khampha): {len(rows)} lượt, {len({r['file'] for r in rows})} đề, "
+           f"thành công {sum(int(r['success']) for r in rows)} ({100 * sum(int(r['success']) for r in rows) / max(1, len(rows)):.2f} %); "
+           f"{len(mv)} lượt thử lại có nước đi, thành công {sum(int(r['success']) for r in mv)}.", ""]
+
+    def table(title: str, key, keys: list) -> list:
+        g = defaultdict(list)
+        for r in mv:
+            k = key(r)
+            if k is not None:
+                g[k].append(r)
+        res = []
+        lines = [f"| {title} | số mẫu | thành công | tỉ lệ | placed_frac tb | Δ so lượt trước tb |", "|---|---|---|---|---|---|"]
+        for k in keys:
+            rs = g.get(k, [])
+            if not rs:
+                continue
+            ns = sum(int(r["success"]) for r in rs)
+            pf = sum(float(r["placed_frac"]) for r in rs) / len(rs)
+            d = sum(float(r["placed_frac"]) - float(r["prev_placed_frac"]) for r in rs) / len(rs)
+            res.append((k, len(rs), ns, ns / len(rs), pf, d))
+            lines.append(f"| {k} | {len(rs)} | {ns} | {100 * ns / len(rs):.2f} % | {pf:.3f} | {d:+.4f} |")
+        out.extend(lines + [""])
+        return res
+
+    by_move = table("nước đi", lambda r: r["move"], ["M1", "M2", "M3", "M4", "M5", "M6"])
+
+    def pos_bin(r):
+        n = int(r["n_types"])
+        if n < 2 or r["prev_fail_pos"] == "":
+            return None
+        q = int(r["prev_fail_pos"]) / (n - 1)
+        return "đầu (0)" if q == 0 else "≤ 1/3" if q <= 1 / 3 else "≤ 2/3" if q <= 2 / 3 else "cuối (> 2/3)"
+    pos_keys = ["đầu (0)", "≤ 1/3", "≤ 2/3", "cuối (> 2/3)"]
+    by_pos = table("vị trí loại hỏng (tương đối)", pos_bin, pos_keys)
+
+    def pf_bin(r):
+        v = float(r["prev_placed_frac"])
+        return "< 0,5" if v < 0.5 else "0,5–0,7" if v < 0.7 else "0,7–0,8" if v < 0.8 else "0,8–0,9" if v < 0.9 else "≥ 0,9"
+    pf_keys = ["< 0,5", "0,5–0,7", "0,7–0,8", "0,8–0,9", "≥ 0,9"]
+    by_pf = table("placed_frac lượt trước", pf_bin, pf_keys)
+    # M6 theo hướng đổi (MBR -> gốc hay gốc -> MBR)
+    m6 = [r for r in mv if r["move"] == "M6"]
+    to_goc = [r for r in m6 if r["ang"] and int(r["ang"][int(r["prev_fail_type"])]) == 1]
+    out.append(f"M6: {len(m6)} lượt; đổi MBR→gốc {len(to_goc)} (thành công {sum(int(r['success']) for r in to_goc)}), "
+               f"gốc→MBR {len(m6) - len(to_goc)} (thành công {sum(int(r['success']) for r in m6) - sum(int(r['success']) for r in to_goc)}).")
+    n_ang1 = [r for r in rows if "1" in (r["ang"] or "")]
+    out.append(f"Lượt chạy có ít nhất 1 loại dùng tập góc gốc: {len(n_ang1)} (thành công {sum(int(r['success']) for r in n_ang1)}).")
+    os.makedirs(os.path.join(ROOT, "results", "retry_ai"), exist_ok=True)
+    path = os.path.join(ROOT, "results", "retry_ai", "data_stats.md")
+    open(path, "w", encoding="utf-8").write("\n".join(out) + "\n")
+    print("\n".join(out))
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(1, 3, figsize=(16, 4.6))
+    for a, res, title in ((ax[0], by_move, "theo nước đi"), (ax[1], by_pos, "theo vị trí loại hỏng"),
+                          (ax[2], by_pf, "theo placed_frac lượt trước")):
+        ks = [x[0] for x in res]
+        a.bar(ks, [100 * x[3] for x in res], color="#4a7bb7")
+        for i, x in enumerate(res):
+            a.text(i, 100 * x[3], f"{100 * x[3]:.2f}%\nn={x[1]}", ha="center", va="bottom", fontsize=8)
+        a.set(title=f"Tỉ lệ thành công {title}", ylabel="% lượt thành công")
+        a.set_ylim(0, max([100 * x[3] for x in res] + [0.1]) * 1.35)
+        a2 = a.twinx()
+        a2.plot(ks, [x[5] for x in res], "o-", color="#e08e45")
+        a2.axhline(0, color="#e08e45", lw=0.5, ls=":")
+        a2.set_ylabel("Δ placed_frac so lượt trước", color="#e08e45")
+        a.tick_params(axis="x", rotation=15)
+    fig.tight_layout()
+    os.makedirs(os.path.join(ROOT, "results", "fig"), exist_ok=True)
+    fig.savefig(os.path.join(ROOT, "results", "fig", "retry_ai_data.png"), dpi=110)
+    print("hình: results/fig/retry_ai_data.png")
 
 
 def load_trials(path: str) -> list[dict]:
@@ -216,4 +295,4 @@ def signal() -> None:
 
 
 if __name__ == "__main__":
-    {"collect": collect, "collect_mbr": collect_mbr, "compare": compare, "signal": signal}[sys.argv[1]]()
+    {"collect": collect, "collect_mbr": collect_mbr, "signal_mbr": signal_mbr, "compare": compare, "signal": signal}[sys.argv[1]]()

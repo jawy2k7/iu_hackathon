@@ -12,3 +12,4 @@ ITHackathon/
 train/
 results/retry_data/**/*.jsonl
 results/retry_data/*.jsonl
+results/retry_data/outputs/

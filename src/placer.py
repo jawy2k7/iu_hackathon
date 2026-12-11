@@ -1029,6 +1029,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     use_alt = retry != "cu" and p.alt_groups is not None
     base_state = State(tuple(base_order), tuple(can_pair), (0,) * len(qty) if use_alt else ())
     pairs_on = any(pair_groups)  # cặp ghép bật chung (lượt xen kẽ có thể đã tắt hết)
+    last_pairs = None  # cặp ghép (có/không theo loại) của lượt vừa chạy: đặc trưng cho policy
     cur, last, state_target, tried_by, prev_info = base_state, None, None, {}, None
     mrng = random.Random(cfg.seed * 7919 + 13)  # rng riêng của nước đi: không đụng rng của chế độ cũ
     t_total = max(deadline.left(), 1e-9)
@@ -1062,6 +1063,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
                 if policy is not None and cands:
                     try:
                         ctx = dict(target=target, lvl=lvl, n_ub=n_ub, state=cur, prev=prev_info, n_tried=len(tried),
+                                   pairs=last_pairs,
                                    time_left_frac=max(0.0, deadline.left()) / t_total)
                         name = policy(cands, ctx)
                         ch = (name, cands[name][0], cands[name][1]) if name in cands else None
@@ -1111,6 +1113,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         got = sum(min(len(placed[t]), target * qty[t]) for t in range(len(qty)))
         ft = first_fail(tuple(order), [len(x) for x in placed], need_t(target))
         last = (n_sets, [len(x) for x in placed])
+        last_pairs = [int(bool(g)) for g in pg_run]
         prev_info = dict(n_sets=n_sets, placed_frac=round(got / need_all, 4), fail_type=ft,
                          fail_pos=None if ft is None else order.index(ft),
                          fail_placed=None if ft is None else len(placed[ft]), fail_need=None if ft is None else target * qty[ft],
