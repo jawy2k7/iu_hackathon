@@ -67,6 +67,21 @@ Không so với CSV cũ chạy trên máy khác. Tốc độ máy làm số bộ
 
 ## Ghi kết quả
 
+**Bắt buộc có hình** (team thống nhất ngày 11/12/2026). Mọi báo cáo hiệu quả của mô hình hay cấu hình phải nhúng ít nhất bộ hình chuẩn:
+
+```bash
+uv run --with matplotlib python scripts/plot_compare.py <mốc.csv> <bản thử 1.csv> [<bản thử 2.csv> ...] \
+    --labels "mốc,thử 1,thử 2" --out results/fig/<tên>.png [--bo results/eval_files.txt] [--nguong 0.03]
+```
+
+Ảnh gồm 3 ô:
+1. Δ bộ/đề so với mốc, có khoảng tin cậy 95 % và vạch ngưỡng (`--nguong`; với val100 dùng 0.04 = +4 bộ/100 đề).
+2. Số đề hơn / kém so với mốc.
+3. Thời gian chạy: trung vị, P99, lớn nhất, có vạch 100 s.
+
+Đánh giá thành phần AI thì thêm hình dự đoán so với thực tế và phân bố sai số.
+Nhúng ảnh vào báo cáo bằng `![mô tả](fig/<tên>.png)`. Ví dụ: `results/fig/kaggle_1000_so_nogls.png`.
+
 Mỗi lần đo cần ghi:
 - commit và lệnh chạy;
 - máy chạy (cloud hay Kaggle) và số `--jobs`;
