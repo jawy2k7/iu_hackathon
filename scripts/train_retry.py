@@ -273,7 +273,15 @@ def main() -> None:
         json.dump(dict(policies=summary, metrics=met, importance=top), f, ensure_ascii=False, indent=1)
     if a.fig:
         plot(y, p, ys, q, top, summary, a.nogls)
-    if not a.no_export:
+    if not a.no_export and a.policy.startswith("mix:"):
+        lam = float(a.policy.split(":")[1])
+        print(f"\nXuất mô hình mix (placed_frac + {lam} * P(success)):")
+        for k in folds + [None]:
+            tr = [s for s in samples if s["fold"] != k]
+            export(train(tr, "reg", "pf"), "mix", "pf+success", os.path.join(
+                MODEL_DIR, "retry_ai.json" if k is None else f"retry_ai_fold{k}.json"), tanso_order(tr),
+                dict(lam=lam, booster_clf=train(tr, "clf", "success").dump_model(), nogls=a.nogls))
+    elif not a.no_export:
         kind = "clf" if a.policy in ("succ", "fix") else "reg"
         label = {"succ": "success", "fix": "fixed"}.get(a.policy, "pf")
         print(f"\nXuất mô hình ({a.policy}):")
@@ -303,7 +311,7 @@ def plot(y, p, ys, q, top, summary, tag) -> None:
     fig.savefig(os.path.join(FIG, f"retry_ai_model_{tag}.png"), dpi=110)
     plt.close(fig)
     fig, ax = plt.subplots(1, 2, figsize=(12, 4.5))
-    pn = [k for k in ("ai_pf", "ai_succ", "ai_mix1", "tanso", "moi", "ngaunhien") if k in summary]
+    pn = [k for k in ("ai_pf", "ai_succ", "ai_mix5", "tanso", "moi", "ngaunhien") if k in summary]
     ax[0].bar(pn, [summary[k]["success"] * 100 for k in pn], color=["#4a7bb7"] * 3 + ["#888"] * 3)
     for i, k in enumerate(pn):
         ax[0].text(i, summary[k]["success"] * 100, f"{summary[k]['success'] * 100:.2f}", ha="center", va="bottom")

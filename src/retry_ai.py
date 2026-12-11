@@ -4,8 +4,8 @@
 - Mô hình LightGBM xuất JSON (booster.dump_model()), suy luận bằng Python thuần: mỗi cây được dịch thành một
   hàm if/else (compile một lần lúc nạp), nên mỗi quyết định (vài nước đi) chỉ tốn cỡ 0,1–0,5 ms.
 - File mô hình: models/retry_ai.json (toàn bộ dữ liệu, cho bản nộp) và models/retry_ai_fold{k}.json (cho --ml-oof).
-  Spec: {"version": 1, "kind": "reg" | "clf", "label": ..., "features": [...], "booster": {...},
-         "tanso": ["M1", ...]}  (tanso: thứ tự nước theo tỉ lệ thành công chung trên dữ liệu huấn luyện)
+  Spec: {"version": 1, "kind": "reg" | "clf" | "mix", "label": ..., "features": [...], "booster": {...},
+         "booster_clf": {...} (chỉ "mix"), "lam": float (chỉ "mix"), "tanso": ["M1", ...]}  (tanso: thứ tự nước theo tỉ lệ thành công chung trên dữ liệu huấn luyện)
 
 Chạy thử:
     uv run python -m src.retry_ai models/retry_ai.json ../ITHackathon/train/set_000000.json
@@ -129,7 +129,8 @@ def _tree_src(node: dict[str, Any], idx: dict[int, str], depth: int) -> list[str
 
 
 class MoveModel:
-    """Mô hình chấm điểm nước đi (đọc JSON). kind = "reg": điểm = placed_frac dự đoán; "clf": P(success)."""
+    """Mô hình chấm điểm nước đi (đọc JSON). kind = "reg": điểm = placed_frac dự đoán; "clf": P(success);
+    "mix": placed_frac dự đoán + lam * P(success)."""
 
     def __init__(self, spec: dict[str, Any]) -> None:
         self.features: list[str] = list(spec["features"])
@@ -140,6 +141,13 @@ class MoveModel:
         names = booster.get("feature_names")
         if names and list(names) != self.features:
             raise ValueError("thứ tự đặc trưng trong booster khác với 'features'")
+        self._trees = self._compile(booster)
+        # kind "mix": điểm = placed_frac dự đoán + lam * P(success) (booster_clf); xem results/retry_ai_report.md
+        self.lam = float(spec.get("lam", 0.0))
+        self._trees_clf = self._compile(spec["booster_clf"]) if self.kind == "mix" else ()
+
+    @staticmethod
+    def _compile(booster: dict[str, Any]) -> tuple:
         src = []
         for k, t in enumerate(booster["tree_info"]):
             src.append(f"def _t{k}(x):")
@@ -147,7 +155,7 @@ class MoveModel:
         src.append("TREES = (" + ", ".join(f"_t{k}" for k in range(len(booster["tree_info"]))) + ",)")
         ns: dict[str, Any] = {}
         exec(compile("\n".join(src), "<retry_ai>", "exec"), ns)  # noqa: S102 - mã sinh từ cây của chính ta
-        self._trees = ns["TREES"]
+        return ns["TREES"]
 
     @classmethod
     def load(cls, path: str) -> "MoveModel":
@@ -161,7 +169,13 @@ class MoveModel:
     def score(self, feats: dict[str, float]) -> float:
         """Điểm để xếp hạng nước đi (càng cao càng tốt)."""
         r = self.raw(feats)
-        return 1.0 / (1.0 + math.exp(-r)) if self.kind == "clf" else r
+        if self.kind == "clf":
+            return 1.0 / (1.0 + math.exp(-r))
+        if self.kind == "mix":
+            x = [float(feats.get(k, math.nan)) for k in self.features]
+            c = sum(t(x) for t in self._trees_clf)
+            return r + self.lam / (1.0 + math.exp(-c))
+        return r
 
 
 def model_path(input_path: str | None, oof: bool = False, model_dir: str | None = None) -> str:
