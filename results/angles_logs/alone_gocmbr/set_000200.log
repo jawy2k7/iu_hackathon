@@ -1,0 +1,12 @@
+khởi động: nạp + biên dịch 0.5s (biên dịch 0.2s)
+cận đã chứng minh: {'area': 24, 'width': None, 'disk': None, 'best': 24} (48 ms)
+ML: dùng /tmp/claude-0/-home-user-iu-hackathon/acd3d2f4-f637-551f-990d-8c04b399a01d/scratchpad/wt1/models/target_lgbm_fold0.json
+[xk_gocmbr] dựng hình góc goc+mbr: 60 hình, 1.44s
+[xk_gocmbr] BLF xen kẽ: 18 bộ (cận trên 24), còn 80.7s
+[xk_gocmbr] BLF xen kẽ không ghép cặp: 17 bộ, còn 75.3s
+[xk_gocmbr] ML: mục tiêu 19, hi 20 (cũ: 19)
+[xk_gocmbr] BLF lượt 1: mục tiêu 19 -> 19 bộ (cận trên 24), còn 71.0s
+[xk_gocmbr] BLF lượt 2: mục tiêu 20 -> 11 bộ (cận trên 24), còn 66.7s
+[xk_gocmbr] BLF lượt 3: mục tiêu 20 -> 11 bộ (cận trên 24), còn 62.2s
+[xk_gocmbr] xong: 19 bộ, dải 5890.9 mm, 30.9s, còn 62.2s
+GLS lượt 1: 20 bộ -> chưa được (dải còn 6165.5 mm), còn -0.0s
