@@ -1,0 +1,33 @@
+# Tự đẩy kernel benchmark lên Kaggle khi scripts/kaggle/queue.txt được push (không cần máy cá nhân).
+# Cần một secret của repo: KAGGLE_API_TOKEN (kaggle.com → Settings → API → Generate New Token).
+name: Kaggle benchmark
+
+on:
+  push:
+    paths:
+      - scripts/kaggle/queue.txt
+
+concurrency:
+  group: kaggle-bench-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  push-kernels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Lấy dữ liệu train (repo công khai của BTC; chỉ dùng để đóng gói, không commit)
+        run: git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/ITHackathon"
+
+      - name: Đẩy kernel cho các dòng mới trong hàng đợi
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          TRAIN_DIR: ${{ runner.temp }}/ITHackathon/train
+        run: bash scripts/kaggle/ci_push.sh scripts/kaggle/queue.txt

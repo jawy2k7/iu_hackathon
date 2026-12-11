@@ -30,6 +30,21 @@ rồi đẩy kernel `run.py` (CPU, riêng tư, bật Internet). Tham số đổi
 ghi `result.tsv` (cùng cột với `results/kaggle_v1_1000x105s.tsv`), `result.csv`, `bench.log`.
 1000 file × 105 s / 4 CPU ≈ 7,5 giờ (Kaggle cho tối đa 12 giờ một phiên).
 
+## 1b. Tự đẩy bằng GitHub Actions (không cần máy cá nhân)
+
+Workflow `.github/workflows/kaggle-bench.yml` chạy mỗi khi `scripts/kaggle/queue.txt` được push lên GitHub, ở bất kỳ nhánh nào có workflow này.
+Nó đẩy kernel cho các dòng chưa có trên Kaggle. Code được chạy là commit vừa push.
+
+- **Thêm một lần chạy:** thêm một dòng `<tên kernel> | <tham số solve.py> | <số file>` vào `queue.txt`, commit rồi push.
+  Agent trên cloud làm việc này ở commit cuối, thay cho việc chờ người đẩy tay.
+- **Mỗi tên chỉ chạy một lần:** tên đã có trên Kaggle thì bỏ qua, nên các dòng cũ thừa hưởng từ nhánh khác không bị chạy lại.
+- **Khi Kaggle đã đủ 5 kernel:** workflow thử lại mỗi 10 phút, tối đa 3 giờ.
+  Repo riêng tư nên thời gian chờ này trừ vào quota phút GitHub Actions (gói Free có 2000 phút/tháng).
+- **Cài đặt một lần:** kaggle.com → Settings → API → *Generate New Token*. Thêm token vào repo:
+  Settings → Secrets and variables → Actions → *New repository secret*, tên `KAGGLE_API_TOKEN`.
+- **Xem log:** tab Actions của repo. Chạy lại một lần hỏng: mở lần chạy đó → *Re-run jobs*.
+- **Chạy tay cùng logic:** `TRAIN_DIR=../ITHackathon/train bash scripts/kaggle/ci_push.sh scripts/kaggle/queue.txt`
+
 ## 2. Theo dõi và tải kết quả
 
 ```bash

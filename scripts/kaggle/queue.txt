@@ -1,0 +1,17 @@
+# Hàng đợi benchmark Kaggle. Mỗi lần file này được push lên GitHub, GitHub Actions
+# (.github/workflows/kaggle-bench.yml) tự đẩy kernel cho các dòng chưa có trên Kaggle.
+#
+# Mỗi dòng:  <tên kernel> | <tham số thêm cho solve.py> | <số file, bỏ trống = 1000>
+#   - Tên kernel: chữ thường, số, gạch ngang, dài 5–40 ký tự. Dataset tự đặt là <tên kernel>-ds.
+#   - Tên đã có trên Kaggle thì bỏ qua: mỗi tên chạy đúng một lần. Muốn chạy lại thì đặt tên mới.
+#   - Chỉ thêm dòng mới, không sửa hay xóa dòng cũ, để giữ lịch sử.
+#   - Code được chạy là đúng commit chứa dòng đó.
+#   - Kaggle cho chạy tối đa 5 kernel cùng lúc; đủ slot thì Actions chờ, thử lại mỗi 10 phút, tối đa 3 giờ.
+# Lấy kết quả: uvx kaggle kernels output <tài khoản>/<tên kernel> -p <thư mục> --file-pattern 'result\.csv'
+
+# Đẩy tay trước khi có GitHub Actions (đã có trên Kaggle nên sẽ bỏ qua):
+iu-nesting-bench-portfolio-run | --portfolio on --ml-oof
+iu-pf-g0                       | --portfolio on --gls-share 0 --ml-oof
+
+# Kiểm tra GitHub Actions: 4 file, chạy vài phút
+iu-ci-test                     | --ml-oof | 4
