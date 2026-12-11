@@ -212,11 +212,56 @@ def candidate_angles(pts: list[G.Point], L: float, W: float) -> list[float]:
     return [best_th, best_th + math.pi] if best >= 0 else []
 
 
+ANGLE_SETS = ("goc", "mbr", "a8", "goc+mbr", "a12", "lon+mbr")  # xem angle_set()
+BIG_TYPE_RATIO = 0.25  # "lon+mbr": chỉ thêm góc lẻ cho loại có diện tích >= 25% loại lớn nhất
+
+
+def _dedup_angles(ths: list[float]) -> list[float]:
+    """Bỏ góc trùng (theo mod 2π, sai số 1e-7 rad), giữ thứ tự xuất hiện đầu tiên."""
+    out: list[float] = []
+    for th in ths:
+        th = th % (2 * math.pi)
+        if all(min(abs(th - u), 2 * math.pi - abs(th - u)) > 1e-7 for u in out):
+            out.append(th)
+    return out
+
+
+def angle_set(pts: list[G.Point], L: float, W: float, mode: str = "goc", big: bool = True) -> list[float]:
+    """Các góc thử cho một loại mảnh theo tập góc `mode` (chỉ giữ góc lọt tấm vải).
+
+    "goc": 0/90/180/270 (= candidate_angles, hành vi cũ). "mbr": góc hình chữ nhật bao nhỏ nhất + k·90°.
+    "a8": bước 45°. "a12": bước 30°. "goc+mbr": hợp của goc và mbr (≤ 8 góc).
+    "lon+mbr": như goc+mbr nhưng chỉ cho loại lớn (big=True), loại nhỏ giữ goc.
+    Không góc nào lọt thì lùi về candidate_angles (có dò góc xiên).
+    >>> [round(math.degrees(a)) for a in angle_set([(0, 0), (10, 0), (10, 5), (0, 5)], 100, 100, "a8")]
+    [0, 45, 90, 135, 180, 225, 270, 315]
+    """
+    if mode == "goc" or (mode == "lon+mbr" and not big):
+        return candidate_angles(pts, L, W)
+    q = math.pi / 2
+    base = [k * q for k in range(4)]
+    m = G.mbr_angle(pts)
+    mbr = [m + k * q for k in range(4)]
+    if mode == "mbr":
+        ths = mbr
+    elif mode == "a8":
+        ths = [k * math.pi / 4 for k in range(8)]
+    elif mode == "a12":
+        ths = [k * math.pi / 6 for k in range(12)]
+    elif mode in ("goc+mbr", "lon+mbr"):
+        ths = base + mbr
+    else:
+        raise ValueError(f"tập góc không biết: {mode}")
+    ok = [th for th in _dedup_angles(ths) if _fits(pts, th, L, W) >= 0]
+    return ok if ok else candidate_angles(pts, L, W)
+
+
 def build_shapes(types: list[PieceType], gap: float, tol: float,
-                 L: float, W: float) -> list[list[Shape]]:
+                 L: float, W: float, angles: str = "goc") -> list[list[Shape]]:
     """Dựng các hình (mỗi góc xoay) cho từng loại mảnh: rút gọn, chia lồi, nới gap/2."""
     r = gap / 2.0
     out: list[list[Shape]] = []
+    max_area = max((t.area for t in types if t.pts is not None), default=0.0)
     for ti, t in enumerate(types):
         if t.pts is None:
             R = t.radius
@@ -237,7 +282,8 @@ def build_shapes(types: list[PieceType], gap: float, tol: float,
                 cparts = coarse
         parts = [G.inflate_convex(p, r) for p in cparts]
         shapes = []
-        for th in candidate_angles(t.pts, L, W):
+        big = t.area >= BIG_TYPE_RATIO * max_area
+        for th in angle_set(t.pts, L, W, angles, big):
             rot = G.rotate(t.pts, th)
             ox = min(x for x, _ in rot)
             oy = min(y for _, y in rot)
@@ -423,8 +469,11 @@ def best_pair(shapes: list[Shape], arr: Arrays, sa: int, sb: int, area: float,
 
 
 def add_pairs(types: list[PieceType], shapes: list[Shape], groups: list[list[int]],
-              L: float, W: float, min_gain: float = 0.03, min_area_ratio: float = 0.25) -> list[list[int]]:
+              L: float, W: float, min_gain: float = 0.03, min_area_ratio: float = 0.25,
+              general: bool = False) -> list[list[int]]:
     """Thêm hình "cặp ghép 180°" cho các loại mảnh lớn nếu cặp lấp đầy hình bao tốt hơn mảnh đơn.
+
+    general=False: chỉ cặp (0°, 180°), (90°, 270°) như cũ; True: mọi cặp (θ, θ + 180°) trong nhóm.
 
     Trả về danh sách chỉ số hình cặp cho từng loại (rỗng nếu không ghép).
     """
@@ -434,12 +483,17 @@ def add_pairs(types: list[PieceType], shapes: list[Shape], groups: list[list[int
     for ti, t in enumerate(types):
         if t.pts is None or t.area < min_area_ratio * max_area:
             continue
-        by_theta = {round(shapes[s].theta / (math.pi / 2)) % 4: s for s in groups[ti]
-                    if abs(shapes[s].theta / (math.pi / 2) - round(shapes[s].theta / (math.pi / 2))) < 1e-9}
-        for q in (0, 1):  # cặp (0°, 180°) và (90°, 270°)
-            if q not in by_theta or q + 2 not in by_theta:
-                continue
-            sa, sb = by_theta[q], by_theta[q + 2]
+        if general:
+            # mọi cặp hình (θ, θ + 180°) với θ < 180° (tập góc mới)
+            cands = [(sa, sb) for sa in groups[ti] for sb in groups[ti]
+                     if shapes[sa].theta < math.pi - 1e-9
+                     and abs((shapes[sb].theta - shapes[sa].theta) % (2 * math.pi) - math.pi) < 1e-7]
+        else:
+            by_theta = {round(shapes[s].theta / (math.pi / 2)) % 4: s for s in groups[ti]
+                        if abs(shapes[s].theta / (math.pi / 2) - round(shapes[s].theta / (math.pi / 2))) < 1e-9}
+            # cặp (0°, 180°) và (90°, 270°)
+            cands = [(by_theta[q], by_theta[q + 2]) for q in (0, 1) if q in by_theta and q + 2 in by_theta]
+        for sa, sb in cands:
             single_eff = t.area / (shapes[sa].w * shapes[sa].h)
             n_pp = len(shapes[sa].parts) * len(shapes[sb].parts)
             res = best_pair(shapes, arr, sa, sb, t.area, L, W, samples=max(12, min(120, 20000 // n_pp)))
@@ -648,12 +702,19 @@ class Prepared:
     qty: list[int]
     n_ub: int
     base_order: list[int]
+    angles: str = "goc"
+    build_s: float = 0.0  # giây dựng hình + cặp ghép
 
 
 def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol: float = 0.2,
-            use_pairs: bool = True) -> Prepared:
-    """Dựng hình, nhóm theo loại, cặp ghép 180° và cận trên (phần đầu của solve_layout)."""
-    per_type = build_shapes(types, gap, tol, L, W)
+            use_pairs: bool = True, angles: str = "goc") -> Prepared:
+    """Dựng hình, nhóm theo loại, cặp ghép 180° và cận trên (phần đầu của solve_layout).
+
+    angles: tập góc (xem angle_set); mỗi tập góc là một bộ hình riêng, dùng chung cận trên.
+    """
+    import time
+    t0 = time.monotonic()
+    per_type = build_shapes(types, gap, tol, L, W, angles)
     shapes = [sh for group in per_type for sh in group]
     for k, sh in enumerate(shapes):
         sh.members = [(k, 0.0, 0.0)]
@@ -665,10 +726,11 @@ def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol:
     n_ub = upper_bound(L, W, types, gap)
     if any(all(sh.w > L or sh.h > W for sh in group) for group in per_type):
         n_ub = 0  # có loại mảnh không lọt tấm vải ở góc nào: không xếp được bộ nào
-    pair_groups = add_pairs(types, shapes, groups, L, W) if use_pairs and n_ub > 0 else [[] for _ in types]
+    pair_groups = (add_pairs(types, shapes, groups, L, W, general=angles != "goc") if use_pairs and n_ub > 0
+                   else [[] for _ in types])
     arr = Arrays(shapes)
     base_order = sorted(range(len(types)), key=lambda t: -types[t].area)
-    return Prepared(shapes, arr, groups, pair_groups, qty, n_ub, base_order)
+    return Prepared(shapes, arr, groups, pair_groups, qty, n_ub, base_order, angles, time.monotonic() - t0)
 
 
 def interleave_pass(p: Prepared, L: float, W: float, step: float, blf_deadline: Deadline,
@@ -723,6 +785,7 @@ class BlfConfig:
     interleave: có chạy lượt xếp xen kẽ từng bộ trước không (cấu hình phụ thường tắt: chúng nhắm thẳng
     vào best+1 của bố cục tốt nhất đang có, rẻ hơn nhiều). seed: cho các lần thử lại xáo thứ tự.
     cost: hệ số thời gian một lượt BLF so với cấu hình gốc (để quyết định còn đủ giờ chạy không).
+    angles: tập góc xoay (xem angle_set): "goc" = 0/90/180/270; tập khác dựng bộ hình riêng (lười, lần đầu cần).
     """
     name: str
     step: float = 8.0
@@ -731,6 +794,7 @@ class BlfConfig:
     interleave: bool = True
     seed: int = 0
     cost: float = 1.0
+    angles: str = "goc"
 
 
 # Danh mục cấu hình cho --portfolio on, chạy lần lượt theo thứ tự này khi còn đủ giờ.
@@ -748,6 +812,17 @@ CONFIGS: dict[str, BlfConfig] = {c.name: c for c in (
     BlfConfig("cao", order="height", interleave=False, seed=6),
     BlfConfig("xk_buoc4", step=4.0, cost=2.4, seed=7),
     BlfConfig("xk_xao1", order="shuffle:1", seed=8),
+    # góc xoay lẻ (results/angles_report.md). cost ~ số góc / 4 (mỗi lần đặt thử mọi góc của loại)
+    BlfConfig("mbr", angles="mbr", interleave=False, seed=11),
+    BlfConfig("a8", angles="a8", interleave=False, seed=12, cost=2.0),
+    BlfConfig("gocmbr", angles="goc+mbr", interleave=False, seed=13, cost=2.0),
+    BlfConfig("a12", angles="a12", interleave=False, seed=14, cost=3.0),
+    BlfConfig("lonmbr", angles="lon+mbr", interleave=False, seed=15, cost=1.5),
+    # bản có lượt xen kẽ riêng: để đo một tập góc chạy một mình (--portfolio-set "=xk_mbr")
+    BlfConfig("xk_mbr", angles="mbr", seed=21),
+    BlfConfig("xk_a8", angles="a8", seed=22, cost=2.0),
+    BlfConfig("xk_gocmbr", angles="goc+mbr", seed=23, cost=2.0),
+    BlfConfig("xk_lonmbr", angles="lon+mbr", seed=25, cost=1.5),
 )}
 # thứ tự theo số lần đạt nhiều bộ hơn "goc" trên 40 file đo (results/portfolio_report.md); "buoc4" hiếm khi đủ giờ nên bỏ
 PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
@@ -757,15 +832,20 @@ PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
 def portfolio_from_names(names: str) -> tuple[BlfConfig, ...]:
     """Chuỗi "goc,xao1,dai" -> danh sách cấu hình; luôn bắt đầu bằng "goc".
 
+    Bắt đầu bằng "=" thì dùng đúng danh sách đó (không tự thêm "goc"), để đo một cấu hình chạy một mình;
+    cấu hình đầu khi đó nên có lượt xen kẽ (vd. "=xk_mbr").
     >>> [c.name for c in portfolio_from_names("xao1,dai")]
     ['goc', 'xao1', 'dai']
+    >>> [c.name for c in portfolio_from_names("=xk_mbr,dai")]
+    ['xk_mbr', 'dai']
     """
-    out = [CONFIGS["goc"]]
-    for k in names.split(","):
+    exact = names.startswith("=")
+    out = [] if exact else [CONFIGS["goc"]]
+    for k in names.lstrip("=").split(","):
         k = k.strip()
-        if k and k != "goc":
+        if k and (exact or k != "goc"):
             out.append(CONFIGS[k])
-    return tuple(out)
+    return tuple(out) if out else (CONFIGS["goc"],)
 PORTFOLIO_GLS_SHARE = 0.4  # phần thời gian (sau khi dựng hình) luôn chừa cho GLS khi chạy portfolio
 
 
@@ -806,6 +886,7 @@ class BlfResult:
     t_il: float = 0.0
     nh: float | None = None  # dự đoán n̂ đã dùng (để cấu hình sau dùng lại)
     run_s: float = 0.0  # thời gian trung bình một lượt tìm mục tiêu
+    angles: str = "goc"  # tập góc (bộ hình) mà pieces/pair_groups tham chiếu tới
 
 
 def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfConfig,
@@ -916,7 +997,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         nxt = queue.pop(0) if queue else 0
         target = nxt if lvl < nxt <= hi else (lvl + 1 + hi) // 2
     return BlfResult(cfg.name, best_n, best_pieces, pair_groups, base_order, time.monotonic() - t_start,
-                     strip_length(shapes, best_pieces), n_il, t_il, nh, run_t / run_k if run_k else 0.0)
+                     strip_length(shapes, best_pieces), n_il, t_il, nh, run_t / run_k if run_k else 0.0,
+                     p.angles)
 
 
 def _better(a: BlfResult, b: BlfResult | None) -> bool:
@@ -945,17 +1027,19 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     if proven_ub is not None and proven_ub <= 0:
         stats["proven_optimal"] = True  # đã chứng minh không xếp được bộ nào
         return 0, []
-    p = prepare(L, W, types, gap, tol, use_pairs)
+    single = portfolio is None
+    if single:
+        portfolio = (BlfConfig("goc", step=step, pairs="auto" if use_pairs else "off",
+                               interleave=interleave, seed=seed),)
+    p = prepare(L, W, types, gap, tol, use_pairs, angles=portfolio[0].angles)
+    preps = {p.angles: p}  # bộ hình theo tập góc, dựng lười khi cấu hình cần
+    if log and p.angles != "goc":
+        log(f"[{portfolio[0].name}] dựng hình góc {p.angles}: {len(p.shapes)} hình, {p.build_s:.2f}s")
     shapes, arr, groups, qty, n_ub = p.shapes, p.arr, p.groups, p.qty, p.n_ub
     stop_at = n_ub if proven_ub is None else min(n_ub, proven_ub)
     rng = random.Random(seed)
     t0_left = deadline.left()
-    if portfolio is None:
-        portfolio = (BlfConfig("goc", step=step, pairs="auto" if use_pairs else "off",
-                               interleave=interleave, seed=seed),)
-        reserve = 0.0
-    else:
-        reserve = t0_left * gls_share if use_gls else 0.0
+    reserve = 0.0 if single or not use_gls else t0_left * gls_share
     runs: list[BlfResult] = []
     best: BlfResult | None = None
     nh = None
@@ -971,9 +1055,12 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
         else:
             if best is None or best.n == 0:
                 break  # cấu hình đầu không xếp nổi bộ nào: các cấu hình phụ (nhắm best+1) cũng vô ích
+            same = cfg.angles == best.angles
             pg = ([[] for _ in qty] if cfg.pairs == "off" else
-                  best.pair_groups if cfg.pairs == "auto" and not cfg.interleave else p.pair_groups)
-            key = (cfg.step, tuple(map(tuple, pg)), tuple(type_order(types, shapes, groups, cfg.order)), cfg.seed)
+                  (best.pair_groups if same else None) if cfg.pairs == "auto" and not cfg.interleave else
+                  (p.pair_groups if same else None))
+            key = (cfg.angles, cfg.step, None if pg is None else tuple(map(tuple, pg)),
+                   tuple(type_order(types, shapes, groups, cfg.order)), cfg.seed)
             if key in seen:
                 if log:
                     log(f"[{cfg.name}] bỏ qua: trùng cấu hình đã chạy")
@@ -981,19 +1068,32 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
             need = 1.2 * 2 * base_cost * cfg.cost  # ~2 lượt BLF ở best+1
             if cfg.interleave:
                 need += 1.2 * runs[0].t_il * cfg.cost
+            if cfg.angles not in preps:
+                need += 1.2 * p.build_s * cfg.cost  # dựng bộ hình mới
             if budget < need:
                 if log:
                     log(f"[{cfg.name}] bỏ qua: còn {budget:.1f}s cho BLF, ước cần {need:.1f}s")
                 continue
-            blf_deadline = Deadline(budget)
-        r = blf_phase(p, L, W, types, cfg, deadline, blf_deadline, use_gls=use_gls, log=log,
+            if cfg.angles not in preps:
+                q = prepare(L, W, types, gap, tol, use_pairs, angles=cfg.angles)
+                preps[cfg.angles] = q
+                if log:
+                    log(f"[{cfg.name}] dựng hình góc {cfg.angles}: {len(q.shapes)} hình, {q.build_s:.2f}s")
+            blf_deadline = Deadline(deadline.left() - reserve)
+        pc = preps[cfg.angles]
+        if best is None:
+            hint = None
+        elif best.angles == cfg.angles:
+            hint = best.pair_groups
+        else:  # bố cục tốt nhất dùng bộ hình khác: chỉ mượn quyết định có/không ghép cặp
+            hint = pc.pair_groups if any(best.pair_groups) else [[] for _ in qty]
+        r = blf_phase(pc, L, W, types, cfg, deadline, blf_deadline, use_gls=use_gls, log=log,
                       predict=predict, nh=nh, stop_at=stop_at, rng=rng if k == 0 else None,
-                      floor=best.n if best is not None else 0,
-                      pair_hint=best.pair_groups if best is not None else None)
+                      floor=best.n if best is not None else 0, pair_hint=hint)
         nh = r.nh
         if k == 0:
             base_cost = max(r.run_s or r.seconds, 0.05) / cfg.cost
-            seen.add((cfg.step, tuple(map(tuple, r.pair_groups)), tuple(r.order), cfg.seed))
+            seen.add((cfg.angles, cfg.step, tuple(map(tuple, r.pair_groups)), tuple(r.order), cfg.seed))
         else:
             seen.add(key)
         runs.append(r)
@@ -1003,6 +1103,10 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
             best = r
     stats["runs"] = [(r.name, r.n, round(r.strip, 1), round(r.seconds, 2)) for r in runs]
     stats["winner"] = best.name if best else None
+    stats["build_s"] = {a: round(q.build_s, 3) for a, q in preps.items()}
+    if best is not None:  # các pha sau dùng bộ hình của bố cục thắng
+        p = preps[best.angles]
+        shapes, arr, groups = p.shapes, p.arr, p.groups
     if log and len(portfolio) > 1 and best is not None:
         log(f"portfolio: thắng {best.name} ({best.n} bộ, dải {best.strip:.1f} mm); "
             + ", ".join(f"{r.name}={r.n}" for r in runs))

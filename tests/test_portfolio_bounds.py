@@ -105,7 +105,7 @@ class TestPortfolio(unittest.TestCase):
         self.assertEqual([c.name for c in portfolio_from_names("xao1,dai")], ["goc", "xao1", "dai"])
         with self.assertRaises(KeyError):
             portfolio_from_names("khongco")
-        self.assertEqual(len({(c.step, c.pairs, c.order, c.interleave, c.seed) for c in CONFIGS.values()}),
+        self.assertEqual(len({(c.step, c.pairs, c.order, c.interleave, c.seed, c.angles) for c in CONFIGS.values()}),
                          len(CONFIGS))  # không có hai cấu hình trùng tham số
 
     def test_type_order_permutation(self) -> None:
@@ -171,6 +171,44 @@ class TestPortfolio(unittest.TestCase):
         n, rep, st = self._solve(inp, 5.0, proven_ub=0)
         self.assertEqual(n, 0)
         self.assertTrue(rep["valid"])
+
+
+class TestAngles(unittest.TestCase):
+    """Tập góc xoay lẻ (A4): góc đúng, hình dựng đúng đường cũ, nghiệm vẫn hợp lệ ở khe 1,0005."""
+
+    def test_angle_sets(self) -> None:
+        from src.placer import angle_set, candidate_angles
+        rect = [(0.0, 0.0), (100.0, 0.0), (100.0, 40.0), (0.0, 40.0)]
+        self.assertEqual(angle_set(rect, 6000, 1500, "goc"), candidate_angles(rect, 6000, 1500))
+        self.assertEqual(len(angle_set(rect, 6000, 1500, "a8")), 8)
+        self.assertEqual(len(angle_set(rect, 6000, 1500, "a12")), 12)
+        self.assertEqual(len(angle_set(rect, 6000, 1500, "goc+mbr")), 4)  # MBR của chữ nhật = 0°: trùng goc
+        tilted = G.rotate(rect, 0.3)
+        m = G.mbr_angle(tilted)
+        ths = angle_set(tilted, 6000, 1500, "mbr")
+        self.assertEqual(len(ths), 4)
+        self.assertAlmostEqual(ths[0], m)
+        r = G.rotate(tilted, ths[0])  # xoay theo góc MBR -> hình bao 100 × 40 (hoặc 40 × 100)
+        w = max(x for x, _ in r) - min(x for x, _ in r)
+        self.assertAlmostEqual(min(w, 140 - w), 40.0, places=6)
+        self.assertEqual(len(angle_set(tilted, 6000, 1500, "goc+mbr")), 8)
+        self.assertEqual(angle_set(tilted, 6000, 1500, "lon+mbr", big=False), candidate_angles(tilted, 6000, 1500))
+        # mảnh dài chỉ lọt ở góc xiên: lùi về dò góc xiên như cũ
+        long = [(0.0, 0.0), (6100.0, 0.0), (6100.0, 10.0), (0.0, 10.0)]
+        self.assertEqual(angle_set(long, 6000, 1500, "a8"), candidate_angles(long, 6000, 1500))
+
+    def test_angle_portfolio_valid(self) -> None:
+        """Mảnh xiên 0,3 rad: cấu hình mbr có lượt xen kẽ (chạy một mình) và portfolio có góc lẻ đều hợp lệ."""
+        tri = G.rotate([(0.0, 0.0), (300.0, 0.0), (300.0, 120.0), (120.0, 120.0), (0.0, 60.0)], 0.3)
+        inp = {"L": 1200, "W": 400, "pieces": [
+            {"id": "A", "quantity": 1, "vertices": [list(v) for v in tri]},
+            {"id": "C", "quantity": 1, "radius": 30}]}
+        for names in ("=xk_mbr", "=xk_a8,gocmbr", "mbr,a8,gocmbr,lonmbr"):
+            n, rep, st = TestPortfolio._solve(self, inp, 8.0, portfolio=portfolio_from_names(names))
+            self.assertTrue(rep["valid"], names)
+            self.assertEqual(rep["n"], n)
+            self.assertGreater(n, 0)
+            self.assertIn(st["winner"], [r[0] for r in st["runs"]])
 
 
 if __name__ == "__main__":
