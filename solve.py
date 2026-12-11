@@ -17,7 +17,7 @@ from src.verifier import verify
 
 SAFE_GAP = 1.0005  # biên an toàn khi tự kiểm tra (đề: 1 mm)
 ML_DEFAULT = "on"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
-PORTFOLIO_DEFAULT = "on"  # nhiều cấu hình BLF trong cùng ngân sách; xem results/portfolio_report.md
+PORTFOLIO_DEFAULT = "on"  # nhiều cấu hình BLF trong cùng ngân sách; xem results/portfolio_report.md, results/angles_report.md
 
 
 def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):

@@ -798,7 +798,8 @@ class BlfConfig:
 
 
 # Danh mục cấu hình cho --portfolio on, chạy lần lượt theo thứ tự này khi còn đủ giờ.
-# Cấu hình đầu PHẢI là cấu hình gốc (giống --portfolio off) để portfolio không bao giờ kém pha BLF cũ.
+# Cấu hình đầu PHẢI có lượt xen kẽ (để luôn có lời giải và dự đoán n̂ cho các cấu hình sau); mặc định là "goc"
+# (giống --portfolio off) để portfolio không bao giờ kém pha BLF cũ.
 # Sửa danh sách này để thử cấu hình khác (xem results/portfolio_report.md).
 CONFIGS: dict[str, BlfConfig] = {c.name: c for c in (
     BlfConfig("goc"),
@@ -831,9 +832,16 @@ for _k in ("goc", "khongcap", "cocap", "buoc6", "xao1", "xao2", "dai", "cao"):
     CONFIGS["m_" + _k] = BlfConfig("m_" + _k, step=_c.step, pairs=_c.pairs, order=_c.order,
                                    interleave=_c.interleave, seed=_c.seed + 100, cost=_c.cost, angles="mbr")
 CONFIGS["g4"] = BlfConfig("g4", interleave=False, seed=31)
-# thứ tự theo số lần đạt nhiều bộ hơn "goc" trên 40 file đo (results/portfolio_report.md); "buoc4" hiếm khi đủ giờ nên bỏ
-PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
+# Danh mục cũ (góc 0/90/180/270), thứ tự theo số lần đạt nhiều bộ hơn "goc" trên 40 file (results/portfolio_report.md)
+PORTFOLIO_GOC: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
     "goc", "khongcap", "dai", "buoc6", "cocap", "xao1", "cao", "xao2"))
+# Mặc định (A4, results/angles_report.md): giữ "goc" đứng đầu (không bao giờ kém pha BLF cũ), ngay sau là "mbr"
+# (mỗi loại mảnh xoay theo góc hình chữ nhật bao nhỏ nhất + k·90°), rồi các cấu hình thắng nhiều nhất. 40 file: 22,68 -> 22,85.
+PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
+    "goc", "mbr", "m_dai", "m_buoc6", "khongcap", "dai", "buoc6", "cocap", "xao1"))
+# Bản đo thử: mọi cấu hình đều xoay theo góc MBR (22,82 nhưng stress s09 kém 1 bộ) — dùng --portfolio-set "=m_goc,..."
+PORTFOLIO_MBR: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
+    "m_goc", "m_khongcap", "m_dai", "m_buoc6", "m_cocap", "g4", "m_xao1", "m_cao", "m_xao2"))
 
 
 def portfolio_from_names(names: str) -> tuple[BlfConfig, ...]:

@@ -102,6 +102,7 @@ class TestPortfolio(unittest.TestCase):
     def test_configs(self) -> None:
         """Danh mục bắt đầu bằng cấu hình gốc; tên trong portfolio_from_names phải tồn tại."""
         self.assertEqual(PORTFOLIO[0].name, "goc")
+        self.assertIn("mbr", [c.angles for c in PORTFOLIO])
         self.assertEqual([c.name for c in portfolio_from_names("xao1,dai")], ["goc", "xao1", "dai"])
         with self.assertRaises(KeyError):
             portfolio_from_names("khongco")

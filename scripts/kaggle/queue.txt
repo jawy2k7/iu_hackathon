@@ -15,3 +15,7 @@ iu-pf-g0                       | --portfolio on --gls-share 0 --ml-oof
 
 # Kiểm tra GitHub Actions: 4 file, chạy vài phút
 iu-ci-test                     | --ml-oof | 4
+
+# A4 góc MBR (results/angles_report.md): mặc định PORTFOLIO mới = goc, mbr, m_dai, m_buoc6, khongcap, dai, buoc6, cocap, xao1
+iu-angles-run                  | --portfolio on --ml-oof
+iu-angles-g0                   | --portfolio on --gls-share 0 --ml-oof
