@@ -80,6 +80,20 @@ uv run --with matplotlib python scripts/plot_compare.py <mốc.csv> <bản thử
 3. Thời gian chạy: trung vị, P99, lớn nhất, có vạch 100 s.
 
 Đánh giá thành phần AI thì thêm hình dự đoán so với thực tế và phân bố sai số.
+
+**Hình sơ đồ xếp thật** (bắt buộc, thêm 11/12/2026): ngoài hình số liệu, báo cáo phải có ảnh xếp thật trên tấm vải,
+mốc và bản thử cạnh nhau trên cùng đề, để thấy bản thử xếp khác ở đâu:
+
+```bash
+uv run --with matplotlib python scripts/plot_layouts.py <mốc.csv> <bản thử.csv> --labels "mốc,thử" \
+    --out results/fig/<tên>_xep.png [--files set_000502,set_000285]
+```
+
+- Không có `--files` thì tự chọn tối đa 3 đề: bản thử hơn mốc nhiều nhất, kém nhiều nhất, và một đề bằng mốc.
+- Cần file kết quả `results/outputs/<tên CSV>/<đề>.out.json` do `benchmark.py` ghi (thư mục này không commit).
+  Kaggle không trả file này: chạy lại 2–3 đề đó bằng `benchmark.py --list` ở máy hoặc cloud rồi vẽ.
+- Một đề lẻ, cần phóng to hay xem nhãn bộ: `scripts/draw_svg.py input.json output.json --labels`.
+- Ví dụ: `results/fig/val100_R2_mbr_nogls_xep.png` (nogls và góc MBR tắt GLS trên set_000502, set_000285).
 Nhúng ảnh vào báo cáo bằng `![mô tả](fig/<tên>.png)`. Ví dụ: `results/fig/kaggle_1000_so_nogls.png`.
 
 Mỗi lần đo cần ghi:
