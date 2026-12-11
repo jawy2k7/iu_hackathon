@@ -6,6 +6,8 @@ on:
   push:
     paths:
       - scripts/kaggle/queue.txt
+      - scripts/kaggle/ci_push.sh
+      - .github/workflows/kaggle-bench.yml
 
 concurrency:
   group: kaggle-bench-${{ github.ref }}
@@ -21,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2   # setup-uv không có tag rút gọn v10: phải ghi đủ phiên bản
 
       - name: Lấy dữ liệu train (repo công khai của BTC; chỉ dùng để đóng gói, không commit)
         run: git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/ITHackathon"

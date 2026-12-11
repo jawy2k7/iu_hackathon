@@ -13,7 +13,9 @@ QUEUE="${1:?Cần đường dẫn file hàng đợi, vd. scripts/kaggle/queue.tx
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 BUILD="$ROOT/.kaggle_build"
-KAGGLE="${KAGGLE_CMD:-uvx kaggle}"
+# kaggle 2.2.5 dùng module six mà không khai báo phụ thuộc: cài mới (vd. trên GitHub Actions) sẽ lỗi nếu thiếu --with six
+KAGGLE="${KAGGLE_CMD:-uvx --with six kaggle}"
+export KAGGLE_CMD="$KAGGLE"   # make.sh dùng cùng lệnh
 WAIT_MIN="${KAGGLE_SLOT_WAIT_MIN:-180}"
 RETRY_SEC="${KAGGLE_RETRY_SEC:-600}"   # giãn cách giữa hai lần thử đẩy kernel
 
@@ -27,11 +29,15 @@ done < "$QUEUE"
 if [ ${#entries[@]} -eq 0 ]; then echo "Hàng đợi trống, không có gì để đẩy."; exit 0; fi
 
 if [ -z "${KAGGLE_USER:-}" ]; then
-  KAGGLE_USER="$(uvx --from kaggle python -c "from kaggle import api; print(api.config_values.get('username') or '')" 2>/dev/null | tail -1 || true)"
+  KAGGLE_USER="$(uvx --with six --from kaggle python -c "from kaggle import api; print(api.config_values.get('username') or '')" 2>/dev/null | tail -1 || true)"
 fi
 [ -n "$KAGGLE_USER" ] || { echo "Không xác thực được Kaggle: thêm secret KAGGLE_API_TOKEN cho repo (Settings → Secrets and variables → Actions)."; exit 1; }
 export KAGGLE_USER
-echo "Tài khoản Kaggle: $KAGGLE_USER"
+# gọi API thật một lần: đăng nhập hỏng thì Kaggle trả "denied" cho mọi kernel, dễ bị hiểu nhầm là kernel chưa có
+if ! auth_out="$($KAGGLE kernels list --mine --page-size 1 2>&1)"; then
+  echo "Đăng nhập Kaggle không dùng được (kiểm tra secret KAGGLE_API_TOKEN):"; echo "$auth_out" | tail -5; exit 1
+fi
+echo "Tài khoản Kaggle: $KAGGLE_USER (đăng nhập OK)"
 
 # In ra "exists" hoặc "missing". Lỗi mạng hay bị giới hạn tần suất (429) thì thử lại; không bao giờ đoán bừa là "missing",
 # vì đẩy nhầm lên một kernel đã có sẽ tạo phiên bản mới và che mất kết quả cũ.
@@ -53,9 +59,10 @@ push_one() {
     bash "$HERE/make.sh"
 
   if $KAGGLE datasets status "$KAGGLE_USER/$ds" >/dev/null 2>&1; then
-    $KAGGLE datasets version -p "$BUILD/dataset" -m "ci $(git -C "$ROOT" rev-parse --short HEAD)"
+    $KAGGLE datasets version -p "$BUILD/dataset" -m "ci $(git -C "$ROOT" rev-parse --short HEAD)" \
+      || { echo "Lỗi tạo phiên bản dataset $ds."; return 1; }
   else
-    $KAGGLE datasets create -p "$BUILD/dataset"
+    $KAGGLE datasets create -p "$BUILD/dataset" || { echo "Lỗi tạo dataset $ds."; return 1; }
   fi
   st=""
   for _ in $(seq 1 60); do
