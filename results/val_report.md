@@ -40,7 +40,9 @@ so bằng `uv run python scripts/portfolio_compare.py results/val100_nogls.csv r
 |---|---|---|---|---|---|---|
 | R1 `nogls` (mốc) | `--portfolio off --no-gls --ml-oof` | 18,24 | — | — | 95,8 | 0 |
 | R2 `mbr_nogls` | `--portfolio on --portfolio-set =xk_mbr --no-gls --ml-oof` | **18,47** | **+23** | 28 / 6 | 96,3 | 0 |
+| R3 `cw` (BLF 60 % + GLS) | `--portfolio off --ml-oof` | 18,18 | −6 | 6 / 12 | 95,6 | 0 |
 
+- R3: trên máy nhanh, tắt GLS vẫn lợi (cw kém nogls −6 bộ, cùng chiều với Kaggle 17,829 < 17,967). R2 so với R3: +29 (hơn 34, kém 6).
 - Tải máy: trong ~70 % thời gian R1, CPU thứ 4 bận việc 3 (profile) và stress; R2 thì CPU thứ 4 gần như rảnh.
   Mỗi tiến trình solver đơn luồng nên ảnh hưởng nhỏ, nhưng có thể làm R2 lợi nhẹ.
 - Tham khảo: R1 trên cloud hơn kết quả Kaggle nogls trên cùng 100 file +7 bộ (hơn 7, kém 0): máy cloud nhanh hơn và R1 có ML.
