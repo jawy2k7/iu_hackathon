@@ -19,3 +19,5 @@ iu-ci-test                     | --ml-oof | 4
 # A4 góc MBR (results/angles_report.md): mặc định PORTFOLIO mới = goc, mbr, m_dai, m_buoc6, khongcap, dai, buoc6, cocap, xao1
 iu-angles-run                  | --portfolio on --ml-oof
 iu-angles-g0                   | --portfolio on --gls-share 0 --ml-oof
+# Một cấu hình góc MBR chạy một mình, tắt GLS: so sạch với nogls (scripts/QUY_TRINH_DO.md)
+iu-mbr-g0                      | --portfolio on --portfolio-set =xk_mbr --gls-share 0 --ml-oof

@@ -1,0 +1,76 @@
+# Quy trình đo và ngưỡng quyết định
+
+Team thống nhất ngày 11/12/2026. Mọi thay đổi thuật toán đều đi qua 3 bước dưới đây trước khi được đổi thành mặc định.
+
+**Vì sao phải có quy trình này.** Danh mục cấu hình BLF (portfolio) hơn 10 bộ trên 40 file `eval_files.txt` khi chạy trên cloud.
+Nhưng trên Kaggle 1000 file, nó chỉ ngang với bản tắt GLS (17,96 so với 17,97 bộ/file).
+Lý do: các cấu hình được chọn bằng chính 40 file đó, nên mức lợi đo trên 40 file này bị thổi phồng.
+
+## Ba bộ file, ba vai trò
+
+| Bộ file | Dùng để | Không dùng để |
+|---|---|---|
+| `results/eval_files.txt` (40 file) + bộ stress (`scripts/gen_stress.py`) | dò lỗi, tinh chỉnh tham số, chọn cấu hình | báo cáo mức lợi |
+| `results/val100_files.txt` (100 file, không trùng 40 file trên) | lọc nhanh trên cloud, xem có đáng đẩy lên Kaggle không | tinh chỉnh tham số |
+| Kaggle 1000 file | quyết định đổi mặc định | — |
+
+`val100` được lấy ngẫu nhiên theo tầng n_ub, với tỉ lệ đúng như trong 1000 file.
+Đo bằng bản nogls trên Kaggle, `val100` cho n/ub 0,807 và tỉ lệ dùng vải 0,773, bằng đúng giá trị trên cả 1000 file.
+
+## Mức nhiễu (đo từ các lần chạy Kaggle 1000 file)
+
+- Hai thuật toán khác nhau nhưng có số bộ trung bình ngang nhau (`iu-pf-g0` và nogls) lệch nhau trung bình 0,41 bộ ở mỗi file (độ lệch chuẩn).
+  - Trên 1000 file, sai số chuẩn của Δ trung bình là **0,013 bộ/file**.
+  - Trên 100 file, độ lệch chuẩn của tổng Δ là **~4 bộ**. Trên 40 file là ~2,6 bộ.
+- Hai bản gần như giống hệt nhau (lgbm và cloud-wip) chỉ lệch 0,19 bộ/file.
+- Hệ quả: lợi +7 bộ trên 40 file chưa chứng minh được gì. Chỉ số liệu 1000 file mới đủ để quyết định.
+
+## Bước 1: lọc nhanh trên cloud (`val100`)
+
+```bash
+# chạy mốc (mặc định hiện tại) và bản thử trên CÙNG máy, trong CÙNG phiên (~55 phút mỗi lần với --jobs 3)
+uv run python scripts/benchmark.py --list results/val100_files.txt --time 105 --jobs 3 \
+    --solver-args="<tham số mốc>" --out results/val100_<moc>.csv
+uv run python scripts/benchmark.py --list results/val100_files.txt --time 105 --jobs 3 \
+    --solver-args="<tham số thử>" --out results/val100_<ten>.csv
+uv run python scripts/portfolio_compare.py results/val100_<moc>.csv results/val100_<ten>.csv
+```
+
+Không so với CSV cũ chạy trên máy khác. Tốc độ máy làm số bộ lệch đến 0,2–0,4 bộ/file.
+
+| Kết quả trên `val100` | Làm gì |
+|---|---|
+| Δ ≥ **+4 bộ**, 0 lỗi, max < 100 s, stress 0 lỗi | đẩy lên Kaggle |
+| 0 < Δ < +4 | chỉ đẩy khi Kaggle còn chỗ trống (tối đa 5 kernel, mỗi lần ~7 giờ) |
+| Δ ≤ 0 | bỏ, trừ khi có lý do rõ ràng (ghi lý do vào báo cáo) |
+
+## Bước 2: quyết định trên Kaggle 1000 file
+
+- Đẩy kernel bằng cách thêm một dòng vào `scripts/kaggle/queue.txt`; GitHub Actions sẽ tự đẩy (xem `scripts/kaggle/README.md`, mục 1b).
+- Mốc hiện tại là kernel `iu-port-nogls`, đạt **17,967 bộ/file**, 0 lỗi, max 98,9 s. Kết quả từng file của mốc nằm ở `results/kaggle_nogls_1000.csv`.
+  - Kernel này chạy cloud-wip với cờ `--no-gls` (lấy từ nhánh thử cờ port). Nhánh này chưa có cờ đó.
+  - Cấu hình gần nhất trên nhánh này là `--portfolio on --portfolio-set =goc --gls-share 0`, nhưng **chưa kiểm chứng** là cho kết quả tương đương.
+- So từng file với mốc:
+
+  ```bash
+  uv run python scripts/portfolio_compare.py results/kaggle_nogls_1000.csv <result.csv> \
+      --bo results/eval_files.txt --bo results/val100_files.txt
+  ```
+
+- **Chỉ đổi mặc định khi đạt cả bốn điều kiện:**
+  1. Δ ≥ **+0,03 bộ/file** trên 1000 file. Mức này bằng ~2,3 lần sai số chuẩn.
+  2. Dòng "sạch" (860 file, đã bỏ các file dùng để tinh chỉnh và lọc) vẫn có Δ dương.
+  3. 0 lỗi verifier.
+  4. max ≤ 105 s.
+- Kaggle chạy 4 tiến trình trên máy 4 CPU, có thể chậm hơn máy chấm.
+  Ta quyết định theo số Kaggle, tức là theo máy chậm. Ngoài ra, thay đổi không được kém đi trên `val100` khi chạy trên cloud (máy nhanh).
+
+## Ghi kết quả
+
+Mỗi lần đo cần ghi:
+- commit và lệnh chạy;
+- máy chạy (cloud hay Kaggle) và số `--jobs`;
+- Δ tổng, Δ/file, số file hơn / kém;
+- max thời gian và số lỗi.
+
+Kết quả của bước 2 ghi vào bảng "Kết quả benchmark" trong `PROGRESS.md`. Theo quy tắc trong `CLAUDE.md`, Claude chỉ được gợi ý nội dung ghi; người trong team tự dán vào.

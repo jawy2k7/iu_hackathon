@@ -53,5 +53,6 @@ Dataset nằm ngoài repo, ở `../ITHackathon/train/set_000000.json` … `set_0
 - Code nhỏ, dễ đọc, có type hint và docstring ngắn bằng tiếng Việt.
 - Hàm mới phải kèm ví dụ chạy thử hoặc test nhỏ. Với geometry, thử lại ví dụ trong đề: R1 xoay 90° quanh (30, 40) rồi đặt ở (140, 30) phải ra các đỉnh (180, 0), (180, 60), (100, 60), (100, 0).
 - Khi đổi thuật toán, gợi ý lệnh chạy `scripts/benchmark.py` và ghi số liệu vào bảng "Kết quả benchmark" trong `PROGRESS.md`.
+- Đo và quyết định đổi mặc định theo `scripts/QUY_TRINH_DO.md`: tinh chỉnh trên `results/eval_files.txt`, lọc nhanh trên `results/val100_files.txt`, chỉ đổi mặc định khi Kaggle 1000 file đạt Δ ≥ +0,03 bộ/file so với mốc. Không báo cáo mức lợi đo trên chính các file đã dùng để tinh chỉnh.
 - Các quyết định lớn như thuật toán chính, biên an toàn hay phần AI: đưa ra 2–3 lựa chọn kèm ưu nhược điểm rồi để team chốt, không tự quyết. Gợi ý ghi lại vào bảng "Quyết định của team".
 - Không commit hoặc push khi chưa được yêu cầu. Gợi ý commit message ngắn, rõ ràng.
