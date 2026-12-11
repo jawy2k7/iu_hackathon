@@ -32,7 +32,27 @@ Các lần đo val100 chạy từ bản code đóng băng (`git worktree` ở co
 
 ## Việc 2: val100
 
-Đang chạy.
+Lệnh (từ worktree đóng băng ở `c9010ae`, lần lượt, cùng máy):
+`uv run python scripts/benchmark.py --list results/val100_files.txt --time 105 --jobs 3 --solver-args="<tham số>" --out results/val100_<tên>.csv`,
+so bằng `uv run python scripts/portfolio_compare.py results/val100_nogls.csv results/val100_<tên>.csv`.
+
+| Lần đo | Tham số | n tb | Δ so với R1 | Hơn / kém (file) | Max (s) | Lỗi |
+|---|---|---|---|---|---|---|
+| R1 `nogls` (mốc) | `--portfolio off --no-gls --ml-oof` | 18,24 | — | — | 95,8 | 0 |
+| R2 `mbr_nogls` | `--portfolio on --portfolio-set =xk_mbr --no-gls --ml-oof` | **18,47** | **+23** | 28 / 6 | 96,3 | 0 |
+
+- Tải máy: trong ~70 % thời gian R1, CPU thứ 4 bận việc 3 (profile) và stress; R2 thì CPU thứ 4 gần như rảnh.
+  Mỗi tiến trình solver đơn luồng nên ảnh hưởng nhỏ, nhưng có thể làm R2 lợi nhẹ.
+- Tham khảo: R1 trên cloud hơn kết quả Kaggle nogls trên cùng 100 file +7 bộ (hơn 7, kém 0): máy cloud nhanh hơn và R1 có ML.
+- Stress 14 bộ (`results/stress_val_*.csv`, `--jobs 1`, kiểm lại bằng `src.verifier` ở khe 1,0005): **0 lỗi cả hai**.
+  `mbr_nogls` max 95,8 s; `nogls` max 100,3 s (s08). Khác nhau duy nhất: s12 110 (nogls) → 109 (mbr_nogls).
+
+### Quyết định
+
+R2 đạt cả 4 điều kiện (Δ +23 ≥ +4, 0 lỗi, max 96,3 < 100 s, stress 0 lỗi ở 1,0005)
+→ **đã thêm `iu-mbr-nogls | --portfolio on --portfolio-set =xk_mbr --no-gls --ml-oof` vào `scripts/kaggle/queue.txt` và push.**
+Không đổi mặc định của solver. Lưu ý khi đọc kết quả Kaggle: mốc 17,967 là f909181 **không có ML**; R2 có `--ml-oof`,
+nên một phần Δ có thể đến từ ML (trên cloud R1 có ML đã hơn mốc Kaggle +7/100 file, nhưng đó là khác máy).
 
 ## Việc 3: thời gian BLF tiêu vào đâu (`--portfolio off --no-gls --ml-oof --time 105`)
 
