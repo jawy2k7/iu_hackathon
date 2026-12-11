@@ -21,3 +21,6 @@ iu-angles-run                  | --portfolio on --ml-oof
 iu-angles-g0                   | --portfolio on --gls-share 0 --ml-oof
 # Một cấu hình góc MBR chạy một mình. --gls-share 0 KHÔNG tắt GLS: thực chất là BLF 60 % + GLS 40 % như cloud-wip; so với cloud-wip 17,829 (results/val_report.md)
 iu-mbr-g0                      | --portfolio on --portfolio-set =xk_mbr --gls-share 0 --ml-oof
+
+# Thử lại không lặp (results/retry_report.md): val100 hơn mốc nogls +11 bộ, 0 lỗi, stress 0 lỗi
+iu-retry-moi                   | --portfolio off --no-gls --retry moi --ml-oof
