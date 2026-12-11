@@ -824,6 +824,13 @@ CONFIGS: dict[str, BlfConfig] = {c.name: c for c in (
     BlfConfig("xk_gocmbr", angles="goc+mbr", seed=23, cost=2.0),
     BlfConfig("xk_lonmbr", angles="lon+mbr", seed=25, cost=1.5),
 )}
+# Bản góc MBR của các cấu hình trên (results/angles_report.md): "m_goc" = goc nhưng mỗi loại mảnh xoay theo
+# góc hình chữ nhật bao nhỏ nhất + k·90°; "g4" = góc 0/90/180/270 làm cấu hình phụ (nhắm best+1, không xen kẽ).
+for _k in ("goc", "khongcap", "cocap", "buoc6", "xao1", "xao2", "dai", "cao"):
+    _c = CONFIGS[_k]
+    CONFIGS["m_" + _k] = BlfConfig("m_" + _k, step=_c.step, pairs=_c.pairs, order=_c.order,
+                                   interleave=_c.interleave, seed=_c.seed + 100, cost=_c.cost, angles="mbr")
+CONFIGS["g4"] = BlfConfig("g4", interleave=False, seed=31)
 # thứ tự theo số lần đạt nhiều bộ hơn "goc" trên 40 file đo (results/portfolio_report.md); "buoc4" hiếm khi đủ giờ nên bỏ
 PORTFOLIO: tuple[BlfConfig, ...] = tuple(CONFIGS[k] for k in (
     "goc", "khongcap", "dai", "buoc6", "cocap", "xao1", "cao", "xao2"))
