@@ -63,7 +63,7 @@ def collect() -> None:
     print(f"{len(rows)} mẫu, {len({r['file'] for r in rows})} đề, {os.path.getsize(path) / 1e6:.2f} MB -> {path}")
 
 
-COLS_MBR = COLS[:10] + ["ang"] + COLS[10:] + ["nen"]
+COLS_MBR = COLS[:10] + ["ang"] + COLS[10:] + ["cands", "nen"]
 
 
 def collect_mbr() -> None:
@@ -74,13 +74,14 @@ def collect_mbr() -> None:
         for d in read_jsonl(p):
             r = flat(d, folds.get(d["file"], -1))
             r["ang"] = "".join(map(str, d.get("ang") or []))
+            r["cands"] = json.dumps(d.get("cands"), separators=(",", ":")) if d.get("cands") else ""
             r["nen"] = "mbr"
             rows.append(r)
     n_mbr = len(rows)
     old = os.path.join(DATA, "trials.csv.gz")
     if os.path.exists(old):
         for r in load_trials(old):
-            r["ang"], r["nen"] = "", "nogls"
+            r["ang"], r["cands"], r["nen"] = "", "", "nogls"
             rows.append(r)
     path = os.path.join(DATA, "trials_mbr.csv.gz")
     with gzip.open(path, "wt", newline="", encoding="utf-8") as f:

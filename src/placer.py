@@ -1042,7 +1042,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         lvl = max(best_n, floor)
         if target <= lvl:
             break
-        pg_run, g_run, move, n_tried = pair_groups, groups, ("none", None), 0
+        pg_run, g_run, move, n_tried, cand_log = pair_groups, groups, ("none", None), 0, None
         if retry == "cu":
             if not fails:
                 prev_info = None
@@ -1071,6 +1071,10 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
                         policy = None
                 if ch is None:
                     ch = choose_move(cands, "khampha" if retry == "khampha" else "moi", mrng)
+                if trial_log is not None:  # tập nước khả dụng (để chấm chính sách khác trên dữ liệu khám phá)
+                    cand_log = [[nm, list(prm) if isinstance(prm, tuple) else prm, list(ns.order),
+                                 ns.ang[fail_t] if (ns.ang and fail_t is not None) else None]
+                                for nm, (prm, ns) in sorted(cands.items())]
                 if ch is None:  # hết trạng thái mới ở mục tiêu này: hội tụ
                     if target > lvl + 1:
                         hi = target - 1
@@ -1090,7 +1094,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         if trial_log is not None:
             pre = dict(attempt=attempt + 1, target=target, lvl=lvl, n_ub=n_ub, order=order,
                        pairs=[int(bool(g)) for g in pg_run], ang=list(cur.ang) if retry != "cu" else [],
-                       prev=prev_info, move=move[0], move_param=move[1],
+                       prev=prev_info, move=move[0], move_param=move[1], cands=cand_log,
                        n_tried=n_tried, time_left_frac=round(max(0.0, deadline.left()) / t_total, 4))
         t1 = time.monotonic()
         n_sets, placed = _blf_run(shapes, arr, g_run, pg_run, qty, order, target, lvl,
