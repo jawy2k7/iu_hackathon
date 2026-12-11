@@ -1,5 +1,6 @@
 """Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]
-          [--portfolio on|off] [--gls-share 0.4] [--no-gls] [--retry cu|moi|khampha] [--trial-log f.jsonl]"""
+          [--portfolio on|off] [--gls-share 0.4] [--no-gls] [--retry cu|moi|khampha|tanso|ai] [--no-m6]
+          [--trial-log f.jsonl]"""
 from __future__ import annotations
 
 import time
@@ -60,11 +61,11 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           log=None, tile_share: float = 0.0, interleave: bool = True,
           predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE,
           proven_ub: int | None = None, use_gls: bool = True, retry: str = "cu",
-          trial_log=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          trial_log=None, m6: bool = True, policy=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
                              predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub,
-                             use_gls=use_gls, retry=retry, trial_log=trial_log)
+                             use_gls=use_gls, retry=retry, trial_log=trial_log, m6=m6, policy=policy)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -100,7 +101,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="tắt pha GLS (cả --portfolio on/off): cấu hình đầu chạy BLF tới hạn, không chừa giờ cho GLS")
     ap.add_argument("--bound-stop", choices=("on", "off"), default="on",
                     help="dừng mọi pha ngay khi n đạt cận trên ĐÃ CHỨNG MINH (src/bounds.py)")
-    ap.add_argument("--retry", choices=("cu", "moi", "khampha"), default="cu",
+    ap.add_argument("--no-m6", action="store_true", help="tắt nước đi M6 (đổi tập góc theo loại) của --retry moi/khampha/ai")
+    ap.add_argument("--retry", choices=("cu", "moi", "khampha", "tanso", "ai"), default="cu",
                     help="cách thử lại khi lượt BLF thất bại: cu (như cũ), moi (không lặp trạng thái), khampha (nước đi ngẫu nhiên, thu dữ liệu)")
     ap.add_argument("--trial-log", default="", help="ghi mỗi lượt tìm mục tiêu một dòng JSON vào file này (mặc định tắt)")
     ap.add_argument("--verbose", action="store_true")
@@ -115,6 +117,15 @@ def main(argv: list[str] | None = None) -> int:
     deadline = Deadline(a.time - 10.0, start=START)
     proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
+    policy = None
+    if a.retry in ("ai", "tanso"):
+        try:
+            from src.retry_ai import make_policy
+            policy = make_policy(a.retry, a.input, L, W, types, oof=a.ml_oof, log=log)
+        except Exception as e:  # thiếu mô hình, lỗi nạp: quay về moi
+            if log:
+                log(f"retry {a.retry}: không dùng được ({type(e).__name__}: {e}), dùng moi")
+            policy = None
     trial_log, fh = None, None
     if a.trial_log:
         import json
@@ -131,7 +142,7 @@ def main(argv: list[str] | None = None) -> int:
                             portfolio=((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
                                         PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None),
                             gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls,
-                            retry=a.retry, trial_log=trial_log)
+                            retry=a.retry, trial_log=trial_log, m6=not a.no_m6, policy=policy)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")

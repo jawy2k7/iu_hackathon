@@ -705,6 +705,12 @@ class Prepared:
     base_order: list[int]
     angles: str = "goc"
     build_s: float = 0.0  # giây dựng hình + cặp ghép
+    # M6 (src/retry.py): tập góc thứ hai dựng sẵn, chỉ số hình nối sau các hình của tập đầu (cùng shapes/arr)
+    alt_groups: list[list[int]] | None = None
+    alt_pair_groups: list[list[int]] | None = None
+    can_ang: list[bool] | None = None  # loại có tập góc thứ hai khác tập đầu
+    alt_angles: str = ""
+    alt_build_s: float = 0.0
 
 
 def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol: float = 0.2,
@@ -732,6 +738,42 @@ def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol:
     arr = Arrays(shapes)
     base_order = sorted(range(len(types)), key=lambda t: -types[t].area)
     return Prepared(shapes, arr, groups, pair_groups, qty, n_ub, base_order, angles, time.monotonic() - t0)
+
+
+ALT_ANGLES = {"mbr": "goc", "goc": "mbr"}  # M6: tập góc còn lại của mỗi tập
+ALT_MAX_SHARE = 0.05  # dựng tập góc thứ hai tốn quá 5 % ngân sách thì tắt M6
+
+
+def with_alt_angles(p: Prepared, L: float, W: float, types: list[PieceType], gap: float, tol: float,
+                    use_pairs: bool, budget_s: float, log=None) -> Prepared:
+    """Dựng thêm tập góc thứ hai (ALT_ANGLES) cho M6, nối vào cùng bộ hình; trả về Prepared mới (p không đổi).
+
+    Không dựng (trả về p) nếu tập góc không có cặp trong ALT_ANGLES, không có bộ nào, hoặc ước/đo thời gian dựng
+    vượt ALT_MAX_SHARE × budget_s. Hình của tập đầu giữ nguyên chỉ số, nên mọi chỉ số cũ (groups, pair_groups)
+    vẫn đúng.
+    """
+    alt = ALT_ANGLES.get(p.angles)
+    if alt is None or p.n_ub <= 0 or p.build_s > ALT_MAX_SHARE * budget_s:
+        return p
+    q = prepare(L, W, types, gap, tol, use_pairs, angles=alt)
+    if q.build_s > ALT_MAX_SHARE * budget_s:
+        if log:
+            log(f"M6: dựng góc {alt} mất {q.build_s:.2f}s > {ALT_MAX_SHARE:.0%} ngân sách, tắt M6")
+        return p
+    off = len(p.shapes)
+    extra = []
+    for sh in q.shapes:
+        extra.append(Shape(sh.type_idx, sh.theta, sh.ox, sh.oy, sh.w, sh.h, sh.parts,
+                           [(m + off, dx, dy) for m, dx, dy in sh.members]))
+    shapes = p.shapes + extra
+    sig = lambda pr, t: sorted(round(pr.shapes[s].theta % (2 * math.pi), 6) for s in pr.groups[t])
+    can_ang = [types[t].pts is not None and sig(p, t) != sig(q, t) for t in range(len(types))]
+    r = Prepared(shapes, Arrays(shapes), p.groups, p.pair_groups, p.qty, p.n_ub, p.base_order, p.angles, p.build_s,
+                 [[s + off for s in g] for g in q.groups], [[s + off for s in g] for g in q.pair_groups],
+                 can_ang, alt, q.build_s)
+    if log:
+        log(f"M6: dựng thêm góc {alt}: {len(q.shapes)} hình, {q.build_s:.2f}s, {sum(can_ang)} loại đổi được")
+    return r
 
 
 def interleave_pass(p: Prepared, L: float, W: float, step: float, blf_deadline: Deadline,
@@ -909,7 +951,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
               deadline: Deadline, blf_deadline: Deadline, use_gls: bool = True, log=None,
               predict=None, nh: float | None = None, stop_at: int | None = None,
               rng: random.Random | None = None, floor: int = 0,
-              pair_hint: list[list[int]] | None = None, retry: str = "cu", trial_log=None) -> BlfResult:
+              pair_hint: list[list[int]] | None = None, retry: str = "cu", trial_log=None,
+              policy=None) -> BlfResult:
     """Pha BLF của một cấu hình: lượt xen kẽ rồi tìm nhị phân mục tiêu; dừng khi hội tụ (2 lần hỏng ở
     best+1, nếu GLS chạy được), hết blf_deadline, hoặc đạt stop_at (cận trên đã chứng minh).
 
@@ -919,7 +962,9 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     floor + 1 và hội tụ khi hỏng 2 lần ở floor + 1, vì kết quả ≤ floor bộ không còn ích.
     pair_hint: cặp ghép đã chọn ở cấu hình trước, dùng khi cfg.pairs = "auto" mà không chạy lượt xen kẽ.
     retry: "cu" (đổi một cặp kề từ thứ tự gốc, như cũ), "moi" (không lặp trạng thái, nước đi cộng dồn, src/retry.py),
-    "khampha" (như moi nhưng chọn nước đi ngẫu nhiên đều, để thu dữ liệu). trial_log: hàm nhận dict, gọi mỗi lượt tìm mục tiêu.
+    "khampha" (như moi nhưng chọn nước đi ngẫu nhiên đều, để thu dữ liệu), "ai"/"tanso" (như moi nhưng chọn nước bằng
+    policy(cands, ctx) -> tên nước; lỗi thì quay về moi). trial_log: hàm nhận dict, gọi mỗi lượt tìm mục tiêu.
+    Nếu p có tập góc thứ hai (with_alt_angles) và retry khác "cu" thì bật M6 (đổi tập góc theo loại).
     """
     import time
     t_start = time.monotonic()
@@ -981,7 +1026,9 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
 
     areas = [t.area for t in types]
     can_pair = [bool(g) for g in pair_groups]
-    base_state = State(tuple(base_order), tuple(can_pair))
+    use_alt = retry != "cu" and p.alt_groups is not None
+    base_state = State(tuple(base_order), tuple(can_pair), (0,) * len(qty) if use_alt else ())
+    pairs_on = any(pair_groups)  # cặp ghép bật chung (lượt xen kẽ có thể đã tắt hết)
     cur, last, state_target, tried_by, prev_info = base_state, None, None, {}, None
     mrng = random.Random(cfg.seed * 7919 + 13)  # rng riêng của nước đi: không đụng rng của chế độ cũ
     t_total = max(deadline.left(), 1e-9)
@@ -995,7 +1042,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         lvl = max(best_n, floor)
         if target <= lvl:
             break
-        pg_run, move, n_tried = pair_groups, ("none", None), 0
+        pg_run, g_run, move, n_tried = pair_groups, groups, ("none", None), 0
         if retry == "cu":
             if not fails:
                 prev_info = None
@@ -1010,8 +1057,20 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
             tried = tried_by.setdefault(target, set())
             if last is not None or cur in tried:
                 fail_t = first_fail(cur.order, last[1], need_t(target)) if last is not None else None
-                cands = move_candidates(cur, fail_t, areas, can_pair, tried, mrng)
-                ch = choose_move(cands, retry, mrng)
+                cands = move_candidates(cur, fail_t, areas, can_pair, tried, mrng, p.can_ang if use_alt else None)
+                ch = None
+                if policy is not None and cands:
+                    try:
+                        ctx = dict(target=target, lvl=lvl, n_ub=n_ub, state=cur, prev=prev_info, n_tried=len(tried),
+                                   time_left_frac=max(0.0, deadline.left()) / t_total)
+                        name = policy(cands, ctx)
+                        ch = (name, cands[name][0], cands[name][1]) if name in cands else None
+                    except Exception as e:  # mô hình lỗi: quay về moi
+                        if log:
+                            log(f"[{cfg.name}] chính sách {retry} lỗi ({type(e).__name__}: {e}), dùng moi")
+                        policy = None
+                if ch is None:
+                    ch = choose_move(cands, "khampha" if retry == "khampha" else "moi", mrng)
                 if ch is None:  # hết trạng thái mới ở mục tiêu này: hội tụ
                     if target > lvl + 1:
                         hi = target - 1
@@ -1023,13 +1082,18 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
             n_tried = len(tried)
             order = list(cur.order)
             pg_run = [pair_groups[t] if cur.flags[t] else [] for t in range(len(qty))]
+            if cur.ang:  # M6: loại có ang = 1 dùng hình (và cặp ghép) của tập góc thứ hai
+                g_run = [p.alt_groups[t] if cur.ang[t] else groups[t] for t in range(len(qty))]
+                pg_run = [(p.alt_pair_groups[t] if pairs_on and (cur.flags[t] or not can_pair[t]) else [])
+                          if cur.ang[t] else pg_run[t] for t in range(len(qty))]
         pre = None
         if trial_log is not None:
             pre = dict(attempt=attempt + 1, target=target, lvl=lvl, n_ub=n_ub, order=order,
-                       pairs=[int(bool(g)) for g in pg_run], prev=prev_info, move=move[0], move_param=move[1],
+                       pairs=[int(bool(g)) for g in pg_run], ang=list(cur.ang) if retry != "cu" else [],
+                       prev=prev_info, move=move[0], move_param=move[1],
                        n_tried=n_tried, time_left_frac=round(max(0.0, deadline.left()) / t_total, 4))
         t1 = time.monotonic()
-        n_sets, placed = _blf_run(shapes, arr, groups, pg_run, qty, order, target, lvl,
+        n_sets, placed = _blf_run(shapes, arr, g_run, pg_run, qty, order, target, lvl,
                                   L, W, cfg.step, blf_deadline)
         run_t += time.monotonic() - t1
         run_k += 1
@@ -1082,7 +1146,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                  predict=None, portfolio: tuple[BlfConfig, ...] | None = None,
                  gls_share: float = PORTFOLIO_GLS_SHARE, proven_ub: int | None = None,
                  stats: dict | None = None, retry: str = "cu",
-                 trial_log=None) -> tuple[int, list[tuple[int, float, float, float]]]:
+                 trial_log=None, m6: bool = True,
+                 policy=None) -> tuple[int, list[tuple[int, float, float, float]]]:
     """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
 
     predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
@@ -1091,6 +1156,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     lượt từng cấu hình khi còn đủ giờ (luôn chừa gls_share thời gian cho GLS), giữ bố cục tốt nhất.
     proven_ub: cận trên ĐÃ CHỨNG MINH (src/bounds.py); đạt tới đó thì dừng mọi pha ngay.
     stats: dict tùy chọn, nhận thông tin chạy (kết quả từng cấu hình, cấu hình thắng, lý do dừng).
+    m6: với retry khác "cu", dựng thêm tập góc thứ hai để thử lại bằng nước M6 (src/retry.py).
+    policy: hàm chọn nước đi cho retry "ai"/"tanso" (xem blf_phase).
     Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
     """
     stats = {} if stats is None else stats
@@ -1151,6 +1218,13 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                     log(f"[{cfg.name}] dựng hình góc {cfg.angles}: {len(q.shapes)} hình, {q.build_s:.2f}s")
             blf_deadline = Deadline(deadline.left() - reserve)
         pc = preps[cfg.angles]
+        if m6 and retry != "cu" and pc.alt_groups is None and pc.alt_angles == "":
+            pc = with_alt_angles(pc, L, W, types, gap, tol, use_pairs, t0_left, log)
+            pc.alt_angles = pc.alt_angles or "-"  # đã thử dựng (kể cả khi tắt M6): không dựng lại
+            preps[cfg.angles] = pc
+            stats["m6_build_s"] = round(pc.alt_build_s, 3)
+            if k == 0:
+                p, shapes, arr = pc, pc.shapes, pc.arr
         if best is None:
             hint = None
         elif best.angles == cfg.angles:
@@ -1161,7 +1235,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                       predict=predict, nh=nh, stop_at=stop_at, rng=rng if k == 0 else None,
                       floor=best.n if best is not None else 0, pair_hint=hint,
                       retry=retry, trial_log=(None if trial_log is None else
-                                              lambda d, _n=cfg.name: trial_log({"cfg": _n, **d})))
+                                              lambda d, _n=cfg.name: trial_log({"cfg": _n, **d})),
+                      policy=policy)
         nh = r.nh
         if k == 0:
             base_cost = max(r.run_s or r.seconds, 0.05) / cfg.cost
