@@ -1,0 +1,189 @@
+"""Gộp log lượt thử và thống kê.
+
+  python scripts/retry_stats.py collect            # results/retry_data/*.jsonl -> trials.csv.gz (có cột file, fold)
+  python scripts/retry_stats.py compare            # bảng + hình lượt thử B0 vs B1 (results/trial_stats/B0, B1)
+  python scripts/retry_stats.py signal             # thống kê tín hiệu của dữ liệu khám phá (cần matplotlib)
+Hình cần: uv run --with matplotlib python scripts/retry_stats.py compare
+"""
+from __future__ import annotations
+
+import csv
+import glob
+import gzip
+import json
+import os
+import sys
+from collections import defaultdict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, "results", "retry_data")
+COLS = ["file", "fold", "cfg", "attempt", "target", "lvl", "n_ub", "n_types", "order", "pairs", "first", "prev_n_sets",
+        "prev_placed_frac", "prev_fail_type", "prev_fail_pos", "prev_fail_placed", "prev_fail_need", "n_tried",
+        "time_left_frac", "move", "move_param", "success", "n_sets", "placed_frac", "secs"]
+
+
+def read_jsonl(path: str) -> list[dict]:
+    out = []
+    with open(path, encoding="utf-8") as f:
+        for ln in f:
+            ln = ln.strip()
+            if ln:
+                try:
+                    out.append(json.loads(ln))
+                except ValueError:  # dòng cuối bị cắt khi tiến trình bị dừng
+                    pass
+    return out
+
+
+def flat(d: dict, fold: int) -> dict:
+    pv = d.get("prev") or {}
+    mp = d.get("move_param")
+    return dict(file=d["file"], fold=fold, cfg=d.get("cfg", ""), attempt=d["attempt"], target=d["target"], lvl=d["lvl"],
+                n_ub=d["n_ub"], n_types=len(d["order"]), order=" ".join(map(str, d["order"])),
+                pairs="".join(map(str, d["pairs"])), first=int(not pv), prev_n_sets=pv.get("n_sets", ""),
+                prev_placed_frac=pv.get("placed_frac", ""), prev_fail_type=pv.get("fail_type", ""),
+                prev_fail_pos=pv.get("fail_pos", ""), prev_fail_placed=pv.get("fail_placed", ""),
+                prev_fail_need=pv.get("fail_need", ""), n_tried=d["n_tried"], time_left_frac=d["time_left_frac"],
+                move=d["move"], move_param="" if mp is None else (" ".join(map(str, mp)) if isinstance(mp, list) else mp),
+                success=int(d["success"]), n_sets=d["n_sets"], placed_frac=d["placed_frac"], secs=d["secs"])
+
+
+def collect() -> None:
+    folds = json.load(open(os.path.join(ROOT, "models", "folds.json")))["folds"]
+    rows = []
+    for p in sorted(glob.glob(os.path.join(DATA, "*.jsonl"))):
+        for d in read_jsonl(p):
+            rows.append(flat(d, folds.get(d["file"], -1)))
+    path = os.path.join(DATA, "trials.csv.gz")
+    with gzip.open(path, "wt", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=COLS)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{len(rows)} mẫu, {len({r['file'] for r in rows})} đề, {os.path.getsize(path) / 1e6:.2f} MB -> {path}")
+
+
+def load_trials(path: str) -> list[dict]:
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def compare_stats(label_dir: dict[str, str], csv_files: dict[str, str]) -> dict[str, dict]:
+    """Mỗi cấu hình: tổng lượt, lượt hỏng, trạng thái khác nhau, % thời gian lượt hỏng / lặp (so với thời gian chạy)."""
+    res = {}
+    for lab, d in label_dir.items():
+        tot_time = {r["file"]: float(r["time_s"]) for r in csv.DictReader(open(csv_files[lab], encoding="utf-8"))}
+        agg = defaultdict(float)
+        per_file = []
+        for p in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
+            seen, trials, fails, rep_n = set(), 0, 0, 0
+            t_fail = t_rep = t_all = 0.0
+            for r in read_jsonl(p):
+                key = (r["target"], tuple(r["order"]), tuple(r["pairs"]))
+                trials += 1
+                t_all += r["secs"]
+                if not r["success"]:
+                    fails += 1
+                    t_fail += r["secs"]
+                if key in seen:
+                    rep_n += 1
+                    t_rep += r["secs"]
+                seen.add(key)
+            f = os.path.splitext(os.path.basename(p))[0]
+            per_file.append(dict(file=f, trials=trials, fails=fails, distinct=len(seen), repeats=rep_n,
+                                 t_fail=t_fail, t_rep=t_rep, t_all=t_all, total=tot_time.get(f, 0.0)))
+        n = max(1, len(per_file))
+        tt = sum(x["total"] for x in per_file) or 1.0
+        res[lab] = dict(per_file=per_file, files=len(per_file),
+                        trials=sum(x["trials"] for x in per_file) / n, fails=sum(x["fails"] for x in per_file) / n,
+                        distinct=sum(x["distinct"] for x in per_file) / n,
+                        repeats=sum(x["repeats"] for x in per_file) / n,
+                        pct_fail=100 * sum(x["t_fail"] for x in per_file) / tt,
+                        pct_rep=100 * sum(x["t_rep"] for x in per_file) / tt,
+                        pct_trials=100 * sum(x["t_all"] for x in per_file) / tt)
+    return res
+
+
+def compare() -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    labs = {"B0 (cũ)": os.path.join(ROOT, "results", "trial_stats", "B0"),
+            "B1 (moi)": os.path.join(ROOT, "results", "trial_stats", "B1")}
+    csvs = {"B0 (cũ)": os.path.join(ROOT, "results", "val100_nogls_A1.csv"),
+            "B1 (moi)": os.path.join(ROOT, "results", "val100_retry_moi.csv")}
+    res = compare_stats(labs, csvs)
+    lines = ["| | " + " | ".join(res) + " |", "|---|" + "---|" * len(res)]
+    for k, name in (("files", "số đề"), ("trials", "lượt thử / đề"), ("fails", "lượt hỏng / đề"),
+                    ("distinct", "trạng thái khác nhau / đề"), ("repeats", "lượt lặp / đề"),
+                    ("pct_trials", "% thời gian chạy tiêu cho các lượt tìm mục tiêu"),
+                    ("pct_fail", "% thời gian chạy của lượt hỏng"), ("pct_rep", "% thời gian chạy của lượt lặp")):
+        lines.append(f"| {name} | " + " | ".join(f"{res[l][k]:.1f}" if k != "files" else str(res[l][k]) for l in res) + " |")
+    out = "\n".join(lines)
+    print(out)
+    open(os.path.join(ROOT, "results", "trial_stats", "compare_table.md"), "w", encoding="utf-8").write(out + "\n")
+    fig, ax = plt.subplots(1, 3, figsize=(13, 3.8))
+    cols = ["#888888", "#1f77b4"]
+    for i, (k, t) in enumerate((("trials", "lượt thử / đề"), ("distinct", "trạng thái khác nhau / đề"))):
+        ax[i].bar(list(res), [res[l][k] for l in res], color=cols)
+        ax[i].set_title(t)
+        for j, l in enumerate(res):
+            ax[i].text(j, res[l][k], f"{res[l][k]:.1f}", ha="center", va="bottom")
+    w = 0.35
+    xs = range(len(res))
+    ax[2].bar([x - w / 2 for x in xs], [res[l]["pct_fail"] for l in res], w, label="lượt hỏng", color="#d62728")
+    ax[2].bar([x + w / 2 for x in xs], [res[l]["pct_rep"] for l in res], w, label="lượt lặp", color="#ff9896")
+    ax[2].set_xticks(list(xs), list(res))
+    ax[2].set_title("% thời gian chạy")
+    ax[2].legend()
+    plt.tight_layout()
+    os.makedirs(os.path.join(ROOT, "results", "fig"), exist_ok=True)
+    plt.savefig(os.path.join(ROOT, "results", "fig", "retry_trials_B0_B1.png"), dpi=130)
+
+
+def signal() -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rows = [r for r in load_trials(os.path.join(DATA, "trials.csv.gz"))]
+    print(f"số mẫu {len(rows)}, số đề {len({r['file'] for r in rows})}, thành công {sum(int(r['success']) for r in rows) / len(rows):.3f}")
+    stuck = [r for r in rows if r["first"] == "0"]  # lượt thử lại (có kết quả lượt trước ở cùng mục tiêu)
+    by_move = defaultdict(lambda: [0, 0])
+    for r in stuck:
+        by_move[r["move"]][0] += 1
+        by_move[r["move"]][1] += int(r["success"])
+    lines = ["| nước đi | số mẫu | thành công | tỉ lệ |", "|---|---|---|---|"]
+    for m in sorted(by_move):
+        n, s = by_move[m]
+        lines.append(f"| {m} | {n} | {s} | {100 * s / n:.2f} % |")
+    n_all, s_all = len(stuck), sum(int(r["success"]) for r in stuck)
+    lines.append(f"| (mọi nước) | {n_all} | {s_all} | {100 * s_all / max(1, n_all):.2f} % |")
+    print("\n".join(lines))
+    open(os.path.join(DATA, "signal_table.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    fig, ax = plt.subplots(1, 3, figsize=(14, 3.8))
+    ms = sorted(by_move)
+    ax[0].bar(ms, [100 * by_move[m][1] / by_move[m][0] for m in ms], color="#1f77b4")
+    ax[0].set_title("tỉ lệ thành công theo nước đi (%)")
+    for i, m in enumerate(ms):
+        ax[0].text(i, 100 * by_move[m][1] / by_move[m][0], str(by_move[m][0]), ha="center", va="bottom", fontsize=8)
+
+    def rate(key, bins):
+        d = defaultdict(lambda: [0, 0])
+        for r in stuck:
+            v = bins(r)
+            if v is not None:
+                d[v][0] += 1
+                d[v][1] += int(r["success"])
+        ks = sorted(d)
+        return ks, [100 * d[k][1] / d[k][0] for k in ks]
+    ks, vs = rate("pos", lambda r: None if r["prev_fail_pos"] == "" else min(int(r["prev_fail_pos"]), 8))
+    ax[1].bar([str(k) if k < 8 else "8+" for k in ks], vs, color="#2ca02c")
+    ax[1].set_title("thành công theo vị trí loại hỏng trong thứ tự (%)")
+    ks, vs = rate("frac", lambda r: None if r["prev_placed_frac"] == "" else min(int(float(r["prev_placed_frac"]) * 10), 9) / 10)
+    ax[2].bar([f"{k:.1f}" for k in ks], vs, color="#ff7f0e")
+    ax[2].set_title("thành công theo tỉ lệ mảnh đã đặt (lượt trước) (%)")
+    plt.tight_layout()
+    plt.savefig(os.path.join(ROOT, "results", "fig", "retry_signal.png"), dpi=130)
+
+
+if __name__ == "__main__":
+    {"collect": collect, "compare": compare, "signal": signal}[sys.argv[1]]()
