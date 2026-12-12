@@ -47,6 +47,25 @@ class TestNoGls(unittest.TestCase):
                 solve.main([path, out, "--time", "30", "--bound-stop", "off"] + extra)
             self.assertEqual(m.call_args.kwargs["use_gls"], want, extra)
 
+    def test_scan_stops_at_deadline(self) -> None:
+        """Quá hạn giữa lúc quét: _bl_scan trả -2, Packer.place trả None, _blf_run dừng với nghiệm hợp lệ."""
+        _, (inp, L, W, types) = self._problem()
+        p = placer.prepare(L, W, types)
+        g = p.groups[0]
+        free = placer.Packer(p.shapes, p.arr, L, W, 1.0, 64)  # lấp cột đầu cho tới khi phải đặt ở x > 1
+        pre = []
+        while not pre or pre[-1][2] <= 1.0:
+            s = free.place(g)
+            self.assertIsNotNone(s)
+            pre.append((0, s, float(free.Q_x[free.nq - 1]), float(free.Q_y[free.nq - 1])))
+        # bước 0,001 mm từ x = 0: phải quét > 1000 bước mới qua cột đầu
+        pk = placer.Packer(p.shapes, p.arr, L, W, 0.001, 64, t_end=Deadline(-1.0).end)  # đã hết giờ
+        pk.preload(pre)
+        self.assertIsNone(pk.place(g))
+        pk2 = placer.Packer(p.shapes, p.arr, L, W, 0.001, 64)  # không hạn: vẫn đặt được
+        pk2.preload(pre)
+        self.assertIsNotNone(pk2.place(g))
+
 
 if __name__ == "__main__":
     unittest.main()

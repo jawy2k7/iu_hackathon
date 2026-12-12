@@ -14,9 +14,11 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from dataclasses import dataclass, field, replace
 
 import numpy as np
+from numba import objmode
 from src.jit import njit
 
 from src import geometry as G
@@ -111,10 +113,11 @@ def _bl_scan(s, x_start, step, L, W,
              S_p0, S_np, S_w, S_h, S_ix0, S_ix1, S_iy0, S_iy1,
              P_v0, P_nv, P_bot, P_top, P_x0, P_x1, P_y0, P_y1,
              V_x, V_y, V_a, V_an,
-             Q_s, Q_x, Q_y, nq, buf_lo, buf_hi):
+             Q_s, Q_x, Q_y, nq, buf_lo, buf_hi, t_end):
     """Tìm điểm trái-dưới: X nhỏ nhất (theo lưới bước step, từ x_start) có Y trống.
 
-    Trả về (x, y); x < 0 nếu không đặt được.
+    Trả về (x, y); x = -1 nếu không đặt được, x = -2 nếu quá t_end (time.monotonic()) giữa lúc quét.
+    Cứ 16 bước quét xem giờ một lần, để một lần quét dài (đề rất nhiều mảnh, bước nhỏ) không vượt hạn.
     """
     xmax = L - S_w[s]
     ymax = W - S_h[s]
@@ -122,7 +125,14 @@ def _bl_scan(s, x_start, step, L, W,
         return -1.0, -1.0
     x = x_start
     last = False
+    it = 0
     while True:
+        it += 1
+        if (it & 15) == 0:
+            with objmode(now="float64"):
+                now = time.monotonic()
+            if now > t_end:
+                return -2.0, -2.0
         if x >= xmax:
             x = xmax
             last = True
@@ -401,8 +411,10 @@ class Arrays:
 class Packer:
     """Xếp lần lượt từng mảnh bằng BLF; giữ danh sách mảnh đã đặt."""
 
-    def __init__(self, shapes: list[Shape], arrays: Arrays, L: float, W: float, step: float, cap: int) -> None:
+    def __init__(self, shapes: list[Shape], arrays: Arrays, L: float, W: float, step: float, cap: int,
+                 t_end: float = math.inf) -> None:
         self.shapes = shapes
+        self.t_end = t_end  # time.monotonic() phải dừng quét (Deadline.end); quá hạn thì place trả None
         self.A = arrays
         self.L, self.W, self.step = L, W, step
         self.Q_s = np.zeros(cap, dtype=np.int64)
@@ -426,7 +438,7 @@ class Packer:
                         a.S_p0, a.S_np, a.S_w, a.S_h, a.S_ix0, a.S_ix1, a.S_iy0, a.S_iy1,
                         a.P_v0, a.P_nv, a.P_bot, a.P_top, a.P_x0, a.P_x1, a.P_y0, a.P_y1,
                         a.V_x, a.V_y, a.V_a, a.V_an,
-                        self.Q_s, self.Q_x, self.Q_y, self.nq, self.buf_lo, self.buf_hi)
+                        self.Q_s, self.Q_x, self.Q_y, self.nq, self.buf_lo, self.buf_hi, self.t_end)
 
     def _compact(self, s: int, x: float, y: float) -> tuple[float, float]:
         a = self.A
@@ -442,6 +454,8 @@ class Packer:
             if self.ptr[s] < 0:
                 continue
             x, y = self._scan(s)
+            if x == -2.0:  # hết giờ giữa lúc quét: không đặt gì, vòng gọi sẽ thấy deadline hết
+                return None
             if x < 0:
                 self.ptr[s] = -1.0  # vùng trống chỉ thu hẹp: hình này không bao giờ đặt được nữa
                 continue
@@ -679,7 +693,7 @@ def _blf_run(shapes: list[Shape], arr: Arrays, groups: list[list[int]], pair_gro
     Cặp khác loại (A, B) đặt khi gặp loại đứng trước trong order, chỉ khi cả A và B còn thiếu mảnh.
     Trả về (số bộ đủ, mảnh đơn mới đặt theo loại).
     """
-    packer = Packer(shapes, arr, L, W, step, len(preload) + target * sum(qty) + 1)
+    packer = Packer(shapes, arr, L, W, step, len(preload) + target * sum(qty) + 1, t_end=deadline.end)
     packer.preload(list(preload))
     placed: list[list[tuple[int, float, float]]] = [[] for _ in qty]
     unit_cnt: dict[int, list[tuple[int, int]]] = {}
