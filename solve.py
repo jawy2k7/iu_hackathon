@@ -1,5 +1,7 @@
 """Chạy: uv run python solve.py input.json output.json [--time 105] [--verbose] [--ml on|off] [--ml-oof]
-          [--portfolio on|off] [--gls-share 0.4] [--no-gls] [--retry cu|moi|khampha] [--trial-log f.jsonl]"""
+          [--portfolio on|off] [--gls-share 0.4] [--no-gls] [--retry cu|moi|khampha] [--trial-log f.jsonl]
+          [--goc-mbr duoi8|duoi5|tatca] [--thu-tu area|rect] [--cap-khac-loai] [--gls-mode cu|chonglap|tat] [--pa-moi]
+          [--gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua|bo_moi]"""
 from __future__ import annotations
 
 import time
@@ -8,10 +10,12 @@ START = time.monotonic()  # tính giờ từ lúc khởi động, trước khi n
 
 import argparse
 import sys
+from dataclasses import replace
 from typing import Any
 
 from src.io_json import read_problem, to_placements, write_output
-from src.placer import PORTFOLIO, PORTFOLIO_GLS_SHARE, portfolio_from_names, solve_layout, warmup
+from src.placer import (GLS_GAN_DU, PORTFOLIO, PORTFOLIO_GLS_SHARE, cap_mbr, portfolio_from_names, solve_layout,
+                        warmup)
 from src.timer import Deadline
 from src.verifier import verify
 
@@ -60,11 +64,16 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           log=None, tile_share: float = 0.0, interleave: bool = True,
           predict=None, portfolio=None, gls_share: float = PORTFOLIO_GLS_SHARE,
           proven_ub: int | None = None, use_gls: bool = True, retry: str = "cu",
-          trial_log=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          trial_log=None, order_base: str = "area", cross_pairs: bool = False,
+          gls_mode: str = "cu", gls_gan: float = 0.0,
+          gls_gan_du: float = GLS_GAN_DU, gls_gan_nguon: str = "ban_sua"
+          ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
                              predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub,
-                             use_gls=use_gls, retry=retry, trial_log=trial_log)
+                             use_gls=use_gls, retry=retry, trial_log=trial_log, order_base=order_base,
+                             cross_pairs=cross_pairs, gls_mode=gls_mode, gls_gan=gls_gan, gls_gan_du=gls_gan_du,
+                             gls_gan_nguon=gls_gan_nguon)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -103,8 +112,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--retry", choices=("cu", "moi", "khampha"), default="cu",
                     help="cách thử lại khi lượt BLF thất bại: cu (như cũ), moi (không lặp trạng thái), khampha (nước đi ngẫu nhiên, thu dữ liệu)")
     ap.add_argument("--trial-log", default="", help="ghi mỗi lượt tìm mục tiêu một dòng JSON vào file này (mặc định tắt)")
+    # phương án mới (team chốt 11/12/2026); mặc định giữ hành vi cũ cho tới khi đo xong theo QUY_TRINH_DO.md
+    ap.add_argument("--goc-mbr", choices=("tatca", "duoi5", "duoi8"), default="duoi8",
+                    help="góc MBR: chỉ loại lệch trục ≤ 8° (duoi8, mặc định: ràng buộc thực tiễn doanh nghiệp, team "
+                         "chốt 12/12), < 5° (duoi5, ý 4), hay mọi loại (tatca, chỉ để so sánh)")
+    ap.add_argument("--thu-tu", choices=("area", "rect"), default="area",
+                    help="ý 2: thứ tự gốc của loại mảnh: to trước (area) hay gần chữ nhật và to trước (rect)")
+    ap.add_argument("--cap-khac-loai", action="store_true", help="ý 3: ghép thêm cặp khác loại (mảnh lồi + mảnh lõm)")
+    ap.add_argument("--gls-mode", choices=("cu", "chonglap", "tat"), default="cu",
+                    help="ý 5/6: GLS như cũ, GLS chống lặp (rồi trả giờ cho BLF), hoặc tắt GLS nhưng giữ cách dừng của các cấu hình")
+    ap.add_argument("--gls-gan", type=float, default=0.0,
+                    help="phương án (a), dùng với --no-gls: chừa bấy nhiêu giây cuối cho GLS co dải best+1 khi suýt được "
+                         "(0 = tắt)")
+    ap.add_argument("--gls-gan-du", type=float, default=GLS_GAN_DU,
+                    help="phương án (a): chỉ chạy GLS khi dải dư không quá tỉ lệ này của L (mặc định 0,02)")
+    ap.add_argument("--gls-gan-nguon", choices=("ban_sua", "bo_moi"), default="ban_sua",
+                    help="phương án (a): GLS co bản sửa tốt nhất do chính sách thử lại chọn (ban_sua) "
+                         "hay bố cục tốt nhất + 1 bộ mới (bo_moi)")
+    ap.add_argument("--pa-moi", action="store_true", help="bật cả ý 2, 3, 4 (= --goc-mbr duoi5 --thu-tu rect --cap-khac-loai)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
+    if a.pa_moi:
+        a.goc_mbr, a.thu_tu, a.cap_khac_loai = "duoi5", "rect", True
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
     inp, L, W, types = read_problem(a.input)
     # biên dịch Numba ngay từ đầu (nhanh nếu đã có cache); thời gian này đã nằm trong ngân sách
@@ -126,12 +155,18 @@ def main(argv: list[str] | None = None) -> int:
         def trial_log(d: dict) -> None:
             fh.write(json.dumps({"file": stem, "mode": a.retry, **d}, separators=(",", ":")) + "\n")
             fh.flush()
+    portfolio = ((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
+                  PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None)
+    if portfolio is not None and a.goc_mbr == "duoi5":  # ý 4: góc MBR chỉ cho loại lệch trục < 5°
+        portfolio = tuple(replace(c, angles="mbr5") if c.angles == "mbr" else c for c in portfolio)
+    elif portfolio is not None and a.goc_mbr == "duoi8":  # thực tiễn doanh nghiệp: MBR chỉ khi lệch ≤ 8°
+        portfolio = tuple(replace(c, angles=cap_mbr(c.angles)) for c in portfolio)
     placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
-                            interleave=not a.no_interleave, predict=predict,
-                            portfolio=((portfolio_from_names(a.portfolio_set) if a.portfolio_set else
-                                        PORTFOLIO[: max(1, a.portfolio_size)]) if a.portfolio == "on" else None),
+                            interleave=not a.no_interleave, predict=predict, portfolio=portfolio,
                             gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls,
-                            retry=a.retry, trial_log=trial_log)
+                            retry=a.retry, trial_log=trial_log, order_base=a.thu_tu,
+                            cross_pairs=a.cap_khac_loai, gls_mode=a.gls_mode, gls_gan=a.gls_gan,
+                            gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")

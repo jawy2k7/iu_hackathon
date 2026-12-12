@@ -14,16 +14,16 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from src.jit import njit
 
 from src import geometry as G
-from src.gls import OV_TOL, pair_overlap, resolve
+from src.gls import OV_TOL, init_overlap, pair_overlap, resolve
 from src.nfp import TWO_PI, _mink_line
 from src.timer import Deadline
-from src.retry import State, choose_move, first_fail, move_candidates
+from src.retry import State, choose_move, first_fail, move_candidates, pair_groups_of
 from src.verifier import PieceType
 
 
@@ -173,6 +173,10 @@ MAX_PARTS = 24  # số phần lồi tối đa mong muốn cho một mảnh
 COARSE_TOL = 0.5  # dung sai rút gọn thô (mm), dùng khi giảm được nhiều phần lồi
 COARSE_MIN_GAIN = 0.75  # dùng bản thô nếu số phần lồi <= 75% bản mịn
 GLS_MAX_PIECES = 2500  # quá số mảnh này thì ma trận N x N của GLS quá lớn: bỏ pha GLS
+KICK_MAX = 3  # GLS chống lặp (ý 5): hích liên tiếp bấy nhiêu lần mà dải không ngắn đi thì bỏ lượt co
+BLF_TIEP_MIN_S = 2.0  # còn ít hơn bấy nhiêu giây thì không chạy tiếp BLF sau pha GLS
+GLS_GAN_DU = 0.02  # phương án (a): chỉ chạy GLS khi bộ thêm vào làm dải dài hơn L không quá 2 %
+GLS_SUA_K = 3  # GLS bản sửa: đo phần dư của bấy nhiêu bản sửa tốt nhất (placed_frac cao nhất), chọn bản dư ít nhất
 
 @dataclass
 class Shape:
@@ -213,8 +217,34 @@ def candidate_angles(pts: list[G.Point], L: float, W: float) -> list[float]:
     return [best_th, best_th + math.pi] if best >= 0 else []
 
 
-ANGLE_SETS = ("goc", "mbr", "a8", "goc+mbr", "a12", "lon+mbr")  # xem angle_set()
+ANGLE_SETS = ("goc", "mbr", "a8", "goc+mbr", "a12", "lon+mbr", "mbr5")  # xem angle_set()
 BIG_TYPE_RATIO = 0.25  # "lon+mbr": chỉ thêm góc lẻ cho loại có diện tích >= 25% loại lớn nhất
+MBR_TILT_MAX_DEG = 5.0  # "mbr5": chỉ xoay theo MBR khi mảnh lệch trục < 5° (team chốt 11/12/2026)
+# Ràng buộc thực tiễn doanh nghiệp (team chốt 12/12/2026): chỉ xoay theo MBR khi mảnh lệch trục ≤ 8°
+MBR_TILT_THUC_TE_DEG = 8.0
+
+
+def cap_mbr(angles: str, cap: float = MBR_TILT_THUC_TE_DEG) -> str:
+    """Gắn ngưỡng lệch trục cho tập góc có MBR: "mbr" -> "mbr@8" (xem angle_set); tập khác giữ nguyên.
+
+    >>> [cap_mbr(a) for a in ("mbr", "goc+mbr", "lon+mbr", "goc", "a8", "mbr5", "mbr@8")]
+    ['mbr@8', 'goc+mbr@8', 'lon+mbr@8', 'goc', 'a8', 'mbr5', 'mbr@8']
+    """
+    if "mbr" not in angles or "@" in angles or angles == "mbr5":
+        return angles
+    return f"{angles}@{cap:g}"
+
+
+def tilt_deg(pts: list[G.Point]) -> float:
+    """Độ lệch (độ) của hình chữ nhật bao nhỏ nhất so với trục gần nhất, trong [0, 45].
+
+    >>> round(tilt_deg([(0, 0), (10, 0), (10, 5), (0, 5)]), 6)
+    0.0
+    >>> round(tilt_deg(G.rotate([(0, 0), (10, 0), (10, 5), (0, 5)], math.radians(7))), 6)
+    7.0
+    """
+    d = math.degrees(G.mbr_angle(pts)) % 90.0
+    return min(d, 90.0 - d)
 
 
 def _dedup_angles(ths: list[float]) -> list[float]:
@@ -233,10 +263,28 @@ def angle_set(pts: list[G.Point], L: float, W: float, mode: str = "goc", big: bo
     "goc": 0/90/180/270 (= candidate_angles, hành vi cũ). "mbr": góc hình chữ nhật bao nhỏ nhất + k·90°.
     "a8": bước 45°. "a12": bước 30°. "goc+mbr": hợp của goc và mbr (≤ 8 góc).
     "lon+mbr": như goc+mbr nhưng chỉ cho loại lớn (big=True), loại nhỏ giữ goc.
+    "mbr5": như mbr nếu mảnh lệch trục < MBR_TILT_MAX_DEG (5°), ngược lại như goc.
+    "<tập có mbr>@<độ>" (vd "mbr@8", cap_mbr): như tập đó nếu mảnh lệch trục ≤ <độ>, ngược lại như goc.
     Không góc nào lọt thì lùi về candidate_angles (có dò góc xiên).
     >>> [round(math.degrees(a)) for a in angle_set([(0, 0), (10, 0), (10, 5), (0, 5)], 100, 100, "a8")]
     [0, 45, 90, 135, 180, 225, 270, 315]
+    >>> r7 = G.rotate([(0, 0), (10, 0), (10, 5), (0, 5)], math.radians(7))
+    >>> [round(math.degrees(a)) for a in angle_set(r7, 100, 100, "mbr5")]
+    [0, 90, 180, 270]
+    >>> [round(math.degrees(a)) % 90 for a in angle_set(G.rotate(r7, math.radians(-4)), 100, 100, "mbr5")]
+    [87, 87, 87, 87]
+    >>> [round(math.degrees(a)) % 90 for a in angle_set(r7, 100, 100, "mbr@8")]
+    [83, 83, 83, 83]
+    >>> r10 = G.rotate([(0, 0), (10, 0), (10, 5), (0, 5)], math.radians(10))
+    >>> [round(math.degrees(a)) for a in angle_set(r10, 100, 100, "mbr@8")]
+    [0, 90, 180, 270]
     """
+    if "@" in mode:  # ngưỡng lệch trục: lệch nhiều hơn thì không xoay theo MBR
+        mode, cap = mode.split("@")
+        if tilt_deg(pts) > float(cap):
+            mode = "goc"
+    if mode == "mbr5":
+        mode = "mbr" if tilt_deg(pts) < MBR_TILT_MAX_DEG else "goc"
     if mode == "goc" or (mode == "lon+mbr" and not big):
         return candidate_angles(pts, L, W)
     q = math.pi / 2
@@ -436,13 +484,17 @@ def _line(arr: Arrays, s: int, axis: int, c: float, Q_s: np.ndarray, Q_x: np.nda
 
 
 def best_pair(shapes: list[Shape], arr: Arrays, sa: int, sb: int, area: float,
-              L: float, W: float, samples: int = 120) -> tuple[float, float, float] | None:
+              L: float, W: float, samples: int = 120, area_b: float | None = None) -> tuple[float, float, float] | None:
     """Tìm chỗ đặt hình sb sát hình sa (đặt ở gốc) sao cho hình chữ nhật bao chung ít thừa nhất.
 
     Thử các đường ngang/dọc cắt qua hai hình; trên mỗi đường, mọi điểm chạm (mép khoảng cấm)
     còn trống đều là ứng viên. Trả về (hiệu suất = diện tích 2 mảnh / diện tích bao, dx, dy).
+    area_b: diện tích mảnh sb nếu khác loại với sa (cặp khác loại); None = cùng loại (= area).
+    Tính theo mảng numpy cho từng đường; kết quả giống hệt bản lặp từng điểm (chọn điểm đầu tiên
+    đạt hiệu suất lớn nhất).
     """
     A, B = shapes[sa], shapes[sb]
+    both = area + (area if area_b is None else area_b)
     Q_s = np.array([sa], dtype=np.int64)
     Q_x = np.zeros(1)
     Q_y = np.zeros(1)
@@ -455,60 +507,163 @@ def best_pair(shapes: list[Shape], arr: Arrays, sa: int, sb: int, area: float,
             if cnt <= 0:
                 continue
             lo, hi = buf_lo[:cnt], buf_hi[:cnt]
-            for v in np.concatenate([lo, hi]):
-                if np.any((lo < v) & (v < hi)):
-                    continue  # điểm này nằm trong khoảng cấm khác
-                x, y = (v, c) if axis == 1 else (c, v)
-                bw = max(A.w, x + B.w) - min(0.0, x)
-                bh = max(A.h, y + B.h) - min(0.0, y)
-                if bw > L or bh > W:
-                    continue
-                eff = 2 * area / (bw * bh)
-                if best is None or eff > best[0]:
-                    best = (eff, float(x), float(y))
+            v = np.concatenate([lo, hi])
+            # điểm nằm trong một khoảng cấm khác thì bỏ
+            free = ~((lo[None, :] < v[:, None]) & (v[:, None] < hi[None, :])).any(axis=1)
+            v = v[free]
+            if axis == 1:
+                x, y = v, np.full(v.shape, c)
+            else:
+                x, y = np.full(v.shape, c), v
+            bw = np.maximum(A.w, x + B.w) - np.minimum(0.0, x)
+            bh = np.maximum(A.h, y + B.h) - np.minimum(0.0, y)
+            ok = (bw <= L) & (bh <= W)
+            if not ok.any():
+                continue
+            eff = np.where(ok, both / (bw * bh), -np.inf)
+            i = int(np.argmax(eff))
+            if best is None or eff[i] > best[0]:
+                best = (float(eff[i]), float(x[i]), float(y[i]))
     return best
+
+
+CROSS_CONCAVE_MAX = 0.9  # cặp khác loại: ít nhất một mảnh lõm rõ (diện tích / bao lồi < 0,9)
+CROSS_BUDGET_S = 3.0  # tối đa số giây tìm cặp khác loại cho mỗi bộ hình (mỗi tập góc)
+CROSS_BUDGET_FRAC = 0.03  # ... và không quá 3% thời gian còn lại
+
+
+def convexity(t: PieceType) -> float:
+    """Diện tích mảnh / diện tích bao lồi (1 = lồi; càng nhỏ càng lõm). Hình tròn = 1.
+
+    >>> convexity(PieceType("L", 1, pts=[(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)]))
+    0.8571428571428571
+    """
+    if t.pts is None:
+        return 1.0
+    hull = abs(G.polygon_area(G.convex_hull(t.pts)))
+    return t.area / hull if hull > 0 else 1.0
+
+
+def _pair_shape(shapes: list[Shape], sa: int, sb: int, dx: float, dy: float) -> Shape:
+    """Hình gộp của sa (ở gốc) và sb (lệch dx, dy); members giữ chỉ số hình đơn của từng mảnh."""
+    mx, my = min(0.0, dx), min(0.0, dy)
+    A, B = shapes[sa], shapes[sb]
+    parts = ([[(x - mx, y - my) for x, y in p] for p in A.parts]
+             + [[(x + dx - mx, y + dy - my) for x, y in p] for p in B.parts])
+    w = max(A.w, dx + B.w) - mx
+    h = max(A.h, dy + B.h) - my
+    return Shape(A.type_idx, A.theta, 0.0, 0.0, w, h, parts, [(sa, -mx, -my), (sb, dx - mx, dy - my)])
+
+
+def _cross_candidates(types: list[PieceType], shapes: list[Shape], groups: list[list[int]], arr: Arrays,
+                      L: float, W: float, min_gain: float, min_area_ratio: float, budget: float) -> list[tuple]:
+    """Ứng viên cặp khác loại (ý 3): mảnh A lồi hơn đặt ở gốc, mảnh B lõm hơn ghép sát sao cho hình
+    chữ nhật bao chung ít thừa nhất.
+
+    Xét các cặp loại đều lớn (>= min_area_ratio × loại lớn nhất) và có ít nhất một loại lõm rõ, loại lõm
+    nhất trước; dừng khi hết budget giây. Với mỗi cặp: A ở 2 góc đầu (θ, θ + 90°: hai góc còn lại cho cùng
+    hình xoay 180°), B ở mọi góc; giữ góc lệch tương đối tốt nhất, với cả 2 hướng của A.
+    Mức lợi = (a_A + a_B) / S_chung − (a_A + a_B) / (S_A + S_B). Trả về [(mức lợi, (A, B), [(sa, sb, dx, dy)])].
+    """
+    import time
+    t_end = time.monotonic() + budget
+    max_area = max(t.area for t in types)
+    big = [t for t in range(len(types)) if types[t].pts is not None and groups[t]
+           and types[t].area >= min_area_ratio * max_area]
+    conv = {t: convexity(types[t]) for t in big}
+    pairs = [(a, b) for i, a in enumerate(big) for b in big[i + 1:] if min(conv[a], conv[b]) < CROSS_CONCAVE_MAX]
+    pairs.sort(key=lambda ab: min(conv[ab[0]], conv[ab[1]]))
+    out = []
+    for a, b in pairs:
+        if time.monotonic() > t_end:
+            break
+        ta, tb = (a, b) if conv[a] >= conv[b] else (b, a)
+        A0, B0 = shapes[groups[ta][0]], shapes[groups[tb][0]]
+        sep_eff = (types[ta].area + types[tb].area) / (A0.w * A0.h + B0.w * B0.h)
+        samples = max(12, min(120, 20000 // (len(A0.parts) * len(B0.parts))))
+        by_rel: dict[float, list[tuple]] = {}
+        for sa in groups[ta][:2]:
+            for sb in groups[tb]:
+                res = best_pair(shapes, arr, sa, sb, types[ta].area, L, W, samples=samples, area_b=types[tb].area)
+                if res is not None:
+                    rel = round(math.degrees((shapes[sb].theta - shapes[sa].theta) % (2 * math.pi)), 3) % 360.0
+                    by_rel.setdefault(rel, []).append((res[0], sa, sb, res[1], res[2]))
+        if not by_rel:
+            continue
+        top = max(by_rel.values(), key=lambda lst: max(e for e, *_ in lst))
+        kept = [(e - sep_eff, sa, sb, dx, dy) for e, sa, sb, dx, dy in top if e >= sep_eff + min_gain]
+        if kept:
+            out.append((max(g for g, *_ in kept), (ta, tb), [(sa, sb, dx, dy) for _, sa, sb, dx, dy in kept]))
+    return out
 
 
 def add_pairs(types: list[PieceType], shapes: list[Shape], groups: list[list[int]],
               L: float, W: float, min_gain: float = 0.03, min_area_ratio: float = 0.25,
-              general: bool = False) -> list[list[int]]:
+              general: bool = False, cross_budget: float = 0.0, units_out: dict | None = None) -> list[list[int]]:
     """Thêm hình "cặp ghép 180°" cho các loại mảnh lớn nếu cặp lấp đầy hình bao tốt hơn mảnh đơn.
 
     general=False: chỉ cặp (0°, 180°), (90°, 270°) như cũ; True: mọi cặp (θ, θ + 180°) trong nhóm.
+    cross_budget > 0: thêm ứng viên cặp khác loại (lồi + lõm, _cross_candidates, tối đa cross_budget giây),
+    rồi chọn theo mức lợi giảm dần, mỗi loại tham gia tối đa một cặp. cross_budget = 0: như cũ.
 
-    Trả về danh sách chỉ số hình cặp cho từng loại (rỗng nếu không ghép).
+    Trả về danh sách chỉ số hình cặp cho từng loại (rỗng nếu không ghép). Cặp khác loại (A, B) nằm trong
+    danh sách của cả A và B.
+    units_out (dict): nhận "units" = mọi đơn vị ghép đã dựng hình [(mức lợi, các loại, chỉ số hình)] và
+    "pairing" = chỉ số các đơn vị được chọn mặc định. Khi có cặp khác loại, dựng hình cho CẢ các ứng viên
+    không được chọn, để nước thử lại M6 (src/retry.py) đổi kiểu ghép được.
     """
     arr = Arrays(shapes)
     max_area = max(t.area for t in types)
     pair_groups: list[list[int]] = [[] for _ in types]
+    cands: list[tuple] = []  # (mức lợi, các loại, [(sa, sb, dx, dy)])
     for ti, t in enumerate(types):
         if t.pts is None or t.area < min_area_ratio * max_area:
             continue
         if general:
             # mọi cặp hình (θ, θ + 180°) với θ < 180° (tập góc mới)
-            cands = [(sa, sb) for sa in groups[ti] for sb in groups[ti]
-                     if shapes[sa].theta < math.pi - 1e-9
-                     and abs((shapes[sb].theta - shapes[sa].theta) % (2 * math.pi) - math.pi) < 1e-7]
+            tc = [(sa, sb) for sa in groups[ti] for sb in groups[ti]
+                  if shapes[sa].theta < math.pi - 1e-9
+                  and abs((shapes[sb].theta - shapes[sa].theta) % (2 * math.pi) - math.pi) < 1e-7]
         else:
             by_theta = {round(shapes[s].theta / (math.pi / 2)) % 4: s for s in groups[ti]
                         if abs(shapes[s].theta / (math.pi / 2) - round(shapes[s].theta / (math.pi / 2))) < 1e-9}
             # cặp (0°, 180°) và (90°, 270°)
-            cands = [(by_theta[q], by_theta[q + 2]) for q in (0, 1) if q in by_theta and q + 2 in by_theta]
-        for sa, sb in cands:
+            tc = [(by_theta[q], by_theta[q + 2]) for q in (0, 1) if q in by_theta and q + 2 in by_theta]
+        kept = []
+        for sa, sb in tc:
             single_eff = t.area / (shapes[sa].w * shapes[sa].h)
             n_pp = len(shapes[sa].parts) * len(shapes[sb].parts)
             res = best_pair(shapes, arr, sa, sb, t.area, L, W, samples=max(12, min(120, 20000 // n_pp)))
             if res is None or res[0] < single_eff + min_gain:
                 continue
-            _, dx, dy = res
-            mx, my = min(0.0, dx), min(0.0, dy)
-            A, B = shapes[sa], shapes[sb]
-            parts = ([[(x - mx, y - my) for x, y in p] for p in A.parts]
-                     + [[(x + dx - mx, y + dy - my) for x, y in p] for p in B.parts])
-            w = max(A.w, dx + B.w) - mx
-            h = max(A.h, dy + B.h) - my
-            shapes.append(Shape(ti, A.theta, 0.0, 0.0, w, h, parts, [(sa, -mx, -my), (sb, dx - mx, dy - my)]))
-            pair_groups[ti].append(len(shapes) - 1)
+            kept.append((res[0] - single_eff, (sa, sb, res[1], res[2])))
+        if kept:
+            cands.append((max(g for g, _ in kept), (ti,), [spec for _, spec in kept]))
+    if cross_budget > 0:
+        cands += _cross_candidates(types, shapes, groups, arr, L, W, min_gain, min_area_ratio, cross_budget)
+        used: set[int] = set()
+        chosen = []
+        for c in sorted(range(len(cands)), key=lambda c: -cands[c][0]):  # mức lợi giảm dần
+            if used.isdisjoint(cands[c][1]):
+                used.update(cands[c][1])
+                chosen.append(c)
+        chosen.sort()  # dựng theo thứ tự sinh: cặp 180° theo loại, rồi cặp khác loại
+    else:
+        chosen = list(range(len(cands)))
+    unit_shapes: dict[int, list[int]] = {}
+    for c in (range(len(cands)) if cross_budget > 0 else chosen):
+        ids = []
+        for sa, sb, dx, dy in cands[c][2]:
+            shapes.append(_pair_shape(shapes, sa, sb, dx, dy))
+            ids.append(len(shapes) - 1)
+        unit_shapes[c] = ids
+    for c in chosen:
+        for ty in cands[c][1]:
+            pair_groups[ty].extend(unit_shapes[c])
+    if units_out is not None:
+        built = sorted(unit_shapes)
+        units_out["units"] = [(cands[c][0], cands[c][1], unit_shapes[c]) for c in built]
+        units_out["pairing"] = tuple(built.index(c) for c in chosen)
     return pair_groups
 
 
@@ -521,47 +676,106 @@ def _blf_run(shapes: list[Shape], arr: Arrays, groups: list[list[int]], pair_gro
     interleave=False: xếp hết từng loại mảnh (lớn trước) cho cả target bộ; nhắm quá cao thì
     loại đầu chiếm hết chỗ và có thể ra 0 bộ. interleave=True: xếp trọn từng bộ một (trong bộ
     vẫn lớn trước); hết chỗ thì dừng và giữ các bộ đã đủ.
+    Cặp khác loại (A, B) đặt khi gặp loại đứng trước trong order, chỉ khi cả A và B còn thiếu mảnh.
     Trả về (số bộ đủ, mảnh đơn mới đặt theo loại).
     """
     packer = Packer(shapes, arr, L, W, step, len(preload) + target * sum(qty) + 1)
     packer.preload(list(preload))
     placed: list[list[tuple[int, float, float]]] = [[] for _ in qty]
+    unit_cnt: dict[int, list[tuple[int, int]]] = {}
 
-    def fill(t: int, need: int) -> None:
-        # đặt theo cặp ghép trước (nếu có), hết chỗ cho cặp thì đặt mảnh đơn
+    def counts(s: int) -> list[tuple[int, int]]:
+        # số mảnh mỗi loại trong hình s: đơn [(t, 1)], cặp 180° [(t, 2)], cặp khác loại [(A, 1), (B, 1)]
+        if s not in unit_cnt:
+            d: dict[int, int] = {}
+            for m, _, _ in shapes[s].members:
+                d[shapes[m].type_idx] = d.get(shapes[m].type_idx, 0) + 1
+            unit_cnt[s] = list(d.items())
+        return unit_cnt[s]
+
+    def fill(t: int, mult: int) -> None:
+        # đặt theo cặp ghép trước (nếu có), hết chỗ cho cặp thì đặt mảnh đơn; mult = số bộ cần đủ
         for group in ([pair_groups[t]] if pair_groups[t] else []) + [groups[t]]:
-            size = len(shapes[group[0]].members)
-            while need - len(placed[t]) >= size and not deadline.expired():
+            cnt = counts(group[0])
+            while all(mult * qty[u] - len(placed[u]) >= k for u, k in cnt) and not deadline.expired():
                 s = packer.place(group)
                 if s is None:
                     break
                 k = packer.nq - 1
                 x, y = float(packer.Q_x[k]), float(packer.Q_y[k])
-                placed[t].extend((m, x + dx, y + dy) for m, dx, dy in shapes[s].members)
+                for m, dx, dy in shapes[s].members:
+                    placed[shapes[m].type_idx].append((m, x + dx, y + dy))
 
     if interleave:
         for r in range(1, target + 1):
             for t in order:
-                fill(t, r * qty[t])
+                fill(t, r)
                 if len(placed[t]) < r * qty[t]:
                     return r - 1, placed
         return target, placed
     n_sets = target
     for t in order:
-        fill(t, n_sets * qty[t])
+        fill(t, n_sets)
         n_sets = min(n_sets, len(placed[t]) // qty[t])
         if n_sets <= best_n:  # lượt này không thể hơn kết quả đang có
             break
     return n_sets, placed
 
 
+def _state_key(G_s: np.ndarray, G_x: np.ndarray, G_y: np.ndarray) -> int:
+    """Mã của một bố cục (hình + vị trí làm tròn 1 mm) để nhận ra trạng thái đã thử."""
+    return hash((G_s.tobytes(), np.round(G_x).tobytes(), np.round(G_y).tobytes()))
+
+
+def _kick(shapes: list[Shape], arr: Arrays, groups: list[list[int]], G_t: np.ndarray, G_s: np.ndarray,
+          G_x: np.ndarray, G_y: np.ndarray, W: float, step: float) -> tuple[np.ndarray, ...] | None:
+    """Hích bố cục (GLS chống lặp): nhấc lần lượt mảnh đang lấn nhiều nhất ra cho tới khi phần còn lại
+    hết lấn, rồi đặt lại các mảnh đã nhấc bằng BLF (to trước) vào chỗ trống, kể cả bên phải dải.
+
+    Bố cục không lấn thì nhấc 2 mảnh có mép phải xa nhất. Trả về (G_s, G_x, G_y) mới, hợp lệ (không lấn)
+    nhưng có thể dài hơn; None nếu không đặt lại được.
+    """
+    N = len(G_t)
+    A = arr.tup()
+    ov = np.zeros((N, N))
+    init_overlap(N, G_s, G_x, G_y, ov, A)
+    out: list[int] = []
+    tot = ov.sum(axis=1)
+    while ov.sum() / 2 > OV_TOL:  # cùng tiêu chí "hết lấn" với resolve (tổng các cặp)
+        i = int(np.argmax(tot))
+        out.append(i)
+        tot -= ov[:, i]
+        tot[i] = 0.0
+        ov[i, :] = 0.0
+        ov[:, i] = 0.0
+    right = G_x + arr.S_w[G_s]
+    if not out:
+        out = [int(i) for i in np.argsort(-right)[:2]]
+    gone = set(out)
+    L_big = float(np.max(right)) + float(sum(arr.S_w[G_s[i]] + arr.S_h[G_s[i]] for i in out)) + 1.0
+    packer = Packer(shapes, arr, L_big, W, step, N + 1)
+    packer.preload([(int(G_t[i]), int(G_s[i]), float(G_x[i]), float(G_y[i])) for i in range(N) if i not in gone])
+    ns, nx, ny = G_s.copy(), G_x.copy(), G_y.copy()
+    for i in sorted(out, key=lambda i: -arr.S_w[G_s[i]] * arr.S_h[G_s[i]]):
+        s = packer.place(groups[int(G_t[i])])
+        if s is None:
+            return None
+        k = packer.nq - 1
+        ns[i], nx[i], ny[i] = s, packer.Q_x[k], packer.Q_y[k]
+    return ns, nx, ny
+
+
 def _compress(arr: Arrays, groups: list[list[int]], G_t: np.ndarray, G_s: np.ndarray, G_x: np.ndarray,
-              G_y: np.ndarray, goal: float, W: float, deadline: Deadline, rng: random.Random) -> float:
+              G_y: np.ndarray, goal: float, W: float, deadline: Deadline, rng: random.Random,
+              anti_repeat: bool = False, shapes: list[Shape] | None = None, step: float = 8.0,
+              log=None) -> float:
     """Co dải chứa các mảnh từ độ dài hiện tại về goal; sau mỗi lần co, GLS gỡ lấn.
 
     Mảnh lòi ra ngoài dải mới bị đẩy vào trong. Co không được thì quay lại trạng thái trước
     và co bước nhỏ hơn. Dừng khi tới goal hoặc hết giờ; G_* luôn giữ trạng thái hợp lệ
     ngắn nhất. Trả về độ dài dải đạt được.
+    anti_repeat (ý 5, cần shapes): nhớ (bố cục, độ dài thử) đã thử; sắp thử lại đúng việc cũ thì hích bố cục
+    (_kick) thay vì lặp; hích KICK_MAX lần liền mà dải không ngắn đi thì bỏ lượt (trả giờ cho bước sau).
     """
     A = arr.tup()
     T_s0 = np.array([g[0] for g in groups], dtype=np.int64)
@@ -570,8 +784,30 @@ def _compress(arr: Arrays, groups: list[list[int]], G_t: np.ndarray, G_s: np.nda
     cur = max(goal, float(np.max(G_x + S_w[G_s])))
     delta = max(20.0, (cur - goal) / 4)
     saved = (G_s.copy(), G_x.copy(), G_y.copy())
+    tried: set = set()
+    best_len, best_state, kicks, failed = cur, saved, 0, None
     while cur > goal and not deadline.expired():
         nxt = max(goal, cur - delta)
+        if anti_repeat:
+            key = (_state_key(*saved), round(nxt, 1))
+            if key in tried:  # sắp lặp lại đúng lần thử cũ: hích bố cục
+                if kicks >= KICK_MAX or failed is None:
+                    break
+                kicks += 1
+                new = _kick(shapes, arr, groups, G_t, *failed, W, step)
+                if new is None:
+                    break
+                G_s[:], G_x[:], G_y[:] = new
+                cur = max(goal, float(np.max(G_x + S_w[G_s])))
+                saved = (G_s.copy(), G_x.copy(), G_y.copy())
+                delta = max(20.0, (cur - goal) / 4)
+                failed = None
+                if log:
+                    log(f"GLS chống lặp: hích lần {kicks}, dải {cur:.1f} mm (ngắn nhất {best_len:.1f})")
+                if cur < best_len - 1e-9:
+                    best_len, best_state, kicks = cur, saved, 0
+                continue
+            tried.add(key)
         # mảnh rộng hơn dải mới: xoay sang góc hẹp nhất của loại đó (goal đảm bảo góc này lọt)
         for i in np.nonzero(S_w[G_s] > nxt)[0]:
             s = min(groups[G_t[i]], key=lambda q: S_w[q])
@@ -581,11 +817,18 @@ def _compress(arr: Arrays, groups: list[list[int]], G_t: np.ndarray, G_s: np.nda
             cur = nxt
             saved = (G_s.copy(), G_x.copy(), G_y.copy())
             delta *= 1.5
+            if anti_repeat and cur < best_len - 1e-9:
+                best_len, best_state, kicks = cur, saved, 0
         else:
+            if anti_repeat:
+                failed = (G_s.copy(), G_x.copy(), G_y.copy())
             G_s[:], G_x[:], G_y[:] = saved
             delta /= 2
             if delta < 0.5:
                 delta = 4.0  # bước quá nhỏ: thử lại (GLS ngẫu nhiên nên lần sau có thể khác)
+    if anti_repeat:
+        G_s[:], G_x[:], G_y[:] = best_state
+        return best_len
     return cur
 
 
@@ -598,28 +841,103 @@ def _arrays(pieces: list[tuple[int, int, float, float]]) -> tuple[np.ndarray, ..
 def _strip_phase(shapes: list[Shape], arr: Arrays, groups: list[list[int]], pair_groups: list[list[int]],
                  qty: list[int], order: list[int], best_n: int, best: list[tuple[int, int, float, float]],
                  n_ub: int, L: float, W: float, step: float, deadline: Deadline, rng: random.Random,
-                 log=None, max_pieces: int = GLS_MAX_PIECES) -> tuple[int, list[tuple[int, int, float, float]]]:
-    """Nhét thêm từng bộ: BLF đặt bộ mới trên dải dài 2L (giữ cách xếp cũ), rồi co dải về L."""
-    attempt = 0
+                 log=None, max_pieces: int = GLS_MAX_PIECES,
+                 anti_repeat: bool = False, max_over: float | None = None,
+                 info: dict | None = None) -> tuple[int, list[tuple[int, int, float, float]]]:
+    """Nhét thêm từng bộ: BLF đặt bộ mới trên dải dài 2L (giữ cách xếp cũ), rồi co dải về L.
+
+    anti_repeat (ý 5): co dải chống lặp; lượt hỏng thì thử lại MỘT lần với bộ mới đặt theo thứ tự loại
+    ngược lại (một bố cục khác), hỏng nữa mới dừng.
+    max_over (phương án a): chỉ co khi dải lúc đặt xong bộ mới dài không quá L × (1 + max_over) ("suýt được");
+    dư nhiều hơn thì dừng ngay, không tốn giờ co. info: dict nhận "over" (mm dư của lượt đầu), "skipped", "ok".
+    """
+    info = {} if info is None else info
+    info.setdefault("ok", 0)
+    attempt, retried = 0, False
     while best_n < n_ub and deadline.left() > 1.0:
         if len(best) + sum(qty) > max_pieces:
             break  # ma trận N x N của GLS quá lớn
-        n1, placed = _blf_run(shapes, arr, groups, pair_groups, qty, order, 1, 0, 2 * L, W, step,
-                              deadline, preload=best)
+        n1, placed = _blf_run(shapes, arr, groups, pair_groups, qty, order[::-1] if retried else order, 1, 0,
+                              2 * L, W, step, deadline, preload=best)
         if n1 < 1:
             break
         G_t, G_s, G_x, G_y = _arrays(best + [(t, s, x, y) for t in range(len(qty)) for s, x, y in placed[t][: qty[t]]])
-        cur = _compress(arr, groups, G_t, G_s, G_x, G_y, L, W, deadline, rng)
+        over = float(np.max(G_x + arr.S_w[G_s])) - L
+        info.setdefault("over", over)
+        if max_over is not None and over > L * max_over:
+            info["skipped"] = True
+            if log:
+                log(f"GLS suýt được: {best_n + 1} bộ dư {over:.1f} mm ({over / L:.1%}) > {max_over:.0%}: bỏ GLS")
+            break
+        cur = _compress(arr, groups, G_t, G_s, G_x, G_y, L, W, deadline, rng,
+                        anti_repeat=anti_repeat, shapes=shapes, step=step, log=log)
         attempt += 1
         ok = cur <= L
         if log:
             log(f"GLS lượt {attempt}: {best_n + 1} bộ -> {'được' if ok else f'chưa được (dải còn {cur:.1f} mm)'}"
                 f", còn {deadline.left():.1f}s")
         if not ok:
+            if anti_repeat and not retried:
+                retried = True
+                continue
             break
+        retried = False
         best_n += 1
+        info["ok"] += 1
         best = [(int(G_t[i]), int(G_s[i]), float(G_x[i]), float(G_y[i])) for i in range(len(G_t))]
     return best_n, best
+
+
+def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty: list[int], order: list[int],
+                 target: int, cands: list, L: float, W: float, step: float, deadline: Deadline,
+                 rng: random.Random, max_over: float, info: dict, log=None
+                 ) -> list[tuple[int, int, float, float]] | None:
+    """GLS cho bản sửa tốt nhất: mỗi bản sửa (lượt hỏng ở target, placed_frac cao trước) được đặt nốt các mảnh
+    còn thiếu bằng BLF trên dải 2L (giữ nguyên mảnh đã đặt); chọn bản có dải dư ít nhất. Dư ≤ 0 thì xong luôn;
+    dư ≤ max_over × L thì GLS co dải về L. Trả về mảnh của target bộ nếu được, không thì None.
+    info nhận: "over" (mm dư nhỏ nhất), "frac" (placed_frac của bản đó), "k" (số bản đã đo), "skipped", "ok".
+    """
+    info.setdefault("ok", 0)
+    pick = None
+    for frac, pieces in cands:
+        if deadline.left() <= 1.0:
+            break
+        have = [0] * len(qty)
+        for t, _, _, _ in pieces:
+            have[t] += 1
+        rem = [target * q - h for q, h in zip(qty, have)]
+        rest = [t for t in order if rem[t] > 0]
+        if not rest or len(pieces) + sum(rem) > GLS_MAX_PIECES:
+            continue
+        n1, placed = _blf_run(shapes, arr, groups, [[] for _ in qty], rem, rest, 1, 0, 2 * L, W, step,
+                              deadline, preload=pieces)
+        if n1 < 1:
+            continue
+        G = _arrays(pieces + [(t, s, x, y) for t in rest for s, x, y in placed[t][: rem[t]]])
+        over = float(np.max(G[2] + arr.S_w[G[1]])) - L
+        info["k"] = info.get("k", 0) + 1
+        if pick is None or over < pick[0]:
+            pick = (over, frac, G)
+    if pick is None:
+        info["skipped"] = True
+        return None
+    over, frac, (G_t, G_s, G_x, G_y) = pick
+    info["over"], info["frac"] = over, frac
+    if over > L * max_over:
+        info["skipped"] = True
+        if log:
+            log(f"GLS bản sửa: {target} bộ, bản tốt nhất (đặt {frac:.1%}) dư {over:.1f} mm ({over / L:.1%})"
+                f" > {max_over:.0%}: bỏ GLS")
+        return None
+    cur = over + L if over <= 0 else _compress(arr, groups, G_t, G_s, G_x, G_y, L, W, deadline, rng)
+    ok = cur <= L
+    if log:
+        log(f"GLS bản sửa: {target} bộ (đặt {frac:.1%}, dư {over:.1f} mm) -> "
+            f"{'được' if ok else f'chưa được (dải còn {cur:.1f} mm)'}, còn {deadline.left():.1f}s")
+    if not ok:
+        return None
+    info["ok"] = 1
+    return [(int(G_t[i]), int(G_s[i]), float(G_x[i]), float(G_y[i])) for i in range(len(G_t))]
 
 
 def _period(A: tuple, S_w: np.ndarray, S_h: np.ndarray, G_s: np.ndarray, G_x: np.ndarray, G_y: np.ndarray,
@@ -705,13 +1023,18 @@ class Prepared:
     base_order: list[int]
     angles: str = "goc"
     build_s: float = 0.0  # giây dựng hình + cặp ghép
+    units: list = field(default_factory=list)  # mọi đơn vị ghép (src/retry.py Unit), cho nước thử lại M6
+    pairing0: tuple = ()  # các đơn vị được chọn mặc định (= pair_groups)
 
 
 def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol: float = 0.2,
-            use_pairs: bool = True, angles: str = "goc") -> Prepared:
+            use_pairs: bool = True, angles: str = "goc", order_base: str = "area",
+            cross_budget: float = 0.0) -> Prepared:
     """Dựng hình, nhóm theo loại, cặp ghép 180° và cận trên (phần đầu của solve_layout).
 
     angles: tập góc (xem angle_set); mỗi tập góc là một bộ hình riêng, dùng chung cận trên.
+    order_base: thứ tự gốc của các loại ("area" = to trước; "rect" = gần chữ nhật và to trước, ý 2).
+    cross_budget: số giây tối đa tìm cặp khác loại (ý 3); 0 = chỉ cặp 180° như cũ.
     """
     import time
     t0 = time.monotonic()
@@ -727,11 +1050,15 @@ def prepare(L: float, W: float, types: list[PieceType], gap: float = 1.001, tol:
     n_ub = upper_bound(L, W, types, gap)
     if any(all(sh.w > L or sh.h > W for sh in group) for group in per_type):
         n_ub = 0  # có loại mảnh không lọt tấm vải ở góc nào: không xếp được bộ nào
-    pair_groups = (add_pairs(types, shapes, groups, L, W, general=angles != "goc") if use_pairs and n_ub > 0
-                   else [[] for _ in types])
+    uo: dict = {}
+    pair_groups = (add_pairs(types, shapes, groups, L, W, general=angles != "goc", cross_budget=cross_budget,
+                             units_out=uo)
+                   if use_pairs and n_ub > 0 else [[] for _ in types])
     arr = Arrays(shapes)
-    base_order = sorted(range(len(types)), key=lambda t: -types[t].area)
-    return Prepared(shapes, arr, groups, pair_groups, qty, n_ub, base_order, angles, time.monotonic() - t0)
+    base_order = (sorted(range(len(types)), key=lambda t: -types[t].area) if order_base == "area"
+                  else type_order(types, shapes, groups, order_base, pair_groups))
+    return Prepared(shapes, arr, groups, pair_groups, qty, n_ub, base_order, angles, time.monotonic() - t0,
+                    uo.get("units", []), uo.get("pairing", ()))
 
 
 def interleave_pass(p: Prepared, L: float, W: float, step: float, blf_deadline: Deadline,
@@ -865,12 +1192,62 @@ def portfolio_from_names(names: str) -> tuple[BlfConfig, ...]:
 PORTFOLIO_GLS_SHARE = 0.4  # phần thời gian (sau khi dựng hình) luôn chừa cho GLS khi chạy portfolio
 
 
-def type_order(types: list[PieceType], shapes: list[Shape], groups: list[list[int]], order: str) -> list[int]:
+RECT_MIN = 0.85  # "rect": độ chữ nhật (diện tích / hình chữ nhật bao nhỏ nhất) tối thiểu để vào nhóm ưu tiên
+RECT_AREA_MIN = 0.5  # "rect": ... và diện tích > 50% diện tích trung bình một mảnh của bộ
+
+
+def rectangularity(t: PieceType) -> float:
+    """Diện tích mảnh / diện tích hình chữ nhật bao nhỏ nhất (1 = đúng hình chữ nhật; tròn = π/4).
+
+    >>> rectangularity(PieceType("r", 1, pts=[(0, 0), (4, 0), (4, 2), (0, 2)]))
+    1.0
+    >>> round(rectangularity(PieceType("t", 1, pts=[(0, 0), (4, 0), (0, 2)])), 3)
+    0.5
+    """
+    if t.pts is None:
+        return math.pi / 4
+    r = G.rotate(t.pts, G.mbr_angle(t.pts))
+    xs = [x for x, _ in r]
+    ys = [y for _, y in r]
+    box = (max(xs) - min(xs)) * (max(ys) - min(ys))
+    return min(1.0, t.area / box) if box > 0 else 0.0
+
+
+def rect_order(types: list[PieceType], shapes: list[Shape], pair_groups: list[list[int]] | None) -> list[int]:
+    """Thứ tự "rect" (ý 2): loại gần chữ nhật (>= RECT_MIN) và to (> RECT_AREA_MIN × diện tích trung bình
+    một mảnh của bộ) xếp trước, trong nhóm to trước; rồi các loại còn lại, to trước.
+
+    Loại đã có cặp ghép: độ chữ nhật lấy theo hình của cặp nếu cao hơn (cặp khớp tốt thì gần chữ nhật).
+    >>> sq = PieceType("vuong", 2, pts=[(0, 0), (30, 0), (30, 30), (0, 30)])
+    >>> tam = PieceType("tamgiac", 2, pts=[(0, 0), (60, 0), (0, 40)])
+    >>> nho = PieceType("nho", 2, pts=[(0, 0), (5, 0), (5, 5), (0, 5)])
+    >>> rect_order([tam, sq, nho], [], None)
+    [1, 0, 2]
+    """
+    qsum = sum(t.quantity for t in types)
+    mean_a = sum(t.quantity * t.area for t in types) / qsum if qsum else 0.0
+
+    def rect_of(t: int) -> float:
+        r = rectangularity(types[t])
+        for s in (pair_groups[t] if pair_groups else []):
+            sh = shapes[s]
+            area = sum(types[shapes[m].type_idx].area for m, _, _ in sh.members)
+            r = max(r, area / (sh.w * sh.h))
+        return r
+
+    prio = {t: rect_of(t) >= RECT_MIN and types[t].area > RECT_AREA_MIN * mean_a for t in range(len(types))}
+    return sorted(range(len(types)), key=lambda t: (not prio[t], -types[t].area))
+
+
+def type_order(types: list[PieceType], shapes: list[Shape], groups: list[list[int]], order: str,
+               pair_groups: list[list[int]] | None = None) -> list[int]:
     """Thứ tự xếp các loại mảnh theo tên cấu hình (xem BlfConfig.order).
 
     >>> type_order([PieceType("a", 1, pts=[(0, 0), (1, 0), (1, 1)])], [], [[]], "area")
     [0]
     """
+    if order == "rect":
+        return rect_order(types, shapes, pair_groups)
     idx = list(range(len(types)))
     if order == "length" and shapes:
         return sorted(idx, key=lambda t: (-max(max(shapes[s].w, shapes[s].h) for s in groups[t]), -types[t].area))
@@ -903,13 +1280,22 @@ class BlfResult:
     nh: float | None = None  # dự đoán n̂ đã dùng (để cấu hình sau dùng lại)
     run_s: float = 0.0  # thời gian trung bình một lượt tìm mục tiêu
     angles: str = "goc"  # tập góc (bộ hình) mà pieces/pair_groups tham chiếu tới
+    tried: dict | None = None  # --retry moi: {mục tiêu: các trạng thái đã thử} (để chạy tiếp không lặp)
+    near: dict | None = None  # {mục tiêu: [(placed_frac, mảnh đã đặt)]}: các bản sửa tốt nhất (lượt hỏng ở best+1)
+
+
+def pairs_on(pair_groups: list[list[int]], flags: tuple[bool, ...] | list[bool], shapes: list[Shape]) -> list[list[int]]:
+    """Cặp ghép đang bật theo cờ từng loại; cặp khác loại chỉ dùng khi mọi loại trong cặp đều bật."""
+    return [[s for s in g if all(flags[shapes[m].type_idx] for m, _, _ in shapes[s].members)] if flags[t] else []
+            for t, g in enumerate(pair_groups)]
 
 
 def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfConfig,
               deadline: Deadline, blf_deadline: Deadline, use_gls: bool = True, log=None,
               predict=None, nh: float | None = None, stop_at: int | None = None,
               rng: random.Random | None = None, floor: int = 0,
-              pair_hint: list[list[int]] | None = None, retry: str = "cu", trial_log=None) -> BlfResult:
+              pair_hint: list[list[int]] | None = None, retry: str = "cu", trial_log=None,
+              tried_init: dict | None = None, keep_near: int = 0) -> BlfResult:
     """Pha BLF của một cấu hình: lượt xen kẽ rồi tìm nhị phân mục tiêu; dừng khi hội tụ (2 lần hỏng ở
     best+1, nếu GLS chạy được), hết blf_deadline, hoặc đạt stop_at (cận trên đã chứng minh).
 
@@ -920,6 +1306,10 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     pair_hint: cặp ghép đã chọn ở cấu hình trước, dùng khi cfg.pairs = "auto" mà không chạy lượt xen kẽ.
     retry: "cu" (đổi một cặp kề từ thứ tự gốc, như cũ), "moi" (không lặp trạng thái, nước đi cộng dồn, src/retry.py),
     "khampha" (như moi nhưng chọn nước đi ngẫu nhiên đều, để thu dữ liệu). trial_log: hàm nhận dict, gọi mỗi lượt tìm mục tiêu.
+    tried_init: trạng thái đã thử từ lần chạy trước của cùng cấu hình (BlfResult.tried): không thử lại.
+    Có cặp khác loại (p.units nhiều hơn các đơn vị mặc định) và retry khác "cu": thêm nước M6 đổi kiểu ghép
+    (cặp 180° <-> cặp khác loại) của loại hỏng (ý 3 hướng c).
+    keep_near: giữ bấy nhiêu "bản sửa" tốt nhất (lượt hỏng ở best+1, placed_frac cao nhất) cho GLS bản sửa.
     """
     import time
     t_start = time.monotonic()
@@ -981,8 +1371,12 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
 
     areas = [t.area for t in types]
     can_pair = [bool(g) for g in pair_groups]
-    base_state = State(tuple(base_order), tuple(can_pair))
-    cur, last, state_target, tried_by, prev_info = base_state, None, None, {}, None
+    units = (p.units if retry != "cu" and len(p.units) > len(p.pairing0) and pair_groups == p.pair_groups
+             else None)  # M6 chỉ khi đang dùng đúng cặp mặc định và có cách ghép khác
+    base_state = State(tuple(base_order), tuple(can_pair), p.pairing0 if units else ())
+    tried_by = {k: set(v) for k, v in tried_init.items()} if tried_init else {}
+    near: dict[int, list] = {}  # mục tiêu -> [(placed_frac, mảnh)], tốt trước, tối đa keep_near bản
+    cur, last, state_target, prev_info = base_state, None, None, None
     mrng = random.Random(cfg.seed * 7919 + 13)  # rng riêng của nước đi: không đụng rng của chế độ cũ
     t_total = max(deadline.left(), 1e-9)
 
@@ -1010,7 +1404,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
             tried = tried_by.setdefault(target, set())
             if last is not None or cur in tried:
                 fail_t = first_fail(cur.order, last[1], need_t(target)) if last is not None else None
-                cands = move_candidates(cur, fail_t, areas, can_pair, tried, mrng)
+                cp = can_pair if units is None else [bool(g) for g in pair_groups_of(units, cur.pairing, len(qty))]
+                cands = move_candidates(cur, fail_t, areas, cp, tried, mrng, units)
                 ch = choose_move(cands, retry, mrng)
                 if ch is None:  # hết trạng thái mới ở mục tiêu này: hội tụ
                     if target > lvl + 1:
@@ -1022,7 +1417,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
             tried.add(cur)
             n_tried = len(tried)
             order = list(cur.order)
-            pg_run = [pair_groups[t] if cur.flags[t] else [] for t in range(len(qty))]
+            pg_base = pair_groups if units is None else pair_groups_of(units, cur.pairing, len(qty))
+            pg_run = pairs_on(pg_base, cur.flags, shapes)
         pre = None
         if trial_log is not None:
             pre = dict(attempt=attempt + 1, target=target, lvl=lvl, n_ub=n_ub, order=order,
@@ -1043,6 +1439,12 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         got = sum(min(len(placed[t]), target * qty[t]) for t in range(len(qty)))
         ft = first_fail(tuple(order), [len(x) for x in placed], need_t(target))
         last = (n_sets, [len(x) for x in placed])
+        if keep_near and n_sets < target and target == lvl + 1:  # bản sửa ở best+1: giữ nếu thuộc nhóm tốt nhất
+            lst, frac = near.setdefault(target, []), got / need_all
+            if len(lst) < keep_near or frac > lst[-1][0]:
+                lst.append((frac, [(t, s, x, y) for t in range(len(qty)) for s, x, y in placed[t][: target * qty[t]]]))
+                lst.sort(key=lambda e: -e[0])
+                del lst[keep_near:]
         prev_info = dict(n_sets=n_sets, placed_frac=round(got / need_all, 4), fail_type=ft,
                          fail_pos=None if ft is None else order.index(ft),
                          fail_placed=None if ft is None else len(placed[ft]), fail_need=None if ft is None else target * qty[ft],
@@ -1067,7 +1469,7 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         target = nxt if lvl < nxt <= hi else (lvl + 1 + hi) // 2
     return BlfResult(cfg.name, best_n, best_pieces, pair_groups, base_order, time.monotonic() - t_start,
                      strip_length(shapes, best_pieces), n_il, t_il, nh, run_t / run_k if run_k else 0.0,
-                     p.angles)
+                     p.angles, tried_by, near)
 
 
 def _better(a: BlfResult, b: BlfResult | None) -> bool:
@@ -1082,7 +1484,9 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                  predict=None, portfolio: tuple[BlfConfig, ...] | None = None,
                  gls_share: float = PORTFOLIO_GLS_SHARE, proven_ub: int | None = None,
                  stats: dict | None = None, retry: str = "cu",
-                 trial_log=None) -> tuple[int, list[tuple[int, float, float, float]]]:
+                 trial_log=None, order_base: str = "area", cross_pairs: bool = False,
+                 gls_mode: str = "cu", gls_gan: float = 0.0, gls_gan_du: float = GLS_GAN_DU,
+                 gls_gan_nguon: str = "ban_sua") -> tuple[int, list[tuple[int, float, float, float]]]:
     """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
 
     predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
@@ -1091,6 +1495,13 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     lượt từng cấu hình khi còn đủ giờ (luôn chừa gls_share thời gian cho GLS), giữ bố cục tốt nhất.
     proven_ub: cận trên ĐÃ CHỨNG MINH (src/bounds.py); đạt tới đó thì dừng mọi pha ngay.
     stats: dict tùy chọn, nhận thông tin chạy (kết quả từng cấu hình, cấu hình thắng, lý do dừng).
+    order_base: thứ tự gốc của loại mảnh ("area" hoặc "rect", ý 2). cross_pairs: ghép cặp khác loại (ý 3).
+    gls_mode: "cu" như cũ; "chonglap" = GLS chống lặp (ý 5) rồi trả giờ còn lại cho BLF;
+    "tat" = các cấu hình vẫn dừng sau 2 lần hỏng như khi có GLS, nhưng không chạy GLS, giờ còn lại trả cho BLF.
+    gls_gan (phương án a, chỉ khi use_gls=False): chừa gls_gan giây cuối; BLF dừng trước đó, rồi GLS co dải cho
+    best+1 nếu "suýt được" (dải dư ≤ gls_gan_du × L), không thì giờ chừa trả lại cho BLF chạy tiếp.
+    gls_gan_nguon: bố cục đưa vào GLS: "ban_sua" = bản sửa tốt nhất (lượt hỏng ở best+1 đặt được nhiều mảnh nhất,
+    do chính sách thử lại moi/A2 chọn; đặt nốt mảnh thiếu rồi co), "bo_moi" = bố cục best + 1 bộ mới đặt thêm.
     Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
     """
     stats = {} if stats is None else stats
@@ -1101,7 +1512,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     if single:
         portfolio = (BlfConfig("goc", step=step, pairs="auto" if use_pairs else "off",
                                interleave=interleave, seed=seed),)
-    p = prepare(L, W, types, gap, tol, use_pairs, angles=portfolio[0].angles)
+    cb = min(CROSS_BUDGET_S, CROSS_BUDGET_FRAC * deadline.left()) if cross_pairs else 0.0
+    p = prepare(L, W, types, gap, tol, use_pairs, angles=portfolio[0].angles, order_base=order_base, cross_budget=cb)
     preps = {p.angles: p}  # bộ hình theo tập góc, dựng lười khi cấu hình cần
     if log and p.angles != "goc":
         log(f"[{portfolio[0].name}] dựng hình góc {p.angles}: {len(p.shapes)} hình, {p.build_s:.2f}s")
@@ -1109,7 +1521,9 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     stop_at = n_ub if proven_ub is None else min(n_ub, proven_ub)
     rng = random.Random(seed)
     t0_left = deadline.left()
-    reserve = 0.0 if single or not use_gls else t0_left * gls_share
+    gan = gls_gan > 0 and not use_gls  # phương án (a): GLS chỉ cho lượt suýt được, ngân sách cố định
+    reserve = (min(gls_gan, 0.5 * t0_left) if gan else
+               0.0 if single or not use_gls or gls_mode == "tat" else t0_left * gls_share)
     runs: list[BlfResult] = []
     best: BlfResult | None = None
     nh = None
@@ -1121,7 +1535,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
         budget = deadline.left() - reserve
         if k == 0:
             # cấu hình đầu giữ đúng hạn cũ (blf_share thời gian còn lại) để --portfolio off/on giống nhau ở lượt đầu
-            blf_deadline = Deadline(deadline.left() * blf_share) if use_gls else deadline
+            blf_deadline = (Deadline(deadline.left() * blf_share) if use_gls else
+                            Deadline(deadline.left() - reserve) if gan else deadline)
         else:
             if best is None or best.n == 0:
                 break  # cấu hình đầu không xếp nổi bộ nào: các cấu hình phụ (nhắm best+1) cũng vô ích
@@ -1130,7 +1545,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                   (best.pair_groups if same else None) if cfg.pairs == "auto" and not cfg.interleave else
                   (p.pair_groups if same else None))
             key = (cfg.angles, cfg.step, None if pg is None else tuple(map(tuple, pg)),
-                   tuple(type_order(types, shapes, groups, cfg.order)), cfg.seed)
+                   tuple(preps.get(cfg.angles, p).base_order if cfg.order == "area"
+                         else type_order(types, shapes, groups, cfg.order)), cfg.seed)
             if key in seen:
                 if log:
                     log(f"[{cfg.name}] bỏ qua: trùng cấu hình đã chạy")
@@ -1145,7 +1561,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                     log(f"[{cfg.name}] bỏ qua: còn {budget:.1f}s cho BLF, ước cần {need:.1f}s")
                 continue
             if cfg.angles not in preps:
-                q = prepare(L, W, types, gap, tol, use_pairs, angles=cfg.angles)
+                q = prepare(L, W, types, gap, tol, use_pairs, angles=cfg.angles, order_base=order_base,
+                            cross_budget=min(cb, CROSS_BUDGET_FRAC * deadline.left()))
                 preps[cfg.angles] = q
                 if log:
                     log(f"[{cfg.name}] dựng hình góc {cfg.angles}: {len(q.shapes)} hình, {q.build_s:.2f}s")
@@ -1161,7 +1578,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                       predict=predict, nh=nh, stop_at=stop_at, rng=rng if k == 0 else None,
                       floor=best.n if best is not None else 0, pair_hint=hint,
                       retry=retry, trial_log=(None if trial_log is None else
-                                              lambda d, _n=cfg.name: trial_log({"cfg": _n, **d})))
+                                              lambda d, _n=cfg.name: trial_log({"cfg": _n, **d})),
+                      keep_near=GLS_SUA_K if gan and gls_gan_nguon == "ban_sua" else 0)
         nh = r.nh
         if k == 0:
             base_cost = max(r.run_s or r.seconds, 0.05) / cfg.cost
@@ -1196,9 +1614,48 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
             best_n, best_pieces = tn, tp
 
     # pha 2: GLS + co dải để nhét thêm từng bộ một
-    if use_gls and best_n < stop_at and not deadline.expired():
+    if use_gls and gls_mode != "tat" and best_n < stop_at and not deadline.expired():
         best_n, best_pieces = _strip_phase(shapes, arr, groups, pair_groups, qty, order,
-                                           best_n, best_pieces, stop_at, L, W, step, deadline, rng, log)
+                                           best_n, best_pieces, stop_at, L, W, step, deadline, rng, log,
+                                           anti_repeat=gls_mode == "chonglap")
+
+    # pha 2b (phương án a): GLS cho best+1 chỉ khi suýt được; dư nhiều thì bỏ, giờ chừa trả cho pha 3
+    if gan and best_n < stop_at and not deadline.expired():
+        n0, info = best_n, {}
+        if gls_gan_nguon == "ban_sua":
+            cands = (best.near or {}).get(best_n + 1, []) if best is not None else []
+            got = _gls_ban_sua(shapes, arr, groups, qty, order, best_n + 1, cands, L, W, step, deadline, rng,
+                               gls_gan_du, info, log) if cands else None
+            if not cands:
+                info["skipped"] = True
+            if got is not None:
+                best_n, best_pieces = best_n + 1, got
+        else:
+            best_n, best_pieces = _strip_phase(shapes, arr, groups, pair_groups, qty, order, best_n, best_pieces,
+                                               stop_at, L, W, step, deadline, rng, log, max_over=gls_gan_du,
+                                               info=info)
+        stats["gls_gan"] = dict(nguon=gls_gan_nguon, over_mm=round(info["over"], 1) if "over" in info else None,
+                                frac=round(info["frac"], 4) if "frac" in info else None, k=info.get("k"),
+                                skipped=bool(info.get("skipped")), n0=n0, n=best_n,
+                                left_s=round(deadline.left(), 2))
+        if trial_log is not None:
+            trial_log({"cfg": "gls_gan", **stats["gls_gan"]})
+
+    # pha 3 (gls_mode tat/chonglap, hoặc phương án a): giờ còn lại trả cho BLF. Chạy tiếp cấu hình thắng, không
+    # dừng sau 2 lần hỏng; với --retry moi không thử lại trạng thái đã thử ở cùng mục tiêu.
+    if ((gls_mode in ("tat", "chonglap") or gan) and best is not None and best_n < stop_at
+            and deadline.left() > BLF_TIEP_MIN_S):
+        cfg_w = replace({c.name: c for c in portfolio}[best.name], interleave=False)
+        r = blf_phase(preps[best.angles], L, W, types, cfg_w, deadline, deadline, use_gls=False, log=log,
+                      predict=predict, nh=nh, stop_at=stop_at, floor=best_n, pair_hint=best.pair_groups,
+                      retry=retry, tried_init=best.tried if best_n == best.n else None,
+                      trial_log=(None if trial_log is None else
+                                 lambda d, _n=cfg_w.name: trial_log({"cfg": _n + "+tiep", **d})))
+        stats["blf_tiep"] = (r.n, round(r.seconds, 2))
+        if log:
+            log(f"[{cfg_w.name}] BLF chạy tiếp: {r.n} bộ (trước {best_n}), {r.seconds:.1f}s")
+        if r.n > best_n:
+            best_n, best_pieces = r.n, r.pieces
     stats["proven_optimal"] = proven_ub is not None and best_n >= proven_ub
     if log and stats["proven_optimal"]:
         log(f"đạt cận trên đã chứng minh ({proven_ub} bộ): dừng sớm, còn {deadline.left():.1f}s")
