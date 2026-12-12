@@ -38,7 +38,8 @@ Thư mục này giúp cả nhóm nắm tình hình dự án và tự phân tích
 
 | Kernel | Phiên bản | Bộ/đề | Đề chậm nhất |
 |---|---|---|---|
-| `iu-mbr-moi` | góc MBR, tắt GLS, thử lại không lặp: `--portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof` (nhánh `cloud-retry`) | **18,188** (tốt nhất) | 100,7 s |
+| `iu-mbr-m6` | như `iu-mbr-moi`, thêm nước thử lại M6 (đổi tập góc gốc ↔ MBR cho loại mảnh hỏng): cùng cờ, nhánh `cloud-retry-ai` | **18,274** (tốt nhất) | 97,8 s |
+| `iu-mbr-moi` | góc MBR, tắt GLS, thử lại không lặp: `--portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof` (nhánh `cloud-retry`) | 18,188 | 100,7 s |
 | `iu-mbr-nogls` | góc MBR, tắt GLS: `--portfolio on --portfolio-set =xk_mbr --no-gls --ml-oof` | 18,157 | 99,3 s |
 | `iu-angles-g0` | danh mục 9 cấu hình góc MBR: `--portfolio on --gls-share 0 --ml-oof` | 18,157 | 102,2 s |
 | `iu-retry-moi` | nogls + thử lại không lặp: `--portfolio off --no-gls --retry moi --ml-oof` | 18,022 | 101,0 s |
@@ -54,7 +55,10 @@ Thư mục này giúp cả nhóm nắm tình hình dự án và tự phân tích
 | `iu-port-step4` | bước quét 4 mm | 17,371 | 105,4 s |
 | `iu-ci-test` | thử GitHub Actions, chỉ 4 đề | — | — |
 
-Đang chạy: `iu-mbr-m6` (như `iu-mbr-moi`, thêm nước thử lại M6, nhánh `cloud-retry-ai`), dự kiến xong khoảng 13:30 ngày 12/12.
+Mọi kernel trên đo khi **chưa** giới hạn góc MBR ≤ 8° (ràng buộc team chốt 12/12).
+Đang chạy, nhánh `phuong-an-moi`, dự kiến xong khoảng 00:30 ngày 13/12: `iu-mbrmoi8`, `iu-mbrmoi8-sua25`, `iu-mbrmoi8-gan25`, `iu-mbrmoi-tatca` (xem `TONG_QUAN.md`, mục 6).
+
+`eda/data/master.csv` chưa có cột cho `iu-mbr-nogls`, `iu-mbr-moi`, `iu-mbr-m6`, `iu-retry-moi`, `iu-mbr-g0`: ghép từ `kaggle_kq/<kernel>/result.csv` theo cột `file`.
 
 ## Lưu ý khi so sánh
 

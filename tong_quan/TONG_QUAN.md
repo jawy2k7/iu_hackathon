@@ -1,6 +1,6 @@
 # Tổng quan dự án: xếp rập lên vải (IT Hackathon 2026)
 
-> Cập nhật: 12/12/2026, 09:50. Đọc file này để biết chương trình làm gì, đang đứng ở đâu, gặp vấn đề gì và làm gì tiếp.
+> Cập nhật: 12/12/2026, 18:20. Đọc file này để biết chương trình làm gì, đang đứng ở đâu, gặp vấn đề gì và làm gì tiếp.
 >
 > Số liệu lấy từ các báo cáo trong repo (`results/*_report.md`) và kết quả Kaggle 1000 đề (thư mục `kaggle_kq/` cạnh file này).
 > Muốn tự phân tích: kết quả từng đề ở `kaggle_kq/<tên kernel>/result.csv`; đặc trưng đề gộp với kết quả mọi kernel ở `eda/data/master.csv` (xem `README.md` cùng thư mục).
@@ -11,12 +11,14 @@
 
 ## 0. Đọc nhanh trong 1 phút
 
-- **Bản tốt nhất trên Kaggle (từ 06:57 ngày 12/12) là "mbr-moi":** một cấu hình BLF góc xoay MBR, tắt GLS, thử lại không lặp (`--retry moi`).
-  **18,19 bộ/đề** (82,1 % cận trên), hơn bản nộp mbr-nogls +0,031 ±0,020 bộ/đề (hơn 62 đề, kém 33), 0 lỗi, đề chậm nhất 100,7 s (1 đề > 100 s).
-  Trước đó: mbr-nogls và angles-g0 cùng 18,16; nogls 17,97. Bản v1 ban đầu đạt 17,53, nên vải dùng cho mỗi bộ đã giảm khoảng 3,6 %.
-  Đang chạy `iu-mbr-m6` (mbr-moi + nước thử lại M6), có kết quả khoảng 13:30 ngày 12/12.
+- **Bản tốt nhất trên Kaggle (từ 13:25 ngày 12/12) là "mbr-m6":** mbr-moi (góc MBR, tắt GLS, `--retry moi`) cộng nước thử lại M6 (đổi tập góc gốc ↔ MBR cho loại mảnh hỏng), nhánh `cloud-retry-ai`.
+  **18,27 bộ/đề** (82,5 % cận trên). So với mbr-moi: **+0,086 ±0,018 bộ/đề, hơn 83 đề, kém 0**; 860 đề sạch +0,079 (66 / 0). So với bản nộp mbr-nogls: +0,117 ±0,023 (127 / 15).
+  0 lỗi, đề chậm nhất 97,8 s (0 đề > 100 s). Lợi tăng theo cỡ đề: +0,05 ở đề cận < 15, +0,17 ở đề cận ≥ 35.
+  Trước đó: mbr-moi 18,19; mbr-nogls và angles-g0 18,16; nogls 17,97. Bản v1 ban đầu đạt 17,53, nên vải dùng cho mỗi bộ đã giảm khoảng 4,1 %.
+- **Lưu ý ràng buộc mới (12/12):** team chốt chỉ xoay theo góc MBR khi mảnh lệch trục ≤ 8° (thực tiễn xưởng may).
+  Mọi số Kaggle có góc MBR ở file này đo khi **chưa** giới hạn 8°, nên cần đo lại dưới ràng buộc đó trước khi chốt bản nộp.
 - **Bản này chưa nằm ở `main`.** Trên `main`, file `src/placer.py` chỉ có 1 dòng, tức là `main` chưa có solver.
-  Code thật nằm rải ở các nhánh `cloud-*` (xem mục 3). Bản chuẩn bị nộp (đặt sẵn mặc định mbr-moi) đang chờ team duyệt gộp vào `main`.
+  Code thật nằm rải ở các nhánh `cloud-*` (xem mục 3). Bản chuẩn bị nộp trên máy cá nhân (đặt sẵn mặc định mbr-moi) chưa có M6 và chưa có giới hạn 8°, nên cần làm lại trước khi gộp `main`.
 - **Phát hiện quan trọng nhất (11/12):** khoảng **41–80 % thời gian chạy bị phí vào các lượt BLF lặp y hệt nhau**.
   Đây là lý do cho thêm giờ, thêm AI hay thêm cấu hình đều tăng rất ít.
   Sửa lỗi này không đụng tới hình học, nên không có rủi ro làm sai lời giải. **Đây là việc nên làm đầu tiên** (mục 8).
@@ -112,7 +114,10 @@ main (09/12, chưa có solver)
              └─ cloud-angles    b71e082  góc MBR, quy trình đo mới        → results/angles_report.md
                  └─ cloud-val       969090c  cờ --no-gls, val100, đo thời gian → results/val_report.md
 cloud-retry        63d305f  A1: thử lại không lặp (--retry moi), nền của mbr-moi   → results/retry_report.md
- └─ cloud-retry-ai 7db8800  A2: AI chọn cách thử lại, nước M6 đổi tập góc        → results/retry_ai_report.md
+ ├─ cloud-retry-ai 7db8800  A2: AI chọn cách thử lại, nước M6 đổi tập góc        → results/retry_ai_report.md
+ └─ phuong-an-moi  b239f65  MBR chỉ khi lệch ≤ 8° (mặc định --goc-mbr duoi8), GLS cho bản sửa
+                            (--gls-gan), cặp khác loại (--cap-khac-loai)
+     └─ m6-8do (chưa push)  gộp M6 của cloud-retry-ai vào nhánh 8°; nước đổi cặp khác loại đổi tên thành M7
 ```
 
 Mặc định của nhánh `cloud-angles`/`cloud-val` hiện là **portfolio góc MBR có GLS**. Cấu hình này **chưa** được chứng minh hơn nogls trên 1000 đề.
@@ -222,7 +227,8 @@ Mặc định của nhánh `cloud-angles`/`cloud-val` hiện là **portfolio gó
 | cloud-wip (v2) | 17,83 | 80,5 % | mốc | 106,7 s | 5 | |
 | cloud-wip + LightGBM | 17,84 | 80,5 % | +0,01 | 102,9 s | 2 | trong nhiễu |
 | **angles-g0** (danh mục góc MBR, không GLS) | **18,16** | **82,0 %** | **+0,33** | 102,2 s | 10 | từng là bản tốt nhất (11/12, 20:10); +0,19 so với nogls |
-| **mbr-moi** (góc MBR, tắt GLS, `--retry moi`) | **18,19** | **82,1 %** | **+0,36** (356 hơn / 35 kém) | 100,7 s | 1 | **bản tốt nhất hiện tại; đề xuất bản nộp mới (12/12, 06:57, chờ duyệt)**: +0,031 ±0,020 so với mbr-nogls (62 / 33), 860 đề sạch +0,033; +0,22 so với nogls |
+| **mbr-m6** (mbr-moi + nước thử lại M6) | **18,27** | **82,5 %** | **+0,45** (414 hơn / 24 kém) | 97,8 s | 0 | **bản tốt nhất (12/12, 13:25)**: +0,086 ±0,018 so với mbr-moi (83 / 0), +0,117 ±0,023 so với mbr-nogls (127 / 15); chưa có giới hạn MBR 8° |
+| **mbr-moi** (góc MBR, tắt GLS, `--retry moi`) | **18,19** | **82,1 %** | **+0,36** (356 hơn / 35 kém) | 100,7 s | 1 | từng là bản tốt nhất (12/12, 06:57): +0,031 ±0,020 so với mbr-nogls (62 / 33), 860 đề sạch +0,033; +0,22 so với nogls |
 | **mbr-nogls** (một cấu hình góc MBR, tắt GLS) | **18,16** | **82,0 %** | **+0,33** | 99,3 s | 0 | **bản nộp (11/12, 23:49)**; +0,19 so với nogls; bằng angles-g0 nhưng nhanh hơn |
 | angles-run (danh mục góc MBR + GLS) | 17,89 | 80,8 % | +0,07 | 101,0 s | 4 | GLS lại kéo xuống |
 | mbr-g0 (một cấu hình góc MBR, BLF 60 % + GLS 40 %) | 18,02 | 81,4 % | **+0,19** (239 hơn / 64 kém) | 100,7 s | 1 | góc MBR có ích cả khi có GLS; vẫn kém angles-g0 −0,14 |
@@ -244,6 +250,8 @@ Mặc định của nhánh `cloud-angles`/`cloud-val` hiện là **portfolio gó
 ![Sơ đồ xếp thật (chạy lại trên Mac): nogls so với retry-moi; đề 644 hơn 3 bộ (khớp Kaggle), đề 004 bằng nhau trên Mac (Kaggle kém 1)](kaggle_kq/kaggle_1000_retry_moi_xep.png)
 ![Kaggle 1000 đề: mbr-moi và retry-moi so với bản nộp mbr-nogls](kaggle_kq/kaggle_1000_mbr_moi.png)
 ![Sơ đồ xếp thật (chạy lại trên Mac): mbr-nogls so với mbr-moi; đề 370 hơn 1 bộ (Kaggle hơn 2), đề 088 kém 1 bộ (khớp Kaggle)](kaggle_kq/kaggle_1000_mbr_moi_xep.png)
+![Kaggle 1000 đề: mbr-moi và mbr-m6 so với bản nộp mbr-nogls](kaggle_kq/kaggle_1000_mbr_m6.png)
+![Sơ đồ xếp thật (chạy lại trên Mac): mbr-moi so với mbr-m6; đề 644 hơn 2 bộ (khớp Kaggle), đề 765 bằng nhau trên Mac (Kaggle hơn 2)](kaggle_kq/kaggle_1000_mbr_m6_xep.png)
 
 **Kiểm định val100 trên cloud (lọc trước khi lên Kaggle, cùng `--ml-oof`):**
 
@@ -283,8 +291,10 @@ Phần hụt rải đều ở mọi loại đề: tỉ lệ n/cận chỉ dao đ
 | `iu-retry-moi`: thử lại không lặp, nền nogls | Kaggle | **xong 02:05 12/12: 18,02, +0,055 ±0,022 so với nogls, đạt 4 ngưỡng; −0,135 so với bản nộp.** Trên val100: Kaggle +5 bộ, cloud A1 +11 | — |
 | **`iu-mbr-moi`: bản nộp + thử lại không lặp** (đẩy 00:05 12/12, nhánh `cloud-retry`) | Kaggle | **xong 06:57: 18,19, +0,031 ±0,020 so với bản nộp (62 / 33), đạt 4 ngưỡng (vừa sát) → đã đặt `--retry moi` làm mặc định trong bản chuẩn bị cục bộ `wt-nop`** | — |
 | **A2: AI chọn cách thử lại + M6 đổi góc theo loại** (nhãn `placed_frac`, nền góc MBR tắt GLS) | agent `cloud-retry-ai` (Opus), tạo 00:07 12/12 | **xong 06:43.** Val100 so với nền C0: `moi`+M6 +8, `tanso` +11, **`ai` +2 (kém `moi` −6)** → ML không thắng thứ tự cố định; M6 có ích như nước dự phòng | `results/retry_ai_report.md` |
-| `iu-mbr-m6`: bản nộp + `--retry moi` có M6 (A2 đẩy 06:43, nhánh `cloud-retry-ai`) | Kaggle | đang chạy | ~13:30 12/12 |
+| `iu-mbr-m6`: bản nộp + `--retry moi` có M6 (A2 đẩy 06:43, nhánh `cloud-retry-ai`) | Kaggle | **xong 13:25: 18,27, +0,086 ±0,018 so với mbr-moi (83 hơn / 0 kém), đạt 4 ngưỡng rõ → bản tốt nhất.** Val100 trên Kaggle +8, khớp cloud A2 (+8) | — |
 | Bản nộp chuẩn bị cục bộ: góc MBR tắt GLS + `--retry moi` + hạn giờ trong `_bl_scan` | máy cá nhân (worktree `wt-nop`), commit f24e91b (**chưa push**) | xong: test qua, md5 3 đề giống hệt, stress 0 lỗi, thử merge vào `main` 0 xung đột | chờ duyệt gộp `main` |
+| **Đo lại dưới giới hạn MBR ≤ 8°** (chưa có M6): `iu-mbrmoi8` (mốc 8°), `iu-mbrmoi8-sua25` (GLS cho bản sửa tốt nhất), `iu-mbrmoi8-gan25` (GLS cho best + 1 bộ), `iu-mbrmoi-tatca` (không giới hạn, để so) | Kaggle, nhánh `phuong-an-moi`, đẩy 16:53 12/12 | đang chạy. Val100 trên Mac (47 đề): sua25 +8 bộ so với mốc 8° (8 hơn / 0 kém), gan25 +1 | ~00:30 13/12 |
+| **Gộp M6 vào nhánh 8°** (nhánh `m6-8do`) | máy cá nhân | gộp xong, 94 test qua; đang kiểm tra kết quả giống hệt 2 nhánh gốc, rồi val100: 8° không M6 / có M6 / có M6 + GLS bản sửa, và stress | ~21:00 12/12 |
 | Hồ sơ vòng loại (bản nháp) | `ho-so-vong-loai-nhap.md` | còn trống thông tin nhóm, số góc MBR | 20/12 |
 
 ---
