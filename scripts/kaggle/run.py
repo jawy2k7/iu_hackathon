@@ -3,6 +3,8 @@
 
 Kết quả: /kaggle/working/result.tsv (cột: file, n, n_ub, tỉ lệ dùng vải, thời gian, trạng thái,
 giống results/kaggle_v1_1000x105s.tsv), kèm result.csv và log.
+Cờ riêng --luu-luot trong BENCH_SOLVER_ARGS (không chuyển cho solve.py): ghi log từng lượt thử của mọi file
+(benchmark --trial-dir), nén thành trials.tar.gz trong output. Log làm solver chậm đi chút ít: chỉ dùng để thu dữ liệu.
 """
 
 import os
@@ -67,13 +69,24 @@ def main() -> int:
     cmd = [py, os.path.join(repo, "scripts", "benchmark.py"), "--data", train, "--files", str(BENCH_FILES),
            "--time", str(BENCH_TIME), "--jobs", str(jobs),
            "--out", os.path.join(WORK, "result.csv"), "--tsv", os.path.join(WORK, "result.tsv")]
-    if BENCH_SOLVER_ARGS:
+    words = BENCH_SOLVER_ARGS.split()
+    luu = "--luu-luot" in words
+    solver_args = " ".join(w for w in words if w != "--luu-luot")
+    trials = os.path.join(WORK, "trials")
+    if luu:
+        cmd += ["--trial-dir", trials]
+    if solver_args:
         # dạng "--solver-args=..." để argparse không hiểu nhầm giá trị bắt đầu bằng "--" (vd. "--ml-oof") là cờ
-        cmd += [f"--solver-args={BENCH_SOLVER_ARGS}"]
+        cmd += [f"--solver-args={solver_args}"]
     with open(os.path.join(WORK, "bench.log"), "w") as log:
         p = sh(cmd, stdout=log, stderr=subprocess.STDOUT)
     shutil.rmtree(os.path.join(WORK, "bundle"), ignore_errors=True)  # chỉ giữ kết quả trong output
     shutil.rmtree(os.path.join(WORK, "outputs"), ignore_errors=True)
+    if luu and os.path.isdir(trials):
+        with tarfile.open(os.path.join(WORK, "trials.tar.gz"), "w:gz") as tf:
+            tf.add(trials, arcname="trials")
+        print(f"trials.tar.gz: {len(os.listdir(trials))} file log lượt thử", flush=True)
+        shutil.rmtree(trials, ignore_errors=True)
     print(open(os.path.join(WORK, "bench.log")).read()[-2000:])
     return p.returncode
 

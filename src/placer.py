@@ -902,6 +902,15 @@ def _strip_phase(shapes: list[Shape], arr: Arrays, groups: list[list[int]], pair
     return best_n, best
 
 
+def _r2(v: float | None) -> float | None:
+    """Làm tròn 2 số cho log JSON; None hoặc vô cực thành None.
+
+    >>> _r2(1.23456), _r2(None), _r2(math.inf)
+    (1.23, None, None)
+    """
+    return None if v is None or not math.isfinite(v) else round(v, 2)
+
+
 def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty: list[int], order: list[int],
                  target: int, cands: list, L: float, W: float, step: float, deadline: Deadline,
                  rng: random.Random, max_over: float, info: dict, log=None
@@ -909,9 +918,14 @@ def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty:
     """GLS cho bản sửa tốt nhất: mỗi bản sửa (lượt hỏng ở target, placed_frac cao trước) được đặt nốt các mảnh
     còn thiếu bằng BLF trên dải 2L (giữ nguyên mảnh đã đặt); chọn bản có dải dư ít nhất. Dư ≤ 0 thì xong luôn;
     dư ≤ max_over × L thì GLS co dải về L. Trả về mảnh của target bộ nếu được, không thì None.
-    info nhận: "over" (mm dư nhỏ nhất), "frac" (placed_frac của bản đó), "k" (số bản đã đo), "skipped", "ok".
+    info nhận: "over" (mm dư nhỏ nhất), "frac" (placed_frac của bản đó), "k" (số bản đã đo), "skipped", "ok";
+    thêm để thu dữ liệu cho AI (chỉ ghi, không đổi cách chạy): "cands" (mỗi bản đã đo: [placed_frac, mm dư hoặc None
+    nếu dải 2L cũng không đặt nốt được, số mảnh thiếu, số loại thiếu, diện tích bbox mảnh thiếu m²]), "t_do" (giây đo
+    các bản), "pieces" (số mảnh của bản chọn), "t_gls" (giây co dải), "con_mm" (dải sau khi co trừ L; ≤ 0 là được).
     """
     info.setdefault("ok", 0)
+    info.setdefault("cands", [])
+    t_a = time.monotonic()
     pick = None
     for frac, pieces in cands:
         if deadline.left() <= 1.0:
@@ -926,24 +940,31 @@ def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty:
         n1, placed = _blf_run(shapes, arr, groups, [[] for _ in qty], rem, rest, 1, 0, 2 * L, W, step,
                               deadline, preload=pieces)
         if n1 < 1:
+            info["cands"].append([round(frac, 4), None, sum(rem), len(rest), None])
             continue
-        G = _arrays(pieces + [(t, s, x, y) for t in rest for s, x, y in placed[t][: rem[t]]])
+        add = [(t, s, x, y) for t in rest for s, x, y in placed[t][: rem[t]]]
+        G = _arrays(pieces + add)
         over = float(np.max(G[2] + arr.S_w[G[1]])) - L
+        info["cands"].append([round(frac, 4), round(over, 1), sum(rem), len(rest),
+                              round(sum(float(arr.S_w[s] * arr.S_h[s]) for _, s, _, _ in add) / 1e6, 4)])
         info["k"] = info.get("k", 0) + 1
         if pick is None or over < pick[0]:
             pick = (over, frac, G)
+    info["t_do"] = time.monotonic() - t_a
     if pick is None:
         info["skipped"] = True
         return None
     over, frac, (G_t, G_s, G_x, G_y) = pick
-    info["over"], info["frac"] = over, frac
+    info["over"], info["frac"], info["pieces"] = over, frac, len(G_t)
     if over > L * max_over:
         info["skipped"] = True
         if log:
             log(f"GLS bản sửa: {target} bộ, bản tốt nhất (đặt {frac:.1%}) dư {over:.1f} mm ({over / L:.1%})"
                 f" > {max_over:.0%}: bỏ GLS")
         return None
+    t_b = time.monotonic()
     cur = over + L if over <= 0 else _compress(arr, groups, G_t, G_s, G_x, G_y, L, W, deadline, rng)
+    info["t_gls"], info["con_mm"] = time.monotonic() - t_b, cur - L
     ok = cur <= L
     if log:
         log(f"GLS bản sửa: {target} bộ (đặt {frac:.1%}, dư {over:.1f} mm) -> "
@@ -1734,7 +1755,7 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
 
     # pha 2b (phương án a): GLS cho best+1 chỉ khi suýt được; dư nhiều thì bỏ, giờ chừa trả cho pha 3
     if gan and best_n < stop_at and not deadline.expired():
-        n0, info = best_n, {}
+        n0, info, left0 = best_n, {}, deadline.left()
         if gls_gan_nguon == "ban_sua":
             cands = (best.near or {}).get(best_n + 1, []) if best is not None else []
             got = _gls_ban_sua(shapes, arr, groups, qty, order, best_n + 1, cands, L, W, step, deadline, rng,
@@ -1750,7 +1771,10 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
         stats["gls_gan"] = dict(nguon=gls_gan_nguon, over_mm=round(info["over"], 1) if "over" in info else None,
                                 frac=round(info["frac"], 4) if "frac" in info else None, k=info.get("k"),
                                 skipped=bool(info.get("skipped")), n0=n0, n=best_n,
-                                left_s=round(deadline.left(), 2))
+                                left_s=round(deadline.left(), 2), left0_s=round(left0, 2), du=gls_gan_du,
+                                t_do=_r2(info.get("t_do")), t_gls=_r2(info.get("t_gls")),
+                                con_mm=_r2(info.get("con_mm")), pieces=info.get("pieces"),
+                                cands=info.get("cands"))
         if trial_log is not None:
             trial_log({"cfg": "gls_gan", **stats["gls_gan"]})
 
