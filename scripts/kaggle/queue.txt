@@ -45,3 +45,6 @@ iu-mbrmoi-tatca                | --portfolio on --portfolio-set =xk_mbr --no-gls
 # Kiểm tra giống hệt trên 3 đề: --goc-mbr tatca cho đúng kết quả cloud-retry-ai; --no-m6 cho đúng kết quả phuong-an-moi.
 # So với iu-mbrmoi8 (cùng cờ, không M6) để đo M6 dưới giới hạn 8°; iu-mbr-m6 (không giới hạn) được 18,274.
 iu-mbr-m6-8do                  | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8
+
+# 8° + M6 + GLS cho bản sửa tốt nhất (25 s cuối, chỉ khi dải dư ≤ 2 %). So với iu-mbr-m6-8do (tách phần GLS) và iu-mbrmoi8-sua25 (tách phần M6).
+iu-mbr-m6-8do-sua25            | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua
