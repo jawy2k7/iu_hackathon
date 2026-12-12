@@ -1,0 +1,41 @@
+[{"stream_name":"stdout","time":37.971401014,"data":"repo /kaggle/working/bundle/repo (commit c28f031), train /kaggle/working/bundle/train: 1000 file\n"}
+,{"stream_name":"stdout","time":37.971610394,"data":"$ /usr/local/bin/uv python install 3.13\n"}
+,{"stream_name":"stderr","time":38.368598682,"data":"Downloading cpython-3.13.17-linux-x86_64-gnu (download) (33.7MiB)\n"}
+,{"stream_name":"stderr","time":39.013212302,"data":" Downloaded cpython-3.13.17-linux-x86_64-gnu (download)\n"}
+,{"stream_name":"stderr","time":39.055564171,"data":"Installed Python 3.13.17 in 916ms\n"}
+,{"stream_name":"stderr","time":39.055592681,"data":" + cpython-3.13.17-linux-x86_64-gnu (python3.13)\n"}
+,{"stream_name":"stderr","time":39.0657979,"data":"warning: `/root/.local/bin` is not on your PATH. To use installed Python executables, run `export PATH=\"/root/.local/bin:$PATH\"` or `uv python update-shell`.\n"}
+,{"stream_name":"stdout","time":39.07270014,"data":"$ /usr/local/bin/uv sync --frozen\n"}
+,{"stream_name":"stderr","time":39.276062334,"data":"Using CPython 3.13.17\n"}
+,{"stream_name":"stderr","time":39.276740664,"data":"Creating virtual environment at: .venv\n"}
+,{"stream_name":"stderr","time":39.465247258,"data":"Downloading numpy (15.0MiB)\n"}
+,{"stream_name":"stderr","time":39.465692018,"data":"Downloading numba (3.7MiB)\n"}
+,{"stream_name":"stderr","time":39.496570167,"data":"Downloading llvmlite (56.9MiB)\n"}
+,{"stream_name":"stderr","time":39.74378332,"data":" Downloaded numba\n"}
+,{"stream_name":"stderr","time":39.984838352,"data":" Downloaded numpy\n"}
+,{"stream_name":"stderr","time":40.875487565,"data":" Downloaded llvmlite\n"}
+,{"stream_name":"stderr","time":40.875859045,"data":"Prepared 3 packages in 1.58s\n"}
+,{"stream_name":"stderr","time":40.878648965,"data":"warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.\n"}
+,{"stream_name":"stderr","time":40.878668535,"data":"         If the cache and target directories are on different filesystems, hardlinking may not be supported.\n"}
+,{"stream_name":"stderr","time":40.878671635,"data":"         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\n"}
+,{"stream_name":"stderr","time":41.096354658,"data":"Installed 3 packages in 220ms\n"}
+,{"stream_name":"stderr","time":41.096378578,"data":" + llvmlite==0.50.0\n"}
+,{"stream_name":"stderr","time":41.096382228,"data":" + numba==0.68.1\n"}
+,{"stream_name":"stderr","time":41.096385868,"data":" + numpy==2.5.5\n"}
+,{"stream_name":"stdout","time":41.099933268,"data":"$ /kaggle/working/bundle/repo/.venv/bin/python -c import numba, sys; print('numba', numba.__version__, sys.version)\n"}
+,{"stream_name":"stdout","time":42.253905923,"data":"numba 0.68.1 3.13.17 (main, Oct 21 2026, 17:49:22) [Clang 23.1.3 ]\n"}
+,{"stream_name":"stdout","time":42.309977361,"data":"$ /kaggle/working/bundle/repo/.venv/bin/python /kaggle/working/bundle/repo/scripts/benchmark.py --data /kaggle/working/bundle/train --files 4 --time 105 --jobs 4 --out /kaggle/working/result.csv --tsv /kaggle/working/result.tsv --solver-args=--ml-oof\n"}
+,{"stream_name":"stdout","time":138.441891031,"data":"set_000000: n=28/35 dùng vải=0.781 95.53s OK\n"}
+,{"stream_name":"stdout","time":138.441931321,"data":"set_000250: n=33/41 dùng vải=0.786 95.59s OK\n"}
+,{"stream_name":"stdout","time":138.441935871,"data":"set_000500: n=9/12 dùng vải=0.700 95.45s OK\n"}
+,{"stream_name":"stdout","time":138.441939181,"data":"set_000750: n=8/10 dùng vải=0.727 95.48s OK\n"}
+,{"stream_name":"stdout","time":138.441942401,"data":"\n"}
+,{"stream_name":"stdout","time":138.441945421,"data":"4 file | n trung bình 19.50 (cận trên 24.50) | dùng vải 0.7482 | P90 thời gian 95.53s | lỗi verifier 0 | CSV: /kaggle/working/result.csv\n"}
+,{"stream_name":"stdout","time":138.441962361,"data":"\n"}
+,{"stream_name":"stderr","time":140.76442244,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":140.76445929,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":141.1089329,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":141.10896464,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":143.024787041,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":144.084724039,"data":"[NbConvertApp] Writing 293522 bytes to __results__.html\n"}
+]

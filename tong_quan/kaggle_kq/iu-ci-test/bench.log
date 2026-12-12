@@ -1,0 +1,6 @@
+set_000000: n=28/35 dùng vải=0.781 95.53s OK
+set_000250: n=33/41 dùng vải=0.786 95.59s OK
+set_000500: n=9/12 dùng vải=0.700 95.45s OK
+set_000750: n=8/10 dùng vải=0.727 95.48s OK
+
+4 file | n trung bình 19.50 (cận trên 24.50) | dùng vải 0.7482 | P90 thời gian 95.53s | lỗi verifier 0 | CSV: /kaggle/working/result.csv

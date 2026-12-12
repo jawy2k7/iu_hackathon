@@ -1,0 +1,79 @@
+[{"stream_name":"stdout","time":34.939048379,"data":"repo /kaggle/working/bundle/repo (commit 63d305f), train /kaggle/working/bundle/train: 1000 file\n"}
+,{"stream_name":"stdout","time":34.939244947,"data":"$ /usr/local/bin/uv python install 3.13\n"}
+,{"stream_name":"stderr","time":35.322018275,"data":"Downloading cpython-3.13.17-linux-x86_64-gnu (download) (33.7MiB)\n"}
+,{"stream_name":"stderr","time":36.52390933,"data":" Downloaded cpython-3.13.17-linux-x86_64-gnu (download)\n"}
+,{"stream_name":"stderr","time":36.537008303,"data":"Installed Python 3.13.17 in 1.46s\n"}
+,{"stream_name":"stderr","time":36.537034029,"data":" + cpython-3.13.17-linux-x86_64-gnu (python3.13)\n"}
+,{"stream_name":"stderr","time":36.543293026,"data":"warning: `/root/.local/bin` is not on your PATH. To use installed Python executables, run `export PATH=\"/root/.local/bin:$PATH\"` or `uv python update-shell`.\n"}
+,{"stream_name":"stdout","time":36.549809778,"data":"$ /usr/local/bin/uv sync --frozen\n"}
+,{"stream_name":"stderr","time":36.85393592,"data":"Using CPython 3.13.17\n"}
+,{"stream_name":"stderr","time":36.854419225,"data":"Creating virtual environment at: .venv\n"}
+,{"stream_name":"stderr","time":37.068008681,"data":"Downloading numpy (15.0MiB)\n"}
+,{"stream_name":"stderr","time":37.068374561,"data":"Downloading numba (3.7MiB)\n"}
+,{"stream_name":"stderr","time":37.102597911,"data":"Downloading llvmlite (56.9MiB)\n"}
+,{"stream_name":"stderr","time":37.856140998,"data":" Downloaded numba\n"}
+,{"stream_name":"stderr","time":38.468169936,"data":" Downloaded numpy\n"}
+,{"stream_name":"stderr","time":39.515974428,"data":" Downloaded llvmlite\n"}
+,{"stream_name":"stderr","time":39.516465335,"data":"Prepared 3 packages in 2.65s\n"}
+,{"stream_name":"stderr","time":39.519244967,"data":"warning: Failed to hardlink files; falling back to full copy. This may lead to degraded performance.\n"}
+,{"stream_name":"stderr","time":39.519266286,"data":"         If the cache and target directories are on different filesystems, hardlinking may not be supported.\n"}
+,{"stream_name":"stderr","time":39.519271897,"data":"         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.\n"}
+,{"stream_name":"stderr","time":39.775253911,"data":"Installed 3 packages in 258ms\n"}
+,{"stream_name":"stderr","time":39.775335754,"data":" + llvmlite==0.50.0\n"}
+,{"stream_name":"stderr","time":39.775342314,"data":" + numba==0.68.1\n"}
+,{"stream_name":"stderr","time":39.775361436,"data":" + numpy==2.5.5\n"}
+,{"stream_name":"stdout","time":39.778920756,"data":"$ /kaggle/working/bundle/repo/.venv/bin/python -c import numba, sys; print('numba', numba.__version__, sys.version)\n"}
+,{"stream_name":"stdout","time":42.631407165,"data":"numba 0.68.1 3.13.17 (main, Oct 21 2026, 17:49:22) [Clang 23.1.3 ]\n"}
+,{"stream_name":"stdout","time":42.701594059,"data":"$ /kaggle/working/bundle/repo/.venv/bin/python /kaggle/working/bundle/repo/scripts/benchmark.py --data /kaggle/working/bundle/train --files 1000 --time 105 --jobs 4 --out /kaggle/working/result.csv --tsv /kaggle/working/result.tsv --solver-args=--portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof\n"}
+,{"stream_name":"stdout","time":24163.74167403,"data":"ng vải=0.728 96.22s OK\n"}
+,{"stream_name":"stdout","time":24163.741833767,"data":"set_000959: n=21/26 dùng vải=0.764 95.54s OK\n"}
+,{"stream_name":"stdout","time":24163.741840327,"data":"set_000960: n=11/13 dùng vải=0.791 95.61s OK\n"}
+,{"stream_name":"stdout","time":24163.741844387,"data":"set_000961: n=17/21 dùng vải=0.790 95.46s OK\n"}
+,{"stream_name":"stdout","time":24163.741848195,"data":"set_000962: n=15/19 dùng vải=0.765 95.6s OK\n"}
+,{"stream_name":"stdout","time":24163.741866162,"data":"set_000963: n=15/18 dùng vải=0.811 95.89s OK\n"}
+,{"stream_name":"stdout","time":24163.741869444,"data":"set_000964: n=11/13 dùng vải=0.786 96.79s OK\n"}
+,{"stream_name":"stdout","time":24163.741872399,"data":"set_000965: n=17/21 dùng vải=0.784 95.63s OK\n"}
+,{"stream_name":"stdout","time":24163.741875518,"data":"set_000966: n=35/43 dùng vải=0.790 98.71s OK\n"}
+,{"stream_name":"stdout","time":24163.741878454,"data":"set_000967: n=20/25 dùng vải=0.787 95.56s OK\n"}
+,{"stream_name":"stdout","time":24163.741881424,"data":"set_000968: n=7/9 dùng vải=0.696 96.38s OK\n"}
+,{"stream_name":"stdout","time":24163.741885045,"data":"set_000969: n=13/16 dùng vải=0.798 95.92s OK\n"}
+,{"stream_name":"stdout","time":24163.741888054,"data":"set_000970: n=18/22 dùng vải=0.779 95.65s OK\n"}
+,{"stream_name":"stdout","time":24163.741890927,"data":"set_000971: n=29/33 dùng vải=0.856 95.59s OK\n"}
+,{"stream_name":"stdout","time":24163.741893943,"data":"set_000972: n=9/11 dùng vải=0.771 96.47s OK\n"}
+,{"stream_name":"stdout","time":24163.741896964,"data":"set_000973: n=26/32 dùng vải=0.796 95.74s OK\n"}
+,{"stream_name":"stdout","time":24163.741899829,"data":"set_000974: n=10/12 dùng vải=0.769 95.64s OK\n"}
+,{"stream_name":"stdout","time":24163.741902746,"data":"set_000975: n=11/14 dùng vải=0.744 95.41s OK\n"}
+,{"stream_name":"stdout","time":24163.741905658,"data":"set_000976: n=21/25 dùng vải=0.804 95.62s OK\n"}
+,{"stream_name":"stdout","time":24163.741908547,"data":"set_000977: n=15/18 dùng vải=0.797 95.55s OK\n"}
+,{"stream_name":"stdout","time":24163.741911384,"data":"set_000978: n=8/9 dùng vải=0.801 96.85s OK\n"}
+,{"stream_name":"stdout","time":24163.741914239,"data":"set_000979: n=18/23 dùng vải=0.743 95.48s OK\n"}
+,{"stream_name":"stdout","time":24163.741917102,"data":"set_000980: n=23/28 dùng vải=0.802 95.67s OK\n"}
+,{"stream_name":"stdout","time":24163.741920019,"data":"set_000981: n=15/18 dùng vải=0.797 96.45s OK\n"}
+,{"stream_name":"stdout","time":24163.74192292,"data":"set_000982: n=17/21 dùng vải=0.773 95.94s OK\n"}
+,{"stream_name":"stdout","time":24163.741925779,"data":"set_000983: n=14/18 dùng vải=0.745 96.17s OK\n"}
+,{"stream_name":"stdout","time":24163.741928649,"data":"set_000984: n=30/34 dùng vải=0.842 95.55s OK\n"}
+,{"stream_name":"stdout","time":24163.741931502,"data":"set_000985: n=27/33 dùng vải=0.791 95.71s OK\n"}
+,{"stream_name":"stdout","time":24163.741934337,"data":"set_000986: n=17/20 dùng vải=0.802 95.49s OK\n"}
+,{"stream_name":"stdout","time":24163.741937211,"data":"set_000987: n=9/11 dùng vải=0.750 95.62s OK\n"}
+,{"stream_name":"stdout","time":24163.741940049,"data":"set_000988: n=18/21 dùng vải=0.839 95.46s OK\n"}
+,{"stream_name":"stdout","time":24163.741942983,"data":"set_000989: n=17/22 dùng vải=0.759 95.54s OK\n"}
+,{"stream_name":"stdout","time":24163.741945829,"data":"set_000990: n=15/18 dùng vải=0.781 95.62s OK\n"}
+,{"stream_name":"stdout","time":24163.741948704,"data":"set_000991: n=20/24 dùng vải=0.811 95.62s OK\n"}
+,{"stream_name":"stdout","time":24163.74195154,"data":"set_000992: n=13/17 dùng vải=0.736 95.44s OK\n"}
+,{"stream_name":"stdout","time":24163.741954417,"data":"set_000993: n=21/26 dùng vải=0.783 95.73s OK\n"}
+,{"stream_name":"stdout","time":24163.741957259,"data":"set_000994: n=15/17 dùng vải=0.829 95.37s OK\n"}
+,{"stream_name":"stdout","time":24163.741960112,"data":"set_000995: n=8/11 dùng vải=0.687 96.01s OK\n"}
+,{"stream_name":"stdout","time":24163.741962955,"data":"set_000996: n=25/29 dùng vải=0.842 96.18s OK\n"}
+,{"stream_name":"stdout","time":24163.741965832,"data":"set_000997: n=10/12 dùng vải=0.776 95.43s OK\n"}
+,{"stream_name":"stdout","time":24163.741971883,"data":"set_000998: n=20/24 dùng vải=0.793 96.9s OK\n"}
+,{"stream_name":"stdout","time":24163.74197498,"data":"set_000999: n=19/24 dùng vải=0.770 95.68s OK\n"}
+,{"stream_name":"stdout","time":24163.741977986,"data":"\n"}
+,{"stream_name":"stdout","time":24163.741997513,"data":"1000 file | n trung bình 18.19 (cận trên 22.15) | dùng vải 0.7835 | P90 thời gian 97.34s | lỗi verifier 0 | CSV: /kaggle/working/result.csv\n"}
+,{"stream_name":"stdout","time":24163.742001955,"data":"\n"}
+,{"stream_name":"stderr","time":24166.571962074,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":24166.572002554,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":24166.867381164,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":24166.867429981,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":24168.407285362,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":24169.549901389,"data":"[NbConvertApp] Writing 293585 bytes to __results__.html\n"}
+]
