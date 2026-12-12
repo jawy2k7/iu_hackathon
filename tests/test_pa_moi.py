@@ -124,12 +124,12 @@ class TestM6DoiKieuGhep(unittest.TestCase):
         p = P.prepare(400.0, 300.0, _types(), angles="goc", cross_budget=5.0)
         st = R.State((0, 1), (True, True), p.pairing0)
         c = R.move_candidates(st, 0, [4400.0, 1296.0], [True, True], {st}, random.Random(0), p.units)
-        self.assertIn("M6", c)
-        new = c["M6"][1]
+        self.assertIn("M7", c)
+        new = c["M7"][1]
         self.assertNotEqual(new.pairing, st.pairing)
         self.assertEqual(new.order, st.order)
-        self.assertIn("M6", R.move_candidates(st, 0, [1.0, 1.0], [True, True], set(), random.Random(0), p.units))
-        self.assertNotIn("M6", R.move_candidates(st, 0, [1.0, 1.0], [True, True], set(), random.Random(0)))
+        self.assertIn("M7", R.move_candidates(st, 0, [1.0, 1.0], [True, True], set(), random.Random(0), p.units))
+        self.assertNotIn("M7", R.move_candidates(st, 0, [1.0, 1.0], [True, True], set(), random.Random(0)))
 
     def test_blf_phase_dung_m6_va_hop_le(self) -> None:
         path = os.path.join(HERE, "..", "..", "ITHackathon", "train", "set_000058.json")
@@ -142,7 +142,7 @@ class TestM6DoiKieuGhep(unittest.TestCase):
         cfg = P.replace(P.CONFIGS["xk_mbr"], angles="mbr5")
         r = P.blf_phase(p, L, W, types, cfg, Deadline(30.0), Deadline(30.0), use_gls=False, retry="moi",
                         trial_log=lambda d: moves.append(d["move"]))
-        self.assertIn("M6", moves)
+        self.assertIn("M7", moves)
         lay = [(t, p.shapes[s].theta, x - p.shapes[s].ox, y - p.shapes[s].oy) for t, s, x, y in r.pieces]
         rep = verify(inp, {"placements": to_placements(types, lay)}, gap=1.0005)
         self.assertTrue(rep["valid"], rep)

@@ -28,9 +28,14 @@ iu-retry-moi                   | --portfolio off --no-gls --retry moi --ml-oof
 # Bản nộp (góc MBR, tắt GLS; iu-mbr-nogls 18,16) + thử lại không lặp (B1 +11 bộ/val100). Đo xem hai phần có cộng dồn không.
 iu-mbr-moi                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof
 
+# Thử lại không lặp + M6 (đổi tập góc theo loại, results/retry_ai_report.md): val100 C1 − C0 = +8 bộ, 0 lỗi, max 96,2 s, stress 0 lỗi.
+# So với iu-mbr-moi (không M6) để tách phần của M6.
+iu-mbr-m6                      | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof
+
 # Phương án (a) nhánh phuong-an-moi (12/12): MBR chỉ khi lệch trục ≤ 8° (ràng buộc thực tiễn, mặc định --goc-mbr duoi8)
 # + GLS 25 s cuối chỉ khi dải dư ≤ 2 %. val100 45/100 đề: ban_sua +7 bộ (7 hơn / 0 kém), bo_moi +1 (results/fig/val100_gls_gan_45de.png).
 # mbrmoi8 = mốc 8°; tatca = mbr-moi không giới hạn 8° trên cùng code (đo giá của 8° và kiểm lặp lại iu-mbr-moi 18,188).
+# (Các dòng này chạy trên code nhánh phuong-an-moi, chưa có M6. Từ nhánh m6-8do, --retry moi bật M6; muốn tắt thì thêm --no-m6.)
 iu-mbrmoi8                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8
 iu-mbrmoi8-sua25               | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua
 iu-mbrmoi8-gan25               | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon bo_moi

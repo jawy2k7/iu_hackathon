@@ -108,9 +108,10 @@ def main(argv: list[str] | None = None) -> int:
         a2.barh(yi, -kem, height=0.5, color=NEG)
         a2.text(hon + mx * 0.03, yi, str(hon), va="center", ha="left")
         a2.text(-kem - mx * 0.03, yi, str(kem), va="center", ha="right")
-        a2.text(mx * 1.55, yi, f"bằng {bang}", va="center", ha="right", color=TEXT2, fontsize=8)
+        a2.text(1.0, yi, f"  bằng {bang}", transform=a2.get_yaxis_transform(), va="center", ha="left",
+                color=TEXT2, fontsize=8)
     a2.axvline(0, color=TEXT, lw=0.8)
-    a2.set_xlim(-mx * 1.35, mx * 1.6)
+    a2.set_xlim(-mx * 1.35, mx * 1.35)
     a2.set_title("Số đề kém (đỏ) / hơn (xanh) so với mốc", loc="left", fontsize=10)
 
     # ô 3: thời gian, gồm cả mốc

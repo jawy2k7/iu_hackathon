@@ -1,22 +1,25 @@
 """Tập nước đi để thử lại khi một lượt BLF tìm mục tiêu thất bại (dùng chung cho chính sách cố định, khám phá, và AI sau này).
 
-Trạng thái = (thứ tự loại mảnh, bật/tắt cặp ghép 180° theo loại). Mỗi nước đi biến một trạng thái thành trạng thái khác.
-Nước đi: M1 đưa loại hỏng lên đầu; M2 đổi loại hỏng với loại đứng ngay trước; M3 đổi hai loại kề nhau (ngẫu nhiên);
-M4 bật/tắt cặp ghép của loại hỏng; M5 đổi hai loại có diện tích gần nhau nhất;
-M6 (ý 3 hướng c, team chốt 11/12/2026) đổi kiểu ghép của loại hỏng: cặp 180° <-> cặp khác loại (lồi + lõm).
+Trạng thái = (thứ tự loại mảnh, bật/tắt cặp ghép 180° theo loại, kiểu ghép, tập góc theo loại). Mỗi nước đi biến một
+trạng thái thành trạng thái khác. Nước đi: M1 đưa loại hỏng lên đầu; M2 đổi loại hỏng với loại đứng ngay trước;
+M3 đổi hai loại kề nhau (ngẫu nhiên); M4 bật/tắt cặp ghép của loại hỏng; M5 đổi hai loại có diện tích gần nhau nhất;
+M6 đổi tập góc của loại hỏng (0 = tập góc của cấu hình, 1 = tập còn lại: góc gốc <-> góc MBR, giữ giới hạn lệch trục);
+M7 (ý 3 hướng c, team chốt 11/12/2026; trên nhánh phuong-an-moi tên cũ là M6) đổi kiểu ghép của loại hỏng:
+cặp 180° <-> cặp khác loại (lồi + lõm).
 """
 from __future__ import annotations
 
 import random
 from typing import NamedTuple
 
-POLICY_ORDER = ("M6", "M1", "M2", "M4", "M3")  # chính sách không AI: nước đầu tiên cho ra trạng thái mới
+POLICY_ORDER = ("M7", "M1", "M2", "M4", "M6", "M3")  # chính sách không AI: nước đầu tiên cho ra trạng thái mới
 
 
 class State(NamedTuple):
     order: tuple[int, ...]
     flags: tuple[bool, ...]  # cặp ghép đang bật theo loại (chỉ loại có cặp mới đổi được)
-    pairing: tuple[int, ...] = ()  # M6: các "đơn vị ghép" đang dùng (chỉ số trong units); () = cặp mặc định
+    pairing: tuple[int, ...] = ()  # M7: các "đơn vị ghép" đang dùng (chỉ số trong units); () = cặp mặc định
+    ang: tuple[int, ...] = ()  # M6: tập góc theo loại (0 = của cấu hình, 1 = tập còn lại); () = tắt M6
 
 
 # Một đơn vị ghép: (mức lợi, các loại trong đơn vị, chỉ số các hình của nó). Cặp 180°: 1 loại; cặp khác loại: 2 loại.
@@ -86,10 +89,12 @@ def _swap(order: tuple[int, ...], i: int, j: int) -> tuple[int, ...]:
 
 def move_candidates(st: State, fail_t: int | None, areas: list[float], can_pair: list[bool],
                     tried: set[State], rng: random.Random,
-                    units: list[Unit] | None = None) -> dict[str, tuple[object, State]]:
+                    units: list[Unit] | None = None,
+                    can_ang: list[bool] | None = None) -> dict[str, tuple[object, State]]:
     """Các nước đi cho ra trạng thái CHƯA thử: {tên: (tham số, trạng thái mới)}.
 
-    units: các đơn vị ghép (cặp 180° và cặp khác loại); có thì thêm nước M6 đổi kiểu ghép của loại hỏng.
+    units: các đơn vị ghép (cặp 180° và cặp khác loại); có thì thêm nước M7 đổi kiểu ghép của loại hỏng.
+    can_ang: loại nào có tập góc thứ hai khác tập đầu (M6 chỉ dùng khi st.ang khác rỗng).
 
     >>> st = State((0, 1, 2), (False,) * 3)
     >>> sorted(move_candidates(st, 2, [3., 2., 1.], [False] * 3, {st}, random.Random(0)))
@@ -108,26 +113,30 @@ def move_candidates(st: State, fail_t: int | None, areas: list[float], can_pair:
             for u in pr:
                 for x in units[u][1]:
                     fl[x] = True  # đơn vị mới ghép: bật cặp cho các loại của nó
-            new = State(order, tuple(fl), pr)
+            new = st._replace(flags=tuple(fl), pairing=pr)
             if new != st and new not in tried:
-                add("M6", fail_t, new)
+                add("M7", fail_t, new)
                 break
     if fail_t is not None and fail_t in order:
         pos = order.index(fail_t)
         if pos > 0:
-            add("M1", fail_t, State((fail_t,) + tuple(t for t in order if t != fail_t), st.flags, st.pairing))
-            add("M2", fail_t, State(_swap(order, pos - 1, pos), st.flags, st.pairing))
+            add("M1", fail_t, st._replace(order=(fail_t,) + tuple(t for t in order if t != fail_t)))
+            add("M2", fail_t, st._replace(order=_swap(order, pos - 1, pos)))
         if can_pair[fail_t]:
             fl = list(st.flags)
             fl[fail_t] = not fl[fail_t]
-            add("M4", fail_t, State(order, tuple(fl), st.pairing))
-    swaps = [i for i in range(n - 1) if State(_swap(order, i, i + 1), st.flags, st.pairing) not in tried]
+            add("M4", fail_t, st._replace(flags=tuple(fl)))
+        if st.ang and can_ang is not None and can_ang[fail_t]:
+            an = list(st.ang)
+            an[fail_t] = 1 - an[fail_t]
+            add("M6", fail_t, st._replace(ang=tuple(an)))
+    swaps = [i for i in range(n - 1) if st._replace(order=_swap(order, i, i + 1)) not in tried]
     if swaps:
         i = rng.choice(swaps)
-        add("M3", i, State(_swap(order, i, i + 1), st.flags, st.pairing))
+        add("M3", i, st._replace(order=_swap(order, i, i + 1)))
     if n >= 2:
         a, b = min(((a, b) for a in range(n) for b in range(a + 1, n)), key=lambda ab: abs(areas[ab[0]] - areas[ab[1]]))
-        add("M5", (a, b), State(_swap(order, order.index(a), order.index(b)), st.flags, st.pairing))
+        add("M5", (a, b), st._replace(order=_swap(order, order.index(a), order.index(b))))
     return out
 
 

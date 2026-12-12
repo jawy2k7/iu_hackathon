@@ -10,3 +10,8 @@ kaggle.json
 .kaggle/
 ITHackathon/
 train/
+results/retry_data/**/*.jsonl
+results/retry_data/*.jsonl
+results/retry_data/outputs/
+results/trial_stats/**/*.jsonl
+results/*.csv.done
