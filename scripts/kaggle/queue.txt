@@ -65,3 +65,8 @@ iu-a-25-ai                     | --portfolio on --portfolio-set =xk_mbr --no-gls
 
 # Đo nhiễu (13/12 ~18:30): chạy lại y nguyên iu-a-hg25 (code 697fdf9, 18,232); cặp với iu-sua25-lai (nhánh kt-nhieu).
 iu-a-hg25-lai                  | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot
+
+# Bước 3 (13/12 ~20:30): AI chọn lúc chuyển BLF -> GLS theo từng đề (--gls-chuyen ai). Mô hình q_blf (logistic, AUC 0,929
+# trên 21 954 lượt BLF của 5 kernel) ước tốc độ BLF kỳ vọng; từ lúc còn 45 s, sau mỗi lượt hỏng ở best+1 chuyển sớm nếu
+# tốc độ < 5e-4 bộ/s và bản sửa đặt > 45 % (chuyển sớm thì co theo gls_p, không thì như iu-a-hg25). Mô phỏng: +0,015 so hg25.
+iu-b3-ai                       | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-chuyen ai --luu-luot

@@ -309,5 +309,50 @@ class TestPhuongAnA(unittest.TestCase):
                 self.assertEqual(stats["gls_gan"]["co"], co)
 
 
+class TestBuoc3(unittest.TestCase):
+    """Bước 3 (13/12/2026): AI (mô hình q_blf) chọn lúc chuyển BLF -> GLS theo từng đề (--gls-chuyen ai)."""
+
+    def test_q_blf_don_dieu(self) -> None:
+        self.assertGreater(P.q_blf(0.8, 0.5, 1, 3), P.q_blf(0.4, 0.5, 1, 3))  # còn nhiều giờ: dễ thành công hơn
+        self.assertGreater(P.q_blf(0.5, 0.5, 1, 3), P.q_blf(0.5, 0.5, 9, 3))  # hỏng nhiều lượt: khó hơn
+        v = P.toc_do_blf(0.5, 0.6, 3, 5, 5.0, 20.0, 93.0)
+        self.assertGreaterEqual(v, 0.0)
+        self.assertLessEqual(v, 1.0 / 20.0)  # tối đa 1 bộ trong cửa sổ
+
+    def _chay(self, **patch) -> tuple[dict, int]:
+        from unittest import mock
+        inp, L, W, types = read_problem(os.path.join(STRESS, "s10_concave_LTU_star.json"))
+        pf = tuple(P.replace(c, angles=P.cap_mbr(c.angles)) for c in P.portfolio_from_names("=xk_mbr"))
+        stats: dict = {}
+        with mock.patch.multiple(P, **patch):
+            n, layout = P.solve_layout(L, W, types, Deadline(12.0), portfolio=pf, use_gls=False, retry="moi",
+                                       gls_gan=4.0, gls_gan_du=0.02, gls_gan_nguon="ban_sua", stats=stats,
+                                       gls_chuyen="ai")
+        rep = verify(inp, {"placements": to_placements(types, layout)}, gap=1.0005)
+        self.assertTrue(rep["valid"], rep)
+        self.assertEqual(rep["n"], n)
+        return stats, n
+
+    def test_chuyen_som_hop_le(self) -> None:
+        # luật luôn đồng ý từ đầu: chuyển ngay lần hỏi đầu tiên, GLS co theo xác suất ("ai")
+        stats, _ = self._chay(CHUYEN_SOM_S=1e9, CHUYEN_RHO=1.0, CHUYEN_THETA=-1.0)
+        g = stats.get("gls_gan")
+        if g is not None and g.get("chuyen_info"):
+            ci = g["chuyen_info"]
+            self.assertTrue(ci["som"])
+            self.assertEqual(ci["hoi"], 1)  # dừng BLF ngay lần hỏi đầu
+            self.assertEqual(g["co"], "ai")
+            self.assertGreater(g["left0_s"], 4.0)  # GLS được nhiều giờ hơn mốc cố định
+
+    def test_khong_chuyen_som(self) -> None:
+        # luật không bao giờ đồng ý: như mốc cố định, co theo gls_sua_co mặc định ("mot")
+        stats, _ = self._chay(CHUYEN_SOM_S=1e9, CHUYEN_RHO=-1.0)
+        g = stats.get("gls_gan")
+        if g is not None:
+            self.assertFalse((g.get("chuyen_info") or {}).get("som", False))
+            self.assertEqual(g["co"], "mot")
+            self.assertEqual(g["chuyen"], "ai")
+
+
 if __name__ == "__main__":
     unittest.main()
