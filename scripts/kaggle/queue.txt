@@ -62,3 +62,6 @@ iu-a-hg25                      | --portfolio on --portfolio-set =xk_mbr --no-gls
 iu-a-45-nhieu                  | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 45 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-sua-co nhieu --luu-luot
 iu-a-45-ai                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 45 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-sua-co ai --luu-luot
 iu-a-25-ai                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-sua-co ai --luu-luot
+
+# Đo nhiễu (13/12 ~18:30): chạy lại y nguyên iu-a-hg25 (code 697fdf9, 18,232); cặp với iu-sua25-lai (nhánh kt-nhieu).
+iu-a-hg25-lai                  | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot
