@@ -28,12 +28,12 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 5 | `geometry.py` xoay/dời từ đỉnh gốc | | 10/12 | ✅ | Kiểm tra bằng ví dụ trong đề |
 | 6 | Thử web checker it-hackathon-2026.vercel.app | | 11/12 | ⬜ | Ghi lại luật phạt thực tế |
 | 7 | `verifier.py` (trong vải + khe ≥ 1 mm) | | 11/12 | 🟡 | 35 test qua; còn so sánh với web checker |
-| 8 | `timer.py` dừng ở khoảng 105 giây | | 12/12 | ✅ | Mảnh rất nặng (256 đỉnh) có thể lố hạn vài giây |
+| 8 | `timer.py` dừng ở khoảng 105 giây | | 12/12 | ✅ | Đã sửa lố giờ trong `_bl_scan` (12/12) và giữa vòng GLS (13/12): chậm nhất 96,3 s trên 1000 đề Kaggle |
 | 9 | Solver v0/v1 Bottom-Left Fill | | 13/12 | ✅ | v0 BLF; v1 thêm ghép cặp 180° + GLS co dải |
-| 10 | `benchmark.py` chạy trên các file train | | 13/12 | 🟡 | Xuất CSV vào `results/`; đang chạy đủ 1000 file trên Kaggle |
-| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 17/12 | 🟡 | Phương án A – lặp khối: đang so với v1 |
-| 12 | Thành phần AI (chọn thứ tự / góc) | | 18/12 | ⬜ | Cần team chốt |
-| 13 | Test dữ liệu giống đề ẩn (hình tròn, 256 đỉnh) | | 18/12 | 🟡 | 14 bộ trong `tests/stress/`; solver hợp lệ trên cả 14, s07 thiếu vì khe 1,001 mm, s09 kém v0 |
+| 10 | `benchmark.py` chạy trên các file train | | 13/12 | ✅ | Kaggle 1000 file tự đẩy qua GitHub Actions khi sửa `scripts/kaggle/queue.txt` |
+| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 17/12 | 🟡 | Portfolio cấu hình BLF, góc MBR ≤ 8°, thử lại M1–M6, GLS bản sửa; tốt nhất `m6-8do-sua25` 18,250 bộ/đề |
+| 12 | Thành phần AI (chọn thứ tự / góc) | | 18/12 | 🟡 | Đã có: LightGBM dự đoán số bộ (`--ml-oof`), LightGBM chọn nước thử lại, `gls_p` (phương án A), `q_blf` AI chọn lúc chuyển BLF → GLS (bước 3, đang đo Kaggle) |
+| 13 | Test dữ liệu giống đề ẩn (hình tròn, 256 đỉnh) | | 18/12 | ✅ | 14 bộ trong `tests/stress/`: 0 lỗi, chậm nhất 95,3 s (13/12, chạy trên cloud) |
 | 14 | Viết Hồ sơ Vòng loại | | 20/12 | ⬜ | Nộp sớm trước 20:00 |
 | 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | ⬜ | |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | ⬜ | |
@@ -46,6 +46,12 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | | Biên an toàn khe (vd. 1,0005 mm) | | |
 | | Phần AI dùng cho việc gì | | |
 | 09/12/2026 | Lõi solver viết bằng Python + Numba (không dùng Rust/C++) | S2: Numba chậm hơn Rust ~1,4 lần (1 luồng), ~1,2 lần (10 luồng), dưới ngưỡng 5 lần; cả đội đã biết Python | |
+| 11/12/2026 | Phương án mới: góc MBR chỉ cho mảnh lệch trục nhỏ, thứ tự "rect", ghép cặp khác loại (qua nước thử lại M6), GLS chống lặp | Ý tưởng của Huy; đo trên val100 rồi Kaggle | Huy |
+| 11/12/2026 | Quy trình đo: val100 để lọc, Kaggle 1000 file để quyết định; mọi báo cáo hiệu quả phải có hình số liệu và hình bố cục | Tránh kết luận từ mẫu nhỏ | Huy |
+| 11/12/2026 | Mô hình chọn nước thử lại học trên nhãn `placed_frac` (hồi quy) thay vì `success` | Chỉ 0,71 % lượt thử thành công, quá ít để học phân loại | Huy |
+| 12/12/2026 | Chỉ dùng góc MBR khi mảnh lệch trục ≤ 8° (`--goc-mbr duoi8`) | Thực tiễn xưởng may: mảnh không được lệch nhiều so với canh sợi vải | Huy |
+| 12/12/2026 | Mọi lần đo chạy trên cloud (Kaggle qua `queue.txt` + GitHub Actions, stress qua tác vụ cloud) | Không chiếm máy cá nhân hàng giờ | Huy |
+| 13/12/2026 | Thử phương án AI A (GLS 45 s, co nhiều bản sửa theo `gls_p`) và bước 3 (AI chọn lúc chuyển BLF → GLS theo từng đề) | Dữ liệu GLS thu từ kernel `iu-mbr8-sua-thamdo` | Huy |
 
 ## Kết quả benchmark
 
@@ -54,6 +60,12 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 09/12/2026 | v0 BLF (40 s/file) | 20 | 17,85 (cận trên 22,95) | 74,5% | — | 0 |
 | 09/12/2026 | v1 BLF + cặp 180° + GLS (40 s/file) | 20 | 18,50 | 76,8% | — | 0 |
 | 09/12/2026 | v1 (105 s/file, dừng giữa chừng) | 156 | 17,85 (cận trên 21,85) | 78,1% | 95,9 s | 0 |
+| 11/12/2026 | `mbr-nogls` (bản nộp 11/12), Kaggle | 1000 | 18,16 (82,0 % cận trên) | — | — | — |
+| 12/12/2026 | `m6-8do-sua25`: MBR ≤ 8° + M6 + GLS bản sửa 25 s, Kaggle | 1000 | **18,250** (82,4 %) | 78,65% | 95,8 s | 0 |
+| 13/12/2026 | `iu-a-hg25` (+ sửa lố giờ GLS), Kaggle | 1000 | 18,232 (82,3 %) | 78,55% | 95,8 s | 0 |
+| 13/12/2026 | `iu-a-45-ai` (phương án A: GLS 45 s, co theo `gls_p`), Kaggle | 1000 | 18,236 (82,3 %) | 78,62% | 95,8 s | 0 |
+| 13/12/2026 | `iu-a-45-nhieu` (GLS 45 s, co đều), Kaggle | 1000 | 18,203 (82,2 %) | 78,48% | 95,7 s | 0 |
+| 13/12/2026 | `iu-a-25-ai` (GLS 25 s, co theo `gls_p`), Kaggle | 1000 | 18,220 (82,3 %) | 78,52% | 95,8 s | 0 |
 
 ## Nhật ký hằng ngày
 
@@ -66,3 +78,18 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 - Đã làm: solver v0 BLF và v1 (ghép cặp 180° + GLS co dải); benchmark.py; chạy v1 trên 156/1000 file × 105 s (78,1% vải, 0 lỗi); phương án A lặp khối (42 test qua); đẩy benchmark 1000 file v1 và A lên Kaggle (CPU, không trừ quota tuần)
 - Vướng: lặp khối chưa thắng BLF trên 2 file thử (mép khối phẳng, khối không lồng vào nhau); GLS chậm, thường chỉ thêm 1 bộ; khe nội bộ 1,001 mm làm mất ca s07
 - Ngày mai: so kết quả v1 với A (20 file trên máy + 1000 file Kaggle), cân nhắc GLS biên tuần hoàn; team chốt biên an toàn khe
+
+### 10/12
+- Đã làm: tập đánh giá cố định 40 file; script Kaggle; sửa s07/s09 và khởi động thiếu cache Numba; thử 3 cải tiến (giữ rút gọn thô 0,5 mm, bỏ 2 cái không lời); LightGBM dự đoán số bộ n̂ (bật mặc định); cận trên đã chứng minh để dừng sớm; portfolio cấu hình BLF
+
+### 11/12
+- Đã làm: GitHub Actions tự đẩy kernel Kaggle; góc MBR làm cấu hình portfolio; cờ `--no-gls`; quy trình đo mới và luật báo cáo có hình; chính sách thử lại M1–M5 và log từng lượt; M6 và mô hình AI chọn nước thử lại; team chốt phương án mới
+
+### 12/12
+- Đã làm: chốt MBR ≤ 8°; GLS co bản sửa tốt nhất ở 25 s cuối; gộp M6 vào nhánh 8° (`m6-8do`); sửa lố giờ trong `_bl_scan` (s08 từ 101,8 s xuống 95,3 s); chuyển mọi lần đo lên cloud
+- Vướng: M6 một mình gần như không lời dưới ràng buộc 8° (+0,001 bộ/đề)
+
+### 13/12
+- Đã làm: `m6-8do-sua25` đạt 18,250 bộ/đề (tốt nhất dưới 8°, 0 đề > 100 s); kernel thu dữ liệu GLS `iu-mbr8-sua-thamdo`; phương án A (4 kernel): sửa được lố giờ (chậm nhất 96,3 s) nhưng không cấu hình nào hơn ngưỡng +0,03 (tốt nhất `45-ai` +0,004 so với mốc cùng code); bước 3 AI chọn lúc chuyển BLF → GLS (mô phỏng +0,015) đang chạy kernel `iu-b3-ai`; 2 kernel đo nhiễu máy Kaggle (`iu-sua25-lai`, `iu-a-hg25-lai`); stress 14 đề đều đạt
+- Vướng: `iu-a-hg25` kém `m6-8do-sua25` −0,018 bộ/đề, chưa rõ do code hay do máy Kaggle chậm hơn ~3 %
+- Ngày mai: chấm 3 kernel, chọn bản nộp theo kết quả đo nhiễu; bắt đầu Hồ sơ Vòng loại (hạn 20/12)

@@ -10,7 +10,8 @@ Mỗi khi dùng AI để sinh code, viết tài liệu hoặc phân tích, hãy 
 |---|---|---|
 | Claude (Anthropic) | | Lên kế hoạch, sinh code, giải thích đề |
 | Gemini (Google) | | Phân tích EDA |
-| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code công cụ kiểm tra: verifier, vẽ SVG, sinh test khó |
+| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code solver, công cụ kiểm tra và đo, các mô hình ML; phân tích số liệu Kaggle |
+| Claude Code – tác vụ chạy trên cloud (Anthropic) | Claude Sonnet 5.5 | Chạy stress 14 đề trên máy cloud, viết báo cáo số đo (không sửa code) |
 
 ## Nhật ký sử dụng
 
@@ -41,6 +42,23 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 09/12/2026 | tests/test_solver.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Test geometry (ví dụ đề, phần lồi phủ hình, khoảng nới), độ lấn GLS = 0 ⇒ khe ≥ 1,0005 mm, solver hợp lệ trên ví dụ và bộ stress | |
 | 09/12/2026 | src/placer.py (_compress, _period, _tile_phase), solve.py (--tile-share), scripts/benchmark.py (--solver-args), tests/test_solver.py (TestTile) | Claude Code (Opus 5.5) | Sinh một phần | Phương án A – lặp khối: xếp chặt k bộ thành khối, nhân khối dọc tấm vải với chu kỳ nhỏ nhất, BLF lấp đuôi; lấy kết quả tốt hơn rồi chạy GLS tiếp | |
 | 09/12/2026 | Script chạy benchmark trên Kaggle (run.py, make.sh, ngoài repo) | Claude Code (Opus 5.5) | Sinh toàn bộ | Đóng gói code + dữ liệu train thành dataset riêng tư, kernel CPU chạy benchmark.py 1000 file | |
+| 10/12/2026 | scripts/benchmark.py (--list, --tsv), results/eval_files.txt | Claude Code (Opus 5.5) | Sinh toàn bộ | Chạy trên tập đánh giá cố định 40 file, ghi TSV và log từng đề | |
+| 10/12/2026 | scripts/kaggle/ (run.py, make.sh, compare.py) | Claude Code (Opus 5.5) | Sinh toàn bộ | Đưa script Kaggle vào repo: đóng gói dataset riêng tư, kernel CPU chạy 1000 file, so sánh kết quả | |
+| 10/12/2026 | src/placer.py, src/gls.py, solve.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Sửa ca s07/s09, khởi động không lỗi khi thiếu cache Numba, GLS xem giờ ≤ 0,3 s/lần; cải tiến 1 rút gọn thô 0,5 mm (giữ), cải tiến 2 và 3 (đã bỏ vì không lời) | |
+| 10/12/2026 | src/features.py, src/ml.py, scripts/make_features.py, scripts/train_target.py, models/target_lgbm*.json | Claude Code (Opus 5.5) | Sinh toàn bộ | Thành phần AI 1: LightGBM dự đoán số bộ n̂ từ đặc trưng đề để BLF nhắm mục tiêu; suy luận Python thuần, cờ --ml / --ml-oof | |
+| 10/12/2026 | src/bounds.py, src/placer.py (portfolio), solve.py (--portfolio) | Claude Code (Opus 5.5) | Sinh toàn bộ | Cận trên đã chứng minh để dừng sớm; danh mục cấu hình BLF chạy lần lượt, giữ bố cục tốt nhất | |
+| 11/12/2026 | .github/workflows/kaggle-bench.yml, scripts/kaggle/ci_push.sh, scripts/kaggle/queue.txt | Claude Code (Opus 5.5) | Sinh toàn bộ | GitHub Actions tự đẩy kernel Kaggle khi hàng đợi thay đổi | |
+| 11/12/2026 | src/placer.py (tập góc MBR, a8, a12), solve.py (--no-gls) | Claude Code (Opus 5.5) | Sinh toàn bộ | Góc xoay theo hình chữ nhật bao nhỏ nhất (MBR) làm cấu hình portfolio; cờ tắt GLS | |
+| 11/12/2026 | scripts/QUY_TRINH_DO.md, scripts/plot_compare.py, scripts/plot_layouts.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Quy trình đo (val100 để lọc, Kaggle 1000 file để quyết định); hình so sánh số liệu và hình bố cục bắt buộc trong báo cáo | |
+| 11/12/2026 | src/retry.py, scripts/retry_stats.py, solve.py (--retry, --trial-log) | Claude Code (Opus 5.5) | Sinh toàn bộ | Chính sách thử lại BLF không lặp trạng thái (nước đi M1–M5), ghi log từng lượt thử | |
+| 11/12/2026 | src/retry.py (M6), src/retry_ai.py, scripts/train_retry.py, models/retry_ai*.json | Claude Code (Opus 5.5) | Sinh toàn bộ | Thành phần AI 2: LightGBM chọn nước thử lại (nhãn placed_frac); nước M6 đổi tập góc theo loại mảnh | Huy (chọn nhãn placed_frac) |
+| 12/12/2026 | src/placer.py, solve.py (--goc-mbr, --gls-gan, --gls-gan-du, --gls-gan-nguon) | Claude Code (Opus 5.5) | Sinh toàn bộ | Phương án mới: MBR chỉ khi lệch trục ≤ 8°, GLS co bản sửa tốt nhất ở 25 s cuối; gộp M6; sửa lố giờ trong _bl_scan | Huy (chốt ngưỡng 8°) |
+| 13/12/2026 | src/placer.py (log GLS), scripts/kaggle/run.py (--luu-luot) | Claude Code (Opus 5.5) | Sinh toàn bộ | Ghi dữ liệu từng lượt BLF và GLS khi chạy trên Kaggle để huấn luyện AI | Huy (duyệt hướng) |
+| 13/12/2026 | src/gls.py (dừng giữa vòng khi hết giờ), src/placer.py (gls_p, _co_nhieu), solve.py (--gls-sua-co) | Claude Code (Opus 5.5) | Sinh toàn bộ | Phương án A – thành phần AI 3: hồi quy logistic gls_p (AUC 0,930 trên 746 lượt GLS) xếp thứ tự co nhiều bản sửa | Huy (duyệt hướng) |
+| 13/12/2026 | src/placer.py (q_blf, toc_do_blf, blf_phase(chuyen)), solve.py (--gls-chuyen) | Claude Code (Opus 5.5) | Sinh toàn bộ | Bước 3 – thành phần AI 4: hồi quy logistic q_blf (AUC 0,929 trên 21 954 lượt BLF) để AI chọn lúc chuyển BLF → GLS theo từng đề; ngưỡng chọn bằng kiểm định chéo | Huy (duyệt hướng) |
+| 13/12/2026 | tests/test_pa_moi.py (TestPhuongAnA, TestBuoc3) | Claude Code (Opus 5.5) | Sinh toàn bộ | 8 test cho phương án A và bước 3 | |
+| 13/12/2026 | results/stress_pa_*, results/stress_b3_* | Claude Code cloud (Sonnet 5.5) | Sinh toàn bộ | Chạy stress 14 đề trên cloud cho phương án A và bước 3, viết báo cáo số đo | |
+| 13/12/2026 | TONG_HOP_BAN_TIEM_NANG.md, phân tích dữ liệu kaggle_kq/ai_gls/ (ngoài repo) | Claude Code (Opus 5.5) | Tài liệu | Tổng hợp cơ chế, số liệu Kaggle, các phương án AI; phân tích dữ liệu GLS/BLF và mô phỏng luật chuyển | |
 
 ## Phần do đội tự viết hoàn toàn
 
