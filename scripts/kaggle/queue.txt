@@ -48,3 +48,6 @@ iu-mbr-m6-8do                  | --portfolio on --portfolio-set =xk_mbr --no-gls
 
 # 8° + M6 + GLS cho bản sửa tốt nhất (25 s cuối, chỉ khi dải dư ≤ 2 %). So với iu-mbr-m6-8do (tách phần GLS) và iu-mbrmoi8-sua25 (tách phần M6).
 iu-mbr-m6-8do-sua25            | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua
+
+# Đo nhiễu (13/12 ~18:30): chạy lại y nguyên iu-mbr-m6-8do-sua25 (code c17a6a0, 18,250) để biết −0,018 của iu-a-hg25 là do code (sửa hạn giờ GLS) hay do máy Kaggle.
+iu-sua25-lai                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua
