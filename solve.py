@@ -2,7 +2,7 @@
           [--portfolio on|off] [--gls-share 0.4] [--no-gls] [--retry cu|moi|khampha|tanso|ai] [--no-m6]
           [--trial-log f.jsonl]
           [--goc-mbr duoi8|duoi5|tatca] [--thu-tu area|rect] [--cap-khac-loai] [--gls-mode cu|chonglap|tat] [--pa-moi]
-          [--gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua|bo_moi]"""
+          [--gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua|bo_moi] [--gls-sua-co mot|nhieu|ai]"""
 from __future__ import annotations
 
 import time
@@ -68,13 +68,13 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           trial_log=None, order_base: str = "area", cross_pairs: bool = False,
           gls_mode: str = "cu", gls_gan: float = 0.0,
           gls_gan_du: float = GLS_GAN_DU, gls_gan_nguon: str = "ban_sua",
-          m6: bool = True, policy=None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          m6: bool = True, policy=None, gls_sua_co: str = "mot") -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
     n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
                              predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub,
                              use_gls=use_gls, retry=retry, trial_log=trial_log, order_base=order_base,
                              cross_pairs=cross_pairs, gls_mode=gls_mode, gls_gan=gls_gan, gls_gan_du=gls_gan_du,
-                             gls_gan_nguon=gls_gan_nguon, m6=m6, policy=policy)
+                             gls_gan_nguon=gls_gan_nguon, m6=m6, policy=policy, gls_sua_co=gls_sua_co)
     placements = to_placements(types, layout)
     report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
     while not report["valid"]:
@@ -131,6 +131,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--gls-gan-nguon", choices=("ban_sua", "bo_moi"), default="ban_sua",
                     help="phương án (a): GLS co bản sửa tốt nhất do chính sách thử lại chọn (ban_sua) "
                          "hay bố cục tốt nhất + 1 bộ mới (bo_moi)")
+    ap.add_argument("--gls-sua-co", choices=("mot", "nhieu", "ai"), default="mot",
+                    help="GLS bản sửa: co bản dư ít nhất (mot), co lần lượt các bản dư ≤ ngưỡng (nhieu), hay co lần "
+                         "lượt theo xác suất của mô hình học trên dữ liệu Kaggle (ai, phương án A)")
     ap.add_argument("--pa-moi", action="store_true", help="bật cả ý 2, 3, 4 (= --goc-mbr duoi5 --thu-tu rect --cap-khac-loai)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
@@ -177,7 +180,8 @@ def main(argv: list[str] | None = None) -> int:
                             gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls,
                             retry=a.retry, trial_log=trial_log, order_base=a.thu_tu,
                             cross_pairs=a.cap_khac_loai, gls_mode=a.gls_mode, gls_gan=a.gls_gan,
-                            gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy)
+                            gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy,
+                            gls_sua_co=a.gls_sua_co)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")

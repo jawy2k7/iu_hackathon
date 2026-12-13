@@ -53,3 +53,12 @@ iu-mbr-m6-8do-sua25            | --portfolio on --portfolio-set =xk_mbr --no-gls
 # vùng dư > 120 mm (ngưỡng 2 % bỏ qua); --luu-luot (cờ của run.py) ghi log từng lượt thử, nén trials.tar.gz.
 # Tắt M6: iu-mbr-m6-8do chỉ hơn iu-mbrmoi8 +0,001 bộ/đề (4 hơn / 3 kém), nên cấu hình này = iu-mbrmoi8-sua25 + ngưỡng 5 %.
 iu-mbr8-sua-thamdo             | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --no-m6 --gls-gan 25 --gls-gan-du 0.05 --gls-gan-nguon ban_sua --luu-luot
+
+# Phương án A (13/12 ~10:30, team duyệt): sửa hạn giờ trong GLS (gls_rounds xem giờ giữa vòng), co nhiều bản sửa,
+# mô hình xác suất GLS (gls_p, logistic 3 đặc trưng, AUC 0,930 trên 746 lượt của iu-mbr8-sua-thamdo).
+# Cả 4 cùng code, cùng bật M6 và --luu-luot (log lượt thử cho bước AI chọn lúc chuyển BLF -> GLS).
+# Mốc so: iu-a-hg25 (= iu-mbr-m6-8do-sua25 18,250 + sửa hạn giờ GLS).
+iu-a-hg25                      | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot
+iu-a-45-nhieu                  | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 45 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-sua-co nhieu --luu-luot
+iu-a-45-ai                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 45 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-sua-co ai --luu-luot
+iu-a-25-ai                     | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-sua-co ai --luu-luot

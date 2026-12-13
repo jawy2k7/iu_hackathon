@@ -16,6 +16,7 @@ from __future__ import annotations
 import time
 
 import numpy as np
+from numba import objmode
 from src.jit import njit
 
 from src.nfp import _mink_line
@@ -135,8 +136,13 @@ def _update_row(i, N, G_s, G_x, G_y, ov, A):
 
 
 @njit(cache=True)
-def gls_rounds(n_rounds, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A, n_glob, n_loc, n_ref, seed):
-    """Chạy tối đa n_rounds vòng GLS. Trả về tổng lấn (không trọng số); 0 là hợp lệ."""
+def gls_rounds(n_rounds, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A, n_glob, n_loc, n_ref, seed,
+               t_end=np.inf):
+    """Chạy tối đa n_rounds vòng GLS. Trả về tổng lấn (không trọng số); 0 là hợp lệ.
+
+    Xem giờ sau mỗi 4 lần dời mảnh: quá t_end (time.monotonic) thì trả về -1 ngay, bố cục dở dang (bên gọi
+    khôi phục trạng thái cũ). Một vòng trên bố cục ~1000 mảnh có thể mất vài giây, nên không chờ hết vòng.
+    """
     np.random.seed(seed)
     total = 0.0
     for _ in range(n_rounds):
@@ -152,7 +158,14 @@ def gls_rounds(n_rounds, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A, n_gl
         if m == 0:
             return 0.0
         order = coll[:m][np.random.permutation(m)]
+        it = 0
         for i in order:
+            it += 1
+            if (it & 3) == 0:
+                with objmode(now="float64"):
+                    now = time.monotonic()
+                if now > t_end:
+                    return -1.0
             rs = 0.0
             for j in range(N):
                 rs += ov[i, j]
@@ -205,7 +218,7 @@ def resolve(A: tuple, T_s0: np.ndarray, T_ns: np.ndarray, G_t: np.ndarray, G_s: 
     if ov.sum() <= OV_TOL:
         return True
     best_tot, stall = np.inf, 0
-    # thời gian một vòng (s), lấy từ lần resolve trước; Numba không xem giờ được nên chỉ kiểm tra giữa các lần gọi
+    # thời gian một vòng (s), lấy từ lần resolve trước; ngoài ra gls_rounds tự xem giờ giữa vòng (deadline.end)
     per_round = _ROUND_S[0]
     while not deadline.expired():
         # mỗi lần gọi tối đa ~0,3 s để không lố hạn khi N lớn; còn ít giờ hơn một vòng thì dừng
@@ -214,9 +227,11 @@ def resolve(A: tuple, T_s0: np.ndarray, T_ns: np.ndarray, G_t: np.ndarray, G_s: 
             return False
         t0 = time.monotonic()
         tot = gls_rounds(k, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, L, W, A,
-                         n_glob, n_loc, n_ref, rng.randrange(1 << 30))
+                         n_glob, n_loc, n_ref, rng.randrange(1 << 30), deadline.end)
         per_round = max(per_round * 0.5, (time.monotonic() - t0) / k)
         _ROUND_S[0] = per_round
+        if tot < 0.0:  # hết giờ giữa vòng
+            return False
         if tot <= 0.0:
             return True
         if tot < best_tot * 0.98:

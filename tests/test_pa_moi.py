@@ -208,7 +208,7 @@ class TestGlsSuytDuoc(unittest.TestCase):
         self.assertGreaterEqual(n, n0)
         self.assertEqual(info["ok"], n - n0)
 
-    def _ban_sua(self, max_over: float) -> tuple[list | None, dict, P.Prepared, float]:
+    def _ban_sua(self, max_over: float, co: str = "mot") -> tuple[list | None, dict, P.Prepared, float]:
         """Bản sửa giả: lượt 3 bộ chỉ đặt được 7/12 mảnh (bỏ bớt mảnh cuối); dải rộng nên đặt nốt là vừa."""
         types = [PieceType("a", 2, pts=[(0.0, 0.0), (40.0, 0.0), (40.0, 25.0), (0.0, 25.0)]),
                  PieceType("b", 2, pts=[(0.0, 0.0), (20.0, 0.0), (20.0, 15.0), (0.0, 15.0)])]
@@ -221,7 +221,7 @@ class TestGlsSuytDuoc(unittest.TestCase):
         pieces = [(t, s, x, y) for t in range(len(p.qty)) for s, x, y in placed[t]][:7]
         info: dict = {}
         got = P._gls_ban_sua(p.shapes, p.arr, p.groups, p.qty, p.base_order, 3, [(7 / 12, pieces)], L, W, 8.0,
-                             Deadline(5.0), random.Random(0), max_over, info)
+                             Deadline(5.0), random.Random(0), max_over, info, co=co)
         return got, info, p, L
 
     def test_ban_sua_dat_not(self) -> None:
@@ -251,6 +251,62 @@ class TestGlsSuytDuoc(unittest.TestCase):
             self.assertEqual(rep["n"], n)
             if n < P.prepare(L, W, types).n_ub:
                 self.assertEqual(stats["gls_gan"]["nguon"], nguon)
+
+
+class TestPhuongAnA(unittest.TestCase):
+    """Phương án A (13/12/2026): hạn giờ bên trong GLS, co nhiều bản sửa, mô hình xác suất gls_p."""
+
+    def test_gls_rounds_dung_khi_het_gio(self) -> None:
+        import time
+        from src.gls import gls_rounds
+        types = [PieceType("a", 1, pts=[(0.0, 0.0), (40.0, 0.0), (40.0, 25.0), (0.0, 25.0)])]
+        p = P.prepare(200.0, 60.0, types)
+        N, s0 = 8, p.groups[0][0]
+        G_t, G_s = np.zeros(N, dtype=np.int64), np.full(N, s0, dtype=np.int64)
+        G_x, G_y = np.zeros(N), np.zeros(N)  # 8 mảnh chồng hết lên nhau
+        A = p.arr.tup()
+        ov = np.zeros((N, N)); w = np.ones((N, N))
+        init_overlap(N, G_s, G_x, G_y, ov, A)
+        T_s0 = np.array([g[0] for g in p.groups], dtype=np.int64)
+        T_ns = np.array([len(g) for g in p.groups], dtype=np.int64)
+        tot = gls_rounds(5, N, G_t, G_s, G_x, G_y, w, ov, T_s0, T_ns, 200.0, 60.0, A, 30, 60, 120, 1,
+                         time.monotonic() - 1.0)
+        self.assertEqual(tot, -1.0)  # hạn đã qua: dừng ngay sau 4 lần dời, không chạy hết 5 vòng
+
+    def test_gls_p_giam_theo_du(self) -> None:
+        ps = [P.gls_p(o, 500, 100) for o in (0, 10, 30, 60, 120, 300)]
+        self.assertEqual(ps[0], 1.0)
+        self.assertTrue(all(a > b for a, b in zip(ps, ps[1:])), ps)
+        self.assertGreater(P.gls_p(50, 200, 50), P.gls_p(50, 1000, 50))  # bố cục lớn khó co hơn
+
+    def test_co_nhieu_dat_not(self) -> None:
+        for co in ("nhieu", "ai"):
+            got, info, p, L = TestGlsSuytDuoc()._ban_sua(max_over=0.02, co=co)
+            self.assertIsNotNone(got, co)
+            self.assertEqual(info["ok"], 1)
+            self.assertEqual(len(info["thu"]), 1)
+            self.assertEqual(info["thu"][0][-1], 1)
+            cnt = [sum(1 for t, *_ in got if t == u) for u in range(len(p.qty))]
+            self.assertEqual(cnt, [3 * q for q in p.qty])
+
+    def test_co_nhieu_nguong_chan(self) -> None:
+        got, info, _, _ = TestGlsSuytDuoc()._ban_sua(max_over=-1.0, co="nhieu")
+        self.assertIsNone(got)
+        self.assertTrue(info["skipped"])
+
+    def test_solve_hop_le(self) -> None:
+        inp, L, W, types = read_problem(os.path.join(STRESS, "s10_concave_LTU_star.json"))
+        pf = tuple(P.replace(c, angles=P.cap_mbr(c.angles)) for c in P.portfolio_from_names("=xk_mbr"))
+        for co, du in (("nhieu", 0.05), ("ai", 0.02)):
+            stats: dict = {}
+            n, layout = P.solve_layout(L, W, types, Deadline(12.0), portfolio=pf, use_gls=False, retry="moi",
+                                       gls_gan=4.0, gls_gan_du=du, gls_gan_nguon="ban_sua", stats=stats,
+                                       gls_sua_co=co)
+            rep = verify(inp, {"placements": to_placements(types, layout)}, gap=1.0005)
+            self.assertTrue(rep["valid"], (co, rep))
+            self.assertEqual(rep["n"], n)
+            if "gls_gan" in stats:
+                self.assertEqual(stats["gls_gan"]["co"], co)
 
 
 if __name__ == "__main__":

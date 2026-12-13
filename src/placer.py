@@ -187,6 +187,11 @@ KICK_MAX = 3  # GLS chống lặp (ý 5): hích liên tiếp bấy nhiêu lần 
 BLF_TIEP_MIN_S = 2.0  # còn ít hơn bấy nhiêu giây thì không chạy tiếp BLF sau pha GLS
 GLS_GAN_DU = 0.02  # phương án (a): chỉ chạy GLS khi bộ thêm vào làm dải dài hơn L không quá 2 %
 GLS_SUA_K = 3  # GLS bản sửa: đo phần dư của bấy nhiêu bản sửa tốt nhất (placed_frac cao nhất), chọn bản dư ít nhất
+# Mô hình xác suất GLS co được một bản sửa (phương án A, --gls-sua-co ai): hồi quy logistic học trên 746 lượt GLS có
+# dư > 0 của kernel Kaggle iu-mbr8-sua-thamdo (13/12/2026). AUC kiểm định chéo 5 phần 0,930 (chỉ mm dư: 0,885).
+# Hiệu chỉnh out-of-fold: p < 0,05 được thật 1 %, 0,05–0,2: 13 %, 0,2–0,5: 36 %, > 0,5: 72 %. Suy luận Python thuần.
+GLS_P_HE_SO = (21.89253, -6.63051, -3.1226, 2.89085)  # chặn; √(mm dư / 100); ln(số mảnh); mảnh thiếu / số mảnh
+GLS_P_MIN = 0.02  # --gls-sua-co ai: bản sửa có xác suất dưới mức này thì không co
 
 @dataclass
 class Shape:
@@ -911,9 +916,67 @@ def _r2(v: float | None) -> float | None:
     return None if v is None or not math.isfinite(v) else round(v, 2)
 
 
+def gls_p(over: float, pieces: int, miss: int) -> float:
+    """Xác suất GLS co được bản sửa dư over mm, bố cục pieces mảnh, trong đó miss mảnh vừa đặt nốt (GLS_P_HE_SO).
+
+    Dư ≤ 0 thì chắc chắn được (không cần co).
+    >>> round(gls_p(20, 300, 100), 2), round(gls_p(50, 500, 150), 2), round(gls_p(150, 800, 200), 3), gls_p(0, 10, 1)
+    (0.89, 0.21, 0.002, 1.0)
+    """
+    if over <= 0:
+        return 1.0
+    b0, b1, b2, b3 = GLS_P_HE_SO
+    z = b0 + b1 * math.sqrt(over / 100.0) + b2 * math.log(max(1, pieces)) + b3 * miss / max(1, pieces)
+    return 1.0 / (1.0 + math.exp(-z)) if z > -700 else 0.0
+
+
+def _co_nhieu(arr: Arrays, groups: list[list[int]], meas: list, L: float, W: float, deadline: Deadline,
+              rng: random.Random, max_over: float, co: str, info: dict, log=None
+              ) -> list[tuple[int, int, float, float]] | None:
+    """Phương án A: co lần lượt nhiều bản sửa thay vì chỉ bản dư ít nhất.
+
+    meas: các bản đã đo, mỗi bản (mm dư, placed_frac, (G_t, G_s, G_x, G_y), số mảnh thiếu).
+    co = "nhieu": xếp theo mm dư tăng dần, bỏ bản dư > max_over × L (luật, không AI).
+    co = "ai": xếp theo xác suất gls_p giảm dần, bỏ bản p < GLS_P_MIN (mô hình thay cho ngưỡng mm).
+    Giờ còn lại chia cho các bản chưa co: "nhieu" chia đều; "ai" chia theo tỉ lệ xác suất (bản p cao được nhiều giờ
+    hơn). Dừng ở bản đầu tiên co được.
+    info["thu"]: mỗi bản đã co [mm dư, p, giây, dải sau co − L, được 0/1].
+    """
+    sc = [(gls_p(o, len(G[0]), m), o, f, G) for o, f, G, m in meas]
+    if co == "ai":
+        sc = sorted((x for x in sc if x[0] >= GLS_P_MIN), key=lambda x: -x[0])
+    else:
+        sc = sorted((x for x in sc if x[1] <= L * max_over), key=lambda x: x[1])
+    info["thu"], info["t_gls"] = [], 0.0
+    if not sc:
+        info["skipped"] = True
+        if log:
+            log(f"GLS bản sửa ({co}): không bản nào đủ điều kiện co (dư ít nhất {info.get('over', 0):.1f} mm)")
+        return None
+    for i, (p, over, frac, (G_t, G_s, G_x, G_y)) in enumerate(sc):
+        if deadline.left() <= 0.5:
+            break
+        t_b = time.monotonic()
+        share = p / sum(x[0] for x in sc[i:]) if co == "ai" else 1.0 / (len(sc) - i)
+        cur = over + L if over <= 0 else _compress(arr, groups, G_t, G_s, G_x, G_y, L, W,
+                                                    Deadline(deadline.left() * share), rng)
+        dt = time.monotonic() - t_b
+        ok = cur <= L
+        info["thu"].append([round(over, 1), round(p, 3), round(dt, 2), _r2(cur - L), int(ok)])
+        info["t_gls"] += dt
+        info["con_mm"] = cur - L
+        if log:
+            log(f"GLS bản sửa ({co}) bản {i + 1}/{len(sc)}: dư {over:.1f} mm, p={p:.2f} -> "
+                f"{'được' if ok else f'chưa được (dải còn {cur:.1f} mm)'} sau {dt:.1f}s, còn {deadline.left():.1f}s")
+        if ok:
+            info["ok"] = 1
+            return [(int(G_t[j]), int(G_s[j]), float(G_x[j]), float(G_y[j])) for j in range(len(G_t))]
+    return None
+
+
 def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty: list[int], order: list[int],
                  target: int, cands: list, L: float, W: float, step: float, deadline: Deadline,
-                 rng: random.Random, max_over: float, info: dict, log=None
+                 rng: random.Random, max_over: float, info: dict, log=None, co: str = "mot"
                  ) -> list[tuple[int, int, float, float]] | None:
     """GLS cho bản sửa tốt nhất: mỗi bản sửa (lượt hỏng ở target, placed_frac cao trước) được đặt nốt các mảnh
     còn thiếu bằng BLF trên dải 2L (giữ nguyên mảnh đã đặt); chọn bản có dải dư ít nhất. Dư ≤ 0 thì xong luôn;
@@ -922,11 +985,13 @@ def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty:
     thêm để thu dữ liệu cho AI (chỉ ghi, không đổi cách chạy): "cands" (mỗi bản đã đo: [placed_frac, mm dư hoặc None
     nếu dải 2L cũng không đặt nốt được, số mảnh thiếu, số loại thiếu, diện tích bbox mảnh thiếu m²]), "t_do" (giây đo
     các bản), "pieces" (số mảnh của bản chọn), "t_gls" (giây co dải), "con_mm" (dải sau khi co trừ L; ≤ 0 là được).
+    co: "mot" = như trên (chỉ co bản dư ít nhất); "nhieu" / "ai" = co lần lượt nhiều bản (_co_nhieu, phương án A).
     """
     info.setdefault("ok", 0)
     info.setdefault("cands", [])
     t_a = time.monotonic()
     pick = None
+    meas = []
     for frac, pieces in cands:
         if deadline.left() <= 1.0:
             break
@@ -948,6 +1013,7 @@ def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty:
         info["cands"].append([round(frac, 4), round(over, 1), sum(rem), len(rest),
                               round(sum(float(arr.S_w[s] * arr.S_h[s]) for _, s, _, _ in add) / 1e6, 4)])
         info["k"] = info.get("k", 0) + 1
+        meas.append((over, frac, G, sum(rem)))
         if pick is None or over < pick[0]:
             pick = (over, frac, G)
     info["t_do"] = time.monotonic() - t_a
@@ -956,6 +1022,8 @@ def _gls_ban_sua(shapes: list[Shape], arr: Arrays, groups: list[list[int]], qty:
         return None
     over, frac, (G_t, G_s, G_x, G_y) = pick
     info["over"], info["frac"], info["pieces"] = over, frac, len(G_t)
+    if co != "mot":
+        return _co_nhieu(arr, groups, meas, L, W, deadline, rng, max_over, co, info, log)
     if over > L * max_over:
         info["skipped"] = True
         if log:
@@ -1610,7 +1678,7 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                  trial_log=None, order_base: str = "area", cross_pairs: bool = False,
                  gls_mode: str = "cu", gls_gan: float = 0.0, gls_gan_du: float = GLS_GAN_DU,
                  gls_gan_nguon: str = "ban_sua", m6: bool = True,
-                 policy=None) -> tuple[int, list[tuple[int, float, float, float]]]:
+                 policy=None, gls_sua_co: str = "mot") -> tuple[int, list[tuple[int, float, float, float]]]:
     """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
 
     predict: hàm tùy chọn (n_il, t_il) -> n̂ (số bộ dự đoán, có thể None). Nếu có và hợp lệ,
@@ -1628,6 +1696,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     do chính sách thử lại moi/A2 chọn; đặt nốt mảnh thiếu rồi co), "bo_moi" = bố cục best + 1 bộ mới đặt thêm.
     m6: với retry khác "cu", dựng thêm tập góc thứ hai để thử lại bằng nước M6 (src/retry.py).
     policy: hàm chọn nước đi cho retry "ai"/"tanso" (xem blf_phase).
+    gls_sua_co (với gls_gan_nguon "ban_sua"): "mot" = co bản dư ít nhất; "nhieu" = co lần lượt các bản dư ≤ ngưỡng;
+    "ai" = co lần lượt theo xác suất của mô hình gls_p (phương án A, _co_nhieu).
     Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
     """
     stats = {} if stats is None else stats
@@ -1759,7 +1829,7 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
         if gls_gan_nguon == "ban_sua":
             cands = (best.near or {}).get(best_n + 1, []) if best is not None else []
             got = _gls_ban_sua(shapes, arr, groups, qty, order, best_n + 1, cands, L, W, step, deadline, rng,
-                               gls_gan_du, info, log) if cands else None
+                               gls_gan_du, info, log, co=gls_sua_co) if cands else None
             if not cands:
                 info["skipped"] = True
             if got is not None:
@@ -1774,7 +1844,7 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                                 left_s=round(deadline.left(), 2), left0_s=round(left0, 2), du=gls_gan_du,
                                 t_do=_r2(info.get("t_do")), t_gls=_r2(info.get("t_gls")),
                                 con_mm=_r2(info.get("con_mm")), pieces=info.get("pieces"),
-                                cands=info.get("cands"))
+                                cands=info.get("cands"), co=gls_sua_co, thu=info.get("thu"))
         if trial_log is not None:
             trial_log({"cfg": "gls_gan", **stats["gls_gan"]})
 
