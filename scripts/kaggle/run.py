@@ -5,6 +5,13 @@ Kết quả: /kaggle/working/result.tsv (cột: file, n, n_ub, tỉ lệ dùng v
 giống results/kaggle_v1_1000x105s.tsv), kèm result.csv và log.
 Cờ riêng --luu-luot trong BENCH_SOLVER_ARGS (không chuyển cho solve.py): ghi log từng lượt thử của mọi file
 (benchmark --trial-dir), nén thành trials.tar.gz trong output. Log làm solver chậm đi chút ít: chỉ dùng để thu dữ liệu.
+
+Chạy ghép cặp (14/12, vì máy Kaggle có thể nhanh gấp 2,2 lần giữa hai kernel): hai cờ riêng khác của run.py
+  --nua=0 | --nua=1   chỉ chạy nửa dataset: các file ở vị trí chẵn / lẻ trong danh sách đã sắp xếp (500 / 1000 file);
+  --cap-b <cờ thêm>   chạy song song trên CÙNG máy hai cấu hình, mỗi bên một nửa số CPU:
+                      A = các cờ đứng trước --cap-b  -> result.csv, result.tsv, bench.log, trials/
+                      B = cờ của A + các cờ sau --cap-b -> result_b.csv, result_b.tsv, bench_b.log, trials_b/
+Hai cấu hình chạy cùng thứ tự file nên luôn chịu cùng tải máy; so A với B theo từng file là so công bằng.
 """
 
 import os
@@ -24,6 +31,30 @@ def sh(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     """Chạy lệnh, in lệnh ra log."""
     print("$", " ".join(cmd), flush=True)
     return subprocess.run(cmd, **kw)
+
+
+def split_args(s: str) -> "tuple[str, str | None, bool, int | None]":
+    """Tách cờ riêng của run.py khỏi tham số solve.py: (cờ cấu hình A, cờ cấu hình B hoặc None, --luu-luot, --nua).
+
+    >>> split_args("--no-gls --luu-luot --nua=1 --cap-b --gls-chuyen ai")
+    ('--no-gls', '--no-gls --gls-chuyen ai', True, 1)
+    >>> split_args("--portfolio-set =xk_mbr --ml-oof")
+    ('--portfolio-set =xk_mbr --ml-oof', None, False, None)
+    """
+    words, luu, nua = [], False, None
+    for w in s.split():
+        if w == "--luu-luot":
+            luu = True
+        elif w.startswith("--nua="):
+            nua = int(w.split("=", 1)[1])
+            if nua not in (0, 1):
+                raise SystemExit(f"--nua phải là 0 hoặc 1, không phải {nua}")
+        else:
+            words.append(w)
+    if "--cap-b" in words:
+        i = words.index("--cap-b")
+        return " ".join(words[:i]), " ".join(words[:i] + words[i + 1:]), luu, nua
+    return " ".join(words), None, luu, nua
 
 
 def find_bundle() -> str:
@@ -65,30 +96,48 @@ def main() -> int:
     rev = open(os.path.join(base, "REVISION")).read().strip() if os.path.exists(os.path.join(base, "REVISION")) else "?"
     print(f"repo {repo} (commit {rev}), train {train}: {len(os.listdir(train))} file", flush=True)
     py = python_313(repo)
-    jobs = os.cpu_count() or 1
-    cmd = [py, os.path.join(repo, "scripts", "benchmark.py"), "--data", train, "--files", str(BENCH_FILES),
-           "--time", str(BENCH_TIME), "--jobs", str(jobs),
-           "--out", os.path.join(WORK, "result.csv"), "--tsv", os.path.join(WORK, "result.tsv")]
-    words = BENCH_SOLVER_ARGS.split()
-    luu = "--luu-luot" in words
-    solver_args = " ".join(w for w in words if w != "--luu-luot")
-    trials = os.path.join(WORK, "trials")
-    if luu:
-        cmd += ["--trial-dir", trials]
-    if solver_args:
-        # dạng "--solver-args=..." để argparse không hiểu nhầm giá trị bắt đầu bằng "--" (vd. "--ml-oof") là cờ
-        cmd += [f"--solver-args={solver_args}"]
-    with open(os.path.join(WORK, "bench.log"), "w") as log:
-        p = sh(cmd, stdout=log, stderr=subprocess.STDOUT)
+    args_a, args_b, luu, nua = split_args(BENCH_SOLVER_ARGS)
+    runs = [("", args_a)] + ([("_b", args_b)] if args_b is not None else [])
+    jobs = max(1, (os.cpu_count() or 1) // len(runs))  # ghép cặp: mỗi cấu hình một nửa số CPU
+    lst = None
+    if nua is not None:
+        names = sorted(f for f in os.listdir(train) if f.endswith(".json") and f != "manifest.json")[nua::2]
+        lst = os.path.join(WORK, "files.txt")
+        with open(lst, "w", encoding="utf-8") as f:
+            f.write("\n".join(names) + "\n")
+        print(f"--nua={nua}: {len(names)} file ({names[0]} ... {names[-1]})", flush=True)
+    procs = []
+    for suf, solver_args in runs:
+        cmd = [py, os.path.join(repo, "scripts", "benchmark.py"), "--data", train, "--files", str(BENCH_FILES),
+               "--time", str(BENCH_TIME), "--jobs", str(jobs),
+               "--out", os.path.join(WORK, f"result{suf}.csv"), "--tsv", os.path.join(WORK, f"result{suf}.tsv")]
+        if lst:
+            cmd += ["--list", lst]
+        if luu:
+            cmd += ["--trial-dir", os.path.join(WORK, f"trials{suf}")]
+        if solver_args:
+            # dạng "--solver-args=..." để argparse không hiểu nhầm giá trị bắt đầu bằng "--" (vd. "--ml-oof") là cờ
+            cmd += [f"--solver-args={solver_args}"]
+        log = open(os.path.join(WORK, f"bench{suf}.log"), "w")
+        print("$", " ".join(cmd), flush=True)
+        procs.append((subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log))
+    rc = 0
+    for p, log in procs:  # chờ đủ mọi cấu hình rồi mới dọn
+        rc = max(rc, p.wait())
+        log.close()
     shutil.rmtree(os.path.join(WORK, "bundle"), ignore_errors=True)  # chỉ giữ kết quả trong output
     shutil.rmtree(os.path.join(WORK, "outputs"), ignore_errors=True)
-    if luu and os.path.isdir(trials):
+    dirs = [d for d in (f"trials{suf}" for suf, _ in runs) if luu and os.path.isdir(os.path.join(WORK, d))]
+    if dirs:
         with tarfile.open(os.path.join(WORK, "trials.tar.gz"), "w:gz") as tf:
-            tf.add(trials, arcname="trials")
-        print(f"trials.tar.gz: {len(os.listdir(trials))} file log lượt thử", flush=True)
-        shutil.rmtree(trials, ignore_errors=True)
-    print(open(os.path.join(WORK, "bench.log")).read()[-2000:])
-    return p.returncode
+            for d in dirs:
+                tf.add(os.path.join(WORK, d), arcname=d)
+        print("trials.tar.gz: " + ", ".join(f"{d} {len(os.listdir(os.path.join(WORK, d)))} file" for d in dirs), flush=True)
+        for d in dirs:
+            shutil.rmtree(os.path.join(WORK, d), ignore_errors=True)
+    for suf, _ in runs:
+        print(f"--- bench{suf}.log", open(os.path.join(WORK, f"bench{suf}.log")).read()[-2000:])
+    return rc
 
 
 if __name__ == "__main__":

@@ -70,3 +70,9 @@ iu-a-hg25-lai                  | --portfolio on --portfolio-set =xk_mbr --no-gls
 # trên 21 954 lượt BLF của 5 kernel) ước tốc độ BLF kỳ vọng; từ lúc còn 45 s, sau mỗi lượt hỏng ở best+1 chuyển sớm nếu
 # tốc độ < 5e-4 bộ/s và bản sửa đặt > 45 % (chuyển sớm thì co theo gls_p, không thì như iu-a-hg25). Mô phỏng: +0,015 so hg25.
 iu-b3-ai                       | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --gls-chuyen ai --luu-luot
+
+# Đo lại bước 3 bằng GHÉP CẶP (14/12): iu-b3-ai chạy trên máy nhanh ~2,2 lần (lượt BLF đầu 0,46 lần thời gian) nên
+# +0,18 so với hg25 là do máy. Mỗi kernel chạy song song trên cùng máy, mỗi bên 2 CPU, nửa dataset (--nua):
+# A = cờ iu-a-hg25 -> result.csv; B = A + --gls-chuyen ai -> result_b.csv. Hai kernel n0/n1 gộp lại đủ 1000 đề.
+iu-cap-b3-n0                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --nua=0 --cap-b --gls-chuyen ai
+iu-cap-b3-n1                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --nua=1 --cap-b --gls-chuyen ai

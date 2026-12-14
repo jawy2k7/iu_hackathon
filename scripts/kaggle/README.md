@@ -37,6 +37,12 @@ Nó đẩy kernel cho các dòng chưa có trên Kaggle. Code được chạy l�
 
 - **Thêm một lần chạy:** thêm một dòng `<tên kernel> | <tham số solve.py> | <số file>` vào `queue.txt`, commit rồi push.
   Agent trên cloud làm việc này ở commit cuối, thay cho việc chờ người đẩy tay.
+- **Cờ riêng của `run.py`** (viết trong cột tham số, không chuyển cho `solve.py`):
+  - `--luu-luot`: ghi log từng lượt thử, nén thành `trials.tar.gz`;
+  - `--nua=0` / `--nua=1`: chỉ chạy các file ở vị trí chẵn / lẻ (nửa dataset);
+  - `--cap-b <cờ thêm>`: **ghép cặp**, chạy song song trên cùng máy cấu hình A (cờ trước `--cap-b`, ra `result.csv`) và
+    B (cờ của A + cờ sau `--cap-b`, ra `result_b.csv`), mỗi bên một nửa CPU. Dùng khi cần so hai cấu hình chênh nhỏ:
+    máy Kaggle có thể nhanh gấp 2,2 lần giữa hai kernel (14/12), đủ làm lệch +0,18 bộ/đề.
 - **Mỗi tên chỉ chạy một lần:** tên đã có trên Kaggle thì bỏ qua, nên các dòng cũ thừa hưởng từ nhánh khác không bị chạy lại.
 - **Khi Kaggle đã đủ 5 kernel:** workflow thử lại mỗi 10 phút, tối đa 3 giờ.
   Repo riêng tư nên thời gian chờ này trừ vào quota phút GitHub Actions (gói Free có 2000 phút/tháng).
