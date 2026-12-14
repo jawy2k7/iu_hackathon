@@ -2,7 +2,7 @@
 
 File này liệt kê **mọi hướng đã thử** cho solver trong `solver_cpp/`: hướng đã giữ, hướng trung tính, hướng làm kém đi, và hướng đang đo. Mục đích là để người (hoặc agent) tiếp theo không thử lại những gì đã biết là không có lợi. Mô tả thuật toán đầy đủ nằm trong `solver_cpp/README.md`.
 
-> **Trạng thái mã nguồn.** Phần lớn thay đổi từ 10/12 đến 14/12 (khối tuần hoàn, ghép đôi, LightGBM, 24 pole, pool, noimp 100…) đang nằm trong bản làm việc của nhánh `mihu` và **chưa được commit**. Commit `ce30937` trên GitHub là bản cũ hơn. Tên cờ, khóa harness và tên hàm dưới đây là của bản làm việc.
+> **Trạng thái mã nguồn.** Mã tương ứng với mọi hướng đã giữ nằm ở commit `106b65c` (nhánh `mihu`). Các hướng làm kém đi đã gỡ khỏi mã, chỉ còn số liệu ở đây.
 
 ## 1. Thước đo
 
