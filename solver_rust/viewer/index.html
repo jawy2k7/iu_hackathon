@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Fabric nesting — gallery</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;background:#fafafa;color:#222}
+h1{font-size:20px} .card{background:#fff;border:1px solid #ddd;border-radius:8px;padding:12px;margin:0 0 16px}
+.card img{width:100%;height:auto;display:block} .meta{font-size:13px;color:#555;margin:6px 0 0}
+</style></head><body>
+<h1>Fabric nesting — kết quả (vải 6000×1500 mm, màu = bộ)</h1>
+<p class="meta">Tạo bằng <code>python viewer/gallery.py --solve data/train/set_000902.json …</code>; mở qua <code>python -m http.server</code> tại gốc repo.</p>
+<div id="list"></div>
+<script>
+fetch('gallery/gallery.json').then(r => r.json()).then(items => {
+  const el = document.getElementById('list');
+  for (const it of items) {
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = `<img src="gallery/${it.svg}" alt="${it.name}"><div class="meta"><b>${it.name}</b> — n = ${it.n} / n_UB = ${it.n_ub} (${(100*it.n/it.n_ub).toFixed(1)}%), util = ${(100*it.util).toFixed(1)}%, valid = ${it.valid}</div>`;
+    el.appendChild(d);
+  }
+}).catch(e => { document.getElementById('list').textContent = 'Chưa có gallery/gallery.json — chạy viewer/gallery.py trước. ' + e; });
+</script></body></html>

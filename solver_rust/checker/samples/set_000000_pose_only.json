@@ -1,0 +1,172 @@
+{
+ "placements": [
+  {
+   "set_id": 0,
+   "piece_id": "piece0",
+   "rotation": 37.3,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece0",
+   "rotation": 90,
+   "x": 62.28954827762425,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece1",
+   "rotation": 0,
+   "x": 124.5790965552485,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece1",
+   "rotation": 37.3,
+   "x": 640.3613571185555,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece2",
+   "rotation": 90,
+   "x": 1156.1436176818625,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece3",
+   "rotation": 0,
+   "x": 1433.5316150554154,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece4",
+   "rotation": 37.3,
+   "x": 1508.950344274609,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece4",
+   "rotation": 90,
+   "x": 1811.5960287494672,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece4",
+   "rotation": 0,
+   "x": 2114.2417132243254,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece4",
+   "rotation": 37.3,
+   "x": 2416.8873976991836,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece5",
+   "rotation": 90,
+   "x": 2719.5330821740417,
+   "y": 0
+  },
+  {
+   "set_id": 0,
+   "piece_id": "piece5",
+   "rotation": 0,
+   "x": 2772.5542102289955,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece0",
+   "rotation": 37.3,
+   "x": 2825.5753382839493,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece0",
+   "rotation": 90,
+   "x": 2887.8648865615737,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece1",
+   "rotation": 0,
+   "x": 2950.154434839198,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece1",
+   "rotation": 37.3,
+   "x": 3465.936695402505,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece2",
+   "rotation": 90,
+   "x": 3981.718955965812,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece3",
+   "rotation": 0,
+   "x": 4259.106953339365,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece4",
+   "rotation": 37.3,
+   "x": 4334.525682558558,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece4",
+   "rotation": 90,
+   "x": 4637.171367033417,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece4",
+   "rotation": 0,
+   "x": 4939.817051508275,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece4",
+   "rotation": 37.3,
+   "x": 5242.462735983133,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece5",
+   "rotation": 90,
+   "x": 5545.108420457991,
+   "y": 0
+  },
+  {
+   "set_id": 1,
+   "piece_id": "piece5",
+   "rotation": 0,
+   "x": 5598.129548512945,
+   "y": 0
+  }
+ ]
+}

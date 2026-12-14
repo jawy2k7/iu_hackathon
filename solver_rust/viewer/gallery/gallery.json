@@ -1,0 +1,34 @@
+[
+ {
+  "name": "set_000749",
+  "svg": "set_000749.svg",
+  "n": 36,
+  "n_ub": 41,
+  "valid": true,
+  "util": 0.843127989454
+ },
+ {
+  "name": "set_000902",
+  "svg": "set_000902.svg",
+  "n": 14,
+  "n_ub": 18,
+  "valid": true,
+  "util": 0.7353234555574446
+ },
+ {
+  "name": "synth_000002",
+  "svg": "synth_000002.svg",
+  "n": 2,
+  "n_ub": 3,
+  "valid": true,
+  "util": 0.5496048795847152
+ },
+ {
+  "name": "synth_000004",
+  "svg": "synth_000004.svg",
+  "n": 9,
+  "n_ub": 14,
+  "valid": true,
+  "util": 0.6180093857400001
+ }
+]

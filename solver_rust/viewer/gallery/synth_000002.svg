@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="338" viewBox="0 0 1220.0 338.0">
+<rect x="0" y="0" width="1220.0" height="338.0" fill="#fff"/>
+<g transform="translate(10,310.0) scale(0.2,-0.2)">
+<rect x="0" y="0" width="6000" height="1500" fill="#f4f1ea" stroke="#333" stroke-width="5.00"/>
+<circle cx="343.000" cy="343.000" r="343" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="1027.001" cy="340.000" r="340" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="1708.002" cy="340.000" r="340" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="2389.003" cy="340.000" r="340" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="2922.004" cy="192.000" r="192" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="3307.005" cy="192.000" r="192" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="3771.006" cy="271.000" r="271" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="4162.007" cy="119.000" r="119" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="4514.008" cy="232.000" r="232" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="4979.009" cy="232.000" r="232" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="5444.010" cy="232.000" r="232" fill="#d36868" stroke="#222" stroke-width="2.00"/>
+<circle cx="343.000" cy="1030.001" r="343" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="1027.001" cy="1027.001" r="340" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="1708.002" cy="1027.001" r="340" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="2389.003" cy="1027.001" r="340" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="2922.004" cy="879.001" r="192" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="3307.005" cy="879.001" r="192" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="3771.006" cy="958.001" r="271" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="4162.007" cy="806.001" r="119" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="4514.008" cy="919.001" r="232" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="4979.009" cy="919.001" r="232" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+<circle cx="5444.010" cy="919.001" r="232" fill="#6887d3" stroke="#222" stroke-width="2.00"/>
+</g>
+<text x="10" y="333" font-family="sans-serif" font-size="13">synth_000002 n=2/3 valid=True sets=2 pieces=22 util=0.550</text>
+</svg>

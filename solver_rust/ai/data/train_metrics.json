@@ -1,0 +1,115 @@
+{
+ "alpha": 0.2,
+ "n_files": {
+  "fit": 800,
+  "val": 200,
+  "ood": 493
+ },
+ "m1": {
+  "fit": {
+   "n": 800,
+   "pinball_model": 0.003486247133816584,
+   "pinball_const_q": 0.010477257713943828,
+   "pinball_const_075": 0.011778560048334396,
+   "coverage": 0.7925,
+   "mean_r": 0.8006083579324619,
+   "mean_pred": 0.7858822735902424,
+   "mae_start_vs_best": 0.8575,
+   "mae_075_vs_best": 1.62625
+  },
+  "val": {
+   "n": 200,
+   "pinball_model": 0.007602899865203941,
+   "pinball_const_q": 0.01125818055100939,
+   "pinball_const_075": 0.012372627868397884,
+   "coverage": 0.735,
+   "mean_r": 0.8014792598056332,
+   "mean_pred": 0.7863855250806424,
+   "mae_start_vs_best": 0.84,
+   "mae_075_vs_best": 1.65
+  },
+  "ood": {
+   "n": 493,
+   "pinball_model": 0.09929690120909807,
+   "pinball_const_q": 0.09544646209380099,
+   "pinball_const_075": 0.09067613916994356,
+   "coverage": 0.43204868154158216,
+   "mean_r": 0.7102048776230113,
+   "mean_pred": 0.789909223859069,
+   "mae_start_vs_best": 5.959432048681542,
+   "mae_075_vs_best": 6.379310344827586
+  },
+  "const_q": 0.7692307692307693,
+  "top_features": [
+   [
+    "util_needed_ub",
+    455.648
+   ],
+   [
+    "convexity_wmean",
+    317.762
+   ],
+   [
+    "verts_mean",
+    289.534
+   ],
+   [
+    "bbox_fill_wmean",
+    271.413
+   ],
+   [
+    "perim_area_ratio",
+    269.731
+   ],
+   [
+    "area_cv",
+    258.625
+   ],
+   [
+    "convexity_min",
+    244.814
+   ],
+   [
+    "elong_max",
+    234.447
+   ]
+  ]
+ },
+ "m2": {
+  "pairs": {
+   "fit": 800,
+   "val": 200,
+   "ood": 0
+  },
+  "positives": {
+   "fit": 32,
+   "val": 7,
+   "ood": 0
+  },
+  "negatives_strict": {
+   "fit": 42,
+   "val": 7,
+   "ood": 0
+  },
+  "fit": {
+   "n": 800,
+   "acc": 0.99625,
+   "majority_acc": 0.96,
+   "chose_lattice": 29,
+   "sum_n_default": 14262,
+   "sum_n_lattice": 14249,
+   "sum_n_m2": 14298,
+   "sum_n_oracle": 14301
+  },
+  "val": {
+   "n": 200,
+   "acc": 0.965,
+   "majority_acc": 0.965,
+   "chose_lattice": 0,
+   "sum_n_default": 3546,
+   "sum_n_lattice": 3546,
+   "sum_n_m2": 3546,
+   "sum_n_oracle": 3554
+  }
+ }
+}

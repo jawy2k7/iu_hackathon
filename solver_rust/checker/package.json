@@ -1,0 +1,8 @@
+{
+  "name": "fabric-nesting-checker",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Port of the web checker. `node --test checker/` resolves to main → runs every *.test.mjs",
+  "main": "test/all.mjs"
+}

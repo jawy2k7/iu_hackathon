@@ -1,0 +1,25 @@
+# build
+target/
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+
+# outputs & logs (keep summaries only)
+out/
+bench/logs/
+bench/runs/*/solutions/
+*.svg.tmp
+
+# models (export small ones explicitly with git add -f)
+ai/models/*.bin
+
+# local
+.env
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+target/
+__pycache__/
+node_modules/
+*.pyc
