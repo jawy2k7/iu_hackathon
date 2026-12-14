@@ -3,6 +3,8 @@
 File này liệt kê **mọi hướng đã thử** cho solver trong `solver_cpp/`: hướng đã giữ, hướng trung tính, hướng làm kém đi, và hướng đang đo. Mục đích là để người (hoặc agent) tiếp theo không thử lại những gì đã biết là không có lợi. Mô tả thuật toán đầy đủ nằm trong `solver_cpp/README.md`.
 
 > **Trạng thái mã nguồn.** Mã tương ứng với mọi hướng đã giữ nằm ở commit `106b65c` (nhánh `mihu`). Các hướng làm kém đi đã gỡ khỏi mã, chỉ còn số liệu ở đây.
+>
+> **Mô hình LightGBM** (prior góc xoay, chọn cấu hình) và model card: [MihuCoding/nesting-solver-lightgbm](https://huggingface.co/MihuCoding/nesting-solver-lightgbm) trên Hugging Face (public).
 
 ## 1. Thước đo
 
@@ -33,7 +35,7 @@ Cận trên diện tích Σ floor(L·W / diện tích bộ) = 22.508 bộ. Trừ
 | trước 10/12 | GLS kiểu sparrow: tách chồng lấn với trọng số phạt, co dải, ép trọng lực, đổi chỗ 2 mảnh lớn khi bế tắc | Nền của mọi thứ | `src/search.cpp` |
 | trước 10/12 | Ghép khối k bộ + knapsack phủ 6000 mm | 170 → 175 bộ trên 10 file (30 s) | `src/tiling.cpp` |
 | 10/12 | Tăng tốc GLS: ứng viên chỉ dời thì cộng độ dời, kết luận va chạm sớm bằng pole, đo chồng lấn bằng float vector hóa, `-O3` | Lượt dời/giây ×1,6; mật độ +0,36 điểm % ở strip packing 12 s. Không thấy ở benchmark 100 s (184 = 184 bộ) | `src/layout.cpp` |
-| 10/12 | Prior xoay LightGBM: P(cạnh dài nằm dọc tấm) | +0,26 ± 0,18 điểm % so với prior cũ (70% nằm ngang). Hằng số 0,3 cũng được +0,29 ± 0,22 | `src/learned.cpp`, `ml/train.py` |
+| 10/12 | Prior xoay LightGBM: P(cạnh dài nằm dọc tấm) | +0,26 ± 0,18 điểm % so với prior cũ (70% nằm ngang). Hằng số 0,3 cũng được +0,29 ± 0,22 | `src/learned.cpp`, `ml/train.py`, [Hugging Face](https://huggingface.co/MihuCoding/nesting-solver-lightgbm) |
 | 10/12 | Cấu hình `fine` (rút gọn đỉnh 0,1% thay vì 0,3%) | +0,38 điểm % so với `base` | `src/learned.cpp` |
 | 10/12 | Khối tuần hoàn (biên tuần hoàn theo x, co chu kỳ) | Mật độ hiệu dụng +0,75 ± 0,10 điểm %, thắng 36/40 | `src/tiling.cpp`, `src/layout.hpp` |
 | 10/12 | Ghép đôi mảnh (pairwise clustering của GCS, Elkeran 2013), cặp cứng dạng keyhole | +1,13 ± 0,29; kết hợp với tuần hoàn +2,17 ± 0,23, thắng 38/40 | `src/pairs.cpp` |

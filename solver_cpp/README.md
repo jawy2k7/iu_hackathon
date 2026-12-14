@@ -168,6 +168,8 @@ Tốc độ của GLS đến từ C++. LightGBM không nằm trong vòng lặp t
 | Prior góc xoay | 14 đặc trưng của một loại mảnh (dài/khổ vải, tỉ lệ cạnh, độ lồi, tỉ trọng diện tích, …) | P(cạnh dài nằm dọc tấm vải) | Xác suất bốc góc 0/90/180/270° trong mọi mẫu tư thế |
 | Chọn cấu hình | 14 đặc trưng của instance + cấu hình (one-hot) | Mức tăng mật độ so với base | Chọn tham số rút gọn đỉnh, số pole, số mẫu, độ kiên nhẫn |
 
+**Mô hình trên Hugging Face (public):** [MihuCoding/nesting-solver-lightgbm](https://huggingface.co/MihuCoding/nesting-solver-lightgbm). Repo gồm `rot.txt` và `cfg.txt` (định dạng text của LightGBM), `ml_trees.inc` (cây C++), `report.json`, và model card mô tả đặc trưng, dữ liệu, kết quả holdout và giới hạn.
+
 Cây được xuất thành mảng C++ (`src/ml_trees.inc`), nên solver không cần thư viện lúc chạy. `ml/check_export.py` kiểm tra C++ và LightGBM cho cùng kết quả (lệch < 1e-6). Đặc trưng do C++ tính (`src/features.cpp`) và in ra cho Python, nên lúc huấn luyện và lúc chạy giống hệt nhau.
 
 **Dữ liệu.** `ml/harness.cpp` xếp một khối k bộ (dài ~800 mm, giống pha ghép khối) trong thời gian cố định. Mô hình trong `src/ml_trees.inc` được huấn luyện trên Kaggle (`ml/kaggle/run_kaggle.py`, 4 vCPU, khoảng 3,2 giờ):
