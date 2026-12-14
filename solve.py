@@ -3,7 +3,7 @@
           [--trial-log f.jsonl]
           [--goc-mbr duoi8|duoi5|tatca] [--thu-tu area|rect] [--cap-khac-loai] [--gls-mode cu|chonglap|tat] [--pa-moi]
           [--gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua|bo_moi] [--gls-sua-co mot|nhieu|ai]
-          [--gls-chuyen co_dinh|ai]"""
+          [--gls-chuyen co_dinh|ai] [--luong N]"""
 from __future__ import annotations
 
 import time
@@ -70,26 +70,62 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           gls_mode: str = "cu", gls_gan: float = 0.0,
           gls_gan_du: float = GLS_GAN_DU, gls_gan_nguon: str = "ban_sua",
           m6: bool = True, policy=None, gls_sua_co: str = "mot",
-          gls_chuyen: str = "co_dinh") -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo)."""
-    n, layout = solve_layout(L, W, types, deadline, tile_share=tile_share, interleave=interleave, log=log,
-                             predict=predict, portfolio=portfolio, gls_share=gls_share, proven_ub=proven_ub,
-                             use_gls=use_gls, retry=retry, trial_log=trial_log, order_base=order_base,
-                             cross_pairs=cross_pairs, gls_mode=gls_mode, gls_gan=gls_gan, gls_gan_du=gls_gan_du,
-                             gls_gan_nguon=gls_gan_nguon, m6=m6, policy=policy, gls_sua_co=gls_sua_co,
-                             gls_chuyen=gls_chuyen)
-    placements = to_placements(types, layout)
-    report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
-    while not report["valid"]:
-        bad = set(report["bad_sets"])
+          gls_chuyen: str = "co_dinh", luong: int = 1) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo).
+
+    luong > 1 (src/song_song.py): chạy luong tiến trình, tiến trình 0 đúng cấu hình như luong = 1, các tiến trình phụ
+    khác seed, dùng chung số bộ tốt nhất; giữ bố cục nhiều bộ nhất qua kiểm tra.
+    """
+    kw = dict(tile_share=tile_share, interleave=interleave, predict=predict, gls_share=gls_share,
+              proven_ub=proven_ub, use_gls=use_gls, retry=retry, order_base=order_base, cross_pairs=cross_pairs,
+              gls_mode=gls_mode, gls_gan=gls_gan, gls_gan_du=gls_gan_du, gls_gan_nguon=gls_gan_nguon, m6=m6,
+              policy=policy, gls_sua_co=gls_sua_co, gls_chuyen=gls_chuyen)
+    if luong <= 1:
+        n, layout = solve_layout(L, W, types, deadline, log=log, portfolio=portfolio, trial_log=trial_log, **kw)
+        cands = [(n, 0, layout)]
+    else:
+        from src.song_song import chay_song_song
+
+        def chay(i: int, chung) -> tuple[int, list]:
+            pf = portfolio if i == 0 or portfolio is None else tuple(replace(c, seed=c.seed + 1000 * i)
+                                                                     for c in portfolio)
+            lg = log if log is None or i == 0 else (lambda m, _i=i: log(f"[luồng {_i}] {m}"))
+            tl = trial_log if trial_log is None or i == 0 else (lambda d, _i=i: trial_log({"w": _i, **d}))
+            return solve_layout(L, W, types, deadline, log=lg, portfolio=pf, trial_log=tl, seed=i, chung=chung,
+                                bo_goc=i > 0, **kw)
+        cands = chay_song_song(luong, chay, deadline, log=log)
+    placements, report, chon = pick_verified(inp, types, cands, log)
+    if luong > 1:
         if log:
-            log(f"verifier báo lỗi ở bộ {sorted(bad)} -> bỏ các bộ này")
-        if not bad:  # lỗi không gắn với bộ nào: trả về rỗng cho chắc
-            placements = []
-        else:
-            placements = [p for p in placements if p["set_id"] not in bad]
-        report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
+            log(f"luồng: {', '.join(f'{i}={n}' for n, i, _ in sorted(cands, key=lambda e: e[1]))}; chọn luồng {chon}")
+        if trial_log is not None:
+            trial_log({"cfg": "luong", "ns": [[i, n] for n, i, _ in sorted(cands, key=lambda e: e[1])],
+                       "chon": chon, "n": report["n"]})
     return placements, report
+
+
+def pick_verified(inp: dict[str, Any], types: list, cands: list[tuple[int, int, list]],
+                  log=None) -> tuple[list[dict[str, Any]], dict[str, Any], int]:
+    """cands = [(n, luồng, layout)] sắp n giảm dần. Kiểm tra lần lượt (bỏ bộ lỗi tới khi sạch), dừng khi bản sau
+    không thể hơn bản tốt nhất đã kiểm. Trả về (placements, báo cáo, luồng được chọn)."""
+    best = None
+    for n, i, layout in cands:
+        if best is not None and n <= best[1]["n"]:
+            break
+        placements = to_placements(types, layout)
+        report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
+        while not report["valid"]:
+            bad = set(report["bad_sets"])
+            if log:
+                log(f"verifier báo lỗi ở bộ {sorted(bad)} (luồng {i}) -> bỏ các bộ này")
+            if not bad:  # lỗi không gắn với bộ nào: trả về rỗng cho chắc
+                placements = []
+            else:
+                placements = [p for p in placements if p["set_id"] not in bad]
+            report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
+        if best is None or report["n"] > best[1]["n"]:
+            best = (placements, report, i)
+    return best
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -140,17 +176,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--gls-chuyen", choices=("co_dinh", "ai"), default="co_dinh",
                     help="bước 3: co_dinh = BLF dừng khi còn --gls-gan giây; ai = AI (mô hình q_blf) chọn lúc chuyển "
                          "sớm sang GLS theo từng đề, sớm nhất khi còn 45 s (cần --gls-gan-nguon ban_sua)")
+    ap.add_argument("--luong", type=int, default=1,
+                    help="số tiến trình cho mỗi đề (src/song_song.py): 1 = như cũ; 0 = theo số nhân CPU; luôn không quá "
+                         "số nhân. Các tiến trình phụ khác seed, dùng chung số bộ tốt nhất")
     ap.add_argument("--pa-moi", action="store_true", help="bật cả ý 2, 3, 4 (= --goc-mbr duoi5 --thu-tu rect --cap-khac-loai)")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
     if a.pa_moi:
         a.goc_mbr, a.thu_tu, a.cap_khac_loai = "duoi5", "rect", True
+    luong = 1
+    if a.luong != 1:
+        from src.song_song import so_luong
+        luong = so_luong(a.luong)
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
     inp, L, W, types = read_problem(a.input)
     # biên dịch Numba ngay từ đầu (nhanh nếu đã có cache); thời gian này đã nằm trong ngân sách
     t_warm = warmup()
     if log:
-        log(f"khởi động: nạp + biên dịch {time.monotonic() - START:.1f}s (biên dịch {t_warm:.1f}s)")
+        log(f"khởi động: nạp + biên dịch {time.monotonic() - START:.1f}s (biên dịch {t_warm:.1f}s), {luong} tiến trình")
     # chừa thời gian cho verifier và ghi file
     deadline = Deadline(a.time - 10.0, start=START)
     proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
@@ -187,7 +230,7 @@ def main(argv: list[str] | None = None) -> int:
                             retry=a.retry, trial_log=trial_log, order_base=a.thu_tu,
                             cross_pairs=a.cap_khac_loai, gls_mode=a.gls_mode, gls_gan=a.gls_gan,
                             gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy,
-                            gls_sua_co=a.gls_sua_co, gls_chuyen=a.gls_chuyen)
+                            gls_sua_co=a.gls_sua_co, gls_chuyen=a.gls_chuyen, luong=luong)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - START:.1f}s")

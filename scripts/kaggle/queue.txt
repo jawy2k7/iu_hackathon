@@ -76,3 +76,12 @@ iu-b3-ai                       | --portfolio on --portfolio-set =xk_mbr --no-gls
 # A = cờ iu-a-hg25 -> result.csv; B = A + --gls-chuyen ai -> result_b.csv. Hai kernel n0/n1 gộp lại đủ 1000 đề.
 iu-cap-b3-n0                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --nua=0 --cap-b --gls-chuyen ai
 iu-cap-b3-n1                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --nua=1 --cap-b --gls-chuyen ai
+
+# Nhiều tiến trình mỗi đề (15/12, solve.py --luong, ý từ solver C++ nhánh mihu). GHÉP CẶP trên cùng máy 4 CPU:
+# A = cờ iu-a-hg25, 1 tiến trình -> result.csv; B = A + --luong 3 (3 tiến trình khác seed, dùng chung số bộ tốt nhất)
+# -> result_b.csv. Mỗi bên chạy 1 file một lúc (--jobs=1). 5 kernel x 200 đề (--manh=k/5), mỗi kernel ~5,5 giờ.
+iu-luong3-m0                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=0/5 --cap-b --luong 3
+iu-luong3-m1                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=1/5 --cap-b --luong 3
+iu-luong3-m2                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/5 --cap-b --luong 3
+iu-luong3-m3                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/5 --cap-b --luong 3
+iu-luong3-m4                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=4/5 --cap-b --luong 3

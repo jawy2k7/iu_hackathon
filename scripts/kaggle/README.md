@@ -40,6 +40,9 @@ Nó đẩy kernel cho các dòng chưa có trên Kaggle. Code được chạy l�
 - **Cờ riêng của `run.py`** (viết trong cột tham số, không chuyển cho `solve.py`):
   - `--luu-luot`: ghi log từng lượt thử, nén thành `trials.tar.gz`;
   - `--nua=0` / `--nua=1`: chỉ chạy các file ở vị trí chẵn / lẻ (nửa dataset);
+  - `--manh=k/m`: chỉ chạy phần thứ k trong m phần (file ở vị trí k, k+m, …), để chia 1000 đề cho m kernel;
+  - `--jobs=N`: mỗi cấu hình chạy N file cùng lúc (mặc định số CPU chia số cấu hình). Dùng khi đo `solve.py --luong`:
+    `--jobs=1 --cap-b --luong 3` = A một tiến trình, B ba tiến trình, vừa đủ 4 CPU;
   - `--cap-b <cờ thêm>`: **ghép cặp**, chạy song song trên cùng máy cấu hình A (cờ trước `--cap-b`, ra `result.csv`) và
     B (cờ của A + cờ sau `--cap-b`, ra `result_b.csv`), mỗi bên một nửa CPU. Dùng khi cần so hai cấu hình chênh nhỏ:
     máy Kaggle có thể nhanh gấp 2,2 lần giữa hai kernel (14/12), đủ làm lệch +0,18 bộ/đề.

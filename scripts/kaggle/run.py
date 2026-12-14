@@ -12,6 +12,11 @@ Chạy ghép cặp (14/12, vì máy Kaggle có thể nhanh gấp 2,2 lần giữ
                       A = các cờ đứng trước --cap-b  -> result.csv, result.tsv, bench.log, trials/
                       B = cờ của A + các cờ sau --cap-b -> result_b.csv, result_b.tsv, bench_b.log, trials_b/
 Hai cấu hình chạy cùng thứ tự file nên luôn chịu cùng tải máy; so A với B theo từng file là so công bằng.
+
+Đo nhiều tiến trình mỗi đề (15/12, solve.py --luong):
+  --manh=k/m          chỉ chạy phần thứ k trong m phần (file ở vị trí k, k+m, ... của danh sách đã sắp; --nua=k = --manh=k/2)
+  --jobs=N            mỗi cấu hình chạy N file cùng lúc (mặc định: số CPU chia số cấu hình)
+  Ví dụ A = 1 tiến trình, B = 3 tiến trình, cùng máy 4 CPU: "<cờ A> --jobs=1 --manh=0/5 --cap-b --luong 3".
 """
 
 import os
@@ -33,28 +38,36 @@ def sh(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, **kw)
 
 
-def split_args(s: str) -> "tuple[str, str | None, bool, int | None]":
-    """Tách cờ riêng của run.py khỏi tham số solve.py: (cờ cấu hình A, cờ cấu hình B hoặc None, --luu-luot, --nua).
+def split_args(s: str) -> "tuple[str, str | None, bool, tuple[int, int] | None, int | None]":
+    """Tách cờ riêng của run.py khỏi tham số solve.py:
+    (cờ cấu hình A, cờ cấu hình B hoặc None, --luu-luot, phần (k, m) hoặc None, --jobs hoặc None).
 
     >>> split_args("--no-gls --luu-luot --nua=1 --cap-b --gls-chuyen ai")
-    ('--no-gls', '--no-gls --gls-chuyen ai', True, 1)
+    ('--no-gls', '--no-gls --gls-chuyen ai', True, (1, 2), None)
     >>> split_args("--portfolio-set =xk_mbr --ml-oof")
-    ('--portfolio-set =xk_mbr --ml-oof', None, False, None)
+    ('--portfolio-set =xk_mbr --ml-oof', None, False, None, None)
+    >>> split_args("--no-gls --jobs=1 --manh=3/5 --cap-b --luong 3")
+    ('--no-gls', '--no-gls --luong 3', False, (3, 5), 1)
     """
-    words, luu, nua = [], False, None
+    words, luu, manh, jobs = [], False, None, None
     for w in s.split():
         if w == "--luu-luot":
             luu = True
         elif w.startswith("--nua="):
-            nua = int(w.split("=", 1)[1])
-            if nua not in (0, 1):
-                raise SystemExit(f"--nua phải là 0 hoặc 1, không phải {nua}")
+            manh = (int(w.split("=", 1)[1]), 2)
+        elif w.startswith("--manh="):
+            k, m = w.split("=", 1)[1].split("/")
+            manh = (int(k), int(m))
+        elif w.startswith("--jobs="):
+            jobs = int(w.split("=", 1)[1])
         else:
             words.append(w)
+    if manh is not None and not 0 <= manh[0] < manh[1]:
+        raise SystemExit(f"phần {manh[0]}/{manh[1]} không hợp lệ")
     if "--cap-b" in words:
         i = words.index("--cap-b")
-        return " ".join(words[:i]), " ".join(words[:i] + words[i + 1:]), luu, nua
-    return " ".join(words), None, luu, nua
+        return " ".join(words[:i]), " ".join(words[:i] + words[i + 1:]), luu, manh, jobs
+    return " ".join(words), None, luu, manh, jobs
 
 
 def find_bundle() -> str:
@@ -96,16 +109,19 @@ def main() -> int:
     rev = open(os.path.join(base, "REVISION")).read().strip() if os.path.exists(os.path.join(base, "REVISION")) else "?"
     print(f"repo {repo} (commit {rev}), train {train}: {len(os.listdir(train))} file", flush=True)
     py = python_313(repo)
-    args_a, args_b, luu, nua = split_args(BENCH_SOLVER_ARGS)
+    args_a, args_b, luu, manh, jobs = split_args(BENCH_SOLVER_ARGS)
     runs = [("", args_a)] + ([("_b", args_b)] if args_b is not None else [])
-    jobs = max(1, (os.cpu_count() or 1) // len(runs))  # ghép cặp: mỗi cấu hình một nửa số CPU
+    if jobs is None:
+        jobs = max(1, (os.cpu_count() or 1) // len(runs))  # ghép cặp: mỗi cấu hình một nửa số CPU
+    print(f"{os.cpu_count()} CPU, mỗi cấu hình {jobs} file cùng lúc", flush=True)
     lst = None
-    if nua is not None:
-        names = sorted(f for f in os.listdir(train) if f.endswith(".json") and f != "manifest.json")[nua::2]
+    if manh is not None:
+        k, m = manh
+        names = sorted(f for f in os.listdir(train) if f.endswith(".json") and f != "manifest.json")[k::m]
         lst = os.path.join(WORK, "files.txt")
         with open(lst, "w", encoding="utf-8") as f:
             f.write("\n".join(names) + "\n")
-        print(f"--nua={nua}: {len(names)} file ({names[0]} ... {names[-1]})", flush=True)
+        print(f"phần {k}/{m}: {len(names)} file ({names[0]} ... {names[-1]})", flush=True)
     procs = []
     for suf, solver_args in runs:
         cmd = [py, os.path.join(repo, "scripts", "benchmark.py"), "--data", train, "--files", str(BENCH_FILES),

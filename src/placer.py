@@ -1493,7 +1493,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
               predict=None, nh: float | None = None, stop_at: int | None = None,
               rng: random.Random | None = None, floor: int = 0,
               pair_hint: list[list[int]] | None = None, retry: str = "cu", trial_log=None,
-              tried_init: dict | None = None, keep_near: int = 0, policy=None, chuyen=None) -> BlfResult:
+              tried_init: dict | None = None, keep_near: int = 0, policy=None, chuyen=None,
+              chung=None, bo_goc: bool = False) -> BlfResult:
     """Pha BLF của một cấu hình: lượt xen kẽ rồi tìm nhị phân mục tiêu; dừng khi hội tụ (2 lần hỏng ở
     best+1, nếu GLS chạy được), hết blf_deadline, hoặc đạt stop_at (cận trên đã chứng minh).
 
@@ -1513,6 +1514,10 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     chuyen: hàm ctx -> bool (bước 3, AI chọn lúc chuyển sang GLS): hỏi sau mỗi lượt hỏng ở best+1; True thì dừng BLF
     ngay. ctx: left (giây còn), win (giây tới hạn BLF), tlf, fbest (placed_frac bản sửa tốt nhất), k (số lượt hỏng),
     gap (n_ub - best), secs (giây của lượt vừa chạy), t_total.
+    chung (--luong, src/song_song.py): số bộ tốt nhất dùng chung giữa các tiến trình, có get() và push(n). Trước mỗi
+    lượt đọc get() làm floor (tiến trình khác đã xếp được thì nhắm luôn mức kế tiếp); xếp được thì push(n).
+    bo_goc (tiến trình phụ của --luong): ở mỗi mục tiêu mới bỏ qua trạng thái gốc (tiến trình chính đã thử), lượt đầu
+    dùng nước M3 (đổi chỗ 2 loại kề nhau, ngẫu nhiên theo seed) để các tiến trình không chạy trùng nhau.
     """
     import time
     t_start = time.monotonic()
@@ -1554,6 +1559,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         if n_sets > 0:
             best_n = n_sets
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
+            if chung is not None:
+                chung.push(best_n)
             queue = [max(max(best_n, floor) + 1, int(0.8 * n_ub))]
             target = queue.pop(0)
             if nh is None and predict is not None:
@@ -1594,9 +1601,17 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
     if use_gls and not gls_can_run():
         blf_deadline = deadline  # pha GLS sẽ không chạy (quá nhiều mảnh): BLF dùng hết thời gian
     while best_n < stop_at and not blf_deadline.expired() and not (gls_can_run() and fails >= 2):
+        if chung is not None:
+            g = chung.get()
+            if g > floor:
+                floor, fails = g, 0  # tiến trình khác đã xếp được g bộ
         lvl = max(best_n, floor)
         if target <= lvl:
-            break
+            if chung is None:
+                break
+            if lvl >= stop_at:
+                break
+            target, hi = lvl + 1, max(hi, lvl + 1)
         pg_run, g_run, move, n_tried, cand_log = pair_groups, groups, ("none", None), 0, None
         if retry == "cu":
             if not fails:
@@ -1609,6 +1624,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
         else:
             if state_target != target:  # mục tiêu mới: về trạng thái gốc
                 state_target, cur, last, prev_info = target, base_state, None, None
+                if bo_goc:
+                    tried_by.setdefault(target, set()).add(base_state)
             tried = tried_by.setdefault(target, set())
             if last is not None or cur in tried:
                 fail_t = first_fail(cur.order, last[1], need_t(target)) if last is not None else None
@@ -1627,6 +1644,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
                         if log:
                             log(f"[{cfg.name}] chính sách {retry} lỗi ({type(e).__name__}: {e}), dùng moi")
                         policy = None
+                if ch is None and bo_goc and last is None and "M3" in cands:
+                    ch = ("M3", cands["M3"][0], cands["M3"][1])  # bước đầu ngẫu nhiên theo seed của tiến trình
                 if ch is None:
                     ch = choose_move(cands, "khampha" if retry == "khampha" else "moi", mrng)
                 if trial_log is not None:  # tập nước khả dụng (để chấm chính sách khác trên dữ liệu khám phá)
@@ -1690,6 +1709,8 @@ def blf_phase(p: Prepared, L: float, W: float, types: list[PieceType], cfg: BlfC
                 fails = 0
             best_n = n_sets
             best_pieces = [(t, s, x, y) for t in range(len(types)) for s, x, y in placed[t][: n_sets * qty[t]]]
+            if chung is not None:
+                chung.push(best_n)
         lvl = max(best_n, floor)
         if n_sets < target:
             if target > lvl + 1:
@@ -1725,7 +1746,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                  trial_log=None, order_base: str = "area", cross_pairs: bool = False,
                  gls_mode: str = "cu", gls_gan: float = 0.0, gls_gan_du: float = GLS_GAN_DU,
                  gls_gan_nguon: str = "ban_sua", m6: bool = True,
-                 policy=None, gls_sua_co: str = "mot", gls_chuyen: str = "co_dinh"
+                 policy=None, gls_sua_co: str = "mot", gls_chuyen: str = "co_dinh",
+                 chung=None, bo_goc: bool = False
                  ) -> tuple[int, list[tuple[int, float, float, float]]]:
     """Tìm cách xếp nhiều bộ nhất trong thời gian cho phép: BLF (+ cặp ghép 180°) rồi GLS.
 
@@ -1749,6 +1771,7 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
     gls_chuyen (bước 3, cần gls_gan và nguồn "ban_sua"): "co_dinh" = BLF dừng khi còn gls_gan giây; "ai" = từ lúc còn
     CHUYEN_SOM_S giây, sau mỗi lượt hỏng ở best+1 hỏi luật q_blf (xem CHUYEN_Q_HE_SO) để chuyển sớm sang GLS; chuyển sớm
     thì co lần lượt theo gls_p ("ai"), không thì như gls_sua_co.
+    chung, bo_goc (--luong, src/song_song.py): xem blf_phase. GLS bản sửa nhắm (số bộ chung) + 1.
     Trả về (n, [(type_idx, theta, tx, ty)]) với tx, ty là phép dời áp lên đỉnh gốc đã xoay.
     """
     stats = {} if stats is None else stats
@@ -1850,7 +1873,7 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                       retry=retry, trial_log=(None if trial_log is None else
                                               lambda d, _n=cfg.name: trial_log({"cfg": _n, **d})),
                       keep_near=GLS_SUA_K if gan and gls_gan_nguon == "ban_sua" else 0,
-                      policy=policy, chuyen=chuyen if k == 0 else None)
+                      policy=policy, chuyen=chuyen if k == 0 else None, chung=chung, bo_goc=bo_goc)
         nh = r.nh
         if k == 0:
             base_cost = max(r.run_s or r.seconds, 0.05) / cfg.cost
@@ -1895,13 +1918,16 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
         n0, info, left0 = best_n, {}, deadline.left()
         co_dung = "ai" if chuyen_info.get("som") else gls_sua_co
         if gls_gan_nguon == "ban_sua":
-            cands = (best.near or {}).get(best_n + 1, []) if best is not None else []
-            got = _gls_ban_sua(shapes, arr, groups, qty, order, best_n + 1, cands, L, W, step, deadline, rng,
+            lvl = best_n if chung is None else max(best_n, chung.get())  # --luong: tiến trình khác có thể đã hơn
+            cands = (best.near or {}).get(lvl + 1, []) if best is not None and lvl < stop_at else []
+            got = _gls_ban_sua(shapes, arr, groups, qty, order, lvl + 1, cands, L, W, step, deadline, rng,
                                gls_gan_du, info, log, co=co_dung) if cands else None
             if not cands:
                 info["skipped"] = True
             if got is not None:
-                best_n, best_pieces = best_n + 1, got
+                best_n, best_pieces = lvl + 1, got
+                if chung is not None:
+                    chung.push(best_n)
         else:
             best_n, best_pieces = _strip_phase(shapes, arr, groups, pair_groups, qty, order, best_n, best_pieces,
                                                stop_at, L, W, step, deadline, rng, log, max_over=gls_gan_du,
@@ -1926,7 +1952,8 @@ def solve_layout(L: float, W: float, types: list[PieceType], deadline: Deadline,
                       predict=predict, nh=nh, stop_at=stop_at, floor=best_n, pair_hint=best.pair_groups,
                       retry=retry, tried_init=best.tried if best_n == best.n else None,
                       trial_log=(None if trial_log is None else
-                                 lambda d, _n=cfg_w.name: trial_log({"cfg": _n + "+tiep", **d})))
+                                 lambda d, _n=cfg_w.name: trial_log({"cfg": _n + "+tiep", **d})),
+                      chung=chung, bo_goc=bo_goc)
         stats["blf_tiep"] = (r.n, round(r.seconds, 2))
         if log:
             log(f"[{cfg_w.name}] BLF chạy tiếp: {r.n} bộ (trước {best_n}), {r.seconds:.1f}s")
