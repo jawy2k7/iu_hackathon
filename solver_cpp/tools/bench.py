@@ -37,7 +37,10 @@ def run_one(path: str, args: argparse.Namespace, extra: list) -> dict:
     out = os.path.join(args.out, os.path.basename(path))
     cmd = [args.solver, path, out, "--time", str(args.time), "--quiet"] + extra
     t0 = time.perf_counter()
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1.5 * args.time + 30)
+    except subprocess.TimeoutExpired:
+        proc = subprocess.CompletedProcess(cmd, -1, "", "timeout")
     elapsed = time.perf_counter() - t0
     with open(path, encoding="utf-8") as f:
         inst = json.load(f)

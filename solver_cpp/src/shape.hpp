@@ -25,9 +25,11 @@ struct PieceType {
   double perim = 0;
   double size = 0;      // diameter of the local search outline (step-size scale)
   Poly search;          // CCW outline in the local frame that contains the original piece
-  std::vector<Pole> poles;          // inscribed circles in the local frame (overlap proxy)
+  std::vector<Pole> poles;          // circles in the local frame (overlap proxy), largest first
+  bool poles_inside = false;        // every pole lies inside `search` (overlapping poles imply a collision)
   std::vector<double> fit_angles;   // local-frame rotations whose bounding box fits the sheet
   bool fit_axis[4] = {false, false, false, false};  // fits at 0, 90, 180, 270 degrees
+  double rot_w[4] = {0.35, 0.15, 0.35, 0.15};       // sampling weights of the axis rotations
 };
 
 struct Instance {
@@ -45,3 +47,6 @@ struct PrepParams {
 Instance load_instance(const std::string& path);
 void preprocess(Instance& inst, const PrepParams& pp);
 Poly simplify_outer(const Poly& ccw, double area_budget);
+// Search-only type from a ready outline (e.g. a pair of pieces): t.centroid and t.theta0 receive the
+// frame change local = Rot(theta0) * (p - centroid); poles and feasible rotations are computed.
+void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp);

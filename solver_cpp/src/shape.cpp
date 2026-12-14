@@ -87,7 +87,8 @@ double normal_angle(const Poly& p) {
 }
 
 // Greedy cover of the outline by inscribed circles (largest first), used only to quantify overlap.
-std::vector<Pole> compute_poles(const Poly& p, int max_poles) {
+std::vector<Pole> compute_poles(const Poly& p, int max_poles, bool& inside) {
+  inside = false;
   const Box b = bounds(p);
   const double area = std::fabs(signed_area(p));
   const double step = std::max(std::sqrt(area / 2500.0), std::sqrt((b.x1 - b.x0) * (b.y1 - b.y0) / 2e5));
@@ -132,7 +133,8 @@ std::vector<Pole> compute_poles(const Poly& p, int max_poles) {
     }
     if (n_cov >= 0.9 * cs.size()) break;
   }
-  if (poles.empty()) poles.push_back(fallback);
+  if (poles.empty()) return {fallback};
+  inside = true;
   return poles;
 }
 
@@ -161,6 +163,7 @@ void prep_circle(PieceType& t, const Instance& inst) {
   t.perim = 2 * kPi * t.radius;
   t.size = 2 * t.radius;
   t.poles = {{{0, 0}, t.radius}};
+  t.poles_inside = true;
   const bool fits = 2 * t.radius <= std::min(inst.L, inst.W) - 2 * kEdge;
   t.fit_angles.clear();
   if (fits) t.fit_angles.push_back(0.0);
@@ -194,7 +197,7 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   for (const Vec& v : s) rmax = std::max(rmax, norm(v));
   t.search = s;
   t.size = 2 * rmax;
-  t.poles = compute_poles(s, pp.max_poles);
+  t.poles = compute_poles(s, pp.max_poles, t.poles_inside);
 }
 
 }  // namespace
@@ -291,6 +294,27 @@ Instance load_instance(const std::string& path) {
     if (t.qty > 0) inst.types.push_back(std::move(t));
   }
   return inst;
+}
+
+void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp) {
+  if (signed_area(p) < 0) std::reverse(p.begin(), p.end());
+  t.circle = false;
+  t.qty = 0;
+  t.area = std::fabs(signed_area(p));
+  t.perim = perimeter(p);
+  t.centroid = area_centroid(p);
+  for (Vec& v : p) v = v - t.centroid;
+  t.theta0 = normal_angle(p);
+  const double c = std::cos(t.theta0), sn = std::sin(t.theta0);
+  double rmax = 0;
+  for (Vec& v : p) {
+    v = rotate(v, c, sn);
+    rmax = std::max(rmax, norm(v));
+  }
+  t.fit_angles = fit_angles(p, inst.L, inst.W, t.fit_axis);
+  t.search = p;
+  t.size = 2 * rmax;
+  t.poles = compute_poles(p, pp.max_poles, t.poles_inside);
 }
 
 void preprocess(Instance& inst, const PrepParams& pp) {

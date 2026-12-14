@@ -16,6 +16,15 @@ std::vector<int> one_set_by_area(const Instance& inst, int n_sets) {
                    [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
   return order;
 }
+
+// A periodic layout cannot be shorter than its widest item plus the gap: an item would then overlap
+// its own image, which the collision graph does not see (a one-item tile would shrink to nothing).
+double strip_floor(const Layout& T) {
+  if (!T.periodic) return 0.0;
+  double w = 0;
+  for (const Placed& g : T.geo) w = std::max(w, g.box.x1 - g.box.x0);
+  return w + kGap;
+}
 }  // namespace
 
 double Rng::normal() {
@@ -40,7 +49,7 @@ double Searcher::choose_angle(const PieceType& t) {
   if (t.circle) return 0;
   const bool any_axis = t.fit_axis[0] || t.fit_axis[1] || t.fit_axis[2] || t.fit_axis[3];
   if (any_axis && (rng_.uni() < 0.85 || !P_.free_rotation)) {
-    static const double weight[4] = {0.35, 0.15, 0.35, 0.15};  // long side along the sheet preferred
+    const double* weight = t.rot_w;  // long side along the sheet preferred by default
     double total = 0;
     for (int k = 0; k < 4; ++k) total += t.fit_axis[k] ? weight[k] : 0.0;
     double u = rng_.uni() * total;
@@ -53,19 +62,46 @@ double Searcher::choose_angle(const PieceType& t) {
   return t.fit_angles[rng_.below(t.fit_angles.size())];
 }
 
-bool Searcher::fit_container(const PieceType& t, double strip, Pose& p, Placed& g) {
+namespace {
+// Adjusts (dx, dy) so that box moved by it lies inside [0, strip] x [0, W]; false if it cannot fit.
+// Periodic layouts have no x walls: the left edge is wrapped into [0, strip) instead.
+bool clamp_shift(const Box& b, const Layout& L, double W, double& dx, double& dy) {
+  const double strip = L.strip;
+  if (b.y1 - b.y0 > W - 2 * kEdge) return false;
+  if (L.periodic) {
+    if (b.x1 - b.x0 > strip - kGap) return false;  // would touch its own image
+    dx -= strip * std::floor((b.x0 + dx) / strip);
+  } else if (b.x1 - b.x0 > strip - 2 * kEdge) {
+    return false;
+  } else if (b.x0 + dx < kEdge) {
+    dx = kEdge - b.x0;
+  } else if (b.x1 + dx > strip - kEdge) {
+    dx = strip - kEdge - b.x1;
+  }
+  if (b.y0 + dy < kEdge) dy = kEdge - b.y0;
+  else if (b.y1 + dy > W - kEdge) dy = W - kEdge - b.y1;
+  return true;
+}
+}  // namespace
+
+bool Searcher::fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g) {
   transform_shape(t, p, g);
-  if (g.box.x1 - g.box.x0 > strip - 2 * kEdge || g.box.y1 - g.box.y0 > inst_.W - 2 * kEdge) return false;
   double dx = 0, dy = 0;
-  if (g.box.x0 < kEdge) dx = kEdge - g.box.x0;
-  else if (g.box.x1 > strip - kEdge) dx = strip - kEdge - g.box.x1;
-  if (g.box.y0 < kEdge) dy = kEdge - g.box.y0;
-  else if (g.box.y1 > inst_.W - kEdge) dy = inst_.W - kEdge - g.box.y1;
+  if (!clamp_shift(g.box, L, inst_.W, dx, dy)) return false;
   if (dx != 0 || dy != 0) {
     translate(g, dx, dy);
     p.x += dx;
     p.y += dy;
   }
+  return true;
+}
+
+// g = src moved by (dx, dy), pushed back inside the container: no re-rotation needed.
+bool Searcher::shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g) {
+  if (!clamp_shift(src.box, L, inst_.W, dx, dy)) return false;
+  translated(src, dx, dy, g);
+  p.x += dx;
+  p.y += dy;
   return true;
 }
 
@@ -189,8 +225,9 @@ void Searcher::move_item(Layout& L, int i) {
     Pose p{choose_angle(t), 0, 0};
     transform_shape(t, p, cand_);
     const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
-    if (w > L.strip - 2 * kEdge || h > inst_.W - 2 * kEdge) continue;
-    const double dx = kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - cand_.box.x0;
+    if (h > inst_.W - 2 * kEdge || w > (L.periodic ? L.strip - kGap : L.strip - 2 * kEdge)) continue;
+    const double dx = L.periodic ? rng_.uni() * L.strip - cand_.box.x0
+                                 : kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - cand_.box.x0;
     const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
     translate(cand_, dx, dy);
     p.x += dx;
@@ -206,12 +243,19 @@ void Searcher::move_item(Layout& L, int i) {
   for (int k = 0; k < P_.focused_samples && best_c > 0; ++k) {
     ++st_.evals;
     Pose p = best;
-    p.x += rng_.normal() * sigma;
-    p.y += rng_.normal() * sigma;
+    const double dx = rng_.normal() * sigma, dy = rng_.normal() * sigma;
     const double r = rng_.uni();
+    bool rotated = true;
     if (!t.circle && P_.free_rotation && r < 0.3) p.th += rng_.normal() * 0.05;
     else if (!t.circle && r < 0.35) p.th += kPi;
-    if (!fit_container(t, L.strip, p, cand_)) continue;
+    else rotated = false;
+    if (rotated) {
+      p.x += dx;
+      p.y += dy;
+      if (!fit_container(t, L, p, cand_)) continue;
+    } else if (!shift_container(best_g_, L, dx, dy, p, cand_)) {
+      continue;
+    }
     const double c = L.eval(i, cand_, best_c);
     if (c < best_c) {
       best_c = c;
@@ -227,7 +271,7 @@ void Searcher::move_item(Layout& L, int i) {
 void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
   const PieceType& t = inst_.types[L.items[i].type];
   double step[3] = {0.05 * t.size, 0.05 * t.size, (t.circle || !P_.free_rotation) ? 0.0 : 0.02};
-  const double min_step[3] = {0.01, 0.01, 2e-4};
+  const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
   for (int it = 0; it < 120 && cost > 0; ++it) {
     ++st_.evals;
     const int d = it % 3;
@@ -236,8 +280,12 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
     bool improved = false;
     for (double sg : {1.0, -1.0}) {
       Pose q = p;
-      (d == 0 ? q.x : d == 1 ? q.y : q.th) += sg * step[d];
-      if (!fit_container(t, L.strip, q, cand_)) continue;
+      if (d == 2) {
+        q.th += sg * step[d];
+        if (!fit_container(t, L, q, cand_)) continue;
+      } else if (!shift_container(g, L, d == 0 ? sg * step[d] : 0.0, d == 1 ? sg * step[d] : 0.0, q, cand_)) {
+        continue;
+      }
       const double c = L.eval(i, cand_, cost);
       if (c < cost) {
         cost = c;
@@ -298,8 +346,12 @@ void Searcher::squeeze(Layout& L, double new_strip) {
     const Box& b = L.geo[i].box;
     const double c = 0.5 * (b.x0 + b.x1);
     double dx = slice ? (c > xs ? -delta : 0.0) : c * (new_strip / old) - c;
-    if (b.x1 + dx > new_strip - kEdge) dx = new_strip - kEdge - b.x1;
-    if (b.x0 + dx < kEdge) dx = kEdge - b.x0;
+    if (L.periodic) {
+      dx -= new_strip * std::floor((b.x0 + dx) / new_strip);
+    } else {
+      if (b.x1 + dx > new_strip - kEdge) dx = new_strip - kEdge - b.x1;
+      if (b.x0 + dx < kEdge) dx = kEdge - b.x0;
+    }
     its[i].pose.x += dx;
   }
   L.rebuild(its, new_strip);
@@ -313,13 +365,15 @@ bool Searcher::shrink_to(Layout& T, double goal) {
   while (T.strip > goal && !dl_.expired()) {
     const double max_step = P_.shrink_init * T.strip, min_step = P_.shrink_min * T.strip;
     step = std::clamp(step, min_step, max_step);
-    const double target = std::max(goal, T.strip - step);
+    const double target = std::max({goal, T.strip - step, strip_floor(T)});
+    if (target >= T.strip) break;
     const std::vector<Item> saved = T.items;
     const double saved_strip = T.strip;
     squeeze(T, target);
     const auto t_sep = std::chrono::steady_clock::now();
-    const bool ok = separate(T);
-    if (ok && P_.compaction) {
+    bool ok = separate(T);
+    if (!ok && P_.pool_tries > 0 && step <= min_step) ok = persist(T);
+    if (ok && P_.compaction && !T.periodic) {
       compact(T);
       T.strip = std::max(goal, std::min(T.strip, T.max_x() + kEdge));
     }
@@ -344,6 +398,28 @@ bool Searcher::shrink_to(Layout& T, double goal) {
 // Escapes a stuck feasible layout: swaps the poses of two large items of different types and
 // re-separates at the same strip length; keeps the old layout if that fails.
 void Searcher::disrupt(Layout& T) {
+  const std::vector<Item> saved = T.items;
+  if (swap_large(T) && !separate(T)) T.rebuild(saved, T.strip);
+}
+
+// sparrow's exploration: instead of going back to the last feasible length, stays at the length the
+// separation failed at. Keeps the near-feasible layouts the separations ended in and restarts from
+// one of the least overlapping (index |N(0,1)| in overlap order) after swapping two large items.
+bool Searcher::persist(Layout& T) {
+  std::vector<std::pair<double, std::vector<Item>>> pool{{T.total_overlap(), T.items}};
+  for (int r = 0; r < P_.pool_tries && !dl_.expired(); ++r) {
+    std::sort(pool.begin(), pool.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const size_t k = std::min(pool.size() - 1, static_cast<size_t>(std::fabs(rng_.normal())));
+    T.rebuild(pool[k].second, T.strip);
+    swap_large(T);
+    if (separate(T)) return true;
+    pool.emplace_back(T.total_overlap(), T.items);
+  }
+  return false;
+}
+
+// Swaps the poses of two large items of different types (rebuilds T); false if no swap fits.
+bool Searcher::swap_large(Layout& T) {
   std::vector<int> idx(T.items.size());
   for (size_t i = 0; i < idx.size(); ++i) idx[i] = static_cast<int>(i);
   std::sort(idx.begin(), idx.end(), [&](int a, int b) {
@@ -355,14 +431,13 @@ void Searcher::disrupt(Layout& T) {
     if (T.items[i].type == T.items[j].type) continue;
     std::vector<Item> its = T.items;
     std::swap(its[i].pose, its[j].pose);
-    if (!fit_container(inst_.types[its[i].type], T.strip, its[i].pose, cand_) ||
-        !fit_container(inst_.types[its[j].type], T.strip, its[j].pose, cand_))
+    if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
+        !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
       continue;
-    const std::vector<Item> saved = T.items;
     T.rebuild(its, T.strip);
-    if (!separate(T)) T.rebuild(saved, T.strip);
-    return;
+    return true;
   }
+  return false;
 }
 
 bool Searcher::try_next_set(Layout& L) {
@@ -382,10 +457,13 @@ bool Searcher::try_next_set(Layout& L) {
 }
 
 // Strip packing of exactly n_sets sets: minimise the used length (no upper bound on the sheet).
-void Searcher::minimize_strip(Layout& L, int n_sets) {
+void Searcher::minimize_strip(Layout& L, int n_sets) { minimize_pool(L, one_set_by_area(inst_, n_sets)); }
+
+void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
+  std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
   L.rebuild({}, 2 * inst_.L);
   double front = 0;
-  for (int t : one_set_by_area(inst_, n_sets)) place_lbf(L, t, front);
+  for (int t : pool) place_lbf(L, t, front);
   L.strip = front + kEdge;
   if (P_.compaction) {
     compact(L);
@@ -395,5 +473,5 @@ void Searcher::minimize_strip(Layout& L, int n_sets) {
 }
 
 void Searcher::continue_strip(Layout& L) {
-  while (!dl_.expired()) shrink_to(L, 0.0);
+  while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0);
 }

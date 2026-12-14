@@ -2,6 +2,7 @@
 // incremental collision graph used by the local search.
 #pragma once
 #include <cstdint>
+#include <limits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -19,8 +20,9 @@ struct Item {
   Pose pose;
 };
 
-struct Placed {  // world-frame geometry of one item
+struct Placed {  // world-frame geometry of one item; new fields: update transform_shape, translated, world_original
   bool circle = false;
+  bool poles_inside = false;
   double r = 0;
   Poly pts;
   std::vector<Pole> poles;
@@ -29,8 +31,11 @@ struct Placed {  // world-frame geometry of one item
 
 void transform_shape(const PieceType& t, const Pose& p, Placed& out);
 void translate(Placed& g, double dx, double dy);
+void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
 bool conflict(const Placed& a, const Placed& b, double g);  // true if distance < g
-double overlap_proxy(const Placed& a, const Placed& b, double g);
+// Stops early (with a value above `limit`) once the sum exceeds limit: every term is positive.
+double overlap_proxy(const Placed& a, const Placed& b, double g,
+                     double limit = std::numeric_limits<double>::infinity());
 
 class Grid {
  public:
@@ -61,7 +66,10 @@ class Layout {
   Layout(const Instance& inst, double strip);
 
   const Instance& inst() const { return *inst_; }
-  double strip;  // container is [0, strip] x [0, W]
+  double strip;  // container is [0, strip] x [0, W]; when periodic, strip is the period along x
+  // Periodic along x: an item's left edge stays in [0, strip) and it also collides with every
+  // other item shifted by +-strip, so copies of the layout laid every `strip` mm never overlap.
+  bool periodic = false;
   std::vector<Item> items;
   std::vector<Placed> geo;
 
@@ -87,6 +95,25 @@ class Layout {
   std::unordered_map<uint64_t, double> w_;
   mutable std::vector<uint32_t> stamp_;
   mutable uint32_t cur_stamp_ = 0;
+  mutable Placed img_;    // periodic image of a candidate
+  double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
+
+  // Calls f(c) and, when periodic, f on the images of c at -strip / +strip that can touch an item.
+  // f must not call images() again (img_ is shared), and a Layout is used by one thread only.
+  template <class F>
+  bool images(const Placed& c, F&& f) const {
+    if (f(c)) return true;
+    if (!periodic) return false;
+    if (c.box.x1 > strip - kGap) {
+      translated(c, -strip, 0, img_);
+      if (f(img_)) return true;
+    }
+    if (c.box.x0 < overhang_ + kGap) {
+      translated(c, strip, 0, img_);
+      if (f(img_)) return true;
+    }
+    return false;
+  }
 
   uint32_t next_stamp() const;
   double weight(int i, int j) const;

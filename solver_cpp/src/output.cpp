@@ -40,6 +40,7 @@ std::vector<Assigned> assign_sets(const Instance& inst, const std::vector<Item>&
 void world_original(const PieceType& t, const Pose& p, Placed& g) {
   g.circle = t.circle;
   g.r = t.radius;
+  g.poles_inside = false;  // exact test only: no pole shortcut in the final check
   if (t.circle) {
     g.pts.clear();
     g.poles = {{{p.x, p.y}, t.radius}};

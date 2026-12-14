@@ -33,13 +33,16 @@ struct SearchParams {
   int lbf_samples = 120;
   int container_samples = 50;
   int focused_samples = 25;
-  int sep_no_improve = 40;   // iterations without improvement before a strike
+  // pool_tries 20 + sep_no_improve 100 (was 0 + 40): +0.61 +- 0.14 pp block density, 40 holdout files x 2 seeds x 40 s
+  int sep_no_improve = 100;  // iterations without improvement before a strike
   int sep_strikes = 3;
+  double refine_min = 0.05;  // smallest coordinate-descent step (mm)
   double w_low = 1.2, w_high = 2.0, w_decay = 0.95;  // GLS weight update
   double shrink_init = 0.01;   // largest strip shrink step, fraction of the current strip
   double shrink_min = 0.001;   // smallest shrink step, fraction of the current strip
   int max_fails = 12;          // failed shrinks at minimum step before an attempt is abandoned
   int disrupt_every = 3;       // failures at minimum step between two disruptions
+  int pool_tries = 20;         // >0: a failed separation at minimum step keeps working at that length (persist)
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
   bool compaction = true;      // left-bottom gravity pass after every successful separation
@@ -61,6 +64,7 @@ class Searcher {
   bool try_next_set(Layout& L);
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
+  void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
   void continue_strip(Layout& L);  // keeps shrinking a feasible strip layout until the deadline
   bool shrink_to(Layout& T, double goal);
   bool separate(Layout& L);
@@ -75,11 +79,14 @@ class Searcher {
   Placed tmp_, best_g_, cand_;
 
   double choose_angle(const PieceType& t);
-  bool fit_container(const PieceType& t, double strip, Pose& p, Placed& g);
+  bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);
+  bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
   void place_lbf(Layout& L, int type, double& front);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
   void compact(Layout& L);
   void disrupt(Layout& T);
+  bool swap_large(Layout& T);
+  bool persist(Layout& T);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);
