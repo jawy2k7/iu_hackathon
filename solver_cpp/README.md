@@ -52,6 +52,9 @@ Tùy chọn:
 | `--time S` | Ngân sách thời gian thực (wall-clock), tính cả lúc ghi file | 100 |
 | `--threads N` | Số luồng | min(số luồng máy, 8) |
 | `--tile-frac F` | Tỉ lệ thời gian dành cho pha ghép khối (0 = tắt) | 0.92 |
+| `--tile-mm MM` | Chiều dài khối mục tiêu khi chọn số bộ mỗi khối | 800 |
+| `--stage-a F` | Tỉ lệ pha ghép khối dành cho giai đoạn A (xếp mới từ đầu) | 0.5 |
+| `--paired-share F` | Tỉ lệ luồng giai đoạn A xếp bằng mảnh ghép đôi | 0.5 |
 | `--free` | Cho phép xoay góc bất kỳ (mặc định chỉ dùng 0/90/180/270° khi mảnh vừa) | tắt |
 | `--no-ml` | Tắt prior góc xoay và bộ chọn cấu hình đã học (dùng prior cũ 70% nằm ngang, cấu hình base) | bật ML |
 | `--config C` | Ép cấu hình: `base`, `fine`, `coarse`, `local`, `patient` | mô hình chọn |

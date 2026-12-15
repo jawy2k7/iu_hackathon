@@ -32,6 +32,8 @@ struct Args {
   bool stats = false;
   double tile_frac = 0.92;  // share of the search budget spent on tiles (0 disables tiling)
   double tile_mm = 800;     // tile length the preferred tile sizes aim at
+  double stage_a = 0.5;     // share of the tile phase for stage A (fresh packing)
+  double paired_share = 0.5;  // share of the stage A threads that pack nesting pairs
   bool ml = true;          // learned rotation prior + configuration choice
   bool periodic = true;    // periodic tiles (blocks that interlock when repeated)
   bool pairs = true;       // half of the first tile stage packs nesting pairs as rigid items
@@ -74,6 +76,8 @@ void usage() {
                "  --free     allow continuous rotation (default: multiples of 90 degrees when they fit)\n"
                "  --tile-frac F  share of the budget for tile packing (default 0.92, 0 = off)\n"
                "  --tile-mm MM  tile length the preferred tile sizes aim at (default 800)\n"
+               "  --stage-a F   share of the tile phase for stage A, fresh packing (default 0.5)\n"
+               "  --paired-share F  share of stage A threads packing nesting pairs (default 0.5)\n"
                "  --no-ml    disable the learned rotation prior and configuration choice\n"
                "  --no-periodic  only straight tiles (no wrap-around blocks)\n"
                "  --no-pairs only single pieces in the tile phase (no nesting pairs)\n"
@@ -102,6 +106,8 @@ bool parse_args(int argc, char** argv, Args& a) {
       a.config = config_index(v);
       if (a.config < 0) return false;
     }
+    else if (s == "--stage-a") { const char* v = next(); if (!v) return false; a.stage_a = std::clamp(std::atof(v), 0.1, 0.95); }
+    else if (s == "--paired-share") { const char* v = next(); if (!v) return false; a.paired_share = std::clamp(std::atof(v), 0.0, 1.0); }
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }
     else if (s == "--tile-frac") { const char* v = next(); if (!v) return false; a.tile_frac = std::clamp(std::atof(v), 0.0, 1.0); }
     else if (s == "--time") { const char* v = next(); if (!v) return false; a.time = std::atof(v); }
@@ -210,8 +216,10 @@ std::vector<Tile> periodic_jobs(const Instance& inst, const std::vector<Tile>& b
 // tiles (and the densest one) into periodic tiles and shrink their period.
 std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing& pr, const std::vector<int>& ks,
                              int threads, Deadline dl) {
-  const Deadline mid{Clock::now() + (dl.t - Clock::now()) / 2};
-  const int n_paired = pr.parts.empty() ? 0 : threads / 2, n_single = threads - n_paired;
+  const auto now = Clock::now();
+  const Deadline mid{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * a.stage_a)};
+  const int n_paired = pr.parts.empty() ? 0 : static_cast<int>(threads * a.paired_share + 1e-9);  // 0.5: threads / 2
+  const int n_single = threads - n_paired;
   std::vector<Tile> jobs(static_cast<size_t>(threads));
   for (int j = 0; j < threads; ++j) {  // both kinds cover the most promising tile sizes first
     jobs[j].paired = j >= n_single;
@@ -220,6 +228,9 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   run_tiles(inst, &pr, a.params, a.seed * 7919ULL, mid, jobs);
   std::vector<Tile> best;  // shortest tile per (k, periodic)
   keep_shortest(best, jobs);
+  if (!a.quiet)
+    for (const Tile& t : best)
+      std::fprintf(stderr, "stage A: tile k=%d%s: length %.1f\n", t.k, t.paired ? " (pairs)" : "", t.len);
   std::vector<int> focus;
   for (int t : choose_tiles(inst, best))
     if (std::find(focus.begin(), focus.end(), t) == focus.end()) focus.push_back(t);

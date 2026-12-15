@@ -17,30 +17,41 @@ Box edge_box(Vec p, Vec q) {
 
 bool poly_poly(const Placed& a, const Placed& b, double g) {
   const double g2 = g * g;
-  const Box qa = inflate(a.box, g), qb = inflate(b.box, g);
+  const Box qa = inflate(a.box, g);
   const size_t na = a.pts.size(), nb = b.pts.size();
-  // Edges of b near a. No thread_local buffer: MinGW static builds crash destroying it at thread exit.
-  int stack_buf[1024];
-  std::vector<int> heap_buf;
-  int* near_b = stack_buf;
-  if (nb > 1024) {
+  // Edges of b near a (only they can come within g of a), with their boxes computed once.
+  // No thread_local buffer: MinGW static builds crash destroying it at thread exit.
+  struct Near {
+    Box box;
+    size_t j;
+  };
+  Near stack_buf[512];
+  std::vector<Near> heap_buf;
+  Near* near_b = stack_buf;
+  if (nb > 512) {
     heap_buf.resize(nb);
     near_b = heap_buf.data();
   }
   size_t n_near = 0;
-  for (size_t j = 0; j < nb; ++j)
-    if (boxes_overlap(edge_box(b.pts[j], b.pts[j + 1 == nb ? 0 : j + 1]), qa)) near_b[n_near++] = static_cast<int>(j);
+  constexpr double inf = std::numeric_limits<double>::infinity();
+  Box span{inf, inf, -inf, -inf};  // union of the near edges' boxes
+  for (size_t j = 0; j < nb; ++j) {
+    const Box e = edge_box(b.pts[j], b.pts[j + 1 == nb ? 0 : j + 1]);
+    if (!boxes_overlap(e, qa)) continue;
+    near_b[n_near++] = {e, j};
+    span = {std::min(span.x0, e.x0), std::min(span.y0, e.y0), std::max(span.x1, e.x1), std::max(span.y1, e.y1)};
+  }
   if (n_near > 0) {
+    const Box qs = inflate(span, g);  // an edge of a within g of a near edge meets this box
     for (size_t i = 0; i < na; ++i) {
       const Vec p = a.pts[i], q = a.pts[i + 1 == na ? 0 : i + 1];
       const Box e = edge_box(p, q);
-      if (!boxes_overlap(e, qb)) continue;
+      if (!boxes_overlap(e, qs)) continue;
       const Box ei = inflate(e, g);
       for (size_t k = 0; k < n_near; ++k) {
-        const int j = near_b[k];
-        const Vec r = b.pts[j], s = b.pts[static_cast<size_t>(j) + 1 == nb ? 0 : j + 1];
-        if (!boxes_overlap(edge_box(r, s), ei)) continue;
-        if (seg_seg_dist2(p, q, r, s) < g2) return true;
+        if (!boxes_overlap(near_b[k].box, ei)) continue;
+        const size_t j = near_b[k].j;
+        if (seg_seg_dist2(p, q, b.pts[j], b.pts[j + 1 == nb ? 0 : j + 1]) < g2) return true;
       }
     }
   }

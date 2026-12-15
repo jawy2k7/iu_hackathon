@@ -49,6 +49,7 @@ Cận trên diện tích Σ floor(L·W / diện tích bộ) = 22.508 bộ. Trừ
 | 14/12 | **Ở lại chiều dài tách thất bại, pool 20 sơ đồ gần khả thi** (pha khám phá của sparrow): chỉ ở bước co nhỏ nhất | Pool 20: +0,18 ± 0,09 và +0,15 ± 0,06 (2 lần đo, 20 s). Pool 5: +0,08; pool 100: +0,17 | `Searcher::persist`, `SearchParams::pool_tries` |
 | 14/12 | **Tách kiên nhẫn hơn: 100 vòng không cải thiện mới tính một strike** (trước là 40) | Cùng pool 20, ở 40 s: **+0,61 ± 0,14**, thắng 26/40. 70 vòng +0,19; 150 vòng +0,55. Ở 20 s: 200 vòng +0,46, 400 vòng +0,34 | `SearchParams::sep_no_improve` |
 | 14/12 | Dừng sớm trong `overlap_proxy` khi tổng vượt ngưỡng của `eval` (quyết định không đổi) | Lượt dời/giây +3–10% (đo thô) | `src/layout.cpp` |
+| 15/12 | `poly_poly`: tính hộp bao các cạnh gần của mảnh b một lần, lọc cạnh của a theo hộp bao chung của các cạnh đó (quyết định không đổi) | Lượt dời/giây **+8,5%**, 6/6 file nhanh hơn (+3% đến +15%); đo bằng cách chạy đồng thời bản cũ và mới | `src/layout.cpp` |
 
 ## 4. Hướng trung tính hoặc làm kém đi (đã gỡ, hoặc để tắt)
 
@@ -111,12 +112,23 @@ Hiện trạng góc xoay: mỗi mảnh được xoay sẵn về hướng có h�
 - **Prior góc:** khi bốc góc đều, chỉ ~28% mảnh cuối cùng nằm ngang. Mảnh dài nên nằm ngang khổ vải để khối ngắn lại.
 - Khe cắt chiếm trung bình 1,6% diện tích (tối đa 2,9%). Độ lồi trung bình (diện tích/bao lồi) là 0,884.
 
+### Phân tích pipeline (15/12, 24 file × 100 s, 4 luồng, `--tile-frac 0.97`)
+
+Đọc log của solver (dòng `stage A:` và danh sách khối cuối):
+- **Khối ghép đôi thắng 65/84 khối tốt nhất (77%)**, trong khi giai đoạn A chia đôi số luồng cho khối đơn.
+- **Giai đoạn B rút ngắn khối thẳng rất ít:** trung bình 0,54%, trung vị 0,41% so với cuối giai đoạn A.
+- **Khối tuần hoàn chỉ ngắn hơn khối thẳng cùng k trung bình 0,58%** (trung vị 0,43%). Chỉ 11/24 file thực sự dùng bản sao tuần hoàn; ở các file còn lại, phần mảnh thò ra 2 đầu xóa hết phần lợi.
+- Kết luận: mật độ được quyết định chủ yếu ở giai đoạn A (xếp mới). Đang thử `--paired-share 0.75` (3/4 luồng giai đoạn A cho khối ghép đôi) và `--stage-a 0.65` (giai đoạn A dài hơn), mỗi cái trên 250 file.
+
+| Ngày | Thử | Kết quả |
+|---|---|---|
+| 15/12 | Bảng sin/cos chính xác cho góc bội số 90° trong `transform_shape` (tránh gọi `sincos`, 3% thời gian) | Không nhanh thêm đo được; sai số làm tròn khác đi làm đường tìm kiếm rẽ khác. Đã gỡ |
+
 ## 7. Chưa thử, có thể đáng thử
 
 - Dùng nhiều thời gian hơn: solver dừng ở ~96,6 s trong khi giới hạn là 120 s. Theo đường cong thời gian, `--time 110–115` có thể thêm ~0,1–0,2 điểm %, nhưng đội phải chốt biên an toàn.
-- Tách chồng lấn song song kiểu sparrow (nhiều worker trên cùng một sơ đồ, giữ kết quả tốt nhất mỗi vòng), thay vì mỗi luồng một khối riêng.
-- Nén bằng quy hoạch tuyến tính (giữ quan hệ trái–phải giữa các mảnh, tối thiểu chiều dài) ở cuối mỗi khối.
-- Tăng tốc `poly_poly` (24% thời gian).
+- Tách chồng lấn song song kiểu sparrow (nhiều worker trên cùng một sơ đồ, giữ kết quả tốt nhất mỗi vòng). **Tạm gác:** mọi luồng đang bận xếp các khối khác nhau, và nhiễu seed cho thấy nhiều lần chạy độc lập đã đa dạng hóa tương đương; phải bớt số khối chạy song song mới có luồng cho worker.
+- Nén bằng quy hoạch tuyến tính (giữ quan hệ trái–phải giữa các mảnh, tối thiểu chiều dài) ở cuối mỗi khối. **Tạm gác:** cần bộ giải LP (không có thư viện ngoài), và giai đoạn B cho thấy nén thêm một khối đã chặt chỉ được ~0,5%.
 - Chiến lược chuyên cho hõm đáy quần: cặp/nhóm có tính tới mảnh nhỏ lấp hõm.
 
 ## 8. Cách tái lập

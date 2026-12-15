@@ -34,6 +34,8 @@ RUN = {
     # 14/12: v4 + --tile-frac 0.97 (biến thể tf97), kernel nesting-v4tf-0 (1/4 số file), so cặp với nesting-v4-0: +11 bộ (hơn 11 file, kém 0).
     # 14/12: chiều dài khối mục tiêu 800/600/400 mm (--tile-mm), 125 file (--shard 1/8), kernel nesting-tile-{800,600,400}: chưa chạy (hàng đợi dừng khi tắt phiên).
     # 15/12: v5 = v4 + --tile-frac 0.97 (biến thể tf97), 4 kernel nesting-v5-{0..3}; tf97 + --tile-mm 600 trên --shard 1/8, kernel nesting-v5t600-1.
+    # 15/12: mã có poly_poly nhanh hơn; tf97 đối chứng nesting-v6c-2, tf97 + --paired-share 0.75 nesting-v6p-0,
+    #        tf97 + --stage-a 0.65 nesting-v6a-1, huấn luyện lại LightGBM + tf97 trên --shard 3/8 nesting-ml2-3.
     "ab": None,
     "bench": {
         "secs": 100, "threads": 4, "seeds": [1], "old": False, "files": "all", "chunk": 25,
