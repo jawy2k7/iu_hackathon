@@ -39,6 +39,7 @@ struct Args {
   int group = 2;           // largest number of pieces merged into one rigid item (2: pairs only)
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
+  int block = 0;           // MR2: >0 and sets > block: pack blocks of <= block sets and concatenate them (L(a+b) <= L(a)+L(b)+gap)
   int sets = 0;            // >0: MR2 mode, strip-pack exactly this many sets as short as possible
   SearchParams params;
 };
@@ -81,6 +82,7 @@ void usage() {
                "  --no-pairs only single pieces in the tile phase (no nesting pairs)\n"
                "  --group N  merge nesting pieces into groups of up to N pieces (default 2: pairs)\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
+               "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
                "  --stats    print per-worker search statistics\n");
 }
@@ -106,6 +108,7 @@ bool parse_args(int argc, char** argv, Args& a) {
       if (a.config < 0) return false;
     }
     else if (s == "--report") { const char* v = next(); if (!v) return false; a.report = v; }
+    else if (s == "--block") { const char* v = next(); if (!v) return false; a.block = std::max(0, std::atoi(v)); }
     else if (s == "--sets") { const char* v = next(); if (!v) return false; a.sets = std::max(1, std::atoi(v)); }
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }
     else if (s == "--tile-frac") { const char* v = next(); if (!v) return false; a.tile_frac = std::clamp(std::atof(v), 0.0, 1.0); }
@@ -344,6 +347,28 @@ std::vector<Item> sets_mode(const Instance& inst, const Args& a, int n, int thre
   return res[bi].items;
 }
 
+// MR2 for large N: solve ceil(n/block) independent blocks, then place them end to end (theory T3).
+std::vector<Item> sets_tiled(const Instance& inst, const Args& a, int n, int threads, Deadline dl, Clock::time_point t0) {
+  if (a.block <= 0 || n <= a.block) return sets_mode(inst, a, n, threads, dl, t0);
+  const int nb = (n + a.block - 1) / a.block;
+  std::vector<Item> all;
+  double edge = 0;  // right end of what is already placed
+  int left_sets = n;
+  for (int b = 0; b < nb; ++b) {
+    const int k = left_sets / (nb - b);
+    left_sets -= k;
+    const auto left = std::chrono::duration<double>(dl.t - Clock::now());
+    const Deadline d{Clock::now() + std::chrono::duration_cast<Clock::duration>(left / (nb - b))};
+    std::vector<Item> blk = sets_mode(inst, a, k, threads, d, t0);
+    double x0 = 1e18;
+    Placed g;
+    for (const Item& it : blk) { transform_shape(inst.types[it.type], it.pose, g); x0 = std::min(x0, g.box.x0); }
+    const double shift = b == 0 ? 0.0 : edge + kGap + 1e-3 - x0;
+    for (Item& it : blk) { it.pose.x += shift; transform_shape(inst.types[it.type], it.pose, g); edge = std::max(edge, g.box.x1); all.push_back(it); }
+  }
+  return all;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -399,14 +424,14 @@ int main(int argc, char** argv) {
     // First try at 60% of the budget; if N sets need more than the sheet, retry with fewer sets (largest that fits).
     const auto budget = std::chrono::duration<double>(std::max(0.5, a.time - reserve));
     const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * 0.6)};
-    best = sets_mode(inst, a, req, threads, dl_first, t0);
+    best = sets_tiled(inst, a, req, threads, dl_first, t0);
     auto need_of = [&](const std::vector<Item>& its) { double nd = 0; Placed q; for (const Item& it : its) { transform_shape(inst.types[it.type], it.pose, q); nd = std::max(nd, q.box.x1); } return nd; };
     double first_need = need_of(best);
     while (first_need > Lorig && req > 1 && !dl.expired()) {
       req = std::max(1, std::min(req - 1, static_cast<int>(std::floor(req * Lorig / first_need))));
       const auto left = std::chrono::duration<double>(dl.t - Clock::now());
       const Deadline dl2{Clock::now() + std::chrono::duration_cast<Clock::duration>(left * 0.5)};
-      best = sets_mode(inst, a, req, threads, dl2, t0);
+      best = sets_tiled(inst, a, req, threads, dl2, t0);
       first_need = need_of(best);
     }
     if (first_need > Lorig) best = sets_mode(inst, a, 1, threads, Deadline{Clock::now() + std::chrono::milliseconds(500)}, t0);

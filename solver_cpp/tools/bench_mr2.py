@@ -17,11 +17,11 @@ COLS = ["de", "N", "seed", "status", "sets", "L", "density", "lower_bound", "rat
 
 
 def one(job):
-    path, de, n, seed, secs, threads = job
+    path, de, n, seed, secs, threads, extra = job
     with tempfile.TemporaryDirectory() as td:
         out, rep = os.path.join(td, "o.json"), os.path.join(td, "r.json")
         subprocess.run([NEST, path, out, "--sets", str(n), "--time", str(secs), "--seed", str(seed),
-                        "--threads", str(threads), "--quiet", "--report", rep],
+                        "--threads", str(threads), "--quiet", "--report", rep] + extra,
                        stderr=subprocess.DEVNULL, timeout=secs * 3 + 30)
         r = json.load(open(rep))
         c = subprocess.run([sys.executable, CHECK, path, out], capture_output=True, text=True).stdout.strip().splitlines()
@@ -40,6 +40,7 @@ def main():
     ap.add_argument("--time", type=float, default=30)
     ap.add_argument("--jobs", type=int, default=2)
     ap.add_argument("--threads", type=int, default=2)
+    ap.add_argument("--extra", default="", help="co them cho nest, vd \"--block 5\"")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     ids = []
@@ -58,7 +59,7 @@ def main():
         for n in map(int, a.N.split(",")):
             for s in map(int, a.seeds.split(",")):
                 if (de, str(n), str(s)) not in done:
-                    jobs.append((os.path.join(a.data, de + ".json"), de, n, s, a.time, a.threads))
+                    jobs.append((os.path.join(a.data, de + ".json"), de, n, s, a.time, a.threads, a.extra.split()))
     new = not os.path.exists(a.out)
     with open(a.out, "a", newline="") as f, ThreadPoolExecutor(a.jobs) as ex:
         w = csv.writer(f)
