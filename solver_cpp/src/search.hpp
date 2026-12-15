@@ -45,6 +45,7 @@ struct SearchParams {
   int pool_tries = 20;         // >0: a failed separation at minimum step keeps working at that length (persist)
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
+  bool grain = false;          // MR2: fabric grain, every piece keeps its original orientation or turns 180 degrees only
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
 

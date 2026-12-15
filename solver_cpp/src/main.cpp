@@ -82,6 +82,7 @@ void usage() {
                "  --no-pairs only single pieces in the tile phase (no nesting pairs)\n"
                "  --group N  merge nesting pieces into groups of up to N pieces (default 2: pairs)\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
+               "  --grain    fabric grain: pieces keep their original orientation or turn 180 degrees (MR2 mode)\n"
                "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
                "  --stats    print per-worker search statistics\n");
@@ -108,6 +109,7 @@ bool parse_args(int argc, char** argv, Args& a) {
       if (a.config < 0) return false;
     }
     else if (s == "--report") { const char* v = next(); if (!v) return false; a.report = v; }
+    else if (s == "--grain") { a.params.grain = true; a.pairs = false; }
     else if (s == "--block") { const char* v = next(); if (!v) return false; a.block = std::max(0, std::atoi(v)); }
     else if (s == "--sets") { const char* v = next(); if (!v) return false; a.sets = std::max(1, std::atoi(v)); }
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }

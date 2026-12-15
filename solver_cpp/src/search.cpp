@@ -47,6 +47,7 @@ Searcher::Searcher(const Instance& inst, const SearchParams& p, uint64_t seed, D
 // Mostly axis-aligned (long side along the sheet), sometimes any feasible rotation.
 double Searcher::choose_angle(const PieceType& t) {
   if (t.circle) return 0;
+  if (P_.grain) return (rng_.uni() < 0.5 ? 0.0 : kPi) - t.theta0;  // world angle th + theta0 is 0 or 180
   const bool any_axis = t.fit_axis[0] || t.fit_axis[1] || t.fit_axis[2] || t.fit_axis[3];
   if (any_axis && (rng_.uni() < 0.85 || !P_.free_rotation)) {
     const double* weight = t.rot_w;  // long side along the sheet preferred by default
@@ -280,6 +281,7 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
     bool improved = false;
     for (double sg : {1.0, -1.0}) {
       Pose q = p;
+      if (P_.grain && d == 2) continue;
       if (d == 2) {
         q.th += sg * step[d];
         if (!fit_container(t, L, q, cand_)) continue;
