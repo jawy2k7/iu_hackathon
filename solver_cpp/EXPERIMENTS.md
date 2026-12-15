@@ -129,3 +129,11 @@ kaggle kernels output OWNER/ten-thi-nghiem-0 -p out0 --file-pattern 'bench_.*\.t
 ```
 
 Biến thể solver trong benchmark Kaggle khai báo ở `RUN["bench"]["variants"]` của `ml/kaggle/run_kaggle.py`, ví dụ `{"tf97": ["--tile-frac", "0.97"]}`. `RUN["require"]` chặn kernel chạy nhầm bản mã cũ.
+
+## 9. MR2 (cho N bộ, tìm L ngắn nhất), 15/12/2026
+
+Chế độ `--sets N`, đo bằng `tools/bench_mr2.py`; số liệu thô ở `results/mr2/`.
+
+- **Nền (P1):** 24 đề train ngẫu nhiên (seed 7) × N = 5, 10, 15 × 12 s, 2 luồng. 72/72 sơ đồ qua checker. Mật độ trung bình theo N: 0,806 (N=5), 0,801 (N=10), 0,797 (N=15). L/cận diện tích khoảng 1,25. 14/72 lượt `infeasible` vì N bộ cần hơn 6000 mm (chủ yếu N=15), bản vẫn trả số bộ lớn nhất vừa.
+- **Nhiều seed ngắn (P2 ý 1):** 10 đề, N=10. Lấy tốt nhất của 3 seed × 12 s so với một lần 36 s: **kém hơn 0,94%** (0/10 thắng). Một lần 36 s ngắn hơn lần 12 s trung bình 1,22%. Lệch giữa các seed khoảng 0,9%. Kết luận: dồn thời gian vào một lần chạy dài, không chia nhiều lần khởi động. Đã bỏ ý này.
+- Chưa thử: điểm xuất phát từ BLF của Rust, ghép khối cho N lớn, nén LP, lấp mép phải.
