@@ -30,9 +30,10 @@ RUN = {
     # 12/12: cả 1000 file train, cấu hình mặc định, 4 kernel nesting-full-{0..3} (--shard k/4): 18.620 bộ.
     # 12/12: như trên với bản chạy lại nhiều lượt (v2, 12 pole), kernel nesting-v2-0 (1/4 số file): +4 bộ so với baseline, đã gỡ.
     # 12/12: v3 = 24 pole + 92% thời gian cho khối, 4 kernel nesting-v3-{0..3}: 18.756 bộ (+136).
-    # 14/12: v4 = v3 + giữ pool nghiệm gần khả thi (pool_tries 20) + noimp 100, 4 kernel nesting-v4-{0..3}.
-    # 14/12: v4 + --tile-frac 0.97 (biến thể tf97), kernel nesting-v4tf-0 (1/4 số file), so cặp với nesting-v4-0.
-    # 14/12: chiều dài khối mục tiêu 800/600/400 mm (--tile-mm), 125 file (--shard 1/8), kernel nesting-tile-{800,600,400}.
+    # 14/12: v4 = v3 + giữ pool nghiệm gần khả thi (pool_tries 20) + noimp 100, 4 kernel nesting-v4-{0..3}: 18.781 bộ (+25 so với v3).
+    # 14/12: v4 + --tile-frac 0.97 (biến thể tf97), kernel nesting-v4tf-0 (1/4 số file), so cặp với nesting-v4-0: +11 bộ (hơn 11 file, kém 0).
+    # 14/12: chiều dài khối mục tiêu 800/600/400 mm (--tile-mm), 125 file (--shard 1/8), kernel nesting-tile-{800,600,400}: chưa chạy (hàng đợi dừng khi tắt phiên).
+    # 15/12: v5 = v4 + --tile-frac 0.97 (biến thể tf97), 4 kernel nesting-v5-{0..3}; tf97 + --tile-mm 600 trên --shard 1/8, kernel nesting-v5t600-1.
     "ab": None,
     "bench": {
         "secs": 100, "threads": 4, "seeds": [1], "old": False, "files": "all", "chunk": 25,

@@ -227,9 +227,10 @@ Chạy trên 4 kernel Kaggle song song; kernel k nhận các file có số thứ
 | Bản | Số bộ | / cận trên diện tích (22.508) | / cận trừ khe cắt (22.126) | Hiệu suất TB | Không hợp lệ |
 |---|---|---|---|---|---|
 | Trước 12/12 (12 pole, 80% thời gian cho pha khối) | 18.620 | 82,73% | 84,15% | 0,8046 | 0 |
-| **Hiện tại** (24 pole, 92% thời gian cho pha khối) | **18.756** | **83,33%** | **84,77%** | **0,8096** | 0 |
+| v3 (24 pole, 92% thời gian cho pha khối) | 18.756 | 83,33% | 84,77% | 0,8096 | 0 |
+| **v4 = hiện tại** (v3 + pool sơ đồ gần khả thi + tách 100 vòng) | **18.781** | **83,44%** | **84,88%** | **0,8106** | 0 |
 
-So từng file (cùng seed): bản hiện tại hơn ở 163 file (160 file +1 bộ, 3 file +2 bộ), kém ở 30 file (−1 bộ), bằng ở 807 file. Tổng +136 bộ, hiệu suất +0,49 ± 0,06 điểm %. Cả 4 nhóm 250 file đều tăng (+28, +39, +34, +35 bộ). Không file nào đạt đúng cận trên; khoảng cách thường gặp là 2–5 bộ.
+So từng file (cùng seed): v3 hơn bản trước 12/12 ở 163 file (160 file +1 bộ, 3 file +2 bộ), kém ở 30 file (−1 bộ), bằng ở 807 file. Tổng +136 bộ, hiệu suất +0,49 ± 0,06 điểm %. Cả 4 nhóm 250 file đều tăng (+28, +39, +34, +35 bộ). Không file nào đạt đúng cận trên; khoảng cách thường gặp là 2–5 bộ. v4 so với v3: +25 bộ (hơn ở 81 file, kém ở 56), hiệu suất +0,11 ± 0,06 điểm %.
 
 ### Benchmark train (100 s/file, 8 luồng, 2 file chạy song song trên máy 16 luồng)
 

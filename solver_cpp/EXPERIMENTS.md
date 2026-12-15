@@ -1,6 +1,6 @@
-# Nhật ký thí nghiệm solver C++ (cập nhật 14/12/2026)
+# Nhật ký thí nghiệm solver C++ (cập nhật 15/12/2026)
 
-File này liệt kê **mọi hướng đã thử** cho solver trong `solver_cpp/`: hướng đã giữ, hướng trung tính, hướng làm kém đi, và hướng đang đo. Mục đích là để người (hoặc agent) tiếp theo không thử lại những gì đã biết là không có lợi. Mô tả thuật toán đầy đủ nằm trong `solver_cpp/README.md`.
+File này liệt kê **mọi hướng đã thử** cho solver trong `solver_cpp/`: hướng đã giữ, hướng trung tính, hướng làm kém đi, và hướng đang đo. Mục đích là để người (hoặc agent) tiếp theo không thử lại những gì đã biết là không có lợi. Mô tả thuật toán đầy đủ nằm trong `solver_cpp/README.md`. Lý do chọn từng quyết định chính (và vì sao không chọn phương án khác) ở mục 9.
 
 > **Trạng thái mã nguồn.** Mã tương ứng với mọi hướng đã giữ nằm ở commit `106b65c` (nhánh `mihu`). Các hướng làm kém đi đã gỡ khỏi mã, chỉ còn số liệu ở đây.
 >
@@ -24,9 +24,12 @@ Cận trên diện tích Σ floor(L·W / diện tích bộ) = 22.508 bộ. Trừ
 |---|---|---|---|---|---|
 | Trước 12/12 (12 pole, 80% thời gian cho pha khối) | 18.620 | 82,73% | 84,15% | 0,8046 | |
 | **v3** (24 pole, 92% thời gian cho pha khối) | **18.756** | **83,33%** | **84,77%** | **0,8096** | +136 bộ: hơn ở 163 file, kém ở 30, bằng ở 807; hiệu suất +0,49 ± 0,06 điểm % |
-| v4 (v3 + pool + noimp 100) | đang chạy | | | | kernel `nesting-v4-{0..3}` |
+| v4 (v3 + pool + noimp 100) | 18.781 | 83,44% | 84,88% | 0,8106 | +25 bộ: hơn ở 81 file, kém ở 56; hiệu suất +0,11 ± 0,06 điểm % |
+| v5 (v4 + `--tile-frac 0.97`) | đang chạy | | | | kernel `nesting-v5-{0..3}`. Thử trước trên shard 0 với mã v4: +11 bộ, hơn ở 11 file, **không kém file nào**, hiệu suất +0,22 ± 0,07 |
 
 0 lời giải không hợp lệ ở mọi bản. Không file nào đạt đúng cận trên; thường thiếu 2–5 bộ.
+
+**Bài học từ v4:** pool + noimp 100 cho +0,61 ± 0,14 điểm % ở A/B mức khối (một khối, một luồng, xếp từ đầu trong 40 s), nhưng trên toàn tập chỉ còn +0,11 ± 0,06. Giả thuyết (chưa kiểm chứng): trong pipeline thật, mỗi khối còn được chạy tiếp ở giai đoạn B, có mảnh ghép đôi và khối tuần hoàn, nên phần lợi của một lần xếp từ đầu bị pha loãng. Mọi kết quả A/B mức khối cần được xác nhận lại bằng toàn tập.
 
 ## 3. Hướng đã giữ (đang là mặc định)
 
@@ -42,6 +45,7 @@ Cận trên diện tích Σ floor(L·W / diện tích bộ) = 22.508 bộ. Trừ
 | 11/12 | Cắt chu kỳ ở chỗ ít mảnh thò ra nhất (130–190 mm → 15–25 mm) | Trước khi sửa, khối tuần hoàn không bao giờ được chọn | `rewrap_min_extent` |
 | 12/12 | **24 pole** thay vì 12 | +0,43 ± 0,14 (16 pole +0,30; 32 ngang 24; 48 kém hơn 24 −0,11) | `apply_config` case 1 |
 | 12/12 | **92% thời gian cho pha khối** thay vì 80% | Pha toàn cục thêm được bộ ở 0/48 lượt chạy thử | `--tile-frac` |
+| 14/12 | Pool + noimp 100 (xem 2 dòng dưới) trên toàn tập | v4: 18.781 bộ, +25 so với v3 | |
 | 14/12 | **Ở lại chiều dài tách thất bại, pool 20 sơ đồ gần khả thi** (pha khám phá của sparrow): chỉ ở bước co nhỏ nhất | Pool 20: +0,18 ± 0,09 và +0,15 ± 0,06 (2 lần đo, 20 s). Pool 5: +0,08; pool 100: +0,17 | `Searcher::persist`, `SearchParams::pool_tries` |
 | 14/12 | **Tách kiên nhẫn hơn: 100 vòng không cải thiện mới tính một strike** (trước là 40) | Cùng pool 20, ở 40 s: **+0,61 ± 0,14**, thắng 26/40. 70 vòng +0,19; 150 vòng +0,55. Ở 20 s: 200 vòng +0,46, 400 vòng +0,34 | `SearchParams::sep_no_improve` |
 | 14/12 | Dừng sớm trong `overlap_proxy` khi tổng vượt ngưỡng của `eval` (quyết định không đổi) | Lượt dời/giây +3–10% (đo thô) | `src/layout.cpp` |
@@ -93,9 +97,8 @@ Hiện trạng góc xoay: mỗi mảnh được xoay sẵn về hướng có h�
 
 | Thử | Cách đo | Trạng thái |
 |---|---|---|
-| v4 = pool 20 + noimp 100 | Toàn tập, kernel `nesting-v4-{0..3}`, so từng file với v3 | Đang chạy |
-| `--tile-frac 0.97` | 250 file (shard 0), kernel `nesting-v4tf-0`, so với `nesting-v4-0` | Đang chạy |
-| Chiều dài khối mục tiêu `--tile-mm` 800 / 600 / 400 | 125 file (`--shard 1/8`), kernel `nesting-tile-{800,600,400}` | Chờ slot Kaggle. Ở mức khối (mật độ hiệu dụng, 40 s): 400 mm +0,12 ± 0,28; 600 mm +0,18 ± 0,13; 1200 mm −0,68 ± 0,17 |
+| v5 = v4 + `--tile-frac 0.97` | Toàn tập, kernel `nesting-v5-{0..3}`, so từng file với v4 | Đang chạy (từ 15/12) |
+| Chiều dài khối mục tiêu 600 mm (`--tile-mm 600`, cùng tile-frac 0.97) | 125 file (`--shard 1/8`), kernel `nesting-v5t600-1`, so với các file tương ứng của `nesting-v5-1` | Đang chạy. Ở mức khối (mật độ hiệu dụng, 40 s): 400 mm +0,12 ± 0,28; 600 mm +0,18 ± 0,13; 1200 mm −0,68 ± 0,17 |
 
 ## 6. Phát hiện quan trọng
 
@@ -131,3 +134,27 @@ kaggle kernels output OWNER/ten-thi-nghiem-0 -p out0 --file-pattern 'bench_.*\.t
 ```
 
 Biến thể solver trong benchmark Kaggle khai báo ở `RUN["bench"]["variants"]` của `ml/kaggle/run_kaggle.py`, ví dụ `{"tf97": ["--tile-frac", "0.97"]}`. `RUN["require"]` chặn kernel chạy nhầm bản mã cũ.
+
+## 9. Lý do chọn từng quyết định chính
+
+Mỗi dòng ghi: vì sao chọn, các phương án khác đã cân nhắc, và cơ sở (bài báo, số đo, hay đặc điểm của đề).
+
+| Quyết định | Vì sao chọn | Phương án khác đã cân nhắc, vì sao không chọn | Cơ sở |
+|---|---|---|---|
+| **Quy về strip packing**: xếp được n bộ khi và chỉ khi dải ngắn nhất chứa n bộ ≤ 6000 mm | Bài toán "nhiều bộ nhất trên tấm cố định" có phương pháp mạnh nhất ở dạng strip packing | Tối đa hóa số bộ trực tiếp: hàm mục tiêu rời rạc, rất khó tìm kiếm cục bộ | Tương đương toán học; khung của sparrow |
+| **GLS kiểu sparrow** (cho phép chồng lấn tạm, phạt có trọng số, co dải) | Hiện là phương pháp mạnh nhất cho xếp đa giác bất quy tắc trên các bộ benchmark chuẩn; mã nguồn mở nên kiểm chứng được | (1) Xếp tham lam trái–dưới + thuật toán di truyền chọn thứ tự: kém vài điểm % mật độ. (2) No-fit polygon (GCS, SVGnest): NFP của đa giác lõm 256 đỉnh, xoay tự do, khó tính bền vững và tốn bộ nhớ. (3) MIP/chính xác: chỉ giải được vài chục mảnh, đề có 100–400 mảnh/tấm trong 120 s. (4) Học tăng cường đầu–cuối: không có dữ liệu/thời gian, và các công trình đã đọc chưa hơn metaheuristic ở bài toán cỡ này | Khảo sát SOTA (Gardeyn & Vanden Berghe 2025; Elkeran 2013; các bài MergeDJD 2026) |
+| **C++17, không thư viện ngoài, build `-static`** | GLS cần hàng triệu phép thử va chạm mỗi phút; máy chấm chưa rõ môi trường | Python/NumPy: ước lượng chậm 1–2 bậc độ lớn ở vòng lặp va chạm (chưa đo). Rust (như sparrow): đội quen C++ hơn | Đo: một lần `eval` ~2 µs |
+| **Ghép khối k bộ + knapsack** | Mọi bộ giống hệt nhau: xếp chặt một khối nhỏ rồi nhân bản; GLS trên 30–100 mảnh hội tụ tốt hơn nhiều so với 400 mảnh của cả tấm | GLS trên cả tấm (pha toàn cục): 0/48 lần thêm được bộ | 170 → 175 bộ trên 10 file (30 s); đặc điểm đề (bộ lặp lại) |
+| **Khối tuần hoàn** | Khối thẳng có 2 vách đứng nên các bản sao không cài răng lược vào nhau; biên tuần hoàn bỏ vách đó, chỉ mất phần thò ở 2 đầu dãy | Khối thẳng dài hơn: ít vách hơn nhưng GLS chậm hơn (1200 mm kém 800 mm 0,68 điểm %) | +0,75 ± 0,10 điểm %, thắng 36/40 |
+| **Ghép đôi mảnh dạng keyhole** | Thân trước/sau của quần cài vào nhau khi xoay 180°; ghép sẵn giúp GLS không phải tự tìm cách cài | Đối tượng nhiều đa giác: phải sửa mọi hàm hình học. Keyhole (2 đường bao nối bằng cầu nối độ rộng 0) dùng lại nguyên mã va chạm, pole, điểm-trong-đa-giác | "Pairwise clustering" của GCS (Elkeran 2013); đo +1,13 ± 0,29 |
+| **Giữ cặp 2 mảnh, không gộp 3–4** | Gộp nhiều hơn không có lợi | MergeDJD (gộp lặp nhiều mảnh) | Đo: +0,03 / −0,08, trung tính |
+| **LightGBM chỉ chạy 1 lần lúc khởi động** | Dữ liệu dạng bảng, vài nghìn dòng: cây tăng cường là lựa chọn chuẩn; xuất được thành mảng C++, không cần thư viện lúc chạy | Mạng nơ-ron: cần nhiều dữ liệu hơn, khó nhúng vào C++. ML trong vòng lặp tìm kiếm: một lần dự đoán chậm hơn một lần `eval` (~2 µs) | logloss holdout 0,538 so với 0,593 của hằng số; nhưng mật độ chỉ hơn hằng số trong sai số |
+| **4 góc trục trong hệ hộp bao nhỏ nhất** | Rập quần là các mảnh dài; hệ hộp bao nhỏ nhất làm mảnh chiếm ít chỗ nhất khi nằm dọc/ngang | Xoay tự do (`--free`), góc dựng thẳng cạnh vát, hệ theo hướng gốc của file đề: đều kém hơn | Đo: hướng gốc −1,86 ± 0,19; góc vát −0,31; `--free` kém hơn ở benchmark |
+| **24 pole** | Đo chồng lấn chính xác hơn với mảnh dài, mảnh cong | 12/16/32/48 pole | Quét: 16 +0,30, 24 +0,43, 32 ngang 24, 48 kém hơn |
+| **92% thời gian cho pha khối** | Pha toàn cục gần như vô dụng | Giữ 80% | 0/48 lượt pha toàn cục thêm được bộ; v3 +136 bộ trên 1000 file |
+| **Pool sơ đồ gần khả thi ở bước co nhỏ nhất** | Phát hiện: kết quả phụ thuộc seed nhiều hơn thời gian, vì đã kẹt cực tiểu sâu thì chạy tiếp không thoát. Ở lại chiều dài khó và xáo trộn có kiểm soát là cách thoát | Chạy lại nhiều lượt từ đầu (`--restarts`): +4 bộ/250 file, không có ý nghĩa. Dùng pool ở mọi bước co: −0,31 | Pha khám phá của sparrow; đo +0,15–0,18 |
+| **Tách 100 vòng không cải thiện** | Cho mỗi lần tách đủ thời gian hạ chồng lấn trước khi bỏ cuộc | 40 (cũ), 70, 150, 200, 400 vòng | Sparrow dùng giới hạn lớn hơn mình nhiều; quét: 100 tốt nhất (+0,61 ± 0,14 cùng pool) |
+| **Không làm mỗi bước dời đắt hơn** | Thời gian là tài nguyên chính: lượt dời rẻ thì có nhiều lượt hơn | Tinh chỉnh top-2/3 (như sparrow), trọng số GLS mạnh hơn, nhiều mẫu hơn | Đo: −0,42 / −0,80 / −0,66 |
+| **Dừng sớm trong `overlap_proxy`** | Hàm này chiếm 44% thời gian; dừng sớm không đổi quyết định nào | AVX2: chỉ +0–8% và có rủi ro máy chấm thiếu lệnh | Profile bằng luồng lấy mẫu RIP |
+| **Đánh giá bằng A/B so cặp 40 file × 2 seed, chốt bằng 1000 file** | Nhiễu seed ~1,1% lớn hơn hầu hết hiệu ứng cần đo | Benchmark 10–16 file như lúc đầu: từng cho kết luận sai (ví dụ 319 = 319 bộ không phân biệt được) | Độ lệch chuẩn đo trên 8 seed × nhiều file |
+| **Khe 1,0001 mm khi tìm kiếm** | An toàn trước sai số làm tròn; checker cần ≥ 1 − 1e-6 | Khe đúng 1 mm: thêm được bộ ở ca vừa khít (s07: 9 → 10) nhưng rủi ro lời giải không hợp lệ | Đội cần chốt (xem README, mục Biên an toàn) |
