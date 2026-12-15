@@ -269,6 +269,12 @@ Instance load_instance(const std::string& path) {
   inst.L = get_num(root.get("L"), "L");
   inst.W = get_num(root.get("W"), "W");
   if (inst.L <= 0 || inst.W <= 0) throw std::runtime_error("L and W must be positive");
+  if (const JVal* d = root.get("demands")) {
+    const JVal* v = d->kind == JVal::Obj ? d->get("sets") : d;
+    if (v && v->kind == JVal::Num && v->num >= 1 && v->num <= 1e6) inst.demand_sets = static_cast<int>(v->num);
+  }
+  if (const JVal* o = root.get("objective"))
+    if (o->kind == JVal::Str && o->str == "min_length") inst.min_length = true;
   const JVal* pieces = root.get("pieces");
   if (!pieces || pieces->kind != JVal::Arr) throw std::runtime_error("missing pieces array");
   for (const JVal& pv : pieces->arr) {

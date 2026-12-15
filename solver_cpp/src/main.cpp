@@ -2,6 +2,7 @@
 // Usage: nest <input.json> [output.json|-] [--time SEC] [--threads N] [--seed S] [--quiet]
 #include <algorithm>
 #include <chrono>
+#include <fstream>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -24,7 +25,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 struct Args {
-  std::string in, out = "-";
+  std::string in, out = "-", report;
   double time = 100.0;
   int threads = 0;
   uint64_t seed = 1;
@@ -38,6 +39,7 @@ struct Args {
   int group = 2;           // largest number of pieces merged into one rigid item (2: pairs only)
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
+  int sets = 0;            // >0: MR2 mode, strip-pack exactly this many sets as short as possible
   SearchParams params;
 };
 
@@ -79,6 +81,7 @@ void usage() {
                "  --no-pairs only single pieces in the tile phase (no nesting pairs)\n"
                "  --group N  merge nesting pieces into groups of up to N pieces (default 2: pairs)\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
+               "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
                "  --stats    print per-worker search statistics\n");
 }
 
@@ -102,6 +105,8 @@ bool parse_args(int argc, char** argv, Args& a) {
       a.config = config_index(v);
       if (a.config < 0) return false;
     }
+    else if (s == "--report") { const char* v = next(); if (!v) return false; a.report = v; }
+    else if (s == "--sets") { const char* v = next(); if (!v) return false; a.sets = std::max(1, std::atoi(v)); }
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }
     else if (s == "--tile-frac") { const char* v = next(); if (!v) return false; a.tile_frac = std::clamp(std::atof(v), 0.0, 1.0); }
     else if (s == "--time") { const char* v = next(); if (!v) return false; a.time = std::atof(v); }
@@ -299,6 +304,46 @@ void worker(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, in
   }
 }
 
+// MR2: pack exactly `n` sets into the shortest strip (any length). Half of the workers use single pieces,
+// half use nesting pairs as rigid items (when available); the shortest feasible layout wins.
+std::vector<Item> sets_mode(const Instance& inst, const Args& a, int n, int threads, Deadline dl, Clock::time_point t0) {
+  Pairing pr;
+  if (a.pairs && threads >= 2) pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time));
+  const bool have_pairs = !pr.parts.empty();
+  struct Res { std::vector<Item> items; double len = 1e18; };
+  std::vector<Res> res(threads);
+  std::vector<std::thread> pool;
+  for (int k = 0; k < threads; ++k)
+    pool.emplace_back([&, k]() {
+      try {
+        const uint64_t seed = a.seed * 1000003ULL + k;
+        Layout L(inst, inst.L);
+        if (have_pairs && k % 2 == 1) {
+          Searcher S(pr.inst, a.params, seed, dl);
+          Layout LP(pr.inst, inst.L);
+          S.minimize_pool(LP, pair_pool(pr, n));
+          L.rebuild(expand_pairs(pr, LP.items), LP.strip);
+          Searcher S2(inst, a.params, seed + 7, dl);  // pieces again: the split layout may shrink further
+          S2.continue_strip(L);
+        } else {
+          Searcher S(inst, a.params, seed, dl);
+          S.minimize_strip(L, n);
+        }
+        res[k].items = L.items;
+        res[k].len = L.max_x() + kEdge;
+      } catch (const std::exception& e) {
+        std::fprintf(stderr, "worker %d stopped: %s\n", k, e.what());
+      }
+    });
+  for (auto& th : pool) th.join();
+  int bi = 0;
+  for (int k = 0; k < threads; ++k) {
+    if (!a.quiet) std::fprintf(stderr, "[%6.2fs] worker %d (%s): length %.1f\n", seconds_since(t0), k, have_pairs && k % 2 ? "pairs" : "single", res[k].len);
+    if (res[k].len < res[bi].len) bi = k;
+  }
+  return res[bi].items;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -311,6 +356,7 @@ int main(int argc, char** argv) {
   Instance inst;
   try {
     inst = load_instance(a.in);
+    if (a.sets == 0 && inst.min_length && inst.demand_sets > 0) a.sets = inst.demand_sets;
     PrepParams pp;
     preprocess(inst, pp);
     // Both models were trained on features of the default preprocessing; rot_w survives a re-run.
@@ -343,6 +389,49 @@ int main(int argc, char** argv) {
   const int n_ub = impossible ? 0 : static_cast<int>(std::min(1e7, std::floor(inst.L * inst.W / inst.set_area)));
 
   std::vector<Item> best;
+  if (a.sets > 0 && !impossible) {
+    const double Lorig = inst.L;
+    inst.L = std::max(inst.L, 3.0 * a.sets * inst.set_area / inst.W + 3000.0);  // MR2: length is free
+    const double reserve = 1.5 + 0.02 * a.time;
+    const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::max(0.5, a.time - reserve)))};
+    const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
+    int req = a.sets;
+    // First try at 60% of the budget; if N sets need more than the sheet, retry with fewer sets (largest that fits).
+    const auto budget = std::chrono::duration<double>(std::max(0.5, a.time - reserve));
+    const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * 0.6)};
+    best = sets_mode(inst, a, req, threads, dl_first, t0);
+    auto need_of = [&](const std::vector<Item>& its) { double nd = 0; Placed q; for (const Item& it : its) { transform_shape(inst.types[it.type], it.pose, q); nd = std::max(nd, q.box.x1); } return nd; };
+    double first_need = need_of(best);
+    while (first_need > Lorig && req > 1 && !dl.expired()) {
+      req = std::max(1, std::min(req - 1, static_cast<int>(std::floor(req * Lorig / first_need))));
+      const auto left = std::chrono::duration<double>(dl.t - Clock::now());
+      const Deadline dl2{Clock::now() + std::chrono::duration_cast<Clock::duration>(left * 0.5)};
+      best = sets_mode(inst, a, req, threads, dl2, t0);
+      first_need = need_of(best);
+    }
+    if (first_need > Lorig) best = sets_mode(inst, a, 1, threads, Deadline{Clock::now() + std::chrono::milliseconds(500)}, t0);
+    // Keep only pieces inside the real sheet; incomplete sets are dropped by finalize (removing a set keeps validity).
+    std::vector<Item> kept;
+    Placed g;
+    for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); if (g.box.x1 <= Lorig + 1e-9) kept.push_back(it); }
+    const bool fits = kept.size() == best.size();
+    double need = 0;
+    for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); need = std::max(need, g.box.x1); }
+    int ns = 0;
+    std::vector<Placement> pl = finalize(inst, fits ? best : kept, &ns);
+    write_solution(a.out, inst, pl);
+    double used = 0;
+    for (const Placement& p : pl) { Placed h; Item tmp; tmp.type = p.type; tmp.pose = p.pose; transform_shape(inst.types[tmp.type], tmp.pose, h); used = std::max(used, h.box.x1); }
+    char buf[600];
+    std::snprintf(buf, sizeof buf,
+      "{\"mr2\":true,\"status\":\"%s\",\"sets\":%d,\"requested\":%d,\"length\":%.4f,\"length_needed\":%.4f,\"density\":%.4f,"
+      "\"lower_bound\":%.4f,\"leftover\":{\"x0\":%.4f,\"length\":%.4f,\"width\":%.4f},\"time_s\":%.2f}",
+      ns == a.sets ? "ok" : "infeasible", ns, a.sets, used, need, used > 0 ? ns * inst.set_area / (inst.W * used) : 0.0,
+      a.sets * inst.set_area / inst.W, used, std::max(0.0, Lorig - used), inst.W, seconds_since(t0));
+    std::fprintf(stderr, "%s\n", buf);
+    if (!a.report.empty()) { std::ofstream rf(a.report); rf << buf << "\n"; }
+    return ns == a.sets ? 0 : 3;
+  }
   if (n_ub > 0) {
     const double reserve = 1.5 + 0.02 * a.time;
     const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(

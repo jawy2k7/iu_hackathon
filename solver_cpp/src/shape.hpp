@@ -37,6 +37,8 @@ struct Instance {
   std::vector<PieceType> types;
   double set_area = 0;
   int pieces_per_set = 0;
+  int demand_sets = 0;        // MR2: "demands": {"sets": N} or N
+  bool min_length = false;    // MR2: "objective": "min_length"
 };
 
 struct PrepParams {
