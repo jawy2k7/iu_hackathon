@@ -16,6 +16,16 @@ CHECK = os.path.join(HERE, "checker.py")
 COLS = ["de", "N", "seed", "status", "sets", "L", "density", "lower_bound", "ratio", "valid", "secs"]
 
 
+def nlist(path, spec):
+    """'5,10,max': max = so bo toi da theo can dien tich (6000 x W / dien tich 1 bo)."""
+    d = json.load(open(path))
+    def area(p):
+        if "radius" in p: return 3.141592653589793 * p["radius"] ** 2
+        v = p["vertices"]; return abs(sum(v[i][0] * v[(i + 1) % len(v)][1] - v[(i + 1) % len(v)][0] * v[i][1] for i in range(len(v)))) / 2
+    nmax = max(1, int(d["L"] * d["W"] // sum(area(p) * p["quantity"] for p in d["pieces"])))
+    return sorted({nmax if t == "max" else int(t) for t in spec.split(",")})
+
+
 def one(job):
     path, de, n, seed, secs, threads, extra = job
     with tempfile.TemporaryDirectory() as td:
@@ -56,7 +66,7 @@ def main():
     jobs = []
     for i in ids:
         de = f"set_{i:06d}"
-        for n in map(int, a.N.split(",")):
+        for n in nlist(os.path.join(a.data, de + ".json"), a.N):
             for s in map(int, a.seeds.split(",")):
                 if (de, str(n), str(s)) not in done:
                     jobs.append((os.path.join(a.data, de + ".json"), de, n, s, a.time, a.threads, a.extra.split()))
