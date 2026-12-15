@@ -104,14 +104,20 @@ std::vector<Part> members(const Pairing& pr, int x) {
 }
 
 // Merges types a and b (pieces or composites) into a new composite if that pays off; returns its index.
-int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain) {
+int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, bool filler_mode = false) {
   const PieceType t = pr.inst.types[a], u = pr.inst.types[b];  // copies: types grows below
+  if (pp.max_tilt_deg < 45.0) {
+    // Preserve grainline constraint: only pair pieces whose local frame angles match mod 90 deg.
+    double d = std::fmod(t.theta0 - u.theta0, kPi / 2);
+    if (d < 0) d += kPi / 2;
+    if (std::min(d, kPi / 2 - d) > 1e-4) return -1;
+  }
   Placed ga, gu;
   transform_shape(t, {0, 0, 0}, ga);
   const Contact c = best_contact(t, u, ga, pr.inst.W);
-  // Two pieces: the pair must fill its box better than either piece. Groups (a member is already a
-  // composite): the merged box must save min_gain of the two separate boxes, i.e. less waste.
-  const bool group = a >= pr.n_orig || b >= pr.n_orig;
+  // Two pieces: the pair must fill its box better than either piece. Groups (or small concave-fillers):
+  // the merged box must save min_gain of the two separate boxes, i.e. less waste.
+  const bool group = filler_mode || a >= pr.n_orig || b >= pr.n_orig;
   const double boxes = t.area / fill(t) + u.area / fill(u);
   const double gain = group ? 1.0 - c.area / boxes : (t.area + u.area) / c.area - std::max(fill(t), fill(u));
   if (!(gain >= min_gain)) return -1;
@@ -145,16 +151,34 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   Pairing pr;
   pr.inst = inst;
   pr.n_orig = static_cast<int>(inst.types.size());
-  std::vector<int> cand;
+  std::vector<int> all_poly;
   for (int t = 0; t < pr.n_orig; ++t)
-    if (!inst.types[t].circle && inst.types[t].qty > 0) cand.push_back(t);
-  std::sort(cand.begin(), cand.end(), [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
+    if (!inst.types[t].circle && inst.types[t].qty > 0) all_poly.push_back(t);
+  std::sort(all_poly.begin(), all_poly.end(), [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
+  std::vector<int> cand = all_poly;
   if (cand.size() > kMaxTypes) cand.resize(kMaxTypes);
 
   std::vector<int> fresh;  // composites created in the last round
   for (size_t i = 0; i < cand.size() && !dl.expired(); ++i)
     for (size_t j = i; j < cand.size() && !dl.expired(); ++j)
       if (const int c = try_merge(pr, cand[i], cand[j], pp, min_gain); c >= 0) fresh.push_back(c);
+
+  // Small concave-filler keyhole pairing: nest smaller pieces inside concave notches of large pieces.
+  std::vector<int> fillers;
+  for (size_t i = kMaxTypes; i < all_poly.size() && fillers.size() < 6; ++i) fillers.push_back(all_poly[i]);
+  for (int big : cand) {
+    if (dl.expired()) break;
+    if (fill(pr.inst.types[big]) >= 0.85) continue;
+    for (int sm : cand) {
+      if (dl.expired()) break;
+      if (pr.inst.types[sm].area > 0.35 * pr.inst.types[big].area) continue;
+      if (const int c = try_merge(pr, big, sm, pp, std::max(min_gain, 0.06), true); c >= 0) fresh.push_back(c);
+    }
+    for (int sm : fillers) {
+      if (dl.expired()) break;
+      if (const int c = try_merge(pr, big, sm, pp, std::max(min_gain, 0.06), true); c >= 0) fresh.push_back(c);
+    }
+  }
 
   auto size_of = [&](int x) { return x < pr.n_orig ? 1 : static_cast<int>(pr.parts[x - pr.n_orig].size()); };
   auto gain_of = [&](int x) { return pr.gain[x - pr.n_orig]; };

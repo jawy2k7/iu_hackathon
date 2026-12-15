@@ -30,10 +30,10 @@ struct Args {
   uint64_t seed = 1;
   bool quiet = false;
   bool stats = false;
-  double tile_frac = 0.92;  // share of the search budget spent on tiles (0 disables tiling)
+  double tile_frac = 0.97;  // share of the search budget spent on tiles (v5: +11 sets / 250 files)
   double tile_mm = 800;     // tile length the preferred tile sizes aim at
-  double stage_a = 0.5;     // share of the tile phase for stage A (fresh packing)
-  double paired_share = 0.5;  // share of the stage A threads that pack nesting pairs
+  double stage_a = 0.65;    // share of the tile phase for stage A (fresh packing)
+  double paired_share = 0.75;  // share of the stage A threads that pack nesting pairs
   bool ml = true;          // learned rotation prior + configuration choice
   bool periodic = true;    // periodic tiles (blocks that interlock when repeated)
   bool pairs = true;       // half of the first tile stage packs nesting pairs as rigid items

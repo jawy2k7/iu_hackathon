@@ -113,11 +113,11 @@ def _bl_scan(s, x_start, step, L, W,
              S_p0, S_np, S_w, S_h, S_ix0, S_ix1, S_iy0, S_iy1,
              P_v0, P_nv, P_bot, P_top, P_x0, P_x1, P_y0, P_y1,
              V_x, V_y, V_a, V_an,
-             Q_s, Q_x, Q_y, nq, buf_lo, buf_hi, t_end):
-    """Tìm điểm trái-dưới: X nhỏ nhất (theo lưới bước step, từ x_start) có Y trống.
+             Q_s, Q_x, Q_y, nq, buf_lo, buf_hi, t_end, x_limit):
+    """Tìm điểm trái-dưới: X nhỏ nhất (theo lưới bước step, từ x_start, không vượt x_limit) có Y trống.
 
-    Trả về (x, y); x = -1 nếu không đặt được, x = -2 nếu quá t_end (time.monotonic()) giữa lúc quét.
-    Cứ 16 bước quét xem giờ một lần, để một lần quét dài (đề rất nhiều mảnh, bước nhỏ) không vượt hạn.
+    Trả về (x, y); x = -1 nếu hết chỗ tới mép phải, x = -2 nếu quá t_end,
+    x = -3 (kèm y = x kế tiếp chưa quét) nếu vượt x_limit (cắt sớm góc).
     """
     xmax = L - S_w[s]
     ymax = W - S_h[s]
@@ -134,8 +134,12 @@ def _bl_scan(s, x_start, step, L, W,
             if now > t_end:
                 return -2.0, -2.0
         if x >= xmax:
+            if xmax > x_limit:
+                return -3.0, x
             x = xmax
             last = True
+        elif x > x_limit:
+            return -3.0, x
         cnt = _line_intervals(s, 0, x, np.inf, S_p0, S_np, S_ix0, S_ix1, S_iy0, S_iy1,
                               P_v0, P_nv, P_bot, P_top, P_x0, P_x1, P_y0, P_y1,
                               V_x, V_y, V_a, V_an, Q_s, Q_x, Q_y, nq, buf_lo, buf_hi)
@@ -447,13 +451,13 @@ class Packer:
             self.Q_s[k], self.Q_x[k], self.Q_y[k] = s, x, y
             self.nq += 1
 
-    def _scan(self, s: int) -> tuple[float, float]:
+    def _scan(self, s: int, x_limit: float = math.inf) -> tuple[float, float]:
         a = self.A
         return _bl_scan(s, self.ptr[s], self.step, self.L, self.W,
                         a.S_p0, a.S_np, a.S_w, a.S_h, a.S_ix0, a.S_ix1, a.S_iy0, a.S_iy1,
                         a.P_v0, a.P_nv, a.P_bot, a.P_top, a.P_x0, a.P_x1, a.P_y0, a.P_y1,
                         a.V_x, a.V_y, a.V_a, a.V_an,
-                        self.Q_s, self.Q_x, self.Q_y, self.nq, self.buf_lo, self.buf_hi, self.t_end)
+                        self.Q_s, self.Q_x, self.Q_y, self.nq, self.buf_lo, self.buf_hi, self.t_end, x_limit)
 
     def _compact(self, s: int, x: float, y: float) -> tuple[float, float]:
         a = self.A
@@ -463,14 +467,19 @@ class Packer:
                         self.Q_s, self.Q_x, self.Q_y, self.nq, self.buf_lo, self.buf_hi)
 
     def place(self, shape_ids: list[int]) -> int | None:
-        """Đặt một mảnh, chọn góc có mép phải nhỏ nhất. Trả về chỉ số hình, None nếu hết chỗ."""
+        """Đặt một mảnh, chọn góc có mép phải nhỏ nhất. Có cắt sớm quét góc khi không thể thắng best hiện có."""
         best = None
         for s in shape_ids:
             if self.ptr[s] < 0:
                 continue
-            x, y = self._scan(s)
+            x_limit = math.inf if best is None else best[0][0] - self.shapes[s].w + 1e-6
+            x, y = self._scan(s, x_limit)
             if x == -2.0:  # hết giờ giữa lúc quét: không đặt gì, vòng gọi sẽ thấy deadline hết
                 return None
+            if x == -3.0:  # cắt sớm: mọi điểm lưới < y đã thử và hỏng; giữ tiến độ quét an toàn
+                if y > self.ptr[s]:
+                    self.ptr[s] = y
+                continue
             if x < 0:
                 self.ptr[s] = -1.0  # vùng trống chỉ thu hẹp: hình này không bao giờ đặt được nữa
                 continue
@@ -841,7 +850,15 @@ def _compress(arr: Arrays, groups: list[list[int]], G_t: np.ndarray, G_s: np.nda
         for i in np.nonzero(S_w[G_s] > nxt)[0]:
             s = min(groups[G_t[i]], key=lambda q: S_w[q])
             G_s[i], G_y[i] = s, min(G_y[i], W - arr.S_h[s])
-        np.minimum(G_x, nxt - S_w[G_s], out=G_x)
+        # co kiểu sparrow: 70 % cắt lát dọc ngẫu nhiên để tận dụng khe giữa tấm, 30 % ép theo tỉ lệ
+        if cur > nxt and cur > 0:
+            if rng.random() < 0.7:
+                xs = rng.random() * nxt
+                cx = G_x + 0.5 * S_w[G_s]
+                G_x[cx > xs] -= (cur - nxt)
+            else:
+                G_x *= (nxt / cur)
+        np.clip(G_x, 0.0, nxt - S_w[G_s], out=G_x)
         if resolve(A, T_s0, T_ns, G_t, G_s, G_x, G_y, nxt, W, deadline, rng):
             cur = nxt
             saved = (G_s.copy(), G_x.copy(), G_y.copy())
