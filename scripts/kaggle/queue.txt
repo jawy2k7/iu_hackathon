@@ -95,3 +95,10 @@ iu-ghep2-m1                    | --portfolio on --portfolio-set =xk_mbr --no-gls
 iu-ghep2-m2                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
 iu-ghep2-m3                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
 iu-ghep2-m4                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=4/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
+
+# Ghép 4 nhân đầy đủ (15/12): 3 luồng C++ + 1 tiến trình Python trên cùng máy 4 CPU (--jobs=1, hết 4 nhân/đề).
+# 4 kernel x 250 đề (--manh=k/4), mỗi kernel ~6,6 giờ, tổng đủ 1000 đề train (cùng giới hạn 8° và --ml-oof).
+iu-ghep4-m0                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=0/4 --cpp ghep --luong 4
+iu-ghep4-m1                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=1/4 --cpp ghep --luong 4
+iu-ghep4-m2                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/4 --cpp ghep --luong 4
+iu-ghep4-m3                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/4 --cpp ghep --luong 4
