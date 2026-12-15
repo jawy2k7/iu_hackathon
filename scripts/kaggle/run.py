@@ -109,6 +109,9 @@ def main() -> int:
     rev = open(os.path.join(base, "REVISION")).read().strip() if os.path.exists(os.path.join(base, "REVISION")) else "?"
     print(f"repo {repo} (commit {rev}), train {train}: {len(os.listdir(train))} file", flush=True)
     py = python_313(repo)
+    build_sh = os.path.join(repo, "solver_cpp", "build.sh")
+    if os.path.isfile(build_sh):
+        sh(["sh", build_sh], cwd=repo, check=False)
     args_a, args_b, luu, manh, jobs = split_args(BENCH_SOLVER_ARGS)
     runs = [("", args_a)] + ([("_b", args_b)] if args_b is not None else [])
     if jobs is None:

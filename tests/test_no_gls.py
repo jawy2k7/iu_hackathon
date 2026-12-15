@@ -39,13 +39,31 @@ class TestNoGls(unittest.TestCase):
             self.assertTrue(verify(inp, {"placements": placements}, gap=1.0005)["valid"])
 
     def test_cli_flag_passed(self) -> None:
-        """--no-gls truyền use_gls=False xuống solve(); mặc định là True."""
+        """Mặc định (bản nộp) tắt GLS chừa giờ cố định; --gls on bật lại; --no-gls luôn tắt."""
         path, _ = self._problem()
         out = path.replace("in.json", "out.json")
-        for extra, want in (([], True), (["--no-gls"], False), (["--no-gls", "--portfolio", "off"], False)):
+        for extra, want in (([], False), (["--gls", "on"], True), (["--no-gls"], False),
+                            (["--gls", "on", "--no-gls"], False), (["--no-gls", "--portfolio", "off"], False)):
             with mock.patch.object(solve, "solve", return_value=([], {"n": 0, "WA": 0.0, "utilization": 0.0})) as m:
                 solve.main([path, out, "--time", "30", "--bound-stop", "off"] + extra)
             self.assertEqual(m.call_args.kwargs["use_gls"], want, extra)
+
+    def test_default_is_submission(self) -> None:
+        """Không tham số = --cpp ghep --portfolio-set =xk_mbr --no-gls --retry moi --goc-mbr duoi8 --gls-gan 25."""
+        path, _ = self._problem()
+        out = path.replace("in.json", "out.json")
+        ok = mock.MagicMock(return_value=([], {"n": 0, "WA": 0.0, "utilization": 0.0}))
+        for extra, want in (([], ["xk_mbr"]), (["--portfolio-set", ""], [c.name for c in placer.PORTFOLIO]),
+                            (["--portfolio", "off"], None)):
+            with mock.patch.object(solve, "solve", ok) as m:
+                solve.main([path, out, "--time", "30", "--bound-stop", "off"] + extra)
+            kw = m.call_args.kwargs
+            pf = kw["portfolio"]
+            self.assertEqual(None if pf is None else [c.name for c in pf], want, extra)
+            if pf is not None and want == ["xk_mbr"]:
+                self.assertEqual(pf[0].angles, placer.cap_mbr(placer.CONFIGS["xk_mbr"].angles))
+            self.assertEqual((kw["cpp"], kw["goc_mbr"], kw["retry"], kw["use_gls"], kw["gls_gan"], kw["gls_gan_du"], kw["gls_gan_nguon"]),
+                             ("ghep", "duoi8", "moi", False, 25.0, 0.02, "ban_sua"), extra)
 
     def test_scan_stops_at_deadline(self) -> None:
         """Quá hạn giữa lúc quét: _bl_scan trả -2, Packer.place trả None, _blf_run dừng với nghiệm hợp lệ."""

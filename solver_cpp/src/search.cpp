@@ -1,0 +1,484 @@
+#include "search.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <limits>
+
+namespace {
+constexpr double kInf = std::numeric_limits<double>::infinity();
+
+std::vector<int> one_set_by_area(const Instance& inst, int n_sets) {
+  std::vector<int> order;
+  for (size_t t = 0; t < inst.types.size(); ++t)
+    for (int k = 0; k < inst.types[t].qty * n_sets; ++k) order.push_back(static_cast<int>(t));
+  std::stable_sort(order.begin(), order.end(),
+                   [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
+  return order;
+}
+
+// A periodic layout cannot be shorter than its widest item plus the gap: an item would then overlap
+// its own image, which the collision graph does not see (a one-item tile would shrink to nothing).
+double strip_floor(const Layout& T) {
+  if (!T.periodic) return 0.0;
+  double w = 0;
+  for (const Placed& g : T.geo) w = std::max(w, g.box.x1 - g.box.x0);
+  return w + kGap;
+}
+}  // namespace
+
+double Rng::normal() {
+  const double u = std::max(uni(), 1e-300), v = uni();
+  return std::sqrt(-2.0 * std::log(u)) * std::cos(2 * kPi * v);
+}
+
+int count_sets(const Instance& inst, const std::vector<Item>& items) {
+  if (inst.types.empty()) return 0;
+  std::vector<int> cnt(inst.types.size(), 0);
+  for (const Item& it : items) ++cnt[it.type];
+  int n = std::numeric_limits<int>::max();
+  for (size_t t = 0; t < inst.types.size(); ++t) n = std::min(n, cnt[t] / inst.types[t].qty);
+  return n;
+}
+
+Searcher::Searcher(const Instance& inst, const SearchParams& p, uint64_t seed, Deadline dl)
+    : inst_(inst), P_(p), rng_(seed), dl_(dl) {}
+
+// Mostly axis-aligned (long side along the sheet), sometimes any feasible rotation.
+double Searcher::choose_angle(const PieceType& t) {
+  if (t.circle) return 0;
+  const bool any_axis = t.fit_axis[0] || t.fit_axis[1] || t.fit_axis[2] || t.fit_axis[3];
+  if (any_axis && (rng_.uni() < 0.85 || !P_.free_rotation)) {
+    const double* weight = t.rot_w;  // long side along the sheet preferred by default
+    double total = 0;
+    int last_k = 0;
+    for (int k = 0; k < 4; ++k) {
+      if (t.fit_axis[k]) {
+        total += weight[k];
+        last_k = k;
+      }
+    }
+    double u = rng_.uni() * total;
+    for (int k = 0; k < 4; ++k) {
+      if (!t.fit_axis[k]) continue;
+      if (u < weight[k]) return k * kPi / 2;
+      u -= weight[k];
+    }
+    return last_k * kPi / 2;
+  }
+  return t.fit_angles[rng_.below(t.fit_angles.size())];
+}
+
+namespace {
+// Adjusts (dx, dy) so that box moved by it lies inside [0, strip] x [0, W]; false if it cannot fit.
+// Periodic layouts have no x walls: the left edge is wrapped into [0, strip) instead.
+bool clamp_shift(const Box& b, const Layout& L, double W, double& dx, double& dy) {
+  const double strip = L.strip;
+  if (b.y1 - b.y0 > W - 2 * kEdge) return false;
+  if (L.periodic) {
+    if (b.x1 - b.x0 > strip - kGap) return false;  // would touch its own image
+    dx -= strip * std::floor((b.x0 + dx) / strip);
+  } else if (b.x1 - b.x0 > strip - 2 * kEdge) {
+    return false;
+  } else if (b.x0 + dx < kEdge) {
+    dx = kEdge - b.x0;
+  } else if (b.x1 + dx > strip - kEdge) {
+    dx = strip - kEdge - b.x1;
+  }
+  if (b.y0 + dy < kEdge) dy = kEdge - b.y0;
+  else if (b.y1 + dy > W - kEdge) dy = W - kEdge - b.y1;
+  return true;
+}
+}  // namespace
+
+bool Searcher::fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g) {
+  transform_shape(t, p, g);
+  double dx = 0, dy = 0;
+  if (!clamp_shift(g.box, L, inst_.W, dx, dy)) return false;
+  if (dx != 0 || dy != 0) {
+    translate(g, dx, dy);
+    p.x += dx;
+    p.y += dy;
+  }
+  return true;
+}
+
+// g = src moved by (dx, dy), pushed back inside the container: no re-rotation needed.
+bool Searcher::shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g) {
+  if (!clamp_shift(src.box, L, inst_.W, dx, dy)) return false;
+  translated(src, dx, dy, g);
+  p.x += dx;
+  p.y += dy;
+  return true;
+}
+
+// Left-bottom fill by sampling: best collision-free pose by (right edge, then low y), then slide.
+void Searcher::place_lbf(Layout& L, int type, double& front) {
+  const PieceType& t = inst_.types[type];
+  double best_obj = kInf;
+  Pose best;
+  for (int k = 0; k < P_.lbf_samples; ++k) {
+    Pose p{choose_angle(t), 0, 0};
+    transform_shape(t, p, cand_);
+    const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
+    if (h > inst_.W - 2 * kEdge) continue;
+    const double hi = front + kGap;
+    const double lo = rng_.uni() < 0.5 ? 0.0 : std::max(0.0, front - 3 * w);
+    const double x0 = kEdge + lo + rng_.uni() * (hi - lo);
+    const double y0 = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h);
+    const double dx = x0 - cand_.box.x0, dy = y0 - cand_.box.y0;
+    const double obj = cand_.box.x1 + dx + 0.01 * y0;
+    if (obj >= best_obj) continue;
+    translate(cand_, dx, dy);
+    p.x += dx;
+    p.y += dy;
+    if (!L.is_free(-1, cand_)) continue;
+    best_obj = obj;
+    best = p;
+    best_g_ = cand_;
+  }
+  if (best_obj == kInf) {  // right of everything is always free
+    Pose p{choose_angle(t), 0, 0};
+    transform_shape(t, p, best_g_);
+    const double dx = front + kGap + 1e-6 - best_g_.box.x0, dy = kEdge - best_g_.box.y0;
+    translate(best_g_, dx, dy);
+    p.x += dx;
+    p.y += dy;
+    best = p;
+    best_obj = best_g_.box.x1 + 0.01 * best_g_.box.y0;
+  }
+  slide(L, -1, t, best, best_g_, best_obj);
+  front = std::max(front, best_g_.box.x1);
+  L.add(type, best, best_g_);
+}
+
+// Left-bottom gravity: slides every item (left to right) as far left/down as it stays collision-free.
+void Searcher::compact(Layout& L) {
+  std::vector<int> order(L.items.size());
+  for (size_t i = 0; i < order.size(); ++i) order[i] = static_cast<int>(i);
+  std::sort(order.begin(), order.end(), [&](int a, int b) { return L.geo[a].box.x0 < L.geo[b].box.x0; });
+  Placed g;
+  for (int i : order) {
+    if (dl_.expired()) return;
+    Pose p = L.items[i].pose;
+    g = L.geo[i];
+    double obj = g.box.x1 + 0.01 * g.box.y0;
+    const double before = obj;
+    slide(L, i, inst_.types[L.items[i].type], p, g, obj);
+    if (obj < before) L.set_pose(i, p, g);
+  }
+}
+
+void Searcher::slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj) {
+  static const double dirs[6][3] = {{-1, 0, 0}, {0, -1, 0}, {-1, -1, 0}, {-1, 1, 0}, {0, 0, 1}, {0, 0, -1}};
+  double step = std::max(0.5, 0.25 * t.size), astep = (t.circle || !P_.free_rotation) ? 0.0 : 0.05;
+  for (int it = 0; it < 200 && step > 0.01; ++it) {
+    bool moved = false;
+    for (const auto& d : dirs) {
+      if (d[2] != 0 && astep < 1e-4) continue;
+      Pose q{p.th + d[2] * astep, p.x + d[0] * step, p.y + d[1] * step};
+      if (d[2] == 0) {
+        tmp_ = g;
+        translate(tmp_, d[0] * step, d[1] * step);
+      } else {
+        transform_shape(t, q, tmp_);
+      }
+      if (tmp_.box.x0 < kEdge || tmp_.box.x1 > L.strip - kEdge || tmp_.box.y0 < kEdge || tmp_.box.y1 > inst_.W - kEdge) continue;
+      const double o = tmp_.box.x1 + 0.01 * tmp_.box.y0;
+      if (o >= obj - 1e-9 || !L.is_free(self, tmp_)) continue;
+      p = q;
+      g = tmp_;
+      obj = o;
+      moved = true;
+      break;
+    }
+    if (!moved) {
+      step *= 0.5;
+      astep *= 0.5;
+    }
+  }
+}
+
+void Searcher::build_initial(Layout& L, int n_sets) {
+  L.rebuild({}, 2 * inst_.L);
+  double front = 0;
+  for (int t : one_set_by_area(inst_, n_sets)) {
+    if (dl_.expired()) break;
+    place_lbf(L, t, front);
+  }
+  std::vector<std::vector<int>> inside(inst_.types.size());
+  for (size_t i = 0; i < L.items.size(); ++i)
+    if (L.geo[i].box.x1 <= inst_.L - kEdge) inside[L.items[i].type].push_back(static_cast<int>(i));
+  int n = std::numeric_limits<int>::max();
+  for (size_t t = 0; t < inst_.types.size(); ++t)
+    n = std::min(n, static_cast<int>(inside[t].size()) / inst_.types[t].qty);
+  std::vector<Item> kept;
+  for (size_t t = 0; t < inst_.types.size(); ++t) {
+    auto& v = inside[t];
+    std::sort(v.begin(), v.end(), [&](int a, int b) { return L.geo[a].box.x1 < L.geo[b].box.x1; });
+    for (int k = 0; k < n * inst_.types[t].qty; ++k) kept.push_back(L.items[v[k]]);
+  }
+  L.rebuild(kept, inst_.L);
+}
+
+void Searcher::move_item(Layout& L, int i) {
+  const PieceType& t = inst_.types[L.items[i].type];
+  Pose best = L.items[i].pose;
+  best_g_ = L.geo[i];
+  double best_c = L.eval(i, best_g_, kInf);
+  ++st_.moves;
+  for (int k = 0; k < P_.container_samples && best_c > 0; ++k) {
+    ++st_.evals;
+    Pose p{choose_angle(t), 0, 0};
+    transform_shape(t, p, cand_);
+    const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
+    if (h > inst_.W - 2 * kEdge || w > (L.periodic ? L.strip - kGap : L.strip - 2 * kEdge)) continue;
+    const double dx = L.periodic ? rng_.uni() * L.strip - cand_.box.x0
+                                 : kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - cand_.box.x0;
+    const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
+    translate(cand_, dx, dy);
+    p.x += dx;
+    p.y += dy;
+    const double c = L.eval(i, cand_, best_c);
+    if (c < best_c) {
+      best_c = c;
+      best = p;
+      best_g_ = cand_;
+    }
+  }
+  const double sigma = 0.25 * t.size;
+  for (int k = 0; k < P_.focused_samples && best_c > 0; ++k) {
+    ++st_.evals;
+    Pose p = best;
+    const double dx = rng_.normal() * sigma, dy = rng_.normal() * sigma;
+    const double r = rng_.uni();
+    bool rotated = true;
+    if (!t.circle && P_.free_rotation && r < 0.3) p.th += rng_.normal() * 0.05;
+    else if (!t.circle && r < 0.35) p.th += kPi;
+    else rotated = false;
+    if (rotated) {
+      p.x += dx;
+      p.y += dy;
+      if (!fit_container(t, L, p, cand_)) continue;
+    } else if (!shift_container(best_g_, L, dx, dy, p, cand_)) {
+      continue;
+    }
+    const double c = L.eval(i, cand_, best_c);
+    if (c < best_c) {
+      best_c = c;
+      best = p;
+      best_g_ = cand_;
+    }
+  }
+  refine(L, i, best, best_g_, best_c);
+  L.set_pose(i, best, best_g_);
+}
+
+// Coordinate descent on (x, y, theta) with adaptive steps.
+void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
+  const PieceType& t = inst_.types[L.items[i].type];
+  double step[3] = {0.05 * t.size, 0.05 * t.size, (t.circle || !P_.free_rotation) ? 0.0 : 0.02};
+  const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
+  for (int it = 0; it < 120 && cost > 0; ++it) {
+    ++st_.evals;
+    const int d = it % 3;
+    if (step[0] < min_step[0] && step[1] < min_step[1] && step[2] < min_step[2]) break;
+    if (step[d] < min_step[d]) continue;
+    bool improved = false;
+    for (double sg : {1.0, -1.0}) {
+      Pose q = p;
+      if (d == 2) {
+        q.th += sg * step[d];
+        if (!fit_container(t, L, q, cand_)) continue;
+      } else if (!shift_container(g, L, d == 0 ? sg * step[d] : 0.0, d == 1 ? sg * step[d] : 0.0, q, cand_)) {
+        continue;
+      }
+      const double c = L.eval(i, cand_, cost);
+      if (c < cost) {
+        cost = c;
+        p = q;
+        g = cand_;
+        improved = true;
+        break;
+      }
+    }
+    step[d] *= improved ? 1.5 : 0.5;
+  }
+}
+
+bool Searcher::separate(Layout& L) {
+  if (L.n_pairs() == 0) return true;
+  ++st_.seps;
+  L.reset_weights();
+  std::vector<Item> best_items = L.items;
+  double best_ov = L.total_overlap();
+  std::vector<int> order;
+  for (int strike = 0; strike < P_.sep_strikes && !dl_.expired(); ++strike) {
+    int no_imp = 0;
+    while (no_imp < P_.sep_no_improve && !dl_.expired()) {
+      order.clear();
+      for (int i = 0; i < static_cast<int>(L.items.size()); ++i)
+        if (L.colliding(i)) order.push_back(i);
+      for (size_t k = order.size(); k > 1; --k) std::swap(order[k - 1], order[rng_.below(k)]);
+      for (size_t k = 0; k < order.size(); ++k) {
+        if ((k & 15) == 15 && dl_.expired()) break;
+        if (L.colliding(order[k])) move_item(L, order[k]);
+      }
+      if (L.n_pairs() == 0) {
+        ++st_.sep_ok;
+        return true;
+      }
+      const double ov = L.total_overlap();
+      if (ov < best_ov) {
+        best_ov = ov;
+        best_items = L.items;
+        no_imp = 0;
+      } else {
+        ++no_imp;
+      }
+      L.update_weights(P_.w_low, P_.w_high, P_.w_decay);
+    }
+    L.rebuild(best_items, L.strip);
+  }
+  return L.n_pairs() == 0;
+}
+
+// Removes `old - new` mm of strip, either as a vertical slice at a random x or proportionally.
+void Searcher::squeeze(Layout& L, double new_strip) {
+  const double old = L.strip, delta = old - new_strip;
+  const bool slice = rng_.uni() < 0.7;
+  const double xs = rng_.uni() * new_strip;
+  std::vector<Item> its = L.items;
+  for (size_t i = 0; i < its.size(); ++i) {
+    const Box& b = L.geo[i].box;
+    const double c = 0.5 * (b.x0 + b.x1);
+    double dx = slice ? (c > xs ? -delta : 0.0) : c * (new_strip / old) - c;
+    if (L.periodic) {
+      dx -= new_strip * std::floor((b.x0 + dx) / new_strip);
+    } else {
+      if (b.x1 + dx > new_strip - kEdge) dx = new_strip - kEdge - b.x1;
+      if (b.x0 + dx < kEdge) dx = kEdge - b.x0;
+    }
+    its[i].pose.x += dx;
+  }
+  L.rebuild(its, new_strip);
+}
+
+// Shrinks the (feasible) strip of T toward `goal` by squeeze + separate (+ compaction).
+// Returns true when T.strip <= goal; T is always left feasible.
+bool Searcher::shrink_to(Layout& T, double goal) {
+  double step = P_.shrink_init * T.strip;
+  int fails = 0;
+  while (T.strip > goal && !dl_.expired()) {
+    const double max_step = P_.shrink_init * T.strip, min_step = P_.shrink_min * T.strip;
+    step = std::clamp(step, min_step, max_step);
+    const double target = std::max({goal, T.strip - step, strip_floor(T)});
+    if (target >= T.strip) break;
+    const std::vector<Item> saved = T.items;
+    const double saved_strip = T.strip;
+    squeeze(T, target);
+    const auto t_sep = std::chrono::steady_clock::now();
+    bool ok = separate(T);
+    if (!ok && P_.pool_tries > 0 && step <= min_step) ok = persist(T);
+    if (ok && P_.compaction && !T.periodic) {
+      compact(T);
+      T.strip = std::max(goal, std::min(T.strip, T.max_x() + kEdge));
+    }
+    if (P_.trace)
+      std::fprintf(stderr, "  shrink: strip %.1f -> %.1f %s, now %.1f (%.2fs, %zu items)\n", saved_strip, target,
+                   ok ? "ok" : "FAIL", T.strip,
+                   std::chrono::duration<double>(std::chrono::steady_clock::now() - t_sep).count(), T.items.size());
+    if (ok) {
+      step = std::min(max_step, 1.5 * step);
+      fails = 0;
+      continue;
+    }
+    T.rebuild(saved, saved_strip);
+    step = std::max(0.5 * step, min_step);
+    if (step > min_step) continue;
+    if (++fails > P_.max_fails) return false;
+    if (fails % P_.disrupt_every == 0) disrupt(T);
+  }
+  return T.strip <= goal && T.n_pairs() == 0;
+}
+
+// Escapes a stuck feasible layout: swaps the poses of two large items of different types and
+// re-separates at the same strip length; keeps the old layout if that fails.
+void Searcher::disrupt(Layout& T) {
+  const std::vector<Item> saved = T.items;
+  if (swap_large(T) && !separate(T)) T.rebuild(saved, T.strip);
+}
+
+// sparrow's exploration: instead of going back to the last feasible length, stays at the length the
+// separation failed at. Keeps the near-feasible layouts the separations ended in and restarts from
+// one of the least overlapping (index |N(0,1)| in overlap order) after swapping two large items.
+bool Searcher::persist(Layout& T) {
+  std::vector<std::pair<double, std::vector<Item>>> pool{{T.total_overlap(), T.items}};
+  for (int r = 0; r < P_.pool_tries && !dl_.expired(); ++r) {
+    std::sort(pool.begin(), pool.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    const size_t k = std::min(pool.size() - 1, static_cast<size_t>(std::fabs(rng_.normal())));
+    T.rebuild(pool[k].second, T.strip);
+    swap_large(T);
+    if (separate(T)) return true;
+    pool.emplace_back(T.total_overlap(), T.items);
+  }
+  return false;
+}
+
+// Swaps the poses of two large items of different types (rebuilds T); false if no swap fits.
+bool Searcher::swap_large(Layout& T) {
+  std::vector<int> idx(T.items.size());
+  for (size_t i = 0; i < idx.size(); ++i) idx[i] = static_cast<int>(i);
+  std::sort(idx.begin(), idx.end(), [&](int a, int b) {
+    return inst_.types[T.items[a].type].area > inst_.types[T.items[b].type].area;
+  });
+  const size_t pool = std::max<size_t>(2, idx.size() / 4);
+  for (int tries = 0; tries < 20; ++tries) {
+    const int i = idx[rng_.below(std::min(pool, idx.size()))], j = idx[rng_.below(std::min(pool, idx.size()))];
+    if (T.items[i].type == T.items[j].type) continue;
+    std::vector<Item> its = T.items;
+    std::swap(its[i].pose, its[j].pose);
+    if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
+        !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
+      continue;
+    T.rebuild(its, T.strip);
+    return true;
+  }
+  return false;
+}
+
+bool Searcher::try_next_set(Layout& L) {
+  ++st_.attempts;
+  Layout T = L;
+  if (P_.compaction) compact(T);
+  double front = T.max_x();
+  for (int t : one_set_by_area(inst_, 1)) {
+    if (dl_.expired()) return false;
+    place_lbf(T, t, front);
+  }
+  T.strip = std::max(inst_.L, front + kEdge);
+  if (!shrink_to(T, inst_.L)) return false;
+  L = std::move(T);
+  ++st_.attempt_ok;
+  return true;
+}
+
+// Strip packing of exactly n_sets sets: minimise the used length (no upper bound on the sheet).
+void Searcher::minimize_strip(Layout& L, int n_sets) { minimize_pool(L, one_set_by_area(inst_, n_sets)); }
+
+void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
+  std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
+  L.rebuild({}, 2 * inst_.L);
+  double front = 0;
+  for (int t : pool) place_lbf(L, t, front);
+  L.strip = front + kEdge;
+  if (P_.compaction) {
+    compact(L);
+    L.strip = L.max_x() + kEdge;
+  }
+  continue_strip(L);
+}
+
+void Searcher::continue_strip(Layout& L) {
+  while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0);
+}

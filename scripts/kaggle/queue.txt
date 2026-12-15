@@ -85,3 +85,13 @@ iu-luong3-m1                   | --portfolio on --portfolio-set =xk_mbr --no-gls
 iu-luong3-m2                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/5 --cap-b --luong 3
 iu-luong3-m3                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/5 --cap-b --luong 3
 iu-luong3-m4                   | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=4/5 --cap-b --luong 3
+
+# Ghép solver C++ (solver_cpp, nhánh mihu 386ae01, kGap 1,00055 mm, --max-tilt 8) với Python (15/12, solve.py --cpp).
+# GHÉP CẶP trên cùng máy 4 CPU, mỗi bên 2 nhân: A = cờ iu-a-hg25 + --cpp tat --luong 2 (2 tiến trình Python) -> result.csv;
+# B = A + --cpp ghep --luong 2 (1 luồng C++ + 1 tiến trình Python, cùng giới hạn 8°) -> result_b.csv.
+# Mỗi bên 1 file một lúc (--jobs=1). 5 kernel x 200 đề (--manh=k/5), mỗi kernel ~5,5 giờ.
+iu-ghep2-m0                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=0/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
+iu-ghep2-m1                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=1/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
+iu-ghep2-m2                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
+iu-ghep2-m3                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2
+iu-ghep2-m4                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=4/5 --cpp tat --luong 2 --cap-b --cpp ghep --luong 2

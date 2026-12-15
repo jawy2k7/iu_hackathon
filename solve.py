@@ -3,7 +3,14 @@
           [--trial-log f.jsonl]
           [--goc-mbr duoi8|duoi5|tatca] [--thu-tu area|rect] [--cap-khac-loai] [--gls-mode cu|chonglap|tat] [--pa-moi]
           [--gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua|bo_moi] [--gls-sua-co mot|nhieu|ai]
-          [--gls-chuyen co_dinh|ai] [--luong N]"""
+          [--gls-chuyen co_dinh|ai] [--gls on|off] [--luong N] [--cpp ghep|tat|chi]
+
+Mặc định (chạy không tham số) = bản nộp ghép:
+- Song song (N - 1) luồng C++ (solver_cpp/bin/nest: ghép khối tuần hoàn + cặp keyhole + GLS kiểu sparrow, kGap = 1,00055 mm)
+  và 1 tiến trình Python (--portfolio on --portfolio-set =xk_mbr --gls off --retry moi --goc-mbr duoi8 --gls-gan 25
+  --gls-gan-du 0.02 --gls-gan-nguon ban_sua).
+- Cả hai cùng tuân thủ giới hạn góc MBR ≤ 8° (--goc-mbr duoi8) và cùng đi qua verifier độc lập (SAFE_GAP = 1,0005 mm).
+- Thuần Python: --cpp tat. Chỉ C++ (lỗi tự lùi về Python): --cpp chi."""
 from __future__ import annotations
 
 import time
@@ -24,6 +31,11 @@ from src.verifier import verify
 SAFE_GAP = 1.0005  # biên an toàn khi tự kiểm tra (đề: 1 mm)
 ML_DEFAULT = "on"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
 PORTFOLIO_DEFAULT = "on"  # nhiều cấu hình BLF trong cùng ngân sách; xem results/portfolio_report.md, results/angles_report.md
+PORTFOLIO_SET_DEFAULT = "=xk_mbr"  # bản nộp: một cấu hình góc MBR (chỉ loại lệch trục ≤ 8°)
+GLS_DEFAULT = "off"  # tắt GLS chừa giờ cố định; dùng GLS bản sửa 25 s cuối
+RETRY_DEFAULT = "moi"  # thử lại không lặp trạng thái (+ M6)
+GLS_GAN_DEFAULT = 25.0  # GLS bản sửa 25 s cuối
+CPP_DEFAULT = "ghep"  # mặc định ghép (N-1) luồng C++ + 1 tiến trình Python
 
 
 def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):
@@ -70,49 +82,82 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           gls_mode: str = "cu", gls_gan: float = 0.0,
           gls_gan_du: float = GLS_GAN_DU, gls_gan_nguon: str = "ban_sua",
           m6: bool = True, policy=None, gls_sua_co: str = "mot",
-          gls_chuyen: str = "co_dinh", luong: int = 1) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          gls_chuyen: str = "co_dinh", luong: int = 1,
+          cpp: str = "tat", goc_mbr: str = "duoi8", input_path: str = "",
+          luong_dat_tay: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo).
 
-    luong > 1 (src/song_song.py): chạy luong tiến trình, tiến trình 0 đúng cấu hình như luong = 1, các tiến trình phụ
-    khác seed, dùng chung số bộ tốt nhất; giữ bố cục nhiều bộ nhất qua kiểm tra.
+    cpp = "tat": thuần Python (luong > 1 dùng src/song_song.py).
+    cpp = "ghep" / "chi": điều phối C++ solver_cpp/bin/nest + Python qua src/ghep_cpp.py; thiếu binary tự lùi về Python.
     """
     kw = dict(tile_share=tile_share, interleave=interleave, predict=predict, gls_share=gls_share,
               proven_ub=proven_ub, use_gls=use_gls, retry=retry, order_base=order_base, cross_pairs=cross_pairs,
               gls_mode=gls_mode, gls_gan=gls_gan, gls_gan_du=gls_gan_du, gls_gan_nguon=gls_gan_nguon, m6=m6,
               policy=policy, gls_sua_co=gls_sua_co, gls_chuyen=gls_chuyen)
-    if luong <= 1:
-        n, layout = solve_layout(L, W, types, deadline, log=log, portfolio=portfolio, trial_log=trial_log, **kw)
-        cands = [(n, 0, layout)]
-    else:
-        from src.song_song import chay_song_song
+    used_cpp = False
+    if cpp in ("ghep", "chi"):
+        from src.ghep_cpp import chay_ghep_cpp, phan_chia_nhan, tim_hoac_build_cpp
+        cpp_bin = tim_hoac_build_cpp(log=log)
+        if cpp_bin is not None:
+            used_cpp = True
+            cpp_th, py_pr, chia_gio = phan_chia_nhan(cpp, luong, luong_dat_tay)
+            if log:
+                che_do = "1 nhân chia giờ" if chia_gio else ("chỉ C++" if py_pr <= 0 else "song song")
+                log(f"ghép C++/Python ({che_do}): C++ {cpp_th} luồng, Python {py_pr} tiến trình, góc {goc_mbr}")
 
-        def chay(i: int, chung) -> tuple[int, list]:
-            pf = portfolio if i == 0 or portfolio is None else tuple(replace(c, seed=c.seed + 1000 * i)
-                                                                     for c in portfolio)
-            lg = log if log is None or i == 0 else (lambda m, _i=i: log(f"[luồng {_i}] {m}"))
-            tl = trial_log if trial_log is None or i == 0 else (lambda d, _i=i: trial_log({"w": _i, **d}))
-            return solve_layout(L, W, types, deadline, log=lg, portfolio=pf, trial_log=tl, seed=i, chung=chung,
-                                bo_goc=i > 0, **kw)
-        cands = chay_song_song(luong, chay, deadline, log=log)
+            def _chay_py_1(dl: Deadline, chung_obj) -> tuple[int, list]:
+                return solve_layout(L, W, types, dl, log=log, portfolio=portfolio, trial_log=trial_log,
+                                    chung=chung_obj, **kw)
+
+            cands = chay_ghep_cpp(inp, input_path, cpp_bin, cpp_th, py_pr, goc_mbr, proven_ub, deadline,
+                                  _chay_py_1, log=log, chia_gio=chia_gio)
+        elif not luong_dat_tay:
+            from src.song_song import so_luong
+            luong = so_luong(0)
+
+    if not used_cpp:
+        if luong <= 1:
+            n, layout = solve_layout(L, W, types, deadline, log=log, portfolio=portfolio, trial_log=trial_log, **kw)
+            cands = [(n, 0, layout)]
+        else:
+            from src.song_song import chay_song_song
+
+            def chay(i: int, chung) -> tuple[int, list]:
+                pf = portfolio if i == 0 or portfolio is None else tuple(replace(c, seed=c.seed + 1000 * i)
+                                                                         for c in portfolio)
+                lg = log if log is None or i == 0 else (lambda m, _i=i: log(f"[luồng {_i}] {m}"))
+                tl = trial_log if trial_log is None or i == 0 else (lambda d, _i=i: trial_log({"w": _i, **d}))
+                return solve_layout(L, W, types, deadline, log=lg, portfolio=pf, trial_log=tl, seed=i, chung=chung,
+                                    bo_goc=i > 0, **kw)
+            cands = chay_song_song(luong, chay, deadline, log=log)
+
     placements, report, chon = pick_verified(inp, types, cands, log)
-    if luong > 1:
+    if used_cpp or luong > 1:
+        pairs_ns = sorted(((e[1], e[0]) for e in cands), key=lambda x: x[0])
         if log:
-            log(f"luồng: {', '.join(f'{i}={n}' for n, i, _ in sorted(cands, key=lambda e: e[1]))}; chọn luồng {chon}")
+            nhan_luong = lambda k: "cpp" if k == -1 else str(k)
+            log(f"luồng: {', '.join(f'{nhan_luong(i)}={n}' for i, n in pairs_ns)}; chọn {nhan_luong(chon)}")
         if trial_log is not None:
-            trial_log({"cfg": "luong", "ns": [[i, n] for n, i, _ in sorted(cands, key=lambda e: e[1])],
+            trial_log({"cfg": "luong", "ns": [[i, n] for i, n in pairs_ns],
                        "chon": chon, "n": report["n"]})
     return placements, report
 
 
-def pick_verified(inp: dict[str, Any], types: list, cands: list[tuple[int, int, list]],
+def pick_verified(inp: dict[str, Any], types: list, cands: list,
                   log=None) -> tuple[list[dict[str, Any]], dict[str, Any], int]:
-    """cands = [(n, luồng, layout)] sắp n giảm dần. Kiểm tra lần lượt (bỏ bộ lỗi tới khi sạch), dừng khi bản sau
-    không thể hơn bản tốt nhất đã kiểm. Trả về (placements, báo cáo, luồng được chọn)."""
+    """cands = [(n, luồng, layout)] hoặc [(n, luồng, kind, data)] sắp n giảm dần.
+    Kiểm tra lần lượt ở khe SAFE_GAP (bỏ bộ lỗi tới khi sạch), dừng khi bản sau không thể hơn bản tốt nhất đã kiểm.
+    """
     best = None
-    for n, i, layout in cands:
+    for entry in cands:
+        if len(entry) == 4:
+            n, i, kind, data = entry
+        else:
+            n, i, data = entry
+            kind = "py"
         if best is not None and n <= best[1]["n"]:
             break
-        placements = to_placements(types, layout)
+        placements = list(data) if kind == "pls" else to_placements(types, data)
         report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
         while not report["valid"]:
             bad = set(report["bad_sets"])
@@ -125,6 +170,8 @@ def pick_verified(inp: dict[str, Any], types: list, cands: list[tuple[int, int, 
             report = verify(inp, {"placements": placements}, gap=SAFE_GAP)
         if best is None or report["n"] > best[1]["n"]:
             best = (placements, report, i)
+    if best is None:
+        return [], verify(inp, {"placements": []}, gap=SAFE_GAP), 0
     return best
 
 
@@ -142,15 +189,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--portfolio", choices=("on", "off"), default=PORTFOLIO_DEFAULT,
                     help="chạy lần lượt nhiều cấu hình BLF (src/placer.py PORTFOLIO), giữ bố cục tốt nhất rồi GLS")
     ap.add_argument("--portfolio-size", type=int, default=len(PORTFOLIO), help="số cấu hình đầu danh mục được dùng")
-    ap.add_argument("--portfolio-set", default="", help='danh sách tên cấu hình (src/placer.py CONFIGS), vd "xao1,dai"')
+    ap.add_argument("--portfolio-set", default=PORTFOLIO_SET_DEFAULT,
+                    help='danh sách tên cấu hình (src/placer.py CONFIGS), vd "xao1,dai"; "=" đầu = đúng danh sách đó;'
+                         ' "" = danh mục PORTFOLIO (--portfolio-size cấu hình đầu)')
     ap.add_argument("--gls-share", type=float, default=PORTFOLIO_GLS_SHARE,
                     help="phần thời gian luôn chừa cho GLS khi --portfolio on")
-    ap.add_argument("--no-gls", action="store_true",
-                    help="tắt pha GLS (cả --portfolio on/off): cấu hình đầu chạy BLF tới hạn, không chừa giờ cho GLS")
+    ap.add_argument("--gls", choices=("on", "off"), default=GLS_DEFAULT,
+                    help="pha GLS chừa giờ cố định (cả --portfolio on/off); off: cấu hình đầu chạy BLF tới hạn")
+    ap.add_argument("--no-gls", action="store_true", help="như --gls off (giữ cho các lệnh cũ)")
     ap.add_argument("--bound-stop", choices=("on", "off"), default="on",
                     help="dừng mọi pha ngay khi n đạt cận trên ĐÃ CHỨNG MINH (src/bounds.py)")
     ap.add_argument("--no-m6", action="store_true", help="tắt nước đi M6 (đổi tập góc theo loại) của --retry moi/khampha/ai")
-    ap.add_argument("--retry", choices=("cu", "moi", "khampha", "tanso", "ai"), default="cu",
+    ap.add_argument("--retry", choices=("cu", "moi", "khampha", "tanso", "ai"), default=RETRY_DEFAULT,
                     help="cách thử lại khi lượt BLF thất bại: cu (như cũ), moi (không lặp trạng thái), khampha (nước đi ngẫu nhiên, thu dữ liệu)")
     ap.add_argument("--trial-log", default="", help="ghi mỗi lượt tìm mục tiêu một dòng JSON vào file này (mặc định tắt)")
     # phương án mới (team chốt 11/12/2026); mặc định giữ hành vi cũ cho tới khi đo xong theo QUY_TRINH_DO.md
@@ -162,9 +212,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cap-khac-loai", action="store_true", help="ý 3: ghép thêm cặp khác loại (mảnh lồi + mảnh lõm)")
     ap.add_argument("--gls-mode", choices=("cu", "chonglap", "tat"), default="cu",
                     help="ý 5/6: GLS như cũ, GLS chống lặp (rồi trả giờ cho BLF), hoặc tắt GLS nhưng giữ cách dừng của các cấu hình")
-    ap.add_argument("--gls-gan", type=float, default=0.0,
+    ap.add_argument("--gls-gan", type=float, default=GLS_GAN_DEFAULT,
                     help="phương án (a), dùng với --no-gls: chừa bấy nhiêu giây cuối cho GLS co dải best+1 khi suýt được "
-                         "(0 = tắt)")
+                         "(0 = tắt; mặc định 25 = bản nộp)")
     ap.add_argument("--gls-gan-du", type=float, default=GLS_GAN_DU,
                     help="phương án (a): chỉ chạy GLS khi dải dư không quá tỉ lệ này của L (mặc định 0,02)")
     ap.add_argument("--gls-gan-nguon", choices=("ban_sua", "bo_moi"), default="ban_sua",
@@ -177,10 +227,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="bước 3: co_dinh = BLF dừng khi còn --gls-gan giây; ai = AI (mô hình q_blf) chọn lúc chuyển "
                          "sớm sang GLS theo từng đề, sớm nhất khi còn 45 s (cần --gls-gan-nguon ban_sua)")
     ap.add_argument("--luong", type=int, default=1,
-                    help="số tiến trình cho mỗi đề (src/song_song.py): 1 = như cũ; 0 = theo số nhân CPU; luôn không quá "
-                         "số nhân. Các tiến trình phụ khác seed, dùng chung số bộ tốt nhất")
+                    help="số tiến trình / tổng nhân cho mỗi đề: với --cpp tat là số tiến trình Python (1 = như cũ, 0 = theo số nhân); "
+                         "với --cpp ghep là tổng số nhân dùng cho C++ + Python (không truyền hoặc 0 = dùng hết số nhân hiện có)")
+    ap.add_argument("--cpp", choices=("ghep", "tat", "chi"), default=CPP_DEFAULT,
+                    help="chế độ ghép solver C++ (solver_cpp/bin/nest): ghep = (N-1) luồng C++ + 1 tiến trình Python (mặc định); "
+                         "tat = thuần Python; chi = chỉ C++ (lỗi tự lùi về Python)")
     ap.add_argument("--pa-moi", action="store_true", help="bật cả ý 2, 3, 4 (= --goc-mbr duoi5 --thu-tu rect --cap-khac-loai)")
     ap.add_argument("--verbose", action="store_true")
+    raw_argv = sys.argv[1:] if argv is None else list(argv)
+    luong_dat_tay = any(tok == "--luong" or tok.startswith("--luong=") for tok in raw_argv)
     a = ap.parse_args(argv)
     if a.pa_moi:
         a.goc_mbr, a.thu_tu, a.cap_khac_loai = "duoi5", "rect", True
@@ -188,14 +243,15 @@ def main(argv: list[str] | None = None) -> int:
     if a.luong != 1:
         from src.song_song import so_luong
         luong = so_luong(a.luong)
+    t_main = START if argv is None else time.monotonic()
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
     inp, L, W, types = read_problem(a.input)
     # biên dịch Numba ngay từ đầu (nhanh nếu đã có cache); thời gian này đã nằm trong ngân sách
     t_warm = warmup()
     if log:
-        log(f"khởi động: nạp + biên dịch {time.monotonic() - START:.1f}s (biên dịch {t_warm:.1f}s), {luong} tiến trình")
+        log(f"khởi động: nạp + biên dịch {time.monotonic() - t_main:.1f}s (biên dịch {t_warm:.1f}s), {luong} tiến trình")
     # chừa thời gian cho verifier và ghi file
-    deadline = Deadline(a.time - 10.0, start=START)
+    deadline = Deadline(a.time - 10.0, start=t_main)
     proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
     policy = None
@@ -224,16 +280,21 @@ def main(argv: list[str] | None = None) -> int:
         portfolio = tuple(replace(c, angles="mbr5") if c.angles == "mbr" else c for c in portfolio)
     elif portfolio is not None and a.goc_mbr == "duoi8":  # thực tiễn doanh nghiệp: MBR chỉ khi lệch ≤ 8°
         portfolio = tuple(replace(c, angles=cap_mbr(c.angles)) for c in portfolio)
-    placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
-                            interleave=not a.no_interleave, predict=predict, portfolio=portfolio,
-                            gls_share=a.gls_share, proven_ub=proven_ub, use_gls=not a.no_gls,
-                            retry=a.retry, trial_log=trial_log, order_base=a.thu_tu,
-                            cross_pairs=a.cap_khac_loai, gls_mode=a.gls_mode, gls_gan=a.gls_gan,
-                            gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy,
-                            gls_sua_co=a.gls_sua_co, gls_chuyen=a.gls_chuyen, luong=luong)
+    try:
+        placements, rep = solve(inp, L, W, types, deadline, log=log, tile_share=a.tile_share,
+                                interleave=not a.no_interleave, predict=predict, portfolio=portfolio,
+                                gls_share=a.gls_share, proven_ub=proven_ub, use_gls=a.gls == "on" and not a.no_gls,
+                                retry=a.retry, trial_log=trial_log, order_base=a.thu_tu,
+                                cross_pairs=a.cap_khac_loai, gls_mode=a.gls_mode, gls_gan=a.gls_gan,
+                                gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy,
+                                gls_sua_co=a.gls_sua_co, gls_chuyen=a.gls_chuyen, luong=luong,
+                                cpp=a.cpp, goc_mbr=a.goc_mbr, input_path=a.input, luong_dat_tay=luong_dat_tay)
+    finally:
+        if fh is not None:
+            fh.close()
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
-          f"thời gian={time.monotonic() - START:.1f}s")
+          f"thời gian={time.monotonic() - t_main:.1f}s")
     return 0
 
 
