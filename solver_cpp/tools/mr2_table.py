@@ -3,7 +3,7 @@
 
 T2: L*(n) khong giam theo n, nen L(n) := min(L(n), L(m)) voi m > n (bo bot bo khoi so do m bo van hop le).
 Cot 'nguon' = 'truc_tiep' hoac 'T2:m' (lay tu so do m bo). Chi N nao vua vai 6000 mm moi vao bang.
-  python solver_cpp/tools/mr2_table.py ../ITHackathon/train/set_000000.json --N 1-20 --time 10 --out results/mr2/bang_000000.csv
+  python solver_cpp/tools/mr2_table.py ../ITHackathon/train/set_000000.json --N max --time 10 --out results/mr2/bang_000000.csv
 """
 import argparse, csv, json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -23,10 +23,15 @@ def run(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("input"); ap.add_argument("--N", default="1-20"); ap.add_argument("--time", type=float, default=10)
+    ap.add_argument("input"); ap.add_argument("--N", default="max", help="vd 1-20, hoac max = toi can dien tich"); ap.add_argument("--time", type=float, default=10)
     ap.add_argument("--jobs", type=int, default=2); ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    lo, hi = map(int, a.N.split("-"))
+    d0 = json.load(open(a.input))
+    def area(p):
+        if "radius" in p: return 3.141592653589793 * p["radius"] ** 2
+        v = p["vertices"]; return abs(sum(v[i][0] * v[(i + 1) % len(v)][1] - v[(i + 1) % len(v)][0] * v[i][1] for i in range(len(v)))) / 2
+    nmax = int(d0["L"] * d0["W"] // sum(area(p) * p["quantity"] for p in d0["pieces"]))
+    lo, hi = (1, nmax) if a.N == "max" else map(int, a.N.split("-"))
     with ThreadPoolExecutor(a.jobs) as ex:
         res = dict(ex.map(run, [(a.input, n, a.time) for n in range(lo, hi + 1)]))
     ok = {n: r for n, r in res.items() if r["status"] == "ok"}
