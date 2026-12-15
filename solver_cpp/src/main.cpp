@@ -371,6 +371,34 @@ std::vector<Item> sets_tiled(const Instance& inst, const Args& a, int n, int thr
   return all;
 }
 
+// Original problem: maximise the number of sets in the fixed sheet (tiles, then global workers).
+std::vector<Item> original_pipeline(const Instance& inst, const Args& a, int n_ub, Clock::time_point t0) {
+    const double reserve = 1.5 + 0.02 * a.time;
+    const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(
+                               std::chrono::duration<double>(std::max(0.5, a.time - reserve)))};
+    int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
+    Shared sh;
+    if (a.tile_frac > 0 && n_ub >= 2) {
+      const Deadline dl1{t0 + std::chrono::duration_cast<Clock::duration>(
+                                  std::chrono::duration<double>(a.tile_frac * std::max(0.5, a.time - reserve)))};
+      std::vector<Item> tiled;
+      try {
+        tiled = tile_phase(inst, a, n_ub, threads, dl1, t0);
+      } catch (const std::exception& e) {  // the global phase below still produces a layout
+        std::fprintf(stderr, "tile phase stopped: %s\n", e.what());
+      }
+      const int nt = count_sets(inst, tiled);
+      if (nt > 0 && sh.offer(nt, tiled) && !a.quiet)
+        std::fprintf(stderr, "[%6.2fs] n=%d (tiles)\n", seconds_since(t0), nt);
+    }
+    std::vector<std::thread> pool;
+    for (int k = 0; k < threads; ++k)
+      pool.emplace_back(worker, std::cref(inst), a.params, a.seed * 1000003ULL + k, dl, n_ub, std::ref(sh), k,
+                        !a.quiet, a.stats, t0);
+    for (auto& th : pool) th.join();
+    return sh.best;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -425,18 +453,41 @@ int main(int argc, char** argv) {
     int req = a.sets;
     // First try at 60% of the budget; if N sets need more than the sheet, retry with fewer sets (largest that fits).
     const auto budget = std::chrono::duration<double>(std::max(0.5, a.time - reserve));
-    const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * 0.6)};
+    const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * 0.4)};
     best = sets_tiled(inst, a, req, threads, dl_first, t0);
     auto need_of = [&](const std::vector<Item>& its) { double nd = 0; Placed q; for (const Item& it : its) { transform_shape(inst.types[it.type], it.pose, q); nd = std::max(nd, q.box.x1); } return nd; };
-    double first_need = need_of(best);
-    while (first_need > Lorig && req > 1 && !dl.expired()) {
-      req = std::max(1, std::min(req - 1, static_cast<int>(std::floor(req * Lorig / first_need))));
-      const auto left = std::chrono::duration<double>(dl.t - Clock::now());
-      const Deadline dl2{Clock::now() + std::chrono::duration_cast<Clock::duration>(left * 0.5)};
-      best = sets_tiled(inst, a, req, threads, dl2, t0);
-      first_need = need_of(best);
+    const double first_need = need_of(best);
+    if (first_need > Lorig) {
+      // N sets do not fit in the sheet with the strip packer: use the original-problem solver on the real sheet,
+      // then keep the N sets that end furthest left (removing sets keeps a layout valid).
+      inst.L = Lorig;
+      Args a2 = a;
+      a2.time = seconds_since(t0) + std::max(1.0, budget.count() * 0.6) + reserve;
+      std::vector<Item> orig = original_pipeline(inst, a2, n_ub, t0);
+      // keep, per piece type, the N*qty pieces that end furthest left: N complete sets with the shortest strip
+      std::vector<std::vector<std::pair<double, size_t>>> by_type(inst.types.size());
+      for (size_t i = 0; i < orig.size(); ++i) { Placed h; transform_shape(inst.types[orig[i].type], orig[i].pose, h); by_type[orig[i].type].push_back({h.box.x1, i}); }
+      std::vector<Item> sel;
+      for (size_t t = 0; t < inst.types.size(); ++t) {
+        std::sort(by_type[t].begin(), by_type[t].end());
+        const size_t want = static_cast<size_t>(req) * inst.types[t].qty;
+        for (size_t k = 0; k < std::min(want, by_type[t].size()); ++k) sel.push_back(orig[by_type[t][k].second]);
+      }
+      int keep = 0;
+      std::vector<Placement> pl = finalize(inst, sel, &keep);
+      double used = 0;
+      for (const Placement& p : pl) { Placed h; transform_shape(inst.types[p.type], p.pose, h); used = std::max(used, h.box.x1); }
+      write_solution(a.out, inst, pl);
+      char b2[600];
+      std::snprintf(b2, sizeof b2,
+        "{\"mr2\":true,\"status\":\"%s\",\"sets\":%d,\"requested\":%d,\"length\":%.4f,\"length_needed\":%.4f,\"density\":%.4f,"
+        "\"lower_bound\":%.4f,\"leftover\":{\"x0\":%.4f,\"length\":%.4f,\"width\":%.4f},\"source\":\"original\",\"time_s\":%.2f}",
+        keep == req ? "ok" : "infeasible", keep, req, used, first_need, used > 0 ? keep * inst.set_area / (inst.W * used) : 0.0,
+        req * inst.set_area / inst.W, used, std::max(0.0, Lorig - used), inst.W, seconds_since(t0));
+      std::fprintf(stderr, "%s\n", b2);
+      if (!a.report.empty()) { std::ofstream rf(a.report); rf << b2 << "\n"; }
+      return keep == req ? 0 : 3;
     }
-    if (first_need > Lorig) best = sets_mode(inst, a, 1, threads, Deadline{Clock::now() + std::chrono::milliseconds(500)}, t0);
     // Keep only pieces inside the real sheet; incomplete sets are dropped by finalize (removing a set keeps validity).
     std::vector<Item> kept;
     Placed g;
@@ -459,32 +510,7 @@ int main(int argc, char** argv) {
     if (!a.report.empty()) { std::ofstream rf(a.report); rf << buf << "\n"; }
     return ns == a.sets ? 0 : 3;
   }
-  if (n_ub > 0) {
-    const double reserve = 1.5 + 0.02 * a.time;
-    const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(
-                               std::chrono::duration<double>(std::max(0.5, a.time - reserve)))};
-    int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
-    Shared sh;
-    if (a.tile_frac > 0 && n_ub >= 2) {
-      const Deadline dl1{t0 + std::chrono::duration_cast<Clock::duration>(
-                                  std::chrono::duration<double>(a.tile_frac * std::max(0.5, a.time - reserve)))};
-      std::vector<Item> tiled;
-      try {
-        tiled = tile_phase(inst, a, n_ub, threads, dl1, t0);
-      } catch (const std::exception& e) {  // the global phase below still produces a layout
-        std::fprintf(stderr, "tile phase stopped: %s\n", e.what());
-      }
-      const int nt = count_sets(inst, tiled);
-      if (nt > 0 && sh.offer(nt, tiled) && !a.quiet)
-        std::fprintf(stderr, "[%6.2fs] n=%d (tiles)\n", seconds_since(t0), nt);
-    }
-    std::vector<std::thread> pool;
-    for (int k = 0; k < threads; ++k)
-      pool.emplace_back(worker, std::cref(inst), a.params, a.seed * 1000003ULL + k, dl, n_ub, std::ref(sh), k,
-                        !a.quiet, a.stats, t0);
-    for (auto& th : pool) th.join();
-    best = sh.best;
-  }
+  if (n_ub > 0) best = original_pipeline(inst, a, n_ub, t0);
 
   int n = 0;
   try {
