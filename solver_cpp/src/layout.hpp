@@ -9,7 +9,7 @@
 
 #include "shape.hpp"
 
-constexpr double kGap = 1.0 + 5.5e-4;  // kerf used during search (safely above Python verifier SAFE_GAP = 1.0005)
+constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
 
 struct Pose {
   double th = 0, x = 0, y = 0;  // world = Rot(th) * local + (x, y)

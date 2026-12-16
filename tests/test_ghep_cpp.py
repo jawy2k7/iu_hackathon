@@ -62,8 +62,8 @@ class TestGhepCpp(unittest.TestCase):
         with mock.patch.object(ghep_cpp, "so_nhan", return_value=1):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=5), (1, 1, True))
 
-    def test_cpp_chi_duoi8_va_khe_10005(self) -> None:
-        """--cpp chi với --goc-mbr duoi8: hợp lệ ở SAFE_GAP = 1,0005 mm và mảnh lệch > 8° giữ đúng góc bội số 90°."""
+    def test_cpp_chi_duoi8_va_khe_an_toan(self) -> None:
+        """--cpp chi với --goc-mbr duoi8: hợp lệ ở SAFE_GAP (1,0001 mm) và mảnh lệch > 8° giữ đúng góc bội số 90°."""
         cpp_bin = ghep_cpp.tim_hoac_build_cpp()
         self.assertIsNotNone(cpp_bin, "Cần biên dịch được solver_cpp/bin/nest")
         path, (inp, L, W, types) = self._write_inp()
@@ -72,7 +72,7 @@ class TestGhepCpp(unittest.TestCase):
                                cpp="chi", goc_mbr="duoi8", input_path=path, luong=2, luong_dat_tay=True)
         self.assertTrue(rep["valid"])
         self.assertGreater(rep["n"], 0)
-        self.assertTrue(verify(inp, {"placements": pls}, gap=1.0005)["valid"])
+        self.assertTrue(verify(inp, {"placements": pls}, gap=solve.SAFE_GAP)["valid"])
 
         by_id = {t.id: t for t in types}
         self.assertGreater(tilt_deg(by_id["P20"].pts), 8.0)
@@ -99,7 +99,7 @@ class TestGhepCpp(unittest.TestCase):
                                    input_path=path, luong=luong_test, luong_dat_tay=True)
             self.assertTrue(rep["valid"])
             self.assertGreater(rep["n"], 0)
-            self.assertTrue(verify(inp, {"placements": pls}, gap=1.0005)["valid"])
+            self.assertTrue(verify(inp, {"placements": pls}, gap=solve.SAFE_GAP)["valid"])
             tong = [d for d in logs if d.get("cfg") == "luong"]
             self.assertEqual(len(tong), 1)
             self.assertEqual(tong[0]["n"], rep["n"])
@@ -185,6 +185,29 @@ class TestGhepCpp(unittest.TestCase):
                     input_path=path, luong=2, luong_dat_tay=True, py_min_ub=0)
         ns_both = [d["ns"] for d in logs_both if d.get("cfg") == "luong"][0]
         self.assertEqual(sorted(wid for wid, _ in ns_both), [-1, 0])
+
+    def test_kich_ban_3_slanted_pairs_and_tail_window(self) -> None:
+        """Kịch bản 3: ghép cặp cạnh vát (trapezoid), đa mảnh lấp hõm, và Tail Window Compaction hợp lệ ở SAFE_GAP."""
+        # Hình thang vát nghiêng ~20° + mảnh L lõm + mảnh nhỏ lấp hõm, đủ nhỏ để > 150 mảnh trên tấm (kích hoạt tail window)
+        trapezoid = [[0, 0], [110, 0], [80, 42], [0, 42]]
+        notch = [[0, 0], [90, 0], [90, 18], [32, 18], [32, 52], [0, 52]]
+        small_filler = [[0, 0], [42, 0], [42, 24], [0, 24]]
+        inp_kb3 = {
+            "L": 1200,
+            "W": 320,
+            "pieces": [
+                {"id": "TR", "quantity": 4, "vertices": trapezoid},
+                {"id": "LC", "quantity": 2, "vertices": notch},
+                {"id": "SM", "quantity": 3, "vertices": small_filler},
+            ],
+        }
+        path, (inp, L, W, types) = self._write_inp(inp_kb3)
+        pls, rep = solve.solve(inp, L, W, types, Deadline(6.0), portfolio=(CONFIGS["xk_mbr"],),
+                               use_gls=False, retry="moi", cpp="ghep", goc_mbr="tatca",
+                               input_path=path, luong=4, luong_dat_tay=True, py_min_ub=16)
+        self.assertTrue(rep["valid"])
+        self.assertGreater(rep["n"], 0)
+        self.assertTrue(verify(inp, {"placements": pls}, gap=solve.SAFE_GAP)["valid"])
 
 
 if __name__ == "__main__":

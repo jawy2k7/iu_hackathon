@@ -62,6 +62,8 @@ class Searcher {
   void build_initial(Layout& L, int n_sets);
   // Adds one set and shrinks the strip back to L. On success L holds the new layout.
   bool try_next_set(Layout& L);
+  // Tail Window Compaction: freezes left ~65-75% of pieces, adds one set, shrinks only the rightmost window.
+  bool try_tail_window(Layout& L, int target_free = 140);
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
@@ -77,6 +79,10 @@ class Searcher {
   Rng rng_;
   Deadline dl_;
   Placed tmp_, best_g_, cand_;
+  std::vector<char> fixed_;  // non-empty in tail-window mode: 1 = frozen obstacle, 0 = movable
+  double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode
+
+  bool is_fixed(int i) const { return i >= 0 && static_cast<size_t>(i) < fixed_.size() && fixed_[i] != 0; }
 
   double choose_angle(const PieceType& t);
   bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);

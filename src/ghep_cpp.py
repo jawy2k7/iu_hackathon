@@ -133,8 +133,8 @@ def _co_goc_cpp(goc_mbr: str) -> list[str]:
 
 
 def _ngan_sach_cpp(rem: float) -> float:
-    """Quy đổi giây tìm kiếm còn lại sang tham số --time của bin/nest (nest trừ reserve = 1.5 + 0.02 * T)."""
-    return max(0.8, (max(0.2, rem) + 1.5) / 0.98)
+    """Quy đổi giây tìm kiếm còn lại sang tham số --time của bin/nest (nest trừ reserve = 1.2 + 0.01 * T)."""
+    return max(0.8, (max(0.2, rem) + 1.2) / 0.99)
 
 
 def _dem_bo_json(inp: dict[str, Any], placements: list[dict[str, Any]]) -> int:

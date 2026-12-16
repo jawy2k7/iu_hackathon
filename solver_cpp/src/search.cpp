@@ -160,6 +160,7 @@ void Searcher::compact(Layout& L) {
   Placed g;
   for (int i : order) {
     if (dl_.expired()) return;
+    if (is_fixed(i)) continue;
     Pose p = L.items[i].pose;
     g = L.geo[i];
     double obj = g.box.x1 + 0.01 * g.box.y0;
@@ -233,8 +234,14 @@ void Searcher::move_item(Layout& L, int i) {
     transform_shape(t, p, cand_);
     const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
     if (h > inst_.W - 2 * kEdge || w > (L.periodic ? L.strip - kGap : L.strip - 2 * kEdge)) continue;
-    const double dx = L.periodic ? rng_.uni() * L.strip - cand_.box.x0
-                                 : kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - cand_.box.x0;
+    double dx = 0.0;
+    if (L.periodic) {
+      dx = rng_.uni() * L.strip - cand_.box.x0;
+    } else {
+      const double max_x0 = L.strip - kEdge - w;
+      const double lo_x0 = win_x0_ > 0.0 ? std::clamp(win_x0_, kEdge, max_x0) : kEdge;
+      dx = lo_x0 + rng_.uni() * std::max(0.0, max_x0 - lo_x0) - cand_.box.x0;
+    }
     const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
     translate(cand_, dx, dy);
     p.x += dx;
@@ -318,7 +325,7 @@ bool Searcher::separate(Layout& L) {
     while (no_imp < P_.sep_no_improve && !dl_.expired()) {
       order.clear();
       for (int i = 0; i < static_cast<int>(L.items.size()); ++i)
-        if (L.colliding(i)) order.push_back(i);
+        if (L.colliding(i) && !is_fixed(i)) order.push_back(i);
       for (size_t k = order.size(); k > 1; --k) std::swap(order[k - 1], order[rng_.below(k)]);
       for (size_t k = 0; k < order.size(); ++k) {
         if ((k & 15) == 15 && dl_.expired()) break;
@@ -347,12 +354,15 @@ bool Searcher::separate(Layout& L) {
 void Searcher::squeeze(Layout& L, double new_strip) {
   const double old = L.strip, delta = old - new_strip;
   const bool slice = rng_.uni() < 0.7;
-  const double xs = rng_.uni() * new_strip;
+  const double base_x = (!L.periodic && win_x0_ > 0.0 && win_x0_ < new_strip - 1.0) ? win_x0_ : 0.0;
+  const double xs = base_x + rng_.uni() * std::max(0.0, new_strip - base_x);
   std::vector<Item> its = L.items;
   for (size_t i = 0; i < its.size(); ++i) {
+    if (is_fixed(static_cast<int>(i))) continue;
     const Box& b = L.geo[i].box;
     const double c = 0.5 * (b.x0 + b.x1);
-    double dx = slice ? (c > xs ? -delta : 0.0) : c * (new_strip / old) - c;
+    double dx = slice ? (c > xs ? -delta : 0.0)
+                      : (base_x + (c - base_x) * ((new_strip - base_x) / std::max(1.0, old - base_x))) - c;
     if (L.periodic) {
       dx -= new_strip * std::floor((b.x0 + dx) / new_strip);
     } else {
@@ -427,8 +437,11 @@ bool Searcher::persist(Layout& T) {
 
 // Swaps the poses of two large items of different types (rebuilds T); false if no swap fits.
 bool Searcher::swap_large(Layout& T) {
-  std::vector<int> idx(T.items.size());
-  for (size_t i = 0; i < idx.size(); ++i) idx[i] = static_cast<int>(i);
+  std::vector<int> idx;
+  idx.reserve(T.items.size());
+  for (size_t i = 0; i < T.items.size(); ++i)
+    if (!is_fixed(static_cast<int>(i))) idx.push_back(static_cast<int>(i));
+  if (idx.size() < 2) return false;
   std::sort(idx.begin(), idx.end(), [&](int a, int b) {
     return inst_.types[T.items[a].type].area > inst_.types[T.items[b].type].area;
   });
@@ -455,6 +468,52 @@ bool Searcher::try_next_set(Layout& L) {
   for (int t : one_set_by_area(inst_, 1)) {
     if (dl_.expired()) return false;
     place_lbf(T, t, front);
+  }
+  T.strip = std::max(inst_.L, front + kEdge);
+  if (!shrink_to(T, inst_.L)) return false;
+  L = std::move(T);
+  ++st_.attempt_ok;
+  return true;
+}
+
+bool Searcher::try_tail_window(Layout& L, int target_free) {
+  if (static_cast<int>(L.items.size()) <= target_free + 30) return try_next_set(L);
+  ++st_.attempts;
+  Layout T = L;
+  if (P_.compaction) compact(T);
+  std::vector<double> x1s;
+  x1s.reserve(T.geo.size());
+  for (const Placed& g : T.geo) x1s.push_back(g.box.x1);
+  std::sort(x1s.begin(), x1s.end());
+  const int n_freeze = std::clamp(static_cast<int>(x1s.size()) - target_free, 0, static_cast<int>(x1s.size()) - 1);
+  if (n_freeze < static_cast<int>(x1s.size()) / 4) return try_next_set(L);
+  const double cut_x = x1s[static_cast<size_t>(n_freeze)];
+
+  struct Guard {
+    std::vector<char>& f;
+    double& w;
+    ~Guard() {
+      f.clear();
+      w = 0.0;
+    }
+  } guard{fixed_, win_x0_};
+
+  fixed_.assign(T.items.size(), 0);
+  double min_free_x0 = cut_x;
+  for (size_t i = 0; i < T.items.size(); ++i) {
+    if (T.geo[i].box.x1 <= cut_x) {
+      fixed_[i] = 1;
+    } else {
+      min_free_x0 = std::min(min_free_x0, T.geo[i].box.x0);
+    }
+  }
+  win_x0_ = std::max(0.0, min_free_x0 - 20.0);
+
+  double front = T.max_x();
+  for (int t : one_set_by_area(inst_, 1)) {
+    if (dl_.expired()) return false;
+    place_lbf(T, t, front);
+    fixed_.push_back(0);
   }
   T.strip = std::max(inst_.L, front + kEdge);
   if (!shrink_to(T, inst_.L)) return false;

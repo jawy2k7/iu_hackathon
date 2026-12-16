@@ -12,7 +12,7 @@
 
 namespace {
 
-constexpr double kVerifyGap = 1.0 + 5.01e-4;  // matches Python SAFE_GAP = 1.0005 mm
+constexpr double kVerifyGap = 1.0 + 1.01e-4;  // matches Python SAFE_GAP = 1.0001 mm (100x checker tolerance)
 constexpr double kVerifyEdge = 5e-7;  // search outlines may overhang by 1e-7; checker allows 1e-6
 
 struct Assigned {

@@ -28,7 +28,9 @@ from src.placer import (GLS_GAN_DU, PORTFOLIO, PORTFOLIO_GLS_SHARE, cap_mbr, por
 from src.timer import Deadline
 from src.verifier import verify
 
-SAFE_GAP = 1.0005  # biên an toàn khi tự kiểm tra (đề: 1 mm)
+SAFE_GAP = 1.0001  # biên an toàn khi tự kiểm tra (đề: 1 mm, sai số checker 1e-6 -> vẫn dư 100 lần)
+TIME_DEFAULT = 115.0  # ngân sách mặc định Kịch bản 3 (chạy nội bộ 110 s, chừa 10 s trước hạn 120 s)
+GOC_MBR_DEFAULT = "tatca"  # Kịch bản 3: mở toàn bộ góc MBR theo đúng luật đề cho xoay tự do (duoi8 nếu giữ chuẩn xưởng)
 ML_DEFAULT = "on"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
 PORTFOLIO_DEFAULT = "on"  # nhiều cấu hình BLF trong cùng ngân sách; xem results/portfolio_report.md, results/angles_report.md
 PORTFOLIO_SET_DEFAULT = "=xk_mbr"  # bản nộp: một cấu hình góc MBR (chỉ loại lệch trục ≤ 8°)
@@ -84,7 +86,7 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           gls_gan_du: float = GLS_GAN_DU, gls_gan_nguon: str = "ban_sua",
           m6: bool = True, policy=None, gls_sua_co: str = "mot",
           gls_chuyen: str = "co_dinh", luong: int = 1,
-          cpp: str = "tat", goc_mbr: str = "duoi8", input_path: str = "",
+          cpp: str = "tat", goc_mbr: str = GOC_MBR_DEFAULT, input_path: str = "",
           luong_dat_tay: bool = True, py_min_ub: int = PY_MIN_UB_DEFAULT) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo).
 
@@ -181,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Xếp mảnh rập lên tấm vải")
     ap.add_argument("input")
     ap.add_argument("output")
-    ap.add_argument("--time", type=float, default=105.0, help="ngân sách giây (tính từ lúc khởi động)")
+    ap.add_argument("--time", type=float, default=TIME_DEFAULT, help="ngân sách giây (tính từ lúc khởi động; mặc định 115 s)")
     ap.add_argument("--tile-share", type=float, default=0.0, help="phần thời gian cho lặp khối (0 = tắt)")
     ap.add_argument("--no-interleave", action="store_true", help="tắt lượt BLF xếp xen kẽ từng bộ (như v1)")
     ap.add_argument("--ml", choices=("on", "off"), default=ML_DEFAULT,
@@ -206,9 +208,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="cách thử lại khi lượt BLF thất bại: cu (như cũ), moi (không lặp trạng thái), khampha (nước đi ngẫu nhiên, thu dữ liệu)")
     ap.add_argument("--trial-log", default="", help="ghi mỗi lượt tìm mục tiêu một dòng JSON vào file này (mặc định tắt)")
     # phương án mới (team chốt 11/12/2026); mặc định giữ hành vi cũ cho tới khi đo xong theo QUY_TRINH_DO.md
-    ap.add_argument("--goc-mbr", choices=("tatca", "duoi5", "duoi8"), default="duoi8",
-                    help="góc MBR: chỉ loại lệch trục ≤ 8° (duoi8, mặc định: ràng buộc thực tiễn doanh nghiệp, team "
-                         "chốt 12/12), < 5° (duoi5, ý 4), hay mọi loại (tatca, chỉ để so sánh)")
+    ap.add_argument("--goc-mbr", choices=("tatca", "duoi5", "duoi8"), default=GOC_MBR_DEFAULT,
+                    help="góc MBR: mọi loại (tatca, mặc định Kịch bản 3 theo luật đề), lệch trục ≤ 8° (duoi8), hay < 5° (duoi5)")
     ap.add_argument("--thu-tu", choices=("area", "rect"), default="area",
                     help="ý 2: thứ tự gốc của loại mảnh: to trước (area) hay gần chữ nhật và to trước (rect)")
     ap.add_argument("--cap-khac-loai", action="store_true", help="ý 3: ghép thêm cặp khác loại (mảnh lồi + mảnh lõm)")
@@ -255,8 +256,8 @@ def main(argv: list[str] | None = None) -> int:
     t_warm = warmup()
     if log:
         log(f"khởi động: nạp + biên dịch {time.monotonic() - t_main:.1f}s (biên dịch {t_warm:.1f}s), {luong} tiến trình")
-    # chừa thời gian cho verifier và ghi file
-    deadline = Deadline(a.time - 10.0, start=t_main)
+    # chừa 5 s cho verifier và ghi file (với --time 115 s thì chạy nội bộ 110 s, tổng ~111 s < 120 s)
+    deadline = Deadline(max(0.5, a.time - 5.0), start=t_main)
     proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
     policy = None

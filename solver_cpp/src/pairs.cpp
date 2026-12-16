@@ -18,36 +18,154 @@ Box merge(const Box& a, const Box& b) {
 }
 double box_area(const Box& b) { return (b.x1 - b.x0) * (b.y1 - b.y0); }
 
+Poly convex_hull(std::vector<Vec> pts) {
+  const size_t n = pts.size();
+  if (n <= 3) return pts;
+  std::sort(pts.begin(), pts.end(), [](Vec a, Vec b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
+  Poly h;
+  h.reserve(2 * n);
+  for (Vec p : pts) {
+    while (h.size() >= 2 && cross(h.back() - h[h.size() - 2], p - h[h.size() - 2]) <= 0) h.pop_back();
+    h.push_back(p);
+  }
+  const size_t lo = h.size() + 1;
+  for (size_t i = n; i-- > 0;) {
+    Vec p = pts[i];
+    while (h.size() >= lo && cross(h.back() - h[h.size() - 2], p - h[h.size() - 2]) <= 0) h.pop_back();
+    h.push_back(p);
+  }
+  if (!h.empty()) h.pop_back();
+  return h;
+}
+
+// Minimum bounding rectangle area of the union of two polygons (exact over hull edge orientations).
+double merged_mbr_area(const Poly& a, const Poly& b, double W) {
+  std::vector<Vec> all;
+  all.reserve(a.size() + b.size());
+  all.insert(all.end(), a.begin(), a.end());
+  all.insert(all.end(), b.begin(), b.end());
+  const Poly h = convex_hull(std::move(all));
+  if (h.size() < 3) return std::numeric_limits<double>::infinity();
+  double best = std::numeric_limits<double>::infinity();
+  for (size_t i = 0; i < h.size(); ++i) {
+    const Vec e = h[(i + 1) % h.size()] - h[i];
+    const double len = norm(e);
+    if (len < 1e-9) continue;
+    const double c = e.x / len, s = -e.y / len;  // rotate edge onto +x
+    double x0 = std::numeric_limits<double>::infinity(), x1 = -x0, y0 = x0, y1 = -x0;
+    for (Vec v : h) {
+      const double rx = c * v.x - s * v.y, ry = s * v.x + c * v.y;
+      x0 = std::min(x0, rx);
+      x1 = std::max(x1, rx);
+      y0 = std::min(y0, ry);
+      y1 = std::max(y1, ry);
+    }
+    const double w = x1 - x0, ht = y1 - y0;
+    if (std::min(w, ht) > W - 2 * kEdge) continue;
+    best = std::min(best, w * ht);
+  }
+  return best;
+}
+
+// Up to 2 longest hull edges tilted more than 3 deg from the axes (for slanted wedge mating).
+std::vector<double> slanted_edge_angles(const PieceType& t) {
+  const Poly h = convex_hull(t.search);
+  struct Edge {
+    double len, ang;
+  };
+  std::vector<Edge> es;
+  const double min_len = 0.18 * t.size;
+  for (size_t i = 0; i < h.size(); ++i) {
+    const Vec e = h[(i + 1) % h.size()] - h[i];
+    const double len = norm(e);
+    if (len < min_len) continue;
+    const double ang = std::atan2(e.y, e.x);
+    double rem = std::fmod(ang, kPi / 2);
+    if (rem < 0) rem += kPi / 2;
+    if (std::min(rem, kPi / 2 - rem) > 3.0 * kPi / 180.0) es.push_back({len, ang});
+  }
+  std::sort(es.begin(), es.end(), [](const Edge& a, const Edge& b) { return a.len > b.len; });
+  std::vector<double> out;
+  for (const Edge& e : es) {
+    bool dup = false;
+    for (double a : out) {
+      double d = std::fmod(std::fabs(e.ang - a), kPi);
+      if (std::min(d, kPi - d) < 0.05) dup = true;
+    }
+    if (!dup) out.push_back(e.ang);
+    if (out.size() >= 2) break;
+  }
+  return out;
+}
+
+double wrap_2pi(double a) {
+  a = std::fmod(a, 2 * kPi);
+  return a < 0 ? a + 2 * kPi : a;
+}
+
 struct Contact {
   Pose pose;            // pose of the second piece in the frame of the first
-  double area = 0;      // bounding-box area of the pair
+  double area = 0;      // bounding-box (or MBR) area of the pair
+  bool slanted = false;
 };
 
 // Second piece u around the first piece (fixed at the origin): touching poses, then the tightest one.
-Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, double W) {
+Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, double W,
+                     bool allow_slanted, bool filler_mode) {
   Placed gu;
   auto free_at = [&](const Pose& p) {
     transform_shape(u, p, gu);
     return !conflict(ga, gu, kGap + 1e-6);  // margin: frame changes must not push parts below kGap
   };
-  auto area_at = [&](const Pose& p) {
+  auto area_at = [&](const Pose& p, bool use_mbr) {
     transform_shape(u, p, gu);
+    if (use_mbr) return merged_mbr_area(ga.pts, gu.pts, W);
     const Box b = merge(ga.box, gu.box);
     return b.y1 - b.y0 > W ? std::numeric_limits<double>::infinity() : box_area(b);
   };
+
+  // Build candidate relative orientations: always 4 cardinal; optionally slanted edge mating or 45-deg fillers.
+  std::vector<std::pair<double, bool>> angles;
+  for (int r = 0; r < 4; ++r) angles.push_back({r * kPi / 2, false});
+  if (allow_slanted) {
+    auto add_ang = [&](double th) {
+      th = wrap_2pi(th);
+      for (const auto& [a, _] : angles) {
+        const double d = std::fabs(th - a);
+        if (std::min(d, 2 * kPi - d) < 0.03) return;
+      }
+      angles.push_back({th, true});
+    };
+    if (filler_mode) {
+      for (int r = 0; r < 4; ++r) add_ang((r + 0.5) * kPi / 2);
+    } else {
+      const auto at = slanted_edge_angles(t);
+      const auto au = slanted_edge_angles(u);
+      for (double a : at) {
+        for (double b : au) {
+          add_ang(a - b + kPi);  // anti-parallel mating to cancel slanted wedges
+          add_ang(a - b);
+          if (angles.size() >= 8) break;
+        }
+        if (angles.size() >= 8) break;
+      }
+    }
+  }
+
   std::vector<Contact> cs;
   const double far = t.size + u.size + 2 * kGap;
-  for (int r = 0; r < 4; ++r) {
-    for (int d = 0; d < kDirections; ++d) {
-      const double phi = 2 * kPi * d / kDirections;
+  for (const auto& [th, is_slanted] : angles) {
+    const int ndir = is_slanted ? 12 : kDirections;
+    for (int d = 0; d < ndir; ++d) {
+      const double phi = 2 * kPi * d / ndir;
       const double cx = std::cos(phi), cy = std::sin(phi);
       double lo = 0, hi = far;  // conflict at lo (centres coincide), free at hi
-      for (int it = 0; it < 30; ++it) {
+      for (int it = 0; it < 26; ++it) {
         const double mid = 0.5 * (lo + hi);
-        (free_at({r * kPi / 2, mid * cx, mid * cy}) ? hi : lo) = mid;
+        (free_at({th, mid * cx, mid * cy}) ? hi : lo) = mid;
       }
-      const Pose p{r * kPi / 2, hi * cx, hi * cy};
-      cs.push_back({p, area_at(p)});
+      const Pose p{th, hi * cx, hi * cy};
+      cs.push_back({p, area_at(p, is_slanted), is_slanted});
     }
   }
   std::sort(cs.begin(), cs.end(), [](const Contact& a, const Contact& b) { return a.area < b.area; });
@@ -59,9 +177,9 @@ Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, d
         moved = false;
         for (const auto& d : dirs) {
           const Pose q{c.pose.th, c.pose.x + d[0] * step, c.pose.y + d[1] * step};
-          const double a = area_at(q);
+          const double a = area_at(q, c.slanted);
           if (a < c.area - 1e-9 && free_at(q)) {
-            c = {q, a};
+            c = {q, a, c.slanted};
             moved = true;
           }
         }
@@ -104,14 +222,21 @@ std::vector<Part> members(const Pairing& pr, int x) {
 }
 
 // Merges types a and b (pieces or composites) into a new composite if that pays off; returns its index.
-int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain) {
+int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, bool filler_mode = false) {
   const PieceType t = pr.inst.types[a], u = pr.inst.types[b];  // copies: types grows below
+  if (pp.max_tilt_deg < 45.0) {
+    // Preserve grainline constraint: only pair pieces whose local frame angles match mod 90 deg.
+    double d = std::fmod(t.theta0 - u.theta0, kPi / 2);
+    if (d < 0) d += kPi / 2;
+    if (std::min(d, kPi / 2 - d) > 1e-4) return -1;
+  }
   Placed ga, gu;
   transform_shape(t, {0, 0, 0}, ga);
-  const Contact c = best_contact(t, u, ga, pr.inst.W);
-  // Two pieces: the pair must fill its box better than either piece. Groups (a member is already a
-  // composite): the merged box must save min_gain of the two separate boxes, i.e. less waste.
-  const bool group = a >= pr.n_orig || b >= pr.n_orig;
+  const bool allow_slanted = pp.max_tilt_deg >= 45.0;
+  const Contact c = best_contact(t, u, ga, pr.inst.W, allow_slanted, filler_mode);
+  // Two pieces: the pair must fill its box better than either piece. Groups (or small concave-fillers):
+  // the merged box must save min_gain of the two separate boxes, i.e. less waste.
+  const bool group = filler_mode || a >= pr.n_orig || b >= pr.n_orig;
   const double boxes = t.area / fill(t) + u.area / fill(u);
   const double gain = group ? 1.0 - c.area / boxes : (t.area + u.area) / c.area - std::max(fill(t), fill(u));
   if (!(gain >= min_gain)) return -1;
@@ -120,6 +245,10 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain) 
   comp.id = t.id + "+" + u.id;
   prep_outline(comp, keyhole(ga.pts, gu.pts), pr.inst, pp);
   if (comp.fit_angles.empty()) return -1;
+  // Re-verify gain on the final oriented composite bounding box when slanted mating was used.
+  const double final_box = box_area(bounds(comp.search));
+  const double final_gain = group ? 1.0 - final_box / boxes : (t.area + u.area) / final_box - std::max(fill(t), fill(u));
+  if (!(final_gain >= min_gain)) return -1;
   comp.rot_w[0] = comp.rot_w[2] = 0.15;  // long side across the sheet preferred (see ml/report.json)
   comp.rot_w[1] = comp.rot_w[3] = 0.35;
   // Frame change of the composite: local = Rot(theta0) * (p - centroid), p in the frame of a.
@@ -131,7 +260,7 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain) 
   for (const Part& p : members(pr, a)) parts.push_back({p.type, compose(to_a, p.rel)});
   for (const Part& p : members(pr, b)) parts.push_back({p.type, compose(to_b, p.rel)});
   pr.parts.push_back(std::move(parts));
-  pr.gain.push_back(gain);
+  pr.gain.push_back(final_gain);
   pr.inst.types.push_back(std::move(comp));
   return static_cast<int>(pr.inst.types.size()) - 1;
 }
@@ -145,16 +274,55 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   Pairing pr;
   pr.inst = inst;
   pr.n_orig = static_cast<int>(inst.types.size());
-  std::vector<int> cand;
+  std::vector<int> all_poly;
   for (int t = 0; t < pr.n_orig; ++t)
-    if (!inst.types[t].circle && inst.types[t].qty > 0) cand.push_back(t);
-  std::sort(cand.begin(), cand.end(), [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
+    if (!inst.types[t].circle && inst.types[t].qty > 0) all_poly.push_back(t);
+  std::sort(all_poly.begin(), all_poly.end(), [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
+  std::vector<int> cand = all_poly;
   if (cand.size() > kMaxTypes) cand.resize(kMaxTypes);
 
   std::vector<int> fresh;  // composites created in the last round
   for (size_t i = 0; i < cand.size() && !dl.expired(); ++i)
     for (size_t j = i; j < cand.size() && !dl.expired(); ++j)
       if (const int c = try_merge(pr, cand[i], cand[j], pp, min_gain); c >= 0) fresh.push_back(c);
+
+  // Small concave-filler keyhole pairing: nest smaller pieces inside concave notches of large pieces
+  // (up to 2 small fillers inside a still-concave composite when budget allows).
+  std::vector<int> fillers;
+  for (size_t i = kMaxTypes; i < all_poly.size() && fillers.size() < 6; ++i) fillers.push_back(all_poly[i]);
+  std::vector<int> filler_comps;
+  for (int big : cand) {
+    if (dl.expired()) break;
+    if (fill(pr.inst.types[big]) >= 0.85) continue;
+    for (int sm : cand) {
+      if (dl.expired()) break;
+      if (pr.inst.types[sm].area > 0.35 * pr.inst.types[big].area) continue;
+      if (const int c = try_merge(pr, big, sm, pp, std::max(min_gain, 0.06), true); c >= 0) {
+        fresh.push_back(c);
+        filler_comps.push_back(c);
+      }
+    }
+    for (int sm : fillers) {
+      if (dl.expired()) break;
+      if (const int c = try_merge(pr, big, sm, pp, std::max(min_gain, 0.06), true); c >= 0) {
+        fresh.push_back(c);
+        filler_comps.push_back(c);
+      }
+    }
+  }
+  // Multi-filler pass: try nesting a second small piece into the top still-concave filler composites.
+  if (!filler_comps.empty() && !dl.expired()) {
+    std::sort(filler_comps.begin(), filler_comps.end(),
+              [&](int a, int b) { return pr.gain[a - pr.n_orig] > pr.gain[b - pr.n_orig]; });
+    if (filler_comps.size() > 4) filler_comps.resize(4);
+    for (int fc : filler_comps) {
+      if (dl.expired() || fill(pr.inst.types[fc]) >= 0.86) continue;
+      for (int sm : fillers) {
+        if (dl.expired()) break;
+        if (const int c = try_merge(pr, fc, sm, pp, std::max(min_gain, 0.06), true); c >= 0) fresh.push_back(c);
+      }
+    }
+  }
 
   auto size_of = [&](int x) { return x < pr.n_orig ? 1 : static_cast<int>(pr.parts[x - pr.n_orig].size()); };
   auto gain_of = [&](int x) { return pr.gain[x - pr.n_orig]; };
