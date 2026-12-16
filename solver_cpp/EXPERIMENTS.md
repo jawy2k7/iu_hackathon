@@ -176,3 +176,9 @@ Một seed, 6 s (N=5, 10) và 8 s (N=20). Đề không vừa 6000 mm (infeasible
 | 20 | 1000 | 1000 | 369 | 0.794 (0.709-0.849) | 1.260 | 4643 |
 
 Kết luận: mật độ gần như không đổi theo N (khoảng 0.79 đến 0.80), nên L tăng gần tuyến tính theo N. Số đề vừa vải giảm mạnh khi N tăng (1000, 892, 369 đề), nên với N lớn phần lớn đề phải dùng đường gốc (bài mihu) hoặc báo infeasible.
+
+### 9g. Đính chính ghép khối T3 và đo sparrow (16/12)
+- **Đính chính mục 9c:** mức giảm L 1,08% của ghép khối T3 là do ngân sách không bằng nhau (ghép khối chạy tới 6 khối x 5 s, chạy thẳng chỉ 10 s). Tập phát triển (84 ca N=10): ghép 5 s/khối so với thẳng 10 s: -2,04%, thắng 76/84, Wilcoxon p=4e-13. Nhưng khi cho chạy thẳng 30 s (cùng tổng thời gian, 27 ca N=10): ghép khối +0,19%, thắng 10/27, p=0,43, tức không khác biệt. Kết luận: ghép khối KHÔNG tốt hơn khi tính công bằng thời gian. Ý nghĩa còn lại: nó là cách dùng thời gian hợp lý khi N lớn và có thể dùng khối đã tính sẵn.
+- Khớp khối xoay 180 độ (`tools/mr2_mesh.py`): chỉ rút 0,02 đến 0,15%, bỏ.
+- sparrow 0.3.0 (MIT, `min_item_separation`=1,0005, xoay liên tục, 2 luồng) so với lõi C++ cùng thời gian: N=10, 15 s, 10 đề: lõi C++ ngắn hơn trung bình 2,07%, thắng 10/10; N=20, 60 s, 5 đề: C++ thắng 5/5 (khoảng 1 đến 3%). Chưa kiểm hợp lệ đầu ra sparrow vì không cần dùng.
+- Số liệu: `results/mr2/ab_compose_dev.csv`, `ab_compose_fair.csv`, `sp_cmp10.csv`, `sp_cmp5_n20_60.csv`.
