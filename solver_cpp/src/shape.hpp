@@ -21,6 +21,7 @@ struct PieceType {
   Poly orig;            // input vertices in input order (output must keep this order)
   Vec centroid;         // area centroid of the input polygon
   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
+  bool locked_tilt = false;  // true when grainline cap locked this piece to exact 0/90/180/270°
   double area = 0;      // exact area of the piece
   double perim = 0;
   double size = 0;      // diameter of the local search outline (step-size scale)
@@ -51,4 +52,7 @@ void preprocess(Instance& inst, const PrepParams& pp);
 Poly simplify_outer(const Poly& ccw, double area_budget);
 // Search-only type from a ready outline (e.g. a pair of pieces): t.centroid and t.theta0 receive the
 // frame change local = Rot(theta0) * (p - centroid); poles and feasible rotations are computed.
-void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp);
+// When forced_theta0 is finite, it overrides the automatic orientation (used for tilt-safe composites).
+void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp,
+                  double forced_theta0 = 1e30);
+double outline_mbr_angle(const Poly& outline);

@@ -225,11 +225,13 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   Poly exact = drop_straight(p);
   Poly s = simplify_outer(exact, pp.simplify_frac * t.area);
   if (pp.max_tilt_deg >= 45.0) {
+    t.locked_tilt = false;
     t.theta0 = normal_angle(s);
   } else {
     const double mbr_th = exact_mbr_angle(t.orig);
     const double tilt = tilt_deg_of(mbr_th);
     const bool allow = pp.strict_tilt ? (tilt < pp.max_tilt_deg) : (tilt <= pp.max_tilt_deg);
+    t.locked_tilt = !allow;
     if (allow) {
       double w, h;
       rotated_box_area(s, mbr_th, &w, &h);
@@ -353,7 +355,15 @@ Instance load_instance(const std::string& path) {
   return inst;
 }
 
-void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp) {
+double outline_mbr_angle(const Poly& outline) {
+  Poly p = outline;
+  if (signed_area(p) < 0) std::reverse(p.begin(), p.end());
+  const Vec c = area_centroid(p);
+  for (Vec& v : p) v = v - c;
+  return normal_angle(p);
+}
+
+void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp, double forced_theta0) {
   if (signed_area(p) < 0) std::reverse(p.begin(), p.end());
   t.circle = false;
   t.qty = 0;
@@ -361,7 +371,11 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
   t.perim = perimeter(p);
   t.centroid = area_centroid(p);
   for (Vec& v : p) v = v - t.centroid;
-  t.theta0 = pp.max_tilt_deg < 45.0 ? axis_long_angle(p) : normal_angle(p);
+  if (std::fabs(forced_theta0) < 1e20) {
+    t.theta0 = forced_theta0;
+  } else {
+    t.theta0 = pp.max_tilt_deg < 45.0 ? axis_long_angle(p) : normal_angle(p);
+  }
   const double c = std::cos(t.theta0), sn = std::sin(t.theta0);
   double rmax = 0;
   for (Vec& v : p) {

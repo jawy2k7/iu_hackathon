@@ -103,6 +103,18 @@ double wrap_2pi(double a) {
   return a < 0 ? a + 2 * kPi : a;
 }
 
+double tilt_deg_rad(double th) {
+  double d = std::fmod(th * 180.0 / kPi, 90.0);
+  if (d < 0) d += 90.0;
+  return std::min(d, 90.0 - d);
+}
+
+bool within_tilt(double th, const PrepParams& pp) {
+  if (pp.max_tilt_deg >= 45.0) return true;
+  const double deg = tilt_deg_rad(th);
+  return pp.strict_tilt ? (deg < pp.max_tilt_deg - 0.02) : (deg <= pp.max_tilt_deg - 0.02);
+}
+
 struct Contact {
   Pose pose;            // pose of the second piece in the frame of the first
   double area = 0;      // bounding-box (or MBR) area of the pair
@@ -111,7 +123,7 @@ struct Contact {
 
 // Second piece u around the first piece (fixed at the origin): touching poses, then the tightest one.
 Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, double W,
-                     bool allow_slanted, bool filler_mode) {
+                     const PrepParams& pp, bool allow_slanted_u, bool filler_mode) {
   Placed gu;
   auto free_at = [&](const Pose& p) {
     transform_shape(u, p, gu);
@@ -124,12 +136,14 @@ Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, d
     return b.y1 - b.y0 > W ? std::numeric_limits<double>::infinity() : box_area(b);
   };
 
-  // Build candidate relative orientations: always 4 cardinal; optionally slanted edge mating or 45-deg fillers.
+  // Build candidate relative orientations: always 4 cardinal; optionally tilt-safe slanted mating / fillers.
+  const bool unrestricted = pp.max_tilt_deg >= 45.0;
   std::vector<std::pair<double, bool>> angles;
   for (int r = 0; r < 4; ++r) angles.push_back({r * kPi / 2, false});
-  if (allow_slanted) {
+  if (allow_slanted_u) {
     auto add_ang = [&](double th) {
       th = wrap_2pi(th);
+      if (!unrestricted && !within_tilt(th + u.theta0, pp)) return;
       for (const auto& [a, _] : angles) {
         const double d = std::fabs(th - a);
         if (std::min(d, 2 * kPi - d) < 0.03) return;
@@ -137,7 +151,14 @@ Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, d
       angles.push_back({th, true});
     };
     if (filler_mode) {
-      for (int r = 0; r < 4; ++r) add_ang((r + 0.5) * kPi / 2);
+      if (unrestricted) {
+        for (int r = 0; r < 4; ++r) add_ang((r + 0.5) * kPi / 2);
+      } else {
+        for (double off_deg : {-6.0, 6.0}) {
+          const double off = off_deg * kPi / 180.0;
+          for (int r = 0; r < 4 && angles.size() < 8; ++r) add_ang(r * kPi / 2 + off);
+        }
+      }
     } else {
       const auto at = slanted_edge_angles(t);
       const auto au = slanted_edge_angles(u);
@@ -226,10 +247,9 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
   const PieceType t = pr.inst.types[a], u = pr.inst.types[b];  // copies: types grows below
   Placed ga, gu;
   transform_shape(t, {0, 0, 0}, ga);
-  // Under grainline cap (max_tilt_deg < 45): only cardinal relative rotations (0/90/180/270) and
-  // cardinal composite orientation (comp.theta0 in {0, 90}), which preserves every piece's own theta0 mod 90°.
-  const bool allow_slanted = pp.max_tilt_deg >= 45.0;
-  const Contact c = best_contact(t, u, ga, pr.inst.W, allow_slanted, filler_mode);
+  // Allow slanted relative angles when unrestricted, OR for unlocked single pieces within max_tilt_deg.
+  const bool allow_slanted_u = (pp.max_tilt_deg >= 45.0) || (b < pr.n_orig && !u.locked_tilt);
+  const Contact c = best_contact(t, u, ga, pr.inst.W, pp, allow_slanted_u, filler_mode);
   // Two pieces: the pair must fill its box better than either piece. Groups (or small concave-fillers):
   // the merged box must save min_gain of the two separate boxes, i.e. less waste.
   const bool group = filler_mode || a >= pr.n_orig || b >= pr.n_orig;
@@ -237,9 +257,31 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
   const double gain = group ? 1.0 - c.area / boxes : (t.area + u.area) / c.area - std::max(fill(t), fill(u));
   if (!(gain >= min_gain)) return -1;
   transform_shape(u, c.pose, gu);
+  Poly kh = keyhole(ga.pts, gu.pts);
+  // Under grainline cap (e.g. 8°), allow composite MBR orientation iff EVERY original sub-piece is
+  // unlocked and stays strictly within max_tilt_deg after rotating the composite; else keep 0/90°.
+  double forced_th = 1e30;
+  if (pp.max_tilt_deg < 45.0) {
+    const auto ma = members(pr, a);
+    const auto mb = members(pr, b);
+    bool all_unlocked = true;
+    for (const Part& p : ma)
+      if (pr.inst.types[p.type].locked_tilt) all_unlocked = false;
+    for (const Part& p : mb)
+      if (pr.inst.types[p.type].locked_tilt) all_unlocked = false;
+    if (all_unlocked) {
+      const double mbr_th = outline_mbr_angle(kh);
+      bool mbr_safe = true;
+      for (const Part& p : ma)
+        if (!within_tilt(mbr_th + p.rel.th + pr.inst.types[p.type].theta0, pp)) mbr_safe = false;
+      for (const Part& p : mb)
+        if (!within_tilt(mbr_th + c.pose.th + p.rel.th + pr.inst.types[p.type].theta0, pp)) mbr_safe = false;
+      if (mbr_safe) forced_th = mbr_th;
+    }
+  }
   PieceType comp;
   comp.id = t.id + "+" + u.id;
-  prep_outline(comp, keyhole(ga.pts, gu.pts), pr.inst, pp);
+  prep_outline(comp, std::move(kh), pr.inst, pp, forced_th);
   if (comp.fit_angles.empty()) return -1;
   if (pp.max_tilt_deg < 45.0 && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3]))
     return -1;
