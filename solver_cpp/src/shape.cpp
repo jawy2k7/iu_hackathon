@@ -229,14 +229,31 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
     t.theta0 = normal_angle(s);
   } else {
     const double mbr_th = exact_mbr_angle(t.orig);
+    const double d_deg = mbr_th * 180.0 / kPi;
     const double tilt = tilt_deg_of(mbr_th);
     const bool allow = pp.strict_tilt ? (tilt < pp.max_tilt_deg) : (tilt <= pp.max_tilt_deg);
-    t.locked_tilt = !allow;
+    const bool can_clamp = !allow && !pp.strict_tilt && pp.clamp_tilt_deg > pp.max_tilt_deg && tilt <= pp.clamp_tilt_deg;
     if (allow) {
+      t.locked_tilt = false;
       double w, h;
       rotated_box_area(s, mbr_th, &w, &h);
       t.theta0 = h > w ? mbr_th + kPi / 2 : mbr_th;
+    } else if (can_clamp) {
+      // Piece tilt is moderately over max_tilt_deg (e.g. 8..16 deg): rotate toward MBR capped at max_tilt_deg.
+      const double cap_rad = (pp.max_tilt_deg - 0.01) * kPi / 180.0;
+      const double clamped_th = d_deg <= 45.0 ? cap_rad : (kPi / 2 - cap_rad);
+      double w0, h0, wc, hc;
+      const double a0 = rotated_box_area(s, 0.0, &w0, &h0);
+      const double ac = rotated_box_area(s, clamped_th, &wc, &hc);
+      if (ac < a0 - 1e-6) {
+        t.locked_tilt = false;
+        t.theta0 = hc > wc ? clamped_th + kPi / 2 : clamped_th;
+      } else {
+        t.locked_tilt = true;
+        t.theta0 = axis_long_angle(s);
+      }
     } else {
+      t.locked_tilt = true;
       t.theta0 = axis_long_angle(s);
     }
   }

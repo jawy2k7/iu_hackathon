@@ -192,15 +192,17 @@ class TestGhepCpp(unittest.TestCase):
         self.assertEqual(sorted(wid for wid, _ in ns_both), [-1, 0])
 
     def test_kich_ban_3_duoi8_pairs_and_tail_window(self) -> None:
-        """Kịch bản 3 giữ chuẩn 8°: ghép cặp đa mảnh lấp hõm + Tail Window Compaction hợp lệ ở SAFE_GAP và khóa góc > 8°."""
-        trapezoid = _rot_poly([[0, 0], [110, 0], [80, 42], [0, 42]], 18.0)  # lệch > 8° -> phải khóa bội số 90°
-        notch = _rot_poly([[0, 0], [90, 0], [90, 18], [32, 18], [32, 52], [0, 52]], 4.0)  # lệch <= 8°
+        """Kịch bản 3 chuẩn 8°: mảnh > 16° khóa 0° mod 90°, mảnh (8°, 16°] kẹp về ≤ 8°, mảnh ≤ 8° giữ ≤ 8°."""
+        trapezoid = _rot_poly([[0, 0], [110, 0], [80, 42], [0, 42]], 18.0)  # > 16° -> khóa bội số 90°
+        mid_tilt = _rot_poly([[0, 0], [85, 0], [85, 22], [0, 22]], 12.0)   # (8°, 16°] -> kẹp xoay về ~8° (≤ 8°)
+        notch = _rot_poly([[0, 0], [90, 0], [90, 18], [32, 18], [32, 52], [0, 52]], 4.0)  # ≤ 8°
         small_filler = [[0, 0], [42, 0], [42, 24], [0, 24]]
         inp_kb3 = {
             "L": 1200,
             "W": 320,
             "pieces": [
-                {"id": "TR", "quantity": 4, "vertices": trapezoid},
+                {"id": "TR", "quantity": 3, "vertices": trapezoid},
+                {"id": "P12", "quantity": 2, "vertices": mid_tilt},
                 {"id": "LC", "quantity": 2, "vertices": notch},
                 {"id": "SM", "quantity": 3, "vertices": small_filler},
             ],
@@ -213,6 +215,7 @@ class TestGhepCpp(unittest.TestCase):
         self.assertGreater(rep["n"], 0)
         self.assertTrue(verify(inp, {"placements": pls}, gap=solve.SAFE_GAP)["valid"])
         by_id = {t.id: t for t in types}
+        saw_p12 = False
         for pl in pls:
             t = by_id[pl["piece_id"]]
             dx0, dy0 = t.pts[1][0] - t.pts[0][0], t.pts[1][1] - t.pts[0][1]
@@ -220,10 +223,15 @@ class TestGhepCpp(unittest.TestCase):
             dx1, dy1 = v[1][0] - v[0][0], v[1][1] - v[0][1]
             ang = (math.degrees(math.atan2(dy1, dx1) - math.atan2(dy0, dx0))) % 90.0
             rot_mod90 = min(ang, 90.0 - ang)
-            if tilt_deg(t.pts) > 8.0:
-                self.assertLess(rot_mod90, 1e-4, f"Mảnh {t.id} lệch > 8° bị xoay {rot_mod90}°")
+            t0 = tilt_deg(t.pts)
+            if t0 > 16.0:
+                self.assertLess(rot_mod90, 1e-4, f"Mảnh {t.id} lệch > 16° bị xoay {rot_mod90}°")
             else:
                 self.assertLessEqual(rot_mod90, 8.01, f"Mảnh {t.id} vượt quá 8°: {rot_mod90}°")
+                if t.id == "P12":
+                    saw_p12 = True
+                    self.assertGreater(rot_mod90, 7.5, f"Mảnh P12 (12°) phải kẹp xoay về ~8°, thực tế {rot_mod90}°")
+        self.assertTrue(saw_p12)
 
 
 if __name__ == "__main__":

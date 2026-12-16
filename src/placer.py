@@ -305,13 +305,21 @@ def angle_set(pts: list[G.Point], L: float, W: float, mode: str = "goc", big: bo
     >>> [round(math.degrees(a)) % 90 for a in angle_set(r7, 100, 100, "mbr@8")]
     [83, 83, 83, 83]
     >>> r10 = G.rotate([(0, 0), (10, 0), (10, 5), (0, 5)], math.radians(10))
-    >>> [round(math.degrees(a)) for a in angle_set(r10, 100, 100, "mbr@8")]
+    >>> [round(math.degrees(a)) % 90 for a in angle_set(r10, 100, 100, "mbr@8")]
+    [82, 82, 82, 82]
+    >>> r20 = G.rotate([(0, 0), (10, 0), (10, 5), (0, 5)], math.radians(20))
+    >>> [round(math.degrees(a)) for a in angle_set(r20, 100, 100, "mbr@8")]
     [0, 90, 180, 270]
     """
-    if "@" in mode:  # ngưỡng lệch trục: lệch nhiều hơn thì không xoay theo MBR
-        mode, cap = mode.split("@")
-        if tilt_deg(pts) > float(cap):
+    clamp_rad: float | None = None
+    if "@" in mode:  # ngưỡng lệch trục: ≤ cap dùng MBR; (cap, 2*cap] kẹp về đúng cap; > 2*cap giữ goc
+        mode, cap_s = mode.split("@")
+        cap = float(cap_s)
+        td = tilt_deg(pts)
+        if td > 2.0 * cap:
             mode = "goc"
+        elif td > cap:
+            clamp_rad = math.radians(cap - 0.01)
     if mode == "mbr5":
         mode = "mbr" if tilt_deg(pts) < MBR_TILT_MAX_DEG else "goc"
     if mode == "goc" or (mode == "lon+mbr" and not big):
@@ -319,6 +327,9 @@ def angle_set(pts: list[G.Point], L: float, W: float, mode: str = "goc", big: bo
     q = math.pi / 2
     base = [k * q for k in range(4)]
     m = G.mbr_angle(pts)
+    if clamp_rad is not None:
+        d = math.degrees(m) % 90.0
+        m = clamp_rad if d <= 45.0 else (q - clamp_rad)
     mbr = [m + k * q for k in range(4)]
     if mode == "mbr":
         ths = mbr
