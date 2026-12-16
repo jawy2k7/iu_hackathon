@@ -156,3 +156,8 @@ Chế độ `--sets N`, đo bằng `tools/bench_mr2.py`; số liệu thô ở `r
 - Kiểm lại cấu hình fine trên 12 đề khác (22 ca): -0.98% (thắng 19/22). Gộp 43 ca: thắng 34/43. Nhiễu seed khoảng 2% nên kết luận dựa vào tỉ lệ thắng ổn định giữa hai tập, không dựa vào một con số. Đã đặt `fine` làm mặc định của chế độ `--sets` (chế độ gốc vẫn dùng lựa chọn học máy).
 - Ghép khối T3 (`tools/mr2_compose.py`): L(a+b) <= L(a)+L(b)+1,001. 19 ca (12 đề, N=10, 20): ngắn hơn chạy thẳng trung bình 1,08%, thắng 15/19, 19/19 hợp lệ. Bảng set_000000 sau T3: 24/29 giá trị N được cải thiện, trung bình -1,99% (`results/mr2/bang_L_theo_N_set000000_T3.csv`).
 - Lấp mép phải bằng mảnh nhỏ: không làm. Mỗi bộ phải đủ mọi mảnh nên không có mảnh phụ để lấp; việc dời mảnh cuối vào chỗ trống ở bên trái đã là việc của vòng GLS co dải.
+
+### 9d. Kiểm tra đề biên (stress_jawy, N=5 và 10, 8 s) (16/12)
+- 14 file x 2 giá trị N = 28 lượt: 28/28 đầu ra hợp lệ theo checker, không lỗi chạy. Gồm hình tròn, đa giác 256 đỉnh, 30 loại mảnh, mảnh khuyết hình chữ L/U/T/sao, mảnh mỏng thẳng hàng, tam giác nhỏ nhất, mảnh khổng lồ cộng cát.
+- Các ca không đủ chỗ (s04, s05, s06 N=10, s07 N=10, s14) trả status infeasible, mã thoát 3, và số bộ tối đa xếp được (1 đến 9 bộ), đúng thiết kế.
+- Lỗi nhỏ còn lại: với đề có n = 0 (s02, s03) đầu ra đúng nhưng file báo cáo `--report` không được ghi mới, nên dễ đọc nhầm báo cáo cũ. Chưa sửa.
