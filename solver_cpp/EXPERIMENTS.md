@@ -142,3 +142,11 @@ Chế độ `--sets N`, đo bằng `tools/bench_mr2.py`; số liệu thô ở `r
 - **Nén trái sau cùng (thay cho nén LP):** lấy sơ đồ cuối của set_000000 N=10 và N=29, dời từng mảnh sang trái từng bước 1 mm tới khi chạm (khe ≥ 1,0005 mm), theo thứ tự từ trái sang phải. L chỉ giảm 0,012 mm (2029,677 → 2029,664) và 0,71 mm (5869,13 → 5868,42). Sơ đồ của GLS đã nén sát trái, nên nén LP (cũng chỉ dời theo x) gần như không có thêm gì. Đã bỏ ý này, không viết LP.
 - **Điểm xuất phát từ BLF của Rust:** không viết. BLF của Rust cho mật độ khoảng 0,74, thấp hơn nhiều so với kết quả cuối 0,81 của C++, và GLS co dải từ mọi điểm xuất phát về các cực tiểu tương tự (lệch giữa seed 0,9%, lấy tốt nhất của 3 seed kém hơn một lần chạy dài). Chưa đo trực tiếp.
 - Vải lỗi và đa size: xem nhánh `mr2-defects` và `mr2-multisize`, `docs/mr2/README.md`.
+
+
+### 9b. Đo bổ sung MR2 (16/12)
+- P1 đầy đủ: 50 đề x N in {1,2,3,5,8,15,20}, 12 s, 1 seed: 350/350 hợp lệ. Số đề vừa vải: N=1:50, 2:50, 3:50, 5:50, 8:48, 15:31, 20:20. u trung bình 0.799 / 0.816 / 0.815 / 0.810 / 0.808 / 0.798 / 0.798.
+- Nhiễu giữa các seed (11 đề, N=10, 3 seed, 12 s): chênh max-min trung bình 1.98% (tối đa 4.72%). So sánh hai thuật toán cần chênh lớn hơn mức này mới tin.
+- Thêm thời gian: 100 s so với 12 s (9 đề, N=10): L ngắn hơn trung bình 1.78% (từ -2.77% đến +3.6%), tất cả hợp lệ.
+- Công cụ phụ (nhánh mr2-tools): mr2_cutplan.py, mr2_quote.py, mr2_knife.py (quãng đường chạy không giảm 81.4% ở set_000000 N=10), mr2_predict.py (MAE u giảm 29% so với mức nền, CV theo file; set_000000 nằm trong tập train nên số dự đoán cho đề này bị lạc quan).
+- Chưa làm: chỉnh tham số GLS cho N nhỏ bằng A/B, lấp mép phải bằng mảnh nhỏ góc tự do, tính L(N+1) liên tục từ L(N).
