@@ -418,7 +418,7 @@ int main(int argc, char** argv) {
     if (a.ml) apply_rotation_prior(inst);
     if (a.ml || a.config >= 0) {
       double gain = 0;
-      const int c = a.config >= 0 ? a.config : choose_config(inst, &gain);
+      const int c = a.config >= 0 ? a.config : (a.sets > 0 ? config_index("fine") : choose_config(inst, &gain));
       apply_config(c, pp, a.params);
       if (c != 0) preprocess(inst, pp);
       a.prep = pp;

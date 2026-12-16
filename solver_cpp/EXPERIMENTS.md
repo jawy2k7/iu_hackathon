@@ -150,3 +150,9 @@ Chế độ `--sets N`, đo bằng `tools/bench_mr2.py`; số liệu thô ở `r
 - Thêm thời gian: 100 s so với 12 s (9 đề, N=10): L ngắn hơn trung bình 1.78% (từ -2.77% đến +3.6%), tất cả hợp lệ.
 - Công cụ phụ (nhánh mr2-tools): mr2_cutplan.py, mr2_quote.py, mr2_knife.py (quãng đường chạy không giảm 81.4% ở set_000000 N=10), mr2_predict.py (MAE u giảm 29% so với mức nền, CV theo file; set_000000 nằm trong tập train nên số dự đoán cho đề này bị lạc quan).
 - Chưa làm: chỉnh tham số GLS cho N nhỏ bằng A/B, lấp mép phải bằng mảnh nhỏ góc tự do, tính L(N+1) liên tục từ L(N).
+
+### 9c. A/B cấu hình GLS cho N nhỏ và ghép khối T3 (16/12)
+- A/B 5 cấu hình có sẵn (--config), 12 đề, N=5 và 10, 8 s, 1 seed (21 ca so sánh được): fine -1.03% (thắng 15/21), patient -0.15%, coarse +0.13%, local +0.09% so với base.
+- Kiểm lại cấu hình fine trên 12 đề khác (22 ca): -0.98% (thắng 19/22). Gộp 43 ca: thắng 34/43. Nhiễu seed khoảng 2% nên kết luận dựa vào tỉ lệ thắng ổn định giữa hai tập, không dựa vào một con số. Đã đặt `fine` làm mặc định của chế độ `--sets` (chế độ gốc vẫn dùng lựa chọn học máy).
+- Ghép khối T3 (`tools/mr2_compose.py`): L(a+b) <= L(a)+L(b)+1,001. 19 ca (12 đề, N=10, 20): ngắn hơn chạy thẳng trung bình 1,08%, thắng 15/19, 19/19 hợp lệ. Bảng set_000000 sau T3: 24/29 giá trị N được cải thiện, trung bình -1,99% (`results/mr2/bang_L_theo_N_set000000_T3.csv`).
+- Lấp mép phải bằng mảnh nhỏ: không làm. Mỗi bộ phải đủ mọi mảnh nên không có mảnh phụ để lấp; việc dời mảnh cuối vào chỗ trống ở bên trái đã là việc của vòng GLS co dải.
