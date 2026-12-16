@@ -1,0 +1,345 @@
+{
+  "dev_30": {
+    "suite": "Dev-30",
+    "count": 30,
+    "pass_rate": 100.0,
+    "sum_n": 456,
+    "sum_n_ub": 666,
+    "mean_util": 0.6544,
+    "sum_wa": 93314810.92,
+    "p50_time_s": 0.1234,
+    "p90_time_s": 1.0016,
+    "max_time_s": 1.0871,
+    "per_file": [
+      {
+        "file": "set_000742.json",
+        "n_ub": 8,
+        "n": 6,
+        "wa": 2990931.59,
+        "util": 0.6677,
+        "valid": true,
+        "time_s": 0.0514
+      },
+      {
+        "file": "set_000864.json",
+        "n_ub": 10,
+        "n": 7,
+        "wa": 3068194.77,
+        "util": 0.6591,
+        "valid": true,
+        "time_s": 0.0552
+      },
+      {
+        "file": "set_000793.json",
+        "n_ub": 11,
+        "n": 7,
+        "wa": 3544969.13,
+        "util": 0.6061,
+        "valid": true,
+        "time_s": 0.0685
+      },
+      {
+        "file": "set_000697.json",
+        "n_ub": 12,
+        "n": 9,
+        "wa": 2825951.98,
+        "util": 0.686,
+        "valid": true,
+        "time_s": 0.0987
+      },
+      {
+        "file": "set_000157.json",
+        "n_ub": 13,
+        "n": 9,
+        "wa": 3220221.76,
+        "util": 0.6422,
+        "valid": true,
+        "time_s": 0.0868
+      },
+      {
+        "file": "set_000842.json",
+        "n_ub": 13,
+        "n": 9,
+        "wa": 2871647.45,
+        "util": 0.6809,
+        "valid": true,
+        "time_s": 0.101
+      },
+      {
+        "file": "set_000825.json",
+        "n_ub": 14,
+        "n": 10,
+        "wa": 2971126.04,
+        "util": 0.6699,
+        "valid": true,
+        "time_s": 0.0789
+      },
+      {
+        "file": "set_000059.json",
+        "n_ub": 15,
+        "n": 10,
+        "wa": 3321346.08,
+        "util": 0.631,
+        "valid": true,
+        "time_s": 0.1129
+      },
+      {
+        "file": "set_000459.json",
+        "n_ub": 16,
+        "n": 10,
+        "wa": 3498673.74,
+        "util": 0.6113,
+        "valid": true,
+        "time_s": 0.0862
+      },
+      {
+        "file": "set_000443.json",
+        "n_ub": 17,
+        "n": 11,
+        "wa": 3370490.78,
+        "util": 0.6255,
+        "valid": true,
+        "time_s": 0.0718
+      },
+      {
+        "file": "set_000503.json",
+        "n_ub": 17,
+        "n": 12,
+        "wa": 2972018.46,
+        "util": 0.6698,
+        "valid": true,
+        "time_s": 0.1261
+      },
+      {
+        "file": "set_000055.json",
+        "n_ub": 18,
+        "n": 12,
+        "wa": 3268763.53,
+        "util": 0.6368,
+        "valid": true,
+        "time_s": 0.0842
+      },
+      {
+        "file": "set_000283.json",
+        "n_ub": 19,
+        "n": 12,
+        "wa": 3573142.68,
+        "util": 0.603,
+        "valid": true,
+        "time_s": 0.0952
+      },
+      {
+        "file": "set_000132.json",
+        "n_ub": 19,
+        "n": 12,
+        "wa": 3506141.42,
+        "util": 0.6104,
+        "valid": true,
+        "time_s": 0.1302
+      },
+      {
+        "file": "set_000494.json",
+        "n_ub": 20,
+        "n": 13,
+        "wa": 3445932.61,
+        "util": 0.6171,
+        "valid": true,
+        "time_s": 0.1479
+      },
+      {
+        "file": "set_000453.json",
+        "n_ub": 21,
+        "n": 14,
+        "wa": 3098568.85,
+        "util": 0.6557,
+        "valid": true,
+        "time_s": 0.1233
+      },
+      {
+        "file": "set_000276.json",
+        "n_ub": 22,
+        "n": 16,
+        "wa": 2699063.96,
+        "util": 0.7001,
+        "valid": true,
+        "time_s": 0.1236
+      },
+      {
+        "file": "set_000979.json",
+        "n_ub": 23,
+        "n": 15,
+        "wa": 3430044.25,
+        "util": 0.6189,
+        "valid": true,
+        "time_s": 0.0906
+      },
+      {
+        "file": "set_000246.json",
+        "n_ub": 24,
+        "n": 15,
+        "wa": 3502401.46,
+        "util": 0.6108,
+        "valid": true,
+        "time_s": 0.0948
+      },
+      {
+        "file": "set_000532.json",
+        "n_ub": 25,
+        "n": 17,
+        "wa": 3111652.65,
+        "util": 0.6543,
+        "valid": true,
+        "time_s": 0.4501
+      },
+      {
+        "file": "set_000010.json",
+        "n_ub": 26,
+        "n": 20,
+        "wa": 2277296.51,
+        "util": 0.747,
+        "valid": true,
+        "time_s": 0.757
+      },
+      {
+        "file": "set_000244.json",
+        "n_ub": 27,
+        "n": 19,
+        "wa": 2838441.22,
+        "util": 0.6846,
+        "valid": true,
+        "time_s": 1.0655
+      },
+      {
+        "file": "set_000309.json",
+        "n_ub": 29,
+        "n": 18,
+        "wa": 3522506.08,
+        "util": 0.6086,
+        "valid": true,
+        "time_s": 1.0216
+      },
+      {
+        "file": "set_000078.json",
+        "n_ub": 30,
+        "n": 20,
+        "wa": 3247778.08,
+        "util": 0.6391,
+        "valid": true,
+        "time_s": 0.6419
+      },
+      {
+        "file": "set_000215.json",
+        "n_ub": 32,
+        "n": 23,
+        "wa": 2754383.56,
+        "util": 0.694,
+        "valid": true,
+        "time_s": 0.5287
+      },
+      {
+        "file": "set_000479.json",
+        "n_ub": 33,
+        "n": 23,
+        "wa": 2863289.35,
+        "util": 0.6819,
+        "valid": true,
+        "time_s": 0.8843
+      },
+      {
+        "file": "set_000792.json",
+        "n_ub": 34,
+        "n": 25,
+        "wa": 2623221.78,
+        "util": 0.7085,
+        "valid": true,
+        "time_s": 0.8306
+      },
+      {
+        "file": "set_000107.json",
+        "n_ub": 37,
+        "n": 24,
+        "wa": 3358928.13,
+        "util": 0.6268,
+        "valid": true,
+        "time_s": 0.4857
+      },
+      {
+        "file": "set_000114.json",
+        "n_ub": 39,
+        "n": 28,
+        "wa": 2784209.45,
+        "util": 0.6906,
+        "valid": true,
+        "time_s": 0.9994
+      },
+      {
+        "file": "set_000329.json",
+        "n_ub": 42,
+        "n": 30,
+        "wa": 2753473.57,
+        "util": 0.6941,
+        "valid": true,
+        "time_s": 1.0871
+      }
+    ]
+  },
+  "ood_5": {
+    "suite": "OOD-5",
+    "count": 5,
+    "pass_rate": 100.0,
+    "sum_n": 97,
+    "sum_n_ub": 170,
+    "mean_util": 0.4841,
+    "sum_wa": 23214127.56,
+    "p50_time_s": 0.0713,
+    "p90_time_s": 0.8759,
+    "max_time_s": 1.1387,
+    "per_file": [
+      {
+        "file": "ood_01_pure_circles.json",
+        "n_ub": 28,
+        "n": 20,
+        "wa": 2702677.53,
+        "util": 0.6997,
+        "valid": true,
+        "time_s": 0.0219
+      },
+      {
+        "file": "ood_02_mixed_circles_polys.json",
+        "n_ub": 32,
+        "n": 18,
+        "wa": 4126567.88,
+        "util": 0.5415,
+        "valid": true,
+        "time_s": 0.0713
+      },
+      {
+        "file": "ood_03_max_30types_40pcs.json",
+        "n_ub": 32,
+        "n": 25,
+        "wa": 2194327.33,
+        "util": 0.7562,
+        "valid": true,
+        "time_s": 0.4816
+      },
+      {
+        "file": "ood_04_256vert_concave.json",
+        "n_ub": 77,
+        "n": 34,
+        "wa": 5190554.82,
+        "util": 0.4233,
+        "valid": true,
+        "time_s": 1.1387
+      },
+      {
+        "file": "ood_05_n1_boundary.json",
+        "n_ub": 1,
+        "n": 0,
+        "wa": 9000000.0,
+        "util": 0.0,
+        "valid": true,
+        "time_s": 0.0021
+      }
+    ]
+  }
+}

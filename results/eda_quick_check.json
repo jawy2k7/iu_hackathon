@@ -1,0 +1,47 @@
+{
+  "total_piece_types": 11593,
+  "convexity_buckets": {
+    "exact_1_000": {
+      "count": 3261,
+      "pct": 28.13
+    },
+    "micro_0_995_to_1_0": {
+      "count": 1402,
+      "pct": 12.09
+    },
+    "mild_0_95_to_0_995": {
+      "count": 1128,
+      "pct": 9.73
+    },
+    "moderate_0_85_to_0_95": {
+      "count": 4819,
+      "pct": 41.57
+    },
+    "strong_lt_0_85": {
+      "count": 983,
+      "pct": 8.48
+    }
+  },
+  "convexity_lt_0_995_pct": 59.78,
+  "convexity_ge_0_995_pct": 40.22,
+  "convexity_p10_p50_p90": [
+    0.86,
+    0.9346,
+    1.0
+  ],
+  "micro_concave_depth_mm_p50_p90_max": [
+    0.061,
+    0.598,
+    0.928
+  ],
+  "mirror_analysis": {
+    "procrustes_same_vert_count_le_0_05mm": 1,
+    "procrustes_same_vert_count_le_0_5mm": 34,
+    "procrustes_same_vert_count_le_2_0mm": 183,
+    "shape_sym_diff_lt_2pct_pairs": 37,
+    "shape_sym_diff_lt_5pct_pairs": 209,
+    "files_with_shape_mirror_lt_5pct": 188,
+    "qty_ge2_total_types": 8326,
+    "qty_ge2_self_symmetric_lt_2pct": 2624
+  }
+}

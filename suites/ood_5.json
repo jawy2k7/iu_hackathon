@@ -1,0 +1,39 @@
+{
+  "files": [
+    {
+      "file": "ood_01_pure_circles.json",
+      "num_types": 6,
+      "pieces_per_set": 18,
+      "a_set": 314866.12,
+      "n_ub_exact": 28
+    },
+    {
+      "file": "ood_02_mixed_circles_polys.json",
+      "num_types": 6,
+      "pieces_per_set": 17,
+      "a_set": 270746.23,
+      "n_ub_exact": 32
+    },
+    {
+      "file": "ood_03_max_30types_40pcs.json",
+      "num_types": 30,
+      "pieces_per_set": 40,
+      "a_set": 272226.91,
+      "n_ub_exact": 32
+    },
+    {
+      "file": "ood_04_256vert_concave.json",
+      "num_types": 4,
+      "pieces_per_set": 10,
+      "a_set": 112042.51,
+      "n_ub_exact": 77
+    },
+    {
+      "file": "ood_05_n1_boundary.json",
+      "num_types": 3,
+      "pieces_per_set": 4,
+      "a_set": 7504845.1,
+      "n_ub_exact": 1
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "L": 6000,
+  "W": 1500,
+  "pieces": [
+    {
+      "id": "c_180",
+      "quantity": 1,
+      "radius": 180
+    },
+    {
+      "id": "c_120",
+      "quantity": 2,
+      "radius": 120
+    },
+    {
+      "id": "c_90",
+      "quantity": 2,
+      "radius": 90
+    },
+    {
+      "id": "c_65",
+      "quantity": 3,
+      "radius": 65
+    },
+    {
+      "id": "c_40",
+      "quantity": 4,
+      "radius": 40
+    },
+    {
+      "id": "c_25",
+      "quantity": 6,
+      "radius": 25
+    }
+  ]
+}
