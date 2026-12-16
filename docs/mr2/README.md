@@ -13,3 +13,8 @@ Mọi output đã qua `solver_cpp/tools/checker.py`. 14 đề stress × N = 1, 3
 - `solver_cpp/tools/mr2_table.py`: bảng L\*(N), u(N) cho một đề (bài c), sửa bằng T2. Ví dụ set_000000, N = 1–20, 10 s: u cao nhất 0,8485 tại N=5, u(N) răng cưa quanh 0,82–0,83. Kết quả: `results/mr2/bang_L_theo_N_set000000.csv`.
 - `solver_cpp/tools/mr2_stock.py`: kho khúc tồn, gán đơn vào khúc ngắn nhất còn đủ dài (best-fit), khúc dư thành khúc tồn mới.
 - Cờ `--block B` (ghép khối, mặc định tắt) và `bench_mr2.py --extra`.
+
+## Công cụ kế hoạch (nhánh mr2-tools)
+- `mr2_cutplan.py bang.csv --N 100 --max-layers 30`: kế hoạch cắt nhiều lớp (quy hoạch động chọn sơ đồ k bộ × p lớp). Ví dụ set_000000, 100 bộ: 20 lớp sơ đồ 5 bộ = 20,12 m.
+- `mr2_quote.py bang.csv --N 12 --price 85000`: báo giá nhanh, nội suy bảng, khoảng ±1%, ngoại suy có ghi rõ.
+- `mr2_knife.py de.json out.json`: đường dao, thứ tự cắt bằng gần nhất + 2-opt. Ví dụ set_000000 N=10 (120 mảnh): chạy không tải 78,8 m → 14,7 m (−81%), chu vi cần cắt 67,2 m; 1,08 m cạnh song song cách ≤ 1,05 mm.
