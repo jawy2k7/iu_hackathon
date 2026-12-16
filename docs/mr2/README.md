@@ -18,3 +18,4 @@ Mọi output đã qua `solver_cpp/tools/checker.py`. 14 đề stress × N = 1, 3
 - `mr2_cutplan.py bang.csv --N 100 --max-layers 30`: kế hoạch cắt nhiều lớp (quy hoạch động chọn sơ đồ k bộ × p lớp). Ví dụ set_000000, 100 bộ: 20 lớp sơ đồ 5 bộ = 20,12 m.
 - `mr2_quote.py bang.csv --N 12 --price 85000`: báo giá nhanh, nội suy bảng, khoảng ±1%, ngoại suy có ghi rõ.
 - `mr2_knife.py de.json out.json`: đường dao, thứ tự cắt bằng gần nhất + 2-opt. Ví dụ set_000000 N=10 (120 mảnh): chạy không tải 78,8 m → 14,7 m (−81%), chu vi cần cắt 67,2 m; 1,08 m cạnh song song cách ≤ 1,05 mm.
+- `mr2_predict.py de.json --N 10 --csv "results/mr2/p1*.csv" --data ../ITHackathon/train`: AI (GradientBoosting, cần scikit-learn) dự đoán u(N) và L(N) từ hình học đề, không chạy solver. CV theo đề (5 phần): MAE 0,0124 so với 0,0174 nếu luôn dự đoán trung bình, tức tốt hơn 29%; 459 mẫu, 146 đề. Còn thô: nhiễu của số đo gốc khoảng 1%, và ví dụ set_000000 nằm trong tập huấn luyện.
