@@ -55,7 +55,7 @@ def zip_code(dest: Path) -> None:
             for p in [SOLVER / top] if (SOLVER / top).is_file() else (SOLVER / top).rglob("*"):
                 rel = p.relative_to(SOLVER)
                 dirs = rel.parts[:-1]
-                if p.is_file() and not skip_dirs.intersection(dirs) and not any(d.startswith("kaggle_out") for d in dirs):
+                if p.is_file() and p.suffix not in {".zip", ".ipynb"} and not skip_dirs.intersection(dirs) and not any(d.startswith("kaggle_out") for d in dirs):
                     zf.write(p, f"solver_cpp/{rel.as_posix()}")
         names = subprocess.run(["git", "-C", str(REPO), "ls-tree", "--name-only", OLD_REV, "solver_cpp/src/"],
                                capture_output=True, text=True, check=True).stdout.split()

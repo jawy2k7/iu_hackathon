@@ -1,5 +1,7 @@
 # Solver C++ (nhánh `mihu`)
 
+> **Bản mới nhất (16/12/2026 — `≤ 8°` + `SPOON v2`):** Xem báo cáo tổng hợp đầy đủ (kết quả thật 1.000 file `nesting-8deg` = **18.823 bộ, `+42` bộ vs `v4`, 100% `≤ 8,00°`, 0 lỗi**, chi tiết **Spoon-Stacking v2**, EDA 1.000 file và lộ trình cải tiến tiếp theo) tại **[CONTEXT_SPOON_EDA.md](CONTEXT_SPOON_EDA.md)**.
+
 Solver xếp mảnh rập lên tấm vải 6000 × 1500 mm, viết bằng C++17, không dùng thư viện ngoài lúc chạy. Thư mục này độc lập với phần Python ở `src/`. Đầu vào và đầu ra đúng định dạng của đề.
 
 **Bản mới (tăng tốc GLS + LightGBM).** Xem mục [Tăng tốc GLS](#tăng-tốc-gls) và [Học máy](#học-máy-lightgbm). Benchmark trên Kaggle (10 file × 100 s, 4 luồng, mỗi bản chạy 1 lần):
@@ -51,15 +53,17 @@ Tùy chọn:
 |---|---|---|
 | `--time S` | Ngân sách thời gian thực (wall-clock), tính cả lúc ghi file | 100 |
 | `--threads N` | Số luồng | min(số luồng máy, 8) |
-| `--tile-frac F` | Tỉ lệ thời gian dành cho pha ghép khối (0 = tắt) | 0.92 |
+| `--tile-frac F` | Tỉ lệ thời gian dành cho pha ghép khối (0 = tắt) | 0.97 |
 | `--tile-mm MM` | Chiều dài khối mục tiêu khi chọn số bộ mỗi khối | 800 |
 | `--stage-a F` | Tỉ lệ pha ghép khối dành cho giai đoạn A (xếp mới từ đầu) | 0.5 |
-| `--paired-share F` | Tỉ lệ luồng giai đoạn A xếp bằng mảnh ghép đôi | 0.5 |
+| `--paired-share F` | Tỉ lệ luồng giai đoạn A xếp bằng mảnh ghép đôi (tự nâng lên 0.75 khi có spoon-stack) | 0.5 |
+| `--max-tilt DEG` | Góc lệch tối đa so với trục `0/90/180/270°` (`<0` hoặc `≥45`: tự do) | 8 |
 | `--free` | Cho phép xoay góc bất kỳ (mặc định chỉ dùng 0/90/180/270° khi mảnh vừa) | tắt |
 | `--no-ml` | Tắt prior góc xoay và bộ chọn cấu hình đã học (dùng prior cũ 70% nằm ngang, cấu hình base) | bật ML |
 | `--config C` | Ép cấu hình: `base`, `fine`, `coarse`, `local`, `patient` | mô hình chọn |
 | `--no-periodic` | Chỉ dùng khối thẳng, không dùng khối tuần hoàn | bật tuần hoàn |
 | `--no-pairs` | Không xếp mảnh ghép đôi ở pha ghép khối | bật ghép đôi |
+| `--no-spoon` | Tắt chế độ xếp thìa (`spoon-stacking`) cho dải cong lõm sâu | bật spoon |
 | `--group N` | Gộp tối đa N mảnh thành một nhóm cứng (kiểu MergeDJD); 2 = chỉ ghép đôi | 2 |
 | `--seed S`, `--quiet`, `--stats`, `--trace` | Seed ngẫu nhiên, tắt log, thống kê, in tiến trình co dải | |
 
@@ -312,6 +316,8 @@ sparrow chạy 20 phút trên bộ rập quần chuẩn (không có khe cắt) �
 **Nhiễu theo seed.** Cùng một khối, mật độ chỉ thay đổi theo seed đã có độ lệch chuẩn khoảng 1,1%. Ví dụ 071, khối k=3, 8 seed × 38 s: 0,776–0,807. Ngược lại, cho thêm 4 lần thời gian chỉ được +0,4%. Seed tốt nhất ở 19 s cũng chính là tốt nhất ở 77 s, nghĩa là đã vào cực tiểu sâu thì chạy tiếp không thoát ra được. Vì vậy:
 - Để kết luận cần A/B trên hàng trăm file.
 - Hướng cải tiến lớn tiếp theo là thoát được cực tiểu sâu, chứ không phải tăng tốc.
+
+Số đo trên 40 file (16/12, xem mục "Best-of-N" trong `EXPERIMENTS.md`) sửa lại nhận định trên: ×4 thời gian mỗi lượt được +0,66–0,82 điểm % mật độ khối, hơn ở 40/40 file. Với cùng tổng thời gian CPU, một lượt dài thắng nhẹ nhiều lượt ngắn. Vì vậy tăng tốc một lượt vẫn có giá trị, khoảng +0,3–0,4 điểm % mỗi lần nhanh gấp đôi.
 
 ## Hạn chế và hướng cải tiến
 

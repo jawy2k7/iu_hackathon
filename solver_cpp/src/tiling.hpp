@@ -16,6 +16,9 @@ struct Tile {
 
 // Indices into `tiles` (straight tiles only, with repetition) of the best combination along the sheet.
 std::vector<int> choose_tiles(const Instance& inst, const std::vector<Tile>& tiles);
+// Indices into `tiles` (straight tiles only, deduplicated) that participate in the shortest
+// combination reaching at least `target_sets` sets (used by Stage B to target n+1).
+std::vector<int> target_tiles(const std::vector<Tile>& tiles, int target_sets);
 // Best layout from straight tiles, optionally after m copies of one periodic tile; empty if none fits.
 // periodic_copies (optional) receives m (0: straight tiles only).
 std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& tiles, int* periodic_copies = nullptr);

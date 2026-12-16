@@ -22,6 +22,7 @@ struct PieceType {
   Vec centroid;         // area centroid of the input polygon
   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
   double area = 0;      // exact area of the piece
+  double kerf_area = 0; // proven lower bound on Minkowski dilation by g/2 = 0.5 mm
   double perim = 0;
   double size = 0;      // diameter of the local search outline (step-size scale)
   Poly search;          // CCW outline in the local frame that contains the original piece
@@ -36,17 +37,27 @@ struct Instance {
   double L = 0, W = 0;
   std::vector<PieceType> types;
   double set_area = 0;
+  double set_kerf_area = 0;
   int pieces_per_set = 0;
 };
 
 struct PrepParams {
   double simplify_frac = 0.003;  // area each search outline may grow by, relative to the piece area
   int max_poles = 8;
+  double max_tilt_deg = 8.0;     // max deviation from 0/90/180/270 deg (<0 or >=45: unrestricted)
 };
+
+// Signed offset (rad) from the nearest multiple of pi/2, in (-pi/4, +pi/4].
+double signed_axis_offset(double phi);
+// Unsigned angular deviation (rad) from the nearest multiple of pi/2, in [0, pi/4].
+double axis_deviation(double phi);
 
 Instance load_instance(const std::string& path);
 void preprocess(Instance& inst, const PrepParams& pp);
 Poly simplify_outer(const Poly& ccw, double area_budget);
 // Search-only type from a ready outline (e.g. a pair of pieces): t.centroid and t.theta0 receive the
 // frame change local = Rot(theta0) * (p - centroid); poles and feasible rotations are computed.
-void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp);
+// When keep_orientation is true, t.theta0 is restricted to {0, pi/2} so constituent pieces keep
+// their exact axial deviation (needed for the max_tilt_deg constraint).
+void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp,
+                  bool keep_orientation = false);

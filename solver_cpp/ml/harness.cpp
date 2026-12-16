@@ -7,7 +7,8 @@
 //         pairs=G (pack nesting pairs whose box-fill gain is >= G as rigid items, then split them),
 //         group=N (with pairs: merge into groups of up to N pieces),
 //         split=F (with pairs: rigid pairs for a fraction F of the time, then the single pieces),
-//         ph (P(horizontal) for every type, replaces the prior), simp, poles, cs, fs, noimp, strikes,
+//         ph (P(horizontal) for every type, replaces the prior), maxtilt (max tilt deg, default 8),
+//         simp, poles, cs, fs, noimp, strikes,
 //         shrink, shrinkmin, rmin, pool (SearchParams::pool_tries), wlo, whi, wdec (GLS weights)
 #include <array>
 #include <chrono>
@@ -42,7 +43,7 @@ int main(int argc, char** argv) {
   PrepParams pp;
   double ph = -1, periodic = 0, pairs = 0, split = 0;
   int group = 2;
-  bool ml = false;
+  bool ml = false, spoon = true;
   for (int i = 5; i < argc; ++i) {
     const std::string s = argv[i];
     const size_t eq = s.find('=');
@@ -64,7 +65,9 @@ int main(int argc, char** argv) {
     else if (k == "pairs") pairs = v;
     else if (k == "split") split = v;
     else if (k == "group") group = static_cast<int>(v);
+    else if (k == "spoon") spoon = v != 0;
     else if (k == "ml") ml = v != 0;
+    else if (k == "maxtilt") pp.max_tilt_deg = v;
     else if (k == "simp") pp.simplify_frac = v;
     else if (k == "poles") pp.max_poles = static_cast<int>(v);
     else if (k == "cs") P.container_samples = static_cast<int>(v);
@@ -104,7 +107,7 @@ int main(int argc, char** argv) {
   long long moves = 0;
   int n_comp = 0;
   if (pairs > 0) {
-    const Pairing pr = make_pairs(inst, pp, pairs, group, std::min(2.0, 0.05 * secs));
+    const Pairing pr = make_pairs(inst, pp, pairs, group, std::min(2.0, 0.05 * secs), spoon);
     for (const auto& prt : pr.parts) n_comp += prt.size() > 2 ? 100 : 1;  // groups counted in hundreds
     const Deadline dlp = split > 0 ? Deadline{C::now() + std::chrono::duration_cast<C::duration>((dl1.t - C::now()) * split)} : dl1;
     Searcher S(pr.inst, P, seed, dlp);

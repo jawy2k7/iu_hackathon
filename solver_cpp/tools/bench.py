@@ -48,9 +48,9 @@ def run_one(path: str, args: argparse.Namespace, extra: list) -> dict:
     if proc.returncode != 0 or not os.path.exists(out):
         return {"file": path, "n": 0, "n_ub": n_ub, "valid": False, "time": elapsed, "err": proc.stderr.strip()[-200:]}
     with open(out, encoding="utf-8") as f:
-        rep = check(inst, json.load(f))
+        rep = check(inst, json.load(f), max_tilt=args.max_tilt)
     return {"file": path, "n": rep["n"], "n_ub": n_ub, "valid": rep["valid"], "util": rep["utilization"],
-            "time": elapsed, "err": "; ".join(rep["errors"][:2])}
+            "tilt": rep["max_tilt_deg"], "time": elapsed, "err": "; ".join(rep["errors"][:2])}
 
 
 def main() -> None:
@@ -65,18 +65,20 @@ def main() -> None:
     ap.add_argument("--time", type=float, default=30)
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--max-tilt", type=float, default=None, help="verify max polygon axial tilt (deg)")
     args = ap.parse_args(argv)
     os.makedirs(args.out, exist_ok=True)
 
     with ThreadPoolExecutor(max_workers=args.jobs) as ex:
         rows = list(ex.map(lambda p: run_one(p, args, extra), args.files))
-    print(f"{'file':<20} {'n':>4} {'n_ub':>5} {'util':>7} {'time':>7}  valid")
+    print(f"{'file':<20} {'n':>4} {'n_ub':>5} {'util':>7} {'time':>7}  valid  tilt")
     for r in rows:
         print(f"{os.path.basename(r['file']):<20} {r['n']:>4} {r['n_ub']:>5} {r.get('util', 0):>7.4f} "
-              f"{r['time']:>7.1f}  {r['valid']} {r['err']}")
+              f"{r['time']:>7.1f}  {str(r['valid']):<5}  {r.get('tilt', 0.0):5.2f}deg {r['err']}")
     tot_n, tot_ub = sum(r["n"] for r in rows), sum(r["n_ub"] for r in rows)
     mean_util = sum(r.get("util", 0) for r in rows) / len(rows)
-    print(f"TOTAL n={tot_n} / n_ub={tot_ub}  mean util={mean_util:.4f}  invalid={sum(not r['valid'] for r in rows)}")
+    max_tilt = max(r.get("tilt", 0.0) for r in rows)
+    print(f"TOTAL n={tot_n} / n_ub={tot_ub}  mean util={mean_util:.4f}  max_tilt={max_tilt:.2f}deg  invalid={sum(not r['valid'] for r in rows)}")
 
 
 if __name__ == "__main__":

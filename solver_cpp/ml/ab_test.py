@@ -3,6 +3,7 @@
 
 Mỗi biến thể là danh sách key=value truyền cho bin/harness, phân tách bằng dấu cách; "" là mặc định.
 Riêng tile=MM không truyền cho harness: chọn số bộ của khối theo chiều dài mục tiêu MM (mặc định 800).
+--raw FILE ghi kết quả từng lượt (biến thể, file, seed) ra JSONL, đọc bằng ml/best_of_n.py.
 
 Ví dụ:
     python solver_cpp/ml/ab_test.py --data ../ITHackathon/train --variants "" "ml=1" "ph=0.5" --files 40
@@ -30,21 +31,28 @@ def main() -> None:
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--field", default="density",
                     help="density (theo chiều dài đã dùng) hoặc eff (chiều dài hiệu dụng khi lặp khối)")
+    ap.add_argument("--raw", type=Path, help="ghi kết quả từng lượt ra file JSONL")
     a = ap.parse_args()
     files = [f for f in sorted(a.data.glob("set_*.json")) if int(f.stem.split("_")[1]) % 5 == 0]
     files = files[a.first:a.first + a.files]
     jobs = [(f, v, s) for f in files for s in range(101, 101 + a.seeds) for v in a.variants]
 
-    def work(job: tuple[Path, str, int]) -> tuple[str, str, float]:
+    def work(job: tuple[Path, str, int]) -> tuple[str, str, int, dict | None]:
         f, v, s = job
         inst = json.loads(f.read_text(encoding="utf-8-sig"))
         keys = v.split()
         target = next((float(k[5:]) for k in keys if k.startswith("tile=")), 800.0)
-        res = run(f, tile_sets(inst, target), a.secs, s, [k for k in keys if not k.startswith("tile=")])
-        return v, f.name, res[a.field] if res else float("nan")
+        return v, f.name, s, run(f, tile_sets(inst, target), a.secs, s, [k for k in keys if not k.startswith("tile=")])
 
     with ThreadPoolExecutor(a.jobs) as ex:
-        out = list(ex.map(work, jobs))
+        runs = list(ex.map(work, jobs))
+    if a.raw:
+        with a.raw.open("w", encoding="utf-8") as fh:
+            for v, f, s, res in runs:
+                row = {"variant": v, "file": f, "seed": s, "secs": a.secs}
+                row.update({k: res[k] for k in ("n", "density", "eff", "used", "moves")} if res else {})
+                fh.write(json.dumps(row) + "\n")
+    out = [(v, f, res[a.field] if res else float("nan")) for v, f, _, res in runs]
     base = {}
     failed = {f for _, f, d in out if d != d}  # NaN: bỏ cả file khỏi mọi biến thể để so cặp
     if failed:

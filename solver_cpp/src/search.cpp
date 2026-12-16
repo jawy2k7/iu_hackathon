@@ -239,9 +239,10 @@ void Searcher::move_item(Layout& L, int i) {
       best_g_ = cand_;
     }
   }
-  const double sigma = 0.25 * t.size;
+  const int half_f = P_.focused_samples / 2;
   for (int k = 0; k < P_.focused_samples && best_c > 0; ++k) {
     ++st_.evals;
+    const double sigma = (k < half_f ? 0.25 : 0.04) * t.size;
     Pose p = best;
     const double dx = rng_.normal() * sigma, dy = rng_.normal() * sigma;
     const double r = rng_.uni();
@@ -267,16 +268,19 @@ void Searcher::move_item(Layout& L, int i) {
   L.set_pose(i, best, best_g_);
 }
 
-// Coordinate descent on (x, y, theta) with adaptive steps.
+// Coordinate descent on (x, y[, theta]) with adaptive steps.
 void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
   const PieceType& t = inst_.types[L.items[i].type];
-  double step[3] = {0.05 * t.size, 0.05 * t.size, (t.circle || !P_.free_rotation) ? 0.0 : 0.02};
+  const bool use_rot = !t.circle && P_.free_rotation;
+  const int ndims = use_rot ? 3 : 2;
+  double step[3] = {0.05 * t.size, 0.05 * t.size, use_rot ? 0.02 : 0.0};
   const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
-  for (int it = 0; it < 120 && cost > 0; ++it) {
-    ++st_.evals;
-    const int d = it % 3;
-    if (step[0] < min_step[0] && step[1] < min_step[1] && step[2] < min_step[2]) break;
+  const int max_it = use_rot ? 120 : 80;
+  for (int it = 0; it < max_it && cost > 0; ++it) {
+    const int d = it % ndims;
+    if (step[0] < min_step[0] && step[1] < min_step[1] && (!use_rot || step[2] < min_step[2])) break;
     if (step[d] < min_step[d]) continue;
+    ++st_.evals;
     bool improved = false;
     for (double sg : {1.0, -1.0}) {
       Pose q = p;
@@ -336,11 +340,29 @@ bool Searcher::separate(Layout& L) {
   return L.n_pairs() == 0;
 }
 
-// Removes `old - new` mm of strip, either as a vertical slice at a random x or proportionally.
+// Removes `old - new` mm of strip, either as a vertical slice biased toward sparse columns or proportionally.
 void Searcher::squeeze(Layout& L, double new_strip) {
   const double old = L.strip, delta = old - new_strip;
   const bool slice = rng_.uni() < 0.7;
-  const double xs = rng_.uni() * new_strip;
+  double xs = rng_.uni() * new_strip;
+  if (slice && !L.items.empty() && old > 1.0) {
+    constexpr int kBins = 32;
+    double dens[kBins] = {};
+    for (size_t i = 0; i < L.items.size(); ++i) {
+      const Box& b = L.geo[i].box;
+      double c = 0.5 * (b.x0 + b.x1);
+      if (L.periodic) c -= old * std::floor(c / old);
+      const int bin = std::clamp(static_cast<int>(c / old * kBins), 0, kBins - 1);
+      dens[bin] += inst_.types[L.items[i].type].area;
+    }
+    // Tournament of 4 random bins: pick the sparsest vertical slice so compression targets empty space.
+    int best_bin = static_cast<int>(rng_.below(kBins));
+    for (int t = 1; t < 4; ++t) {
+      const int b = static_cast<int>(rng_.below(kBins));
+      if (dens[b] < dens[best_bin]) best_bin = b;
+    }
+    xs = (best_bin + rng_.uni()) * (new_strip / kBins);
+  }
   std::vector<Item> its = L.items;
   for (size_t i = 0; i < its.size(); ++i) {
     const Box& b = L.geo[i].box;
@@ -395,30 +417,42 @@ bool Searcher::shrink_to(Layout& T, double goal) {
   return T.strip <= goal && T.n_pairs() == 0;
 }
 
-// Escapes a stuck feasible layout: swaps the poses of two large items of different types and
-// re-separates at the same strip length; keeps the old layout if that fails.
+// Escapes a stuck feasible layout: swaps two large items (or perturbs a hotspot) and re-separates;
+// keeps the old layout if that fails.
 void Searcher::disrupt(Layout& T) {
   const std::vector<Item> saved = T.items;
-  if (swap_large(T) && !separate(T)) T.rebuild(saved, T.strip);
+  const bool moved = swap_large(T) || disrupt_hotspot(T);
+  if (moved && !separate(T)) T.rebuild(saved, T.strip);
 }
 
 // sparrow's exploration: instead of going back to the last feasible length, stays at the length the
-// separation failed at. Keeps the near-feasible layouts the separations ended in and restarts from
-// one of the least overlapping (index |N(0,1)| in overlap order) after swapping two large items.
+// separation failed at. Keeps a diverse pool of near-feasible layouts and restarts from one of the
+// least overlapping (index |N(0,1)| in overlap order) after swapping large items or ruining a hotspot.
 bool Searcher::persist(Layout& T) {
   std::vector<std::pair<double, std::vector<Item>>> pool{{T.total_overlap(), T.items}};
   for (int r = 0; r < P_.pool_tries && !dl_.expired(); ++r) {
     std::sort(pool.begin(), pool.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const size_t k = std::min(pool.size() - 1, static_cast<size_t>(std::fabs(rng_.normal())));
     T.rebuild(pool[k].second, T.strip);
-    swap_large(T);
+    const bool ok_move = (r % 3 == 2) ? (disrupt_hotspot(T) || swap_large(T)) : (swap_large(T) || disrupt_hotspot(T));
+    if (!ok_move) disrupt_hotspot(T);
     if (separate(T)) return true;
-    pool.emplace_back(T.total_overlap(), T.items);
+    const double ov = T.total_overlap();
+    // Diversity filter: skip near-duplicate overlap values so the pool holds distinct basins.
+    bool dup = false;
+    for (const auto& entry : pool) {
+      if (std::fabs(entry.first - ov) <= 1e-3 * std::max(1.0, ov)) {
+        dup = true;
+        break;
+      }
+    }
+    if (!dup) pool.emplace_back(ov, T.items);
   }
   return false;
 }
 
-// Swaps the poses of two large items of different types (rebuilds T); false if no swap fits.
+// Swaps the (x, y) positions of two large items of different types while keeping each item's own
+// valid rotation (preserves max_tilt_deg strictly).
 bool Searcher::swap_large(Layout& T) {
   std::vector<int> idx(T.items.size());
   for (size_t i = 0; i < idx.size(); ++i) idx[i] = static_cast<int>(i);
@@ -430,7 +464,8 @@ bool Searcher::swap_large(Layout& T) {
     const int i = idx[rng_.below(std::min(pool, idx.size()))], j = idx[rng_.below(std::min(pool, idx.size()))];
     if (T.items[i].type == T.items[j].type) continue;
     std::vector<Item> its = T.items;
-    std::swap(its[i].pose, its[j].pose);
+    std::swap(its[i].pose.x, its[j].pose.x);
+    std::swap(its[i].pose.y, its[j].pose.y);
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
       continue;
@@ -438,6 +473,46 @@ bool Searcher::swap_large(Layout& T) {
     return true;
   }
   return false;
+}
+
+// Local ruin-and-recreate around the most heavily penalized colliding item (works even when all large
+// items share the same type). Moves the hotspot item and up to 2 colliding neighbors to fresh poses.
+bool Searcher::disrupt_hotspot(Layout& T) {
+  if (T.items.empty()) return false;
+  int hot = -1;
+  double best_score = -1.0;
+  for (int i = 0; i < static_cast<int>(T.items.size()); ++i) {
+    if (!T.colliding(i)) continue;
+    double sc = 0;
+    for (const auto& [j, o] : T.coll_neighbors(i)) sc += T.pair_weight(i, j) * o;
+    if (sc > best_score) {
+      best_score = sc;
+      hot = i;
+    }
+  }
+  if (hot < 0) hot = static_cast<int>(rng_.below(T.items.size()));
+  std::vector<int> cluster{hot};
+  const auto& nbrs = T.coll_neighbors(hot);
+  for (const auto& [j, _] : nbrs) {
+    if (cluster.size() >= 3) break;
+    if (std::find(cluster.begin(), cluster.end(), j) == cluster.end()) cluster.push_back(j);
+  }
+  std::vector<Item> its = T.items;
+  bool changed = false;
+  for (int id : cluster) {
+    const PieceType& t = inst_.types[its[id].type];
+    for (int tries = 0; tries < 8; ++tries) {
+      Pose p{choose_angle(t), rng_.uni() * T.strip, rng_.uni() * inst_.W};
+      if (fit_container(t, T, p, cand_)) {
+        its[id].pose = p;
+        changed = true;
+        break;
+      }
+    }
+  }
+  if (!changed) return false;
+  T.rebuild(its, T.strip);
+  return true;
 }
 
 bool Searcher::try_next_set(Layout& L) {

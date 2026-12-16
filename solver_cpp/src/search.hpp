@@ -86,6 +86,7 @@ class Searcher {
   void compact(Layout& L);
   void disrupt(Layout& T);
   bool swap_large(Layout& T);
+  bool disrupt_hotspot(Layout& T);
   bool persist(Layout& T);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);

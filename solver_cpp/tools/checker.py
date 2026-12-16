@@ -6,7 +6,9 @@ complete sets.
 Usage: python checker.py input.json output.json [--json]
 """
 import argparse
+import cmath
 import json
+import math
 import sys
 from collections import Counter, defaultdict
 
@@ -17,15 +19,22 @@ EPS = 1e-6
 
 
 def rigid_fit(P, Q):
-    """Best rotation+translation of P onto Q (vertex means + complex rotation); returns fitted, max error."""
+    """Best rotation+translation of P onto Q (vertex means + complex rotation); returns fitted, max error, angle_deg."""
     pc, qc = P.mean(axis=0), Q.mean(axis=0)
     p = (P[:, 0] - pc[0]) + 1j * (P[:, 1] - pc[1])
     q = (Q[:, 0] - qc[0]) + 1j * (Q[:, 1] - qc[1])
     z = np.sum(q * np.conj(p))
-    rot = z / abs(z) if abs(z) > 0 else 1.0
+    rot = z / abs(z) if abs(z) > 0 else 1.0 + 0j
     f = rot * p + (qc[0] + 1j * qc[1])
     F = np.column_stack([f.real, f.imag])
-    return F, float(np.max(np.hypot(F[:, 0] - Q[:, 0], F[:, 1] - Q[:, 1])))
+    ang_deg = math.degrees(cmath.phase(rot))
+    return F, float(np.max(np.hypot(F[:, 0] - Q[:, 0], F[:, 1] - Q[:, 1]))), ang_deg
+
+
+def axis_tilt_deg(ang_deg):
+    """Smallest angular deviation (degrees) from 0/90/180/270 deg."""
+    r = ang_deg % 90.0
+    return min(r, 90.0 - r)
 
 
 def segments(P):
@@ -83,7 +92,7 @@ def distance(a, b):
     return float(min(d1, d2))
 
 
-def check(inst, sol):
+def check(inst, sol, max_tilt=None):
     L, W = inst["L"], inst["W"]
     types = {p["id"]: p for p in inst["pieces"]}
     set_area = 0.0
@@ -96,6 +105,7 @@ def check(inst, sol):
 
     errors, shapes = [], []
     bad_sets = set()
+    max_tilt_seen = 0.0
     for k, pl in enumerate(sol.get("placements", [])):
         sid, pid = pl.get("set_id"), pl.get("piece_id")
         if not isinstance(sid, int) or pid not in types:
@@ -118,11 +128,16 @@ def check(inst, sol):
                 errors.append(f"placement {k} ({pid}, set {sid}): {len(Q)} vertices, expected {len(P)}")
                 bad_sets.add(sid)
                 continue
-            F, err = rigid_fit(P, Q)
+            F, err, ang_deg = rigid_fit(P, Q)
             if err > EPS:
                 errors.append(f"placement {k} ({pid}, set {sid}): not a rigid copy (max deviation {err:.3g} mm)")
                 bad_sets.add(sid)
                 continue
+            tilt = axis_tilt_deg(ang_deg)
+            max_tilt_seen = max(max_tilt_seen, tilt)
+            if max_tilt is not None and tilt > max_tilt + 1e-4:
+                errors.append(f"placement {k} ({pid}, set {sid}): tilt {tilt:.4f} deg > {max_tilt} deg")
+                bad_sets.add(sid)
             sh = {"circle": False, "P": F, "S": segments(F),
                   "box": (F[:, 0].min(), F[:, 1].min(), F[:, 0].max(), F[:, 1].max())}
         x0, y0, x1, y1 = sh["box"]
@@ -171,6 +186,7 @@ def check(inst, sol):
         "WA": L * W - n * set_area,
         "utilization": n * set_area / (L * W),
         "min_gap": None if min_gap == float("inf") else min_gap,
+        "max_tilt_deg": max_tilt_seen,
         "errors": errors,
     }
 
@@ -180,16 +196,17 @@ def main():
     ap.add_argument("input")
     ap.add_argument("output")
     ap.add_argument("--json", action="store_true", help="print the full report as JSON")
+    ap.add_argument("--max-tilt", type=float, default=None, help="fail if any polygon tilts more than DEG off 0/90/180/270")
     args = ap.parse_args()
     with open(args.input, encoding="utf-8") as f:
         inst = json.load(f)
     with open(args.output, encoding="utf-8") as f:
         sol = json.load(f)
-    rep = check(inst, sol)
+    rep = check(inst, sol, max_tilt=args.max_tilt)
     if args.json:
         print(json.dumps(rep, indent=1))
     else:
-        print(f"valid={rep['valid']} n={rep['n']} WA={rep['WA']:.2f} util={rep['utilization']:.4f} min_gap={rep['min_gap']}")
+        print(f"valid={rep['valid']} n={rep['n']} WA={rep['WA']:.2f} util={rep['utilization']:.4f} min_gap={rep['min_gap']} max_tilt={rep['max_tilt_deg']:.3f}deg")
         for e in rep["errors"][:20]:
             print("  " + e)
     sys.exit(0 if rep["valid"] else 1)

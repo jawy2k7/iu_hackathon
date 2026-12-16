@@ -107,7 +107,7 @@ Hiện trạng góc xoay: mỗi mảnh được xoay sẵn về hướng có h�
   - Để thêm 1 bộ cần tăng mật độ tương đối: trung vị 2,4%. 53/250 file chỉ cần ≤ 1%; 100/250 file cần ≤ 2%.
   - Đuôi tấm bỏ trống: trung vị 168 mm. Đây là phần lẻ dưới 1 bộ, không tránh được.
 - **Mật độ ≈ tỉ lệ diện tích/bao lồi** (ví dụ 902: 0,78 so với 0,78). Các mảnh lõm gần như chưa cài vào nhau. Ảnh lời giải cho thấy hai kiểu chỗ hở: khe hình nêm giữa các thân quần vát cạnh nhau, và hõm đáy quần.
-- **Nhiễu seed lớn hơn hiệu ứng của thời gian.** Khối 071 k=3: 8 seed × 38 s cho 0,776–0,807. Tăng 4 lần thời gian chỉ được +0,4%. Seed tốt nhất ở 19 s cũng là tốt nhất ở 77 s: đã vào cực tiểu sâu thì chạy tiếp không thoát ra.
+- **Nhiễu seed lớn hơn hiệu ứng của thời gian** (đo trên 1 file, đã được thay bằng số đo 40 file ở mục "Best-of-N" dưới đây). Khối 071 k=3: 8 seed × 38 s cho 0,776–0,807. Tăng 4 lần thời gian chỉ được +0,4%. Seed tốt nhất ở 19 s cũng là tốt nhất ở 77 s: đã vào cực tiểu sâu thì chạy tiếp không thoát ra.
 - **Profile** (luồng lấy mẫu RIP mỗi ~1 ms, MinGW gprof không dùng được): `overlap_proxy` 44% thời gian, `poly_poly` (va chạm đoạn–đoạn) 24%, `conflict` 6%, `transform_shape` 4%.
 - **Prior góc:** khi bốc góc đều, chỉ ~28% mảnh cuối cùng nằm ngang. Mảnh dài nên nằm ngang khổ vải để khối ngắn lại.
 - Khe cắt chiếm trung bình 1,6% diện tích (tối đa 2,9%). Độ lồi trung bình (diện tích/bao lồi) là 0,884.
@@ -123,6 +123,23 @@ Hiện trạng góc xoay: mỗi mảnh được xoay sẵn về hướng có h�
 | Ngày | Thử | Kết quả |
 |---|---|---|
 | 15/12 | Bảng sin/cos chính xác cho góc bội số 90° trong `transform_shape` (tránh gọi `sincos`, 3% thời gian) | Không nhanh thêm đo được; sai số làm tròn khác đi làm đường tìm kiếm rẽ khác. Đã gỡ |
+
+### Best-of-N seed và thời gian mỗi lượt (16/12, kernel `nesting-bestn-{0..3}`)
+
+Câu hỏi: chạy N lượt độc lập rồi giữ khối tốt nhất thì được bao nhiêu, và với cùng tổng thời gian CPU thì nhiều lượt ngắn hay ít lượt dài tốt hơn. Dùng để quyết có nên bỏ giới hạn 8 luồng hay làm bản GPU. 40 file holdout, mật độ khối (harness, một luồng mỗi lượt), 40 s × 32 seed và 160 s × 8 seed; 3200 lượt, không lượt nào lỗi. Phân tích: `ml/best_of_n.py` (kỳ vọng chính xác của max khi bốc N trong m seed).
+
+| Khối | 1 lượt 40 s | Best-of-N ở 40 s, so với N=1: N=4 / 8 / 32 | Ngoại suy chuẩn N=256 / 1024 | 1 lượt 160 s so với 1 lượt 40 s | 4 lượt × 40 s so với 1 lượt × 160 s (cùng CPU) |
+|---|---|---|---|---|---|
+| Thường (`cfg=fine ml=1`) | 0,8198 | +0,81 / +1,11 / +1,60 | +2,20 / +2,53 | **+0,82 ± 0,04**, hơn ở 40/40 | −0,09 ± 0,04, thắng 15/40 |
+| Ghép đôi (`pairs=0.05`) | 0,8260 | +0,55 / +0,77 / +1,13 | +1,55 / +1,78 | **+0,66 ± 0,05**, hơn ở 40/40 | −0,13 ± 0,03, thắng 10/40 |
+
+(điểm %; sai số chuẩn của các cột best-of-N là 0,03–0,08)
+
+- **Cùng tổng CPU, lượt dài thắng nhẹ** ở mọi mức ngân sách đã đo (−0,09 đến −0,19 điểm % cho phía nhiều lượt ngắn). Đổi tốc độ lấy số lượt (kiểu GPU: nhiều lượt nhưng mỗi lượt chậm) là lỗ nhẹ.
+- **Thời gian mỗi lượt quan trọng hơn ước tính cũ**: ×4 thời gian được +0,66–0,82 điểm %, tức khoảng +0,33–0,41 mỗi lần gấp đôi, không phải +0,4% cho ×4 như số đo trên 1 file.
+- **Best-of-N có lợi khi phần cứng tăng thêm** (thêm lõi, cùng thời gian thực): mỗi lần gấp đôi N được +0,2–0,4 điểm %, giảm dần. Mô hình chuẩn khớp số đo tới N = 32 (sai lệch ≤ 0,03). Ngoại suy N ≥ 256 độ tin thấp.
+- Độ lệch chuẩn theo seed: 0,78 / 0,63 (thường, 40 / 160 s), 0,55 / 0,39 (ghép đôi): nhỏ hơn con số 1,1% cũ.
+- Đây là số đo mức khối. Pipeline thật chia luồng cho nhiều kích thước khối và giai đoạn B, nên lợi ích trên toàn tập có thể nhỏ hơn (bài học v4: +0,61 ở mức khối còn +0,11 trên toàn tập).
 
 ## 7. Chưa thử, có thể đáng thử
 

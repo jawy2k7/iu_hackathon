@@ -6,11 +6,6 @@
 
 namespace {
 
-uint64_t pair_key(int i, int j) {
-  if (i > j) std::swap(i, j);
-  return (static_cast<uint64_t>(static_cast<uint32_t>(i)) << 32) | static_cast<uint32_t>(j);
-}
-
 Box edge_box(Vec p, Vec q) {
   return {std::min(p.x, q.x), std::min(p.y, q.y), std::max(p.x, q.x), std::max(p.y, q.y)};
 }
@@ -69,6 +64,20 @@ bool circle_poly(const Placed& c, const Placed& p, double g) {
   return false;
 }
 
+// Two poles closer than g imply the outlines are closer than g (poles lie inside the outlines).
+// Only the largest 3x3 poles are tried: they catch deep overlaps in 9 ops without slowing down misses.
+bool poles_touch(const Placed& a, const Placed& b, double g) {
+  if (!a.poles_inside || !b.poles_inside) return false;
+  const size_t na = std::min<size_t>(a.poles.size(), 3), nb = std::min<size_t>(b.poles.size(), 3);
+  for (size_t i = 0; i < na; ++i) {
+    for (size_t j = 0; j < nb; ++j) {
+      const double r = a.poles[i].r + b.poles[j].r + g;
+      if (norm2(a.poles[i].c - b.poles[j].c) < r * r) return true;
+    }
+  }
+  return false;
+}
+
 }  // namespace
 
 void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
@@ -117,22 +126,6 @@ void translated(const Placed& src, double dx, double dy, Placed& out) {
   out.box = {src.box.x0 + dx, src.box.y0 + dy, src.box.x1 + dx, src.box.y1 + dy};
 }
 
-namespace {
-// Two poles closer than g imply the outlines are closer than g (poles lie inside the outlines).
-// Only the largest poles are tried: they catch most deep overlaps at a fraction of the exact test.
-bool poles_touch(const Placed& a, const Placed& b, double g) {
-  if (!a.poles_inside || !b.poles_inside) return false;
-  const size_t na = std::min<size_t>(a.poles.size(), 3), nb = std::min<size_t>(b.poles.size(), 3);
-  for (size_t i = 0; i < na; ++i) {
-    for (size_t j = 0; j < nb; ++j) {
-      const double r = a.poles[i].r + b.poles[j].r + g;
-      if (norm2(a.poles[i].c - b.poles[j].c) < r * r) return true;
-    }
-  }
-  return false;
-}
-}  // namespace
-
 bool conflict(const Placed& a, const Placed& b, double g) {
   if (!boxes_overlap(inflate(a.box, g), b.box)) return false;
   if (a.circle && b.circle) {
@@ -144,8 +137,8 @@ bool conflict(const Placed& a, const Placed& b, double g) {
   return poles_touch(a, b, g) || poly_poly(a, b, g);
 }
 
-// Smooth penetration measure between the pole covers (sparrow-style decay keeps it positive).
-// Single precision relative to a's first pole, laid out so the inner loop vectorises.
+// Smooth penetration measure between the pole covers (sparrow-style decay keeps it positive and
+// differentiable everywhere). Single precision relative to a's first pole, branchless inner loop for SIMD.
 double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
   constexpr size_t kMax = 32;
   const size_t na = a.poles.size(), nb = b.poles.size();
@@ -170,21 +163,25 @@ double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
     by[j] = static_cast<float>(b.poles[j].c.y - o.y);
     br[j] = static_cast<float>(b.poles[j].r);
   }
+  const float gf = static_cast<float>(g);
+  const float flimit = static_cast<float>(std::min(limit, 1e30));
   float total = 0;
   for (size_t i = 0; i < na; ++i) {
-    const float ax = static_cast<float>(a.poles[i].c.x - o.x), ay = static_cast<float>(a.poles[i].c.y - o.y);
-    const float ar = static_cast<float>(a.poles[i].r + g);
+    const float ax = static_cast<float>(a.poles[i].c.x - o.x);
+    const float ay = static_cast<float>(a.poles[i].c.y - o.y);
+    const float ar0 = static_cast<float>(a.poles[i].r);
+    const float ar = ar0 + gf;
     float sum = 0;
     for (size_t j = 0; j < nb; ++j) {
       const float dx = ax - bx[j], dy = ay - by[j];
       const float pd = ar + br[j] - std::sqrt(dx * dx + dy * dy);
-      const float m = std::min(ar - static_cast<float>(g), br[j]);
+      const float m = std::min(ar0, br[j]);
       const float eps = std::max(0.5f, 0.05f * m);
-      const float v = pd >= eps ? pd : eps * eps / (2 * eps - pd);
+      const float v = pd >= eps ? pd : eps * eps / (2.0f * eps - pd);
       sum += v * m;
     }
     total += sum;
-    if (total > limit) break;  // largest poles first: the bound is usually crossed after a few rows
+    if (total > flimit) break;  // largest poles first: the bound is usually crossed after a few rows
   }
   return total;
 }
@@ -249,18 +246,55 @@ uint32_t Layout::next_stamp() const {
   return cur_stamp_;
 }
 
+void Layout::set_box(int i, const Box& b) {
+  bx0_[i] = static_cast<float>(b.x0);
+  by0_[i] = static_cast<float>(b.y0);
+  bx1_[i] = static_cast<float>(b.x1);
+  by1_[i] = static_cast<float>(b.y1);
+}
+
+void Layout::enable_grid() {
+  use_grid_ = true;
+  grid_.clear();
+  for (size_t k = 0; k < geo.size(); ++k) grid_.insert(static_cast<int>(k), geo[k].box);
+}
+
+void Layout::invalidate_row_w() const {
+  if (active_row_ >= 0 && static_cast<size_t>(active_row_) < w_adj_.size()) {
+    for (const auto& [j, _] : w_adj_[active_row_])
+      if (static_cast<size_t>(j) < row_w_.size()) row_w_[j] = 1.0;
+  }
+  active_row_ = -1;
+}
+
+void Layout::prepare_row_w(int i) const {
+  if (i == active_row_) return;
+  invalidate_row_w();
+  if (row_w_.size() < items.size()) row_w_.resize(items.size(), 1.0);
+  if (i >= 0 && static_cast<size_t>(i) < w_adj_.size()) {
+    for (const auto& [j, w] : w_adj_[i])
+      if (static_cast<size_t>(j) < row_w_.size()) row_w_[j] = w;
+    active_row_ = i;
+  }
+}
+
+void Layout::reset_weights() {
+  invalidate_row_w();
+  for (auto& adj : w_adj_) adj.clear();
+}
+
 double Layout::weight(int i, int j) const {
-  if (w_.empty()) return 1.0;
-  auto it = w_.find(pair_key(i, j));
-  return it == w_.end() ? 1.0 : it->second;
+  if (i < 0 || static_cast<size_t>(i) >= w_adj_.size()) return 1.0;
+  if (i == active_row_ && static_cast<size_t>(j) < row_w_.size()) return row_w_[j];
+  for (const auto& [k, w] : w_adj_[i])
+    if (k == j) return w;
+  return 1.0;
 }
 
 void Layout::link(int i) {
+  const int n = static_cast<int>(items.size());
   images(geo[i], [&](const Placed& a) {  // a pair touching through two images is recorded twice
-    const uint32_t s = next_stamp();
-    grid_.query(inflate(a.box, kGap), [&](int j) {
-      if (j == i || stamp_[j] == s) return false;
-      stamp_[j] = s;
+    auto visit = [&](int j) {
       if (!conflict(a, geo[j], kGap)) return false;
       const double o = overlap_proxy(a, geo[j], kGap);
       coll_[i].push_back({j, o});
@@ -268,6 +302,23 @@ void Layout::link(int i) {
       total_ov_ += o;
       ++npairs_;
       return false;
+    };
+    if (!use_grid_) {
+      const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
+      const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
+      const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
+      const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
+      for (int j = 0; j < n; ++j) {
+        if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+        visit(j);
+      }
+      return false;
+    }
+    const uint32_t s = next_stamp();
+    grid_.query(inflate(a.box, kGap), [&](int j) {
+      if (j == i || stamp_[j] == s) return false;
+      stamp_[j] = s;
+      return visit(j);
     });
     return false;
   });
@@ -291,20 +342,70 @@ void Layout::unlink(int i) {
 }
 
 void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
+  invalidate_row_w();
   strip = new_strip;
-  grid_.clear();
+  const size_t n = its.size();
+  if (w_adj_.size() != n) w_adj_.assign(n, {});
+  if (row_w_.size() < n) row_w_.resize(n, 1.0);
   items = its;
-  geo.resize(items.size());
-  coll_.assign(items.size(), {});
-  stamp_.assign(items.size(), 0u);
+  geo.resize(n);
+  bx0_.resize(n);
+  by0_.resize(n);
+  bx1_.resize(n);
+  by1_.resize(n);
+  coll_.assign(n, {});
+  stamp_.assign(n, 0u);
   total_ov_ = 0;
   npairs_ = 0;
   overhang_ = 0;
-  for (size_t i = 0; i < items.size(); ++i) transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
-  for (const Placed& g : geo) overhang_ = std::max(overhang_, g.box.x1 - strip);
-  for (size_t i = 0; i < items.size(); ++i) {
-    grid_.insert(static_cast<int>(i), geo[i].box);
-    link(static_cast<int>(i));
+  for (size_t i = 0; i < n; ++i) {
+    transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
+    set_box(static_cast<int>(i), geo[i].box);
+    overhang_ = std::max(overhang_, geo[i].box.x1 - strip);
+  }
+  use_grid_ = n > kFlatScanLimit;
+  if (!periodic && !use_grid_) {
+    for (int i = 0; i < static_cast<int>(n); ++i) {
+      const Placed& a = geo[i];
+      const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
+      const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
+      const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
+      const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
+      for (int j = 0; j < i; ++j) {
+        if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+        if (!conflict(a, geo[j], kGap)) continue;
+        const double o = overlap_proxy(a, geo[j], kGap);
+        coll_[i].push_back({j, o});
+        coll_[j].push_back({i, o});
+        total_ov_ += o;
+        ++npairs_;
+      }
+    }
+  } else if (!use_grid_) {
+    for (int i = 0; i < static_cast<int>(n); ++i) {
+      images(geo[i], [&](const Placed& a) {
+        const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
+        const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
+        const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
+        const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
+        for (int j = 0; j < i; ++j) {
+          if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+          if (!conflict(a, geo[j], kGap)) continue;
+          const double o = overlap_proxy(a, geo[j], kGap);
+          coll_[i].push_back({j, o});
+          coll_[j].push_back({i, o});
+          total_ov_ += o;
+          ++npairs_;
+        }
+        return false;
+      });
+    }
+  } else {
+    grid_.clear();
+    for (size_t i = 0; i < n; ++i) {
+      grid_.insert(static_cast<int>(i), geo[i].box);
+      link(static_cast<int>(i));
+    }
   }
 }
 
@@ -312,33 +413,57 @@ int Layout::add(int type, const Pose& p, const Placed& g) {
   const int i = static_cast<int>(items.size());
   items.push_back({type, p});
   geo.push_back(g);
+  bx0_.push_back(static_cast<float>(g.box.x0));
+  by0_.push_back(static_cast<float>(g.box.y0));
+  bx1_.push_back(static_cast<float>(g.box.x1));
+  by1_.push_back(static_cast<float>(g.box.y1));
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   coll_.emplace_back();
+  w_adj_.emplace_back();
+  row_w_.push_back(1.0);
   stamp_.push_back(0u);
-  grid_.insert(i, g.box);
+  if (!use_grid_ && items.size() > kFlatScanLimit) enable_grid();
+  else if (use_grid_) grid_.insert(i, g.box);
   link(i);
   return i;
 }
 
 void Layout::set_pose(int i, const Pose& p, const Placed& g) {
   unlink(i);
-  grid_.erase(i, geo[i].box);
+  if (use_grid_) grid_.erase(i, geo[i].box);
   items[i].pose = p;
   geo[i] = g;
+  set_box(i, g.box);
   overhang_ = std::max(overhang_, g.box.x1 - strip);
-  grid_.insert(i, g.box);
+  if (use_grid_) grid_.insert(i, g.box);
   link(i);
 }
 
 double Layout::eval(int i, const Placed& cand, double upper) const {
+  prepare_row_w(i);
+  const int n = static_cast<int>(items.size());
   double cost = 0;
   images(cand, [&](const Placed& c) {
+    if (!use_grid_) {
+      const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
+      const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
+      const float cx1 = static_cast<float>(c.box.x1 + kGap) + 1e-3f;
+      const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
+      for (int j = 0; j < n; ++j) {
+        if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+        if (!conflict(c, geo[j], kGap)) continue;
+        const double w = (i == active_row_) ? row_w_[j] : 1.0;
+        cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
+        if (cost > upper) return true;
+      }
+      return false;
+    }
     const uint32_t s = next_stamp();
     return grid_.query(inflate(c.box, kGap), [&](int j) {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
       if (!conflict(c, geo[j], kGap)) return false;
-      const double w = weight(i, j);
+      const double w = (i == active_row_) ? row_w_[j] : 1.0;
       cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
       return cost > upper;
     });
@@ -347,7 +472,19 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
 }
 
 bool Layout::is_free(int i, const Placed& cand) const {
+  const int n = static_cast<int>(items.size());
   return !images(cand, [&](const Placed& c) {
+    if (!use_grid_) {
+      const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
+      const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
+      const float cx1 = static_cast<float>(c.box.x1 + kGap) + 1e-3f;
+      const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
+      for (int j = 0; j < n; ++j) {
+        if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+        if (conflict(c, geo[j], kGap)) return true;
+      }
+      return false;
+    }
     const uint32_t s = next_stamp();
     return grid_.query(inflate(c.box, kGap), [&](int j) {
       if (j == i || stamp_[j] == s) return false;
@@ -364,20 +501,42 @@ double Layout::max_x() const {
 }
 
 void Layout::update_weights(double ml, double mu, double decay) {
+  invalidate_row_w();
   double maxo = 0;
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
       if (static_cast<int>(i) < j) maxo = std::max(maxo, o);
-  std::vector<std::pair<uint64_t, double>> hot;
+  struct Hot {
+    int i, j;
+    double w;
+  };
+  std::vector<Hot> hot;
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
       if (static_cast<int>(i) < j)
-        hot.push_back({pair_key(static_cast<int>(i), j),
+        hot.push_back({static_cast<int>(i), j,
                        weight(static_cast<int>(i), j) * (ml + (mu - ml) * (maxo > 0 ? o / maxo : 1.0))});
-  for (auto it = w_.begin(); it != w_.end();) {
-    it->second = std::max(1.0, it->second * decay);
-    if (it->second <= 1.0) it = w_.erase(it);
-    else ++it;
+  for (auto& adj : w_adj_) {
+    for (size_t k = 0; k < adj.size();) {
+      adj[k].second *= decay;
+      if (adj[k].second <= 1.0) {
+        adj[k] = adj.back();
+        adj.pop_back();
+      } else {
+        ++k;
+      }
+    }
   }
-  for (const auto& [k, v] : hot) w_[k] = v;
+  auto set_one = [&](int a, int b, double v) {
+    for (auto& [k, w] : w_adj_[a])
+      if (k == b) {
+        w = v;
+        return;
+      }
+    w_adj_[a].push_back({b, v});
+  };
+  for (const Hot& h : hot) {
+    set_one(h.i, h.j, h.w);
+    set_one(h.j, h.i, h.w);
+  }
 }

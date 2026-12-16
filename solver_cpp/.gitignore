@@ -3,4 +3,5 @@ out/
 *.exe
 ml/data/
 ml/kaggle_out*/
+ml/colab_bundle.zip
 __pycache__/

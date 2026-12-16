@@ -3,7 +3,8 @@
 
 Các bước, bật/tắt qua RUN:
 - train: sinh dữ liệu rot -> train prior xoay -> build lại harness -> sinh dữ liệu cfg -> train cả hai.
-- ab: so A/B ở mức khối (bin/harness) trên file holdout, nhiều biến thể key=value.
+- ab: so A/B ở mức khối (bin/harness) trên file holdout, nhiều biến thể key=value. Một dict hoặc danh sách
+  dict (mỗi dict có "tag"); shard k chạy các file holdout từ k*files; kết quả từng lượt ở ab_<tag>.jsonl.
 - bench: solver đầy đủ trên các file benchmark, mỗi biến thể cờ dòng lệnh x mỗi seed (tùy chọn kèm bản cũ).
 
 Đầu vào (dataset riêng tư do ml/kaggle/push.py tải lên): src.zip (solver_cpp + solver_cpp_old) và train.zip.
@@ -22,7 +23,7 @@ from pathlib import Path
 
 SHARD = (0, 1)  # (k, n): kernel này chạy file thứ i với i % n == k; push.py run --shard k/n ghi đè dòng này
 RUN = {
-    "require": ["src/main.cpp:--tile-mm"],  # "file" hoặc "file:chuỗi" chỉ có trong bản mã nguồn cần chạy
+    "require": ["src/shape.hpp:max_tilt_deg", "src/tiling.hpp:target_tiles", "src/pairs.hpp:has_spoon", "ml/kaggle/curved_312_ids.json"],  # "file" hoặc "file:chuỗi" chỉ có trong bản mã nguồn cần chạy
     "train": None,  # ví dụ {"rot_step": 1, "rot_secs": 6, "cfg_step": 2, "cfg_offset": 1, "cfg_secs": 8, "seeds": 2}
     # 10/12: ab 4 biến thể x 40 file; bench plain/periodic/pairs/all x 2 seed (kernel nesting-lgbm-pipeline).
     # 11/12: bench pairs/all x 3 seed sau khi sửa phần thò của khối tuần hoàn (cùng kernel).
@@ -36,10 +37,16 @@ RUN = {
     # 15/12: v5 = v4 + --tile-frac 0.97 (biến thể tf97), 4 kernel nesting-v5-{0..3}; tf97 + --tile-mm 600 trên --shard 1/8, kernel nesting-v5t600-1.
     # 15/12: mã có poly_poly nhanh hơn; tf97 đối chứng nesting-v6c-2, tf97 + --paired-share 0.75 nesting-v6p-0,
     #        tf97 + --stage-a 0.65 nesting-v6a-1, huấn luyện lại LightGBM + tf97 trên --shard 3/8 nesting-ml2-3.
+    # 16/12: best-of-N seed (có đáng chạy nhiều lượt độc lập / GPU không): 40 file holdout x 2 biến thể,
+    #        40 s x 32 seed và 160 s x 8 seed, 4 kernel nesting-bestn-{0..3} (--shard k/4, mỗi kernel 10 file).
+    # 16/12 (bản mới <= 8°): khóa max_tilt=8°, ghép cặp vi nghiêng ±8° + lồng hốc lõm, tối ưu AABB phẳng + row_w_,
+    #        trượt cài răng lược khối + rot180, mục tiêu giai đoạn B (n+1), tile-frac 0.97: 5 kernel nesting-8deg-{0..4} (--shard k/5).
+    # 16/12 (spoon <= 8°): chạy riêng 312 file có dải cong (conv < 0.60) với spoon-stacking + slab_envelope: nesting-spoon-{0..4}.
     "ab": None,
     "bench": {
-        "secs": 100, "threads": 4, "seeds": [1], "old": False, "files": "all", "chunk": 25,
-        "variants": {"default": []},
+        "secs": 100, "threads": 4, "seeds": [1], "old": False, "files": "ml/kaggle/curved_312_ids.json", "chunk": 20,
+        "max_tilt": 8.0,
+        "variants": {"spoon8": ["--max-tilt", "8"]},
     },
 }
 WORK = Path("/kaggle/working/work")
@@ -130,18 +137,24 @@ def bench(cfg: dict, solver: Path, train_dir: Path) -> None:
             sh(f"g++ -std=c++17 -O2 -pthread -o {old_bin} {old}/src/*.cpp")
         variants.insert(0, ("old", old_bin, []))
     if cfg["files"] == "all":
-        files = [str(f) for i, f in enumerate(sorted(train_dir.glob("set_*.json"))) if i % SHARD[1] == SHARD[0]]
+        all_f = sorted(train_dir.glob("set_*.json"))
+    elif isinstance(cfg["files"], str) and (solver / cfg["files"]).exists():
+        import json
+        ids = json.loads((solver / cfg["files"]).read_text(encoding="utf-8"))
+        all_f = [train_dir / f"set_{i:06d}.json" for i in ids]
     else:
-        files = [str(train_dir / f"set_{i:06d}.json") for i in cfg["files"]]
+        all_f = [train_dir / f"set_{i:06d}.json" for i in cfg["files"]]
+    files = [str(f) for i, f in enumerate(all_f) if i % SHARD[1] == SHARD[0]]
     chunk = cfg.get("chunk") or max(1, len(files))  # ghi kết quả theo từng phần: kernel quá 12 giờ vẫn giữ được phần đã xong
     for seed in cfg["seeds"]:
         for name, solver_bin, flags in variants:
             for j in range(0, len(files), chunk):
                 part = f"_p{j // chunk:02d}" if chunk < len(files) else ""
                 try:  # một phần lỗi thì ghi log và chạy tiếp các phần sau
+                    tilt_args = ["--max-tilt", str(cfg["max_tilt"])] if cfg.get("max_tilt") is not None else []
                     sh([py, str(solver / "tools" / "bench.py"), *files[j:j + chunk], "--solver", str(solver_bin),
                         "--out", str(WORK / f"bench_{name}_s{seed}"), "--time", str(cfg["secs"]), "--jobs", "1",
-                        "--", "--threads", str(cfg["threads"]), "--seed", str(seed), *flags],
+                        *tilt_args, "--", "--threads", str(cfg["threads"]), "--seed", str(seed), *flags],
                        out=RESULTS / f"bench_{name}_s{seed}{part}.txt")
                 except SystemExit as e:
                     log(f"bench {name} s{seed}{part} failed: {e}")
@@ -168,10 +181,15 @@ def main() -> None:
     if RUN["train"]:
         train(RUN["train"], solver, train_dir, jobs)
     if RUN["ab"]:
-        ab = RUN["ab"]
-        sh([sys.executable, "ab_test.py", "--data", str(train_dir), "--variants", *ab["variants"],
-            "--files", str(ab["files"]), "--secs", str(ab["secs"]), "--seeds", str(ab["seeds"]),
-            "--field", ab["field"], "--jobs", jobs], cwd=solver / "ml", out=RESULTS / "ab.txt")
+        abs_ = RUN["ab"] if isinstance(RUN["ab"], list) else [{"tag": "", **RUN["ab"]}]
+        for ab in abs_:
+            name = f"ab_{ab['tag']}" if ab["tag"] else "ab"
+            sh([sys.executable, "ab_test.py", "--data", str(train_dir), "--variants", *ab["variants"],
+                "--files", str(ab["files"]), "--first", str(SHARD[0] * ab["files"]), "--secs", str(ab["secs"]),
+                "--seeds", str(ab["seeds"]), "--field", ab["field"], "--jobs", jobs,
+                "--raw", str(RESULTS / f"{name}.jsonl")], cwd=solver / "ml", out=RESULTS / f"{name}.txt")
+        sh([sys.executable, "best_of_n.py", *sorted(map(str, RESULTS.glob("ab*.jsonl")))], cwd=solver / "ml",
+           out=RESULTS / "best_of_n.txt")
     if RUN["bench"]:
         bench(RUN["bench"], solver, train_dir)
     log("all done")
