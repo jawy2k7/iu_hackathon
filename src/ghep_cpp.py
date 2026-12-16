@@ -124,10 +124,12 @@ def phan_chia_nhan(
         return tong, 0, False
     if tong >= 2:
         if py_min_ub > 0:
-            nguong = py_min_ub if tong <= 4 else min(py_min_ub, 16)
-            if n_ub is not None and n_ub < nguong:
+            # Trên cả 4 nhân lẫn 8 nhân: chỉ tách 1 nhân cho Python ở phân khúc thực sự có lợi thế trên 1.000 đề iu-tn4
+            # (n_ub >= 28, mảnh thon aspect_wmean >= 2,8 và >= 18 mảnh/bộ -> 136/1.000 đề giữ 7/11 đề Python thắng),
+            # dồn trọn N/N luồng C++ (đủ 4 cặp hợp tác trên 8 nhân) cho 86,4 % số đề còn lại.
+            if n_ub is not None and n_ub < py_min_ub:
                 return tong, 0, False
-            if tong <= 4 and (
+            if (
                 (aspect_wmean is not None and aspect_wmean < 2.8)
                 or (pieces_per_set is not None and pieces_per_set < 18)
             ):

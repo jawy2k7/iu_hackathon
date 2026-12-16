@@ -20,16 +20,73 @@ struct Item {
   Pose pose;
 };
 
-struct Placed {  // world-frame geometry of one item; new fields: update transform_shape, translated, world_original
+struct Placed {  // world-frame geometry of one item; hot fields fit in the first 64-byte cache line
+  Box box{};
+  const AxisTemplate* tmpl = nullptr;  // non-null => zero-copy (*tmpl) shifted by (ox, oy)
+  double ox = 0.0, oy = 0.0;
+  double r = 0.0;
   bool circle = false;
   bool poles_inside = false;
-  double r = 0;
+  // Fallback storage used ONLY when tmpl == nullptr (non-90° free rotation or world_original):
   Poly pts;
+  std::vector<Box> edge_boxes;
   std::vector<Pole> poles;
-  Box box{};
+
+  Placed() = default;
+  Placed(const Placed& o)
+      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside) {
+    if (!tmpl) {
+      pts = o.pts;
+      edge_boxes = o.edge_boxes;
+      poles = o.poles;
+    }
+  }
+  Placed& operator=(const Placed& o) {
+    if (this == &o) return *this;
+    box = o.box;
+    tmpl = o.tmpl;
+    ox = o.ox;
+    oy = o.oy;
+    r = o.r;
+    circle = o.circle;
+    poles_inside = o.poles_inside;
+    if (!tmpl) {
+      pts = o.pts;
+      edge_boxes = o.edge_boxes;
+      poles = o.poles;
+    }
+    return *this;
+  }
+  Placed(Placed&& o) noexcept
+      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside) {
+    if (!tmpl) {
+      pts = std::move(o.pts);
+      edge_boxes = std::move(o.edge_boxes);
+      poles = std::move(o.poles);
+    }
+  }
+  Placed& operator=(Placed&& o) noexcept {
+    if (this == &o) return *this;
+    box = o.box;
+    tmpl = o.tmpl;
+    ox = o.ox;
+    oy = o.oy;
+    r = o.r;
+    circle = o.circle;
+    poles_inside = o.poles_inside;
+    if (!tmpl) {
+      pts = std::move(o.pts);
+      edge_boxes = std::move(o.edge_boxes);
+      poles = std::move(o.poles);
+    }
+    return *this;
+  }
 };
 
+Poly placed_pts(const Placed& g);
+
 void transform_shape(const PieceType& t, const Pose& p, Placed& out);
+void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& out);
 void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
 bool conflict(const Placed& a, const Placed& b, double g);  // true if distance < g
@@ -83,15 +140,21 @@ class Layout {
   double total_overlap() const { return npairs_ ? total_ov_ : 0.0; }
   double max_x() const;
 
-  void reset_weights() { w_.clear(); }
+  void reset_weights();
   void update_weights(double ml, double mu, double decay);
 
  private:
+  static constexpr size_t kMaxFlatW = 512;
   const Instance* inst_;
   Grid grid_;
   std::vector<std::vector<std::pair<int, double>>> coll_;
   double total_ov_ = 0;
   int npairs_ = 0;
+  bool w_active_ = false;
+  bool w_use_flat_ = false;
+  int w_n_ = 0;
+  std::vector<double> w_flat_;
+  std::vector<int> w_dirty_;  // flat indices (i * w_n_ + j) with i < j where w > 1.0
   std::unordered_map<uint64_t, double> w_;
   mutable std::vector<uint32_t> stamp_;
   mutable uint32_t cur_stamp_ = 0;

@@ -120,6 +120,7 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
                 log(f"ghép C++/Python ({che_do}): C++ {cpp_th} luồng, Python {py_pr} tiến trình, góc {goc_mbr}")
 
             def _chay_py_1(dl: Deadline, chung_obj) -> tuple[int, list]:
+                warmup()
                 return solve_layout(L, W, types, dl, log=log, portfolio=portfolio, trial_log=trial_log,
                                     chung=chung_obj, **kw)
 
@@ -130,6 +131,7 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
             luong = so_luong(0)
 
     if not used_cpp:
+        warmup()
         if luong <= 1:
             n, layout = solve_layout(L, W, types, deadline, log=log, portfolio=portfolio, trial_log=trial_log, **kw)
             cands = [(n, 0, layout)]
@@ -262,12 +264,14 @@ def main(argv: list[str] | None = None) -> int:
     t_main = START if argv is None else time.monotonic()
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
     inp, L, W, types = read_problem(a.input)
-    # biên dịch Numba ngay từ đầu (nhanh nếu đã có cache); thời gian này đã nằm trong ngân sách
-    t_warm = warmup()
+    # Chỉ biên dịch Numba ngay từ đầu khi chạy thuần Python (--cpp tat); ở chế độ C++ thì đẩy vào nhánh Python
+    # để tiến trình C++ khởi chạy sớm hơn ~0,5 s (và không tốn công warmup trên 86,4 % đề chạy thuần C++).
+    t_warm = warmup() if a.cpp == "tat" else 0.0
     if log:
         log(f"khởi động: nạp + biên dịch {time.monotonic() - t_main:.1f}s (biên dịch {t_warm:.1f}s), {luong} tiến trình")
-    # chừa 5 s cho verifier và ghi file (với --time 115 s thì chạy nội bộ 110 s, tổng ~111 s < 120 s)
-    deadline = Deadline(max(0.5, a.time - 5.0), start=t_main)
+    # Chừa biên an toàn tỷ lệ theo ngân sách (1,5..3,5 s): ở --time 115 s chạy nội bộ 111,5 s (tổng ~112 s < 120 s).
+    reserve_s = min(3.5, max(1.5, 0.03 * a.time))
+    deadline = Deadline(max(0.5, a.time - reserve_s), start=t_main)
     proven_ub = proven_bound(L, W, types, log) if a.bound_stop == "on" else None
     predict = make_predictor(a.input, L, W, types, oof=a.ml_oof, log=log) if (a.ml == "on" or a.ml_oof) else None
     policy = None

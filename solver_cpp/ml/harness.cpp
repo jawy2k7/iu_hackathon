@@ -75,6 +75,7 @@ int main(int argc, char** argv) {
     else if (k == "shrinkmin") P.shrink_min = v;
     else if (k == "rmin") P.refine_min = v;
     else if (k == "pool") P.pool_tries = static_cast<int>(v);
+    else if (k == "ruin") P.ruin_lns = v != 0;
     else if (k == "wlo") P.w_low = v;
     else if (k == "whi") P.w_high = v;
     else if (k == "wdec") P.w_decay = v;
@@ -99,6 +100,7 @@ int main(int argc, char** argv) {
   };
   const uint64_t seed = std::strtoull(argv[4], nullptr, 10);
   const Deadline dl = after(secs);
+  const bool direct_per = periodic < 0;
   const Deadline dl1 = periodic > 0 ? after(periodic * secs) : dl;
   Layout L(inst, inst.L);
   long long moves = 0;
@@ -106,24 +108,47 @@ int main(int argc, char** argv) {
   if (pairs > 0) {
     const Pairing pr = make_pairs(inst, pp, pairs, group, std::min(2.0, 0.05 * secs));
     for (const auto& prt : pr.parts) n_comp += prt.size() > 2 ? 100 : 1;  // groups counted in hundreds
-    const Deadline dlp = split > 0 ? Deadline{C::now() + std::chrono::duration_cast<C::duration>((dl1.t - C::now()) * split)} : dl1;
-    Searcher S(pr.inst, P, seed, dlp);
-    Layout LP(pr.inst, inst.L);
-    S.minimize_pool(LP, pair_pool(pr, n));
-    L.rebuild(expand_pairs(pr, LP.items), LP.strip);
-    moves = S.stats().moves;
-    if (split > 0) {
-      Searcher S3(inst, P, seed + 2, dl1);
-      S3.continue_strip(L);
-      moves += S3.stats().moves;
+    if (direct_per) {
+      const Deadline dlp = after(0.60 * secs);
+      Searcher S(pr.inst, P, seed, dlp);
+      Layout LP(pr.inst, inst.L);
+      S.minimize_periodic_pool(LP, pair_pool(pr, n));
+      std::vector<Item> exp = expand_pairs(pr, LP.items);
+      Placed g;
+      for (Item& it : exp) {
+        transform_shape(inst.types[it.type], it.pose, g);
+        it.pose.x -= LP.strip * std::floor(g.box.x0 / LP.strip);
+      }
+      L.periodic = true;
+      L.rebuild(exp, LP.strip);
+      moves = S.stats().moves;
+      Searcher S2(inst, P, seed + 1, dl);
+      S2.continue_strip(L);
+      moves += S2.stats().moves;
+    } else {
+      const Deadline dlp = split > 0 ? Deadline{C::now() + std::chrono::duration_cast<C::duration>((dl1.t - C::now()) * split)} : dl1;
+      Searcher S(pr.inst, P, seed, dlp);
+      Layout LP(pr.inst, inst.L);
+      S.minimize_pool(LP, pair_pool(pr, n));
+      L.rebuild(expand_pairs(pr, LP.items), LP.strip);
+      moves = S.stats().moves;
+      if (split > 0) {
+        Searcher S3(inst, P, seed + 2, dl1);
+        S3.continue_strip(L);
+        moves += S3.stats().moves;
+      }
     }
+  } else if (direct_per) {
+    Searcher S(inst, P, seed, dl);
+    S.minimize_periodic_strip(L, n);
+    moves = S.stats().moves;
   } else {
     Searcher S(inst, P, seed, dl1);
     S.minimize_strip(L, n);
     moves = S.stats().moves;
   }
   // Effective length of one block when blocks are repeated: straight blocks need the 1 mm gap.
-  double eff = L.max_x() + kEdge + kGap;
+  double eff = direct_per ? L.strip : (L.max_x() + kEdge + kGap);
   if (periodic > 0) {
     Layout Q(inst, inst.L);
     Q.periodic = true;

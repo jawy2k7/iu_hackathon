@@ -63,8 +63,11 @@ class TestGhepCpp(unittest.TestCase):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=3.2, pieces_per_set=20), (3, 1, False))
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=10, py_min_ub=0), (3, 1, False))
         with mock.patch.object(ghep_cpp, "so_nhan", return_value=8):
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=15), (8, 0, False))
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=16), (7, 1, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=27), (8, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=2.5, pieces_per_set=22), (8, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=3.2, pieces_per_set=14), (8, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=3.2, pieces_per_set=20), (7, 1, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=28), (7, 1, False))
         with mock.patch.object(ghep_cpp, "so_nhan", return_value=1):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=5), (1, 1, True))
 

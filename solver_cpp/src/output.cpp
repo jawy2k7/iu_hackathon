@@ -38,18 +38,29 @@ std::vector<Assigned> assign_sets(const Instance& inst, const std::vector<Item>&
 
 // World-frame original piece (exact input vertices, or the true circle).
 void world_original(const PieceType& t, const Pose& p, Placed& g) {
+  g.tmpl = nullptr;
+  g.ox = 0.0;
+  g.oy = 0.0;
   g.circle = t.circle;
   g.r = t.radius;
   g.poles_inside = false;  // exact test only: no pole shortcut in the final check
   if (t.circle) {
     g.pts.clear();
+    g.edge_boxes.clear();
     g.poles = {{{p.x, p.y}, t.radius}};
     g.box = {p.x - t.radius, p.y - t.radius, p.x + t.radius, p.y + t.radius};
     return;
   }
   const double phi = p.th + t.theta0, c = std::cos(phi), s = std::sin(phi);
-  g.pts.resize(t.orig.size());
-  for (size_t k = 0; k < t.orig.size(); ++k) g.pts[k] = rotate(t.orig[k] - t.centroid, c, s) + Vec{p.x, p.y};
+  const size_t nv = t.orig.size();
+  g.pts.resize(nv);
+  for (size_t k = 0; k < nv; ++k) g.pts[k] = rotate(t.orig[k] - t.centroid, c, s) + Vec{p.x, p.y};
+  g.edge_boxes.resize(nv);
+  for (size_t k = 0; k < nv; ++k) {
+    const Vec& a = g.pts[k];
+    const Vec& b = g.pts[k + 1 == nv ? 0 : k + 1];
+    g.edge_boxes[k] = {std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)};
+  }
   g.poles.clear();
   g.box = bounds(g.pts);
 }

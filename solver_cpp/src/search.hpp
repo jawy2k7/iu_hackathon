@@ -3,9 +3,34 @@
 #pragma once
 #include <chrono>
 #include <cstdint>
+#include <limits>
+#include <mutex>
 #include <vector>
 
 #include "layout.hpp"
+
+// Lock-protected best feasible strip shared across cooperative sibling threads working on the same tile.
+struct TileShared {
+  std::mutex m;
+  double best_strip = std::numeric_limits<double>::infinity();
+  std::vector<Item> best_items;
+
+  bool offer(double strip, const std::vector<Item>& items) {
+    std::lock_guard<std::mutex> lk(m);
+    if (strip >= best_strip - 1e-4) return false;
+    best_strip = strip;
+    best_items = items;
+    return true;
+  }
+
+  bool pull(double my_strip, double& strip, std::vector<Item>& items) {
+    std::lock_guard<std::mutex> lk(m);
+    if (best_strip >= my_strip - 0.1 || best_items.empty()) return false;
+    strip = best_strip;
+    items = best_items;
+    return true;
+  }
+};
 
 class Rng {
  public:
@@ -43,6 +68,7 @@ struct SearchParams {
   int max_fails = 12;          // failed shrinks at minimum step before an attempt is abandoned
   int disrupt_every = 3;       // failures at minimum step between two disruptions
   int pool_tries = 20;         // >0: a failed separation at minimum step keeps working at that length (persist)
+  bool ruin_lns = false;       // true: alternate vertical-band ruin-and-recreate inside persist() (enabled on portfolio slots)
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
   bool compaction = true;      // left-bottom gravity pass after every successful separation
@@ -67,8 +93,10 @@ class Searcher {
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
-  void continue_strip(Layout& L);  // keeps shrinking a feasible strip layout until the deadline
-  bool shrink_to(Layout& T, double goal);
+  void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
+  void minimize_periodic_pool(Layout& L, std::vector<int> pool);
+  void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout
+  bool shrink_to(Layout& T, double goal, TileShared* coop = nullptr);
   bool separate(Layout& L);
   const SearchStats& stats() const { return st_; }
 
@@ -92,6 +120,7 @@ class Searcher {
   void compact(Layout& L);
   void disrupt(Layout& T);
   bool swap_large(Layout& T);
+  bool ruin_band(Layout& T);
   bool persist(Layout& T);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);

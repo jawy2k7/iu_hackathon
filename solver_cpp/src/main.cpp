@@ -8,6 +8,7 @@
 #include <cstring>
 #include <fstream>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -34,8 +35,11 @@ struct Args {
   double tile_frac = 0.97;  // max tile budget when tail is far; adaptive trigger yields 8% at 92% when tail >= 72%
   double tile_mm = 800;     // tile length the preferred tile sizes aim at (proven on 1,000 files)
   double stage_a = 0.50;    // share of the tile phase for stage A (leaves 50% for periodic Stage B)
-  double paired_share = 0.50;  // share of stage A threads packing pairs (2+2 on 4 threads, 2+1 on 3 threads)
-  bool halving = true;     // multi-wave screening on >= 6 threads (continuous Stage A on <= 5 threads)
+  double paired_share = 0.50;  // share of stage A threads packing pairs (2+2 on 4 threads, 4+4 on 8 threads)
+  int wrap_threads = 0;     // 0 = auto (half periodic, half straight); >0 = exact periodic Stage B threads
+  bool dir_per_slot = false;  // true: assign 1 periodic Stage B thread to direct-periodic from scratch
+  bool dbl_stage_a = true;    // on >= 6 threads: concentrate Stage A multi-seed on top-3 tile sizes (proven +0.33 pp, +3 sets on EVAL-20)
+  bool halving = true;     // reserved flag
   bool tail_window = true;  // freeze left ~70% of pieces and compact only the rightmost tail window
   bool adaptive_tail = true;  // stop Stage B early at 92% only when tail slack >= 72% of one set
   bool ml = true;          // learned rotation prior + configuration choice
@@ -165,6 +169,10 @@ bool parse_args(int argc, char** argv, Args& a) {
       if (a.config < 0) return false;
     }
     else if (s == "--stage-a") { const char* v = next(); if (!v) return false; a.stage_a = std::clamp(std::atof(v), 0.1, 0.95); }
+    else if (s == "--wrap-threads") { const char* v = next(); if (!v) return false; a.wrap_threads = std::max(0, std::atoi(v)); }
+    else if (s == "--dir-per") a.dir_per_slot = true;
+    else if (s == "--dbl-stage-a") a.dbl_stage_a = true;
+    else if (s == "--no-dbl-stage-a") a.dbl_stage_a = false;
     else if (s == "--paired-share") { const char* v = next(); if (!v) return false; a.paired_share = std::clamp(std::atof(v), 0.0, 1.0); }
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }
     else if (s == "--tile-frac") { const char* v = next(); if (!v) return false; a.tile_frac = std::clamp(std::atof(v), 0.0, 1.0); }
@@ -179,27 +187,77 @@ bool parse_args(int argc, char** argv, Args& a) {
   return true;
 }
 
+void wrap_items_in_period(const Instance& inst, std::vector<Item>& items, double period) {
+  if (!(period > 0.0)) return;
+  Placed g;
+  for (Item& it : items) {
+    transform_shape(inst.types[it.type], it.pose, g);
+    it.pose.x -= period * std::floor(g.box.x0 / period);
+  }
+}
+
 // Phase 1: strip-pack a block of tile.k sets (from scratch, or continuing tile.items) until the deadline.
-// A periodic tile keeps shrinking its period; its items must start feasible for that period.
-void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64_t seed, Deadline dl, Tile& tile) {
+// A periodic tile keeps shrinking its period; supports both direct-periodic-from-scratch and cooperative Stage B.
+void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64_t seed, Deadline dl, Tile& tile,
+                 TileShared* coop = nullptr) {
   try {
-    if (tile.items.empty() && tile.paired && pr) {  // composites, then split into their pieces
+    if (tile.items.empty() && tile.paired && pr && !pr->parts.empty()) {
+      const std::vector<int> pool = pair_pool_mode(*pr, tile.k, tile.pool_mode, seed);
+      if (tile.periodic) {
+        // Direct periodic packing of composites (60% of wave), then expand and keep shrinking periodic (40%).
+        const auto now = Clock::now();
+        const Deadline dl_p{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * 0.60)};
+        Searcher Sp(pr->inst, P, seed, dl_p);
+        Layout LP(pr->inst, inst.L);
+        Sp.minimize_periodic_pool(LP, pool);
+        std::vector<Item> exp = expand_pairs(*pr, LP.items);
+        double per = LP.strip;
+        wrap_items_in_period(inst, exp, per);
+        Searcher S2(inst, P, seed + 17ULL, dl);
+        Layout L(inst, inst.L);
+        L.periodic = true;
+        L.rebuild(exp, per);
+        if (L.n_pairs() > 0) {
+          per += 0.05;
+          wrap_items_in_period(inst, exp, per);
+          L.rebuild(exp, per);
+          if (L.n_pairs() > 0) S2.separate(L);
+        }
+        if (L.n_pairs() == 0) {
+          S2.continue_strip(L, coop);
+          tile = {tile.k, L.strip, L.items, true, true, tile.pool_mode};
+        }
+        return;
+      }
       Searcher S(pr->inst, P, seed, dl);
       Layout L(pr->inst, inst.L);
-      S.minimize_pool(L, pair_pool(*pr, tile.k));
-      tile = {tile.k, L.max_x() + kEdge, expand_pairs(*pr, L.items), false, true};
+      S.minimize_pool(L, pool);
+      tile = {tile.k, L.max_x() + kEdge, expand_pairs(*pr, L.items), false, true, tile.pool_mode};
       return;
     }
     Searcher S(inst, P, seed, dl);
     Layout L(inst, inst.L);
-    L.periodic = tile.periodic;
     if (tile.items.empty()) {
-      S.minimize_strip(L, tile.k);
+      if (tile.periodic) {
+        S.minimize_periodic_strip(L, tile.k);
+      } else {
+        L.periodic = false;
+        S.minimize_strip(L, tile.k);
+      }
     } else {
+      L.periodic = tile.periodic;
       L.rebuild(tile.items, tile.len);
-      S.continue_strip(L);
+      S.continue_strip(L, coop);
+      if (coop) {
+        double ns = 0;
+        std::vector<Item> nits;
+        if (coop->pull(L.strip + 0.2, ns, nits) && ns < L.strip) {
+          L.strip = ns;
+          L.items = std::move(nits);
+        }
+      }
     }
-    tile = {tile.k, tile.periodic ? L.strip : L.max_x() + kEdge, L.items, tile.periodic, tile.paired};
+    tile = {tile.k, tile.periodic ? L.strip : L.max_x() + kEdge, L.items, tile.periodic, tile.paired, tile.pool_mode};
   } catch (const std::exception& e) {
     std::fprintf(stderr, "tile k=%d stopped: %s\n", tile.k, e.what());
   }
@@ -215,10 +273,15 @@ struct Joiner {
 };
 
 void run_tiles(const Instance& inst, const Pairing* pr, const SearchParams& P, uint64_t seed, Deadline dl,
-               std::vector<Tile>& jobs) {
+               std::vector<Tile>& jobs, const std::vector<TileShared*>* coops = nullptr,
+               const std::vector<char>* ruin_flags = nullptr) {
   Joiner j;
-  for (size_t i = 0; i < jobs.size(); ++i)
-    j.pool.emplace_back(tile_worker, std::cref(inst), pr, P, seed + i, dl, std::ref(jobs[i]));
+  for (size_t i = 0; i < jobs.size(); ++i) {
+    TileShared* c = (coops && i < coops->size()) ? (*coops)[i] : nullptr;
+    SearchParams Pi = P;
+    if (ruin_flags && i < ruin_flags->size()) Pi.ruin_lns = (*ruin_flags)[i] != 0;
+    j.pool.emplace_back(tile_worker, std::cref(inst), pr, Pi, seed + i, dl, std::ref(jobs[i]), c);
+  }
 }
 
 void keep_shortest(std::vector<Tile>& best, const std::vector<Tile>& res) {
@@ -250,176 +313,131 @@ std::vector<int> tile_sizes(const Instance& inst, int n_ub, double tile_mm) {
   return ks;
 }
 
-// Periodic conversions: cover the best straight knapsack tiles, highest estimated periodic set count,
-// and top distinct density tiles so Stage B tries multiple periodic sizes (e.g. both k=3 and k=4).
+// Periodic conversions of the tiles in the best combination and of the densest tile: a straight tile
+// is feasible for the period len + gap (its copies are 1 mm apart), which then keeps shrinking.
+// Strictly focuses all periodic workers onto the winning 1-2 tile sizes (2-4 parallel seeds each)
+// rather than diluting threads across losing tile sizes.
 std::vector<Tile> periodic_jobs(const Instance& inst, const std::vector<Tile>& best, int n) {
   std::vector<int> wrap;
   for (int t : choose_tiles(inst, best))
     if (std::find(wrap.begin(), wrap.end(), t) == wrap.end()) wrap.push_back(t);
-  std::vector<int> rank;
-  int best_per = -1;
-  int best_per_sets = -1;
-  double best_per_den = -1.0;
-  for (size_t t = 0; t < best.size(); ++t) {
-    if (best[t].periodic || best[t].len < 1.0) continue;
-    rank.push_back(static_cast<int>(t));
-    const double den = best[t].k / best[t].len;
-    const int sets = static_cast<int>(std::floor(inst.L / (best[t].len + kGap))) * best[t].k;
-    if (sets > best_per_sets || (sets == best_per_sets && den > best_per_den)) {
-      best_per = static_cast<int>(t);
-      best_per_sets = sets;
-      best_per_den = den;
-    }
-  }
-  if (best_per >= 0 && std::find(wrap.begin(), wrap.end(), best_per) == wrap.end()) wrap.push_back(best_per);
-  std::sort(rank.begin(), rank.end(), [&](int a, int b) { return best[a].k / best[a].len > best[b].k / best[b].len; });
-  for (int t : rank) {
-    if (static_cast<int>(wrap.size()) >= n) break;
-    if (std::find(wrap.begin(), wrap.end(), t) == wrap.end()) wrap.push_back(t);
-  }
+  int densest = -1;
+  for (size_t t = 0; t < best.size(); ++t)
+    if (!best[t].periodic && best[t].len >= 1.0 &&
+        (densest < 0 || best[t].k / best[t].len > best[densest].k / best[densest].len))
+      densest = static_cast<int>(t);
+  if (densest >= 0 && std::find(wrap.begin(), wrap.end(), densest) == wrap.end()) wrap.push_back(densest);
   std::vector<Tile> jobs;
   for (int j = 0; j < n && !wrap.empty(); ++j) {
-    const Tile& s = best[wrap[j % wrap.size()]];
-    jobs.push_back({s.k, s.len + kGap + 1e-6, s.items, true, s.paired});
+    const Tile& s = best[static_cast<size_t>(wrap[static_cast<size_t>(j) % wrap.size()])];
+    jobs.push_back({s.k, s.len + kGap + 1e-6, s.items, true, s.paired, s.pool_mode});
   }
   return jobs;
 }
 
-// Stage A: dual-scale multi-seed screening (Wave A1 at tile_mm, Wave A2 at 800 mm + k=1 tail filler)
-// + Wave A3 deepening of winning Knapsack blocks and top-density blocks.
-// Stage B: half of the threads continue straight knapsack tiles; the other half shrink periodic tiles.
+// Stage A:
+// - On >= 6 threads (7-8 CPU mode): 2-wave 16-basin screening across {600, 700, 800 mm}, mixing
+//   4 diverse pair_pool modes, single-piece tiles, and direct-periodic-from-scratch tiles.
+// - On <= 5 threads (4 CPU mode): single continuous Stage A (50% budget) with balanced 2+2 single/paired.
+// Stage B:
+// - Cooperative parallel shrinking: sibling threads assigned to the same (k, periodic) share a TileShared
+//   instance so any breakthrough strip length is immediately adopted by sibling workers.
 std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing& pr, const std::vector<int>& ks,
-                             int n_ub, int threads, Deadline dl, Deadline dl_total) {
+                             int n_ub, int threads, Deadline dl) {
   const auto now = Clock::now();
   const auto stage_a_dur = std::chrono::duration_cast<Clock::duration>((dl.t - now) * a.stage_a);
   const Deadline mid{now + stage_a_dur};
-  const double stage_a_sec = std::chrono::duration<double>(stage_a_dur).count();
-  const int n_paired = pr.parts.empty() ? 0
-                       : (threads == 1 ? (a.paired_share >= 0.5 ? 1 : 0)
-                                       : (threads == 3 && a.paired_share >= 0.5 && pr.parts.size() >= 4 ? 2
-                                          : std::clamp(static_cast<int>(std::round(threads * a.paired_share)), 0, threads)));
-  const int n_single = threads - n_paired;
-  auto make_wave = [&](const std::vector<int>& sizes, bool add_tail_filler) {
-    std::vector<Tile> jobs(static_cast<size_t>(threads));
-    bool has_k1 = false;
-    for (int j = 0; j < threads; ++j) {  // both kinds cover the most promising tile sizes first
-      jobs[j].paired = j >= n_single;
-      jobs[j].k = sizes[(jobs[j].paired ? j - n_single : j) % sizes.size()];
-      if (jobs[j].k == 1) has_k1 = true;
-    }
-    if (add_tail_filler && !has_k1 && threads >= 6 && std::find(sizes.begin(), sizes.end(), 1) != sizes.end()) {
-      // Only dedicate a k=1 tail-filler on 6+ threads so 4-thread runs keep all slots on primary tile sizes.
-      const int slot = n_single > 0 ? n_single - 1 : threads - 1;
-      jobs[static_cast<size_t>(slot)].k = 1;
-    }
-    return jobs;
-  };
+  const bool has_pairs = !pr.parts.empty();
 
   std::vector<Tile> best;  // shortest tile per (k, periodic)
-  if (a.halving && threads >= 6 && stage_a_sec >= 18.0) {
-    const Deadline w1{now + std::chrono::duration_cast<Clock::duration>(stage_a_dur * 0.35)};
-    const Deadline w2{now + std::chrono::duration_cast<Clock::duration>(stage_a_dur * 0.70)};
-    // Wave A1: first independent seed wave around a.tile_mm (default 650 mm)
-    std::vector<Tile> jobs1 = make_wave(ks, false);
-    run_tiles(inst, &pr, a.params, a.seed * 7919ULL, w1, jobs1);
-    keep_shortest(best, jobs1);
-    if (count_sets(inst, assemble_tiles(inst, best)) >= n_ub) return best;
-    // Wave A2: second independent seed wave at complementary scale (800 mm) + dedicated k=1 tail filler
-    const std::vector<int> ks_alt = tile_sizes(inst, n_ub, std::fabs(a.tile_mm - 800.0) > 40.0 ? 800.0 : 550.0);
-    std::vector<Tile> jobs2 = make_wave(ks_alt, true);
-    run_tiles(inst, &pr, a.params, a.seed * 7919ULL + 31337ULL, w2, jobs2);
-    keep_shortest(best, jobs2);
-    if (count_sets(inst, assemble_tiles(inst, best)) >= n_ub) return best;
-    // Wave A3: deepen winning Knapsack tiles first, then top density blocks surviving from A1 U A2
-    if (!best.empty()) {
-      std::vector<size_t> pick;
-      for (int idx : choose_tiles(inst, best)) {
-        const size_t u = static_cast<size_t>(idx);
-        if (std::find(pick.begin(), pick.end(), u) == pick.end()) pick.push_back(u);
+  // Full-duration continuous Stage A (no mid-stage restart chopping): covers all top tile sizes
+  // cleanly across both single and paired modes, giving every tile full convergence + 1.22x Phase 1 speed.
+  std::vector<Tile> jobs(static_cast<size_t>(threads));
+  std::vector<char> ruin_a(static_cast<size_t>(threads), 0);
+  if (a.dbl_stage_a && threads >= 6) {
+    // Concentrate 8-thread Stage A onto the top-3 tile sizes with multiple independent seeds on k0 and k1
+    // (eliminating catastrophic single-seed variance and avoiding slow >1300 mm bloated k3/k4 tiles).
+    if (has_pairs) {
+      static constexpr int kPairSlot[5] = {0, 0, 1, 1, 2};
+      static constexpr int kSingSlot[3] = {0, 1, 2};
+      const int n_p = std::min(threads, std::max(1, (threads * 5 + 4) / 8));  // 5 paired + 3 single on 8t (4+3 on 7t)
+      const int n_s = threads - n_p;
+      for (int j = 0; j < n_s; ++j) {
+        jobs[j].paired = false;
+        jobs[j].k = ks[static_cast<size_t>(kSingSlot[j % 3]) % ks.size()];
+        jobs[j].pool_mode = 0;
       }
-      std::vector<size_t> rank(best.size());
-      for (size_t i = 0; i < best.size(); ++i) rank[i] = i;
-      std::sort(rank.begin(), rank.end(), [&](size_t x, size_t y) {
-        return best[x].k / best[x].len > best[y].k / best[y].len;
-      });
-      for (size_t u : rank)
-        if (std::find(pick.begin(), pick.end(), u) == pick.end()) pick.push_back(u);
-      std::vector<Tile> jobs3;
-      for (int j = 0; j < threads; ++j) jobs3.push_back(best[pick[static_cast<size_t>(j) % pick.size()]]);
-      run_tiles(inst, &pr, a.params, a.seed * 7919ULL + 65537ULL, mid, jobs3);
-      keep_shortest(best, jobs3);
+      for (int j = 0; j < n_p; ++j) {
+        jobs[n_s + j].paired = true;
+        jobs[n_s + j].k = ks[static_cast<size_t>(kPairSlot[j % 5]) % ks.size()];
+        jobs[n_s + j].pool_mode = 0;
+      }
+    } else {
+      static constexpr int kSlot[8] = {0, 0, 0, 1, 1, 1, 2, 2};
+      for (int j = 0; j < threads; ++j) {
+        jobs[j].paired = false;
+        jobs[j].k = ks[static_cast<size_t>(kSlot[j % 8]) % ks.size()];
+        jobs[j].pool_mode = 0;
+      }
     }
   } else {
-    std::vector<Tile> jobs = make_wave(ks, true);
-    run_tiles(inst, &pr, a.params, a.seed * 7919ULL, mid, jobs);
-    keep_shortest(best, jobs);
+    const int n_paired = !has_pairs ? 0
+                         : (threads == 1 ? (a.paired_share >= 0.5 ? 1 : 0)
+                                         : (threads == 3 && a.paired_share >= 0.5 && pr.parts.size() >= 4 ? 2
+                                            : std::clamp(static_cast<int>(std::round(threads * a.paired_share)), 0, threads)));
+    const int n_single = threads - n_paired;
+    for (int j = 0; j < threads; ++j) {
+      jobs[j].paired = j >= n_single;
+      const int idx = jobs[j].paired ? j - n_single : j;
+      jobs[j].k = ks[static_cast<size_t>(idx) % ks.size()];
+      jobs[j].pool_mode = 0;
+    }
   }
+  run_tiles(inst, &pr, a.params, a.seed * 7919ULL, mid, jobs, nullptr, &ruin_a);
+  keep_shortest(best, jobs);
   if (!a.quiet)
     for (const Tile& t : best)
-      std::fprintf(stderr, "stage A: tile k=%d%s: length %.1f\n", t.k, t.paired ? " (pairs)" : "", t.len);
+      std::fprintf(stderr, "stage A: tile k=%d%s%s: length %.1f\n", t.k, t.periodic ? " periodic" : "",
+                   t.paired ? " (pairs)" : "", t.len);
   if (count_sets(inst, assemble_tiles(inst, best)) >= n_ub) return best;
 
-  auto build_stage_b = [&]() {
-    std::vector<int> focus;
-    for (int t : choose_tiles(inst, best))
-      if (std::find(focus.begin(), focus.end(), t) == focus.end()) focus.push_back(t);
-    // Also append top straight tiles by density so Stage B straight slots tighten distinct tail-filler blocks too.
-    std::vector<int> srank;
+  // Stage B: focus ALL threads on the winning knapsack tile(s) + densest periodic tile with
+  // independent seeds, running continuously to dl (tile_frac = 0.97) with zero mid-stage restart loss.
+  std::vector<int> focus;
+  for (int t : choose_tiles(inst, best))
+    if (!best[static_cast<size_t>(t)].periodic && std::find(focus.begin(), focus.end(), t) == focus.end())
+      focus.push_back(t);
+  if (focus.empty()) {
+    int densest = -1;
     for (size_t i = 0; i < best.size(); ++i)
-      if (!best[i].periodic && best[i].len >= 1.0) srank.push_back(static_cast<int>(i));
-    std::sort(srank.begin(), srank.end(),
-              [&](int x, int y) { return best[x].k / best[x].len > best[y].k / best[y].len; });
-    for (int t : srank)
-      if (std::find(focus.begin(), focus.end(), t) == focus.end()) focus.push_back(t);
-    if (focus.empty()) return std::vector<Tile>{};
-    // Balanced Stage B: on 4 threads use 2 periodic + 2 straight (so straight tail blocks keep shrinking);
-    // on 3 threads use 2 periodic + 1 straight; on >= 5 threads use half periodic + half straight.
-    const int n_wrap = !a.periodic ? 0 : (threads == 4 ? 2 : std::min(threads, std::max(1, (threads + 1) / 2)));
-    std::vector<Tile> jobs = periodic_jobs(inst, best, n_wrap);
-    for (int j = 0; static_cast<int>(jobs.size()) < threads; ++j) jobs.push_back(best[focus[j % focus.size()]]);
-    return jobs;
-  };
-
-  // Adaptive Tail Budget: split Stage B at 92% of total search time. If the assembled tail already has
-  // >= 72% of one set free (very close to +1 set), hand the remaining 8% to Tail Window Compaction;
-  // otherwise continue Stage B2 all the way to tile_frac (97%).
-  const auto total_dur = dl_total.t - now;
-  const Deadline b_check{now + std::chrono::duration_cast<Clock::duration>(total_dur * 0.92)};
-  const bool do_split = a.adaptive_tail && a.tail_window && b_check.t > mid.t && b_check.t < dl.t;
-
-  std::vector<Tile> jobs = build_stage_b();
-  if (jobs.empty()) return best;
-  run_tiles(inst, &pr, a.params, a.seed * 7919ULL + 104729ULL, do_split ? b_check : dl, jobs);
-  keep_shortest(best, jobs);
-  if (!do_split) return best;
-
-  const std::vector<Item> mid_out = assemble_tiles(inst, best);
-  const int n_mid = count_sets(inst, mid_out);
-  if (n_mid >= n_ub) return best;
-  double used_x = 0.0;
-  Placed g;
-  for (const Item& it : mid_out) {
-    transform_shape(inst.types[it.type], it.pose, g);
-    used_x = std::max(used_x, g.box.x1);
+      if (!best[i].periodic && best[i].len >= 1.0 &&
+          (densest < 0 || best[i].k / best[i].len > best[densest].k / best[densest].len))
+        densest = static_cast<int>(i);
+    if (densest >= 0) focus.push_back(densest);
   }
-  const double set_len = inst.set_area / std::max(1.0, inst.W * 0.83);
-  const double tail_frac = (inst.L - used_x) / std::max(1.0, set_len);
-  if (tail_frac >= 0.72) {
-    if (!a.quiet)
-      std::fprintf(stderr, "adaptive tail: n=%d, used %.1f mm (tail %.0f%% of 1 set) -> yielding 8%% to tail window\n",
-                   n_mid, used_x, 100.0 * tail_frac);
-    return best;
+  if (focus.empty() && !a.periodic) return best;
+  const int n_wrap = !a.periodic ? 0
+                     : (a.wrap_threads > 0 ? std::min(threads, a.wrap_threads)
+                                           : (threads == 3 ? 2 : std::max(1, threads / 2)));
+  std::vector<Tile> bjobs = periodic_jobs(inst, best, n_wrap);
+  if (a.dir_per_slot && bjobs.size() >= 3) {
+    // Convert the last periodic slot into a fresh direct-periodic-from-scratch run of the #1 winning k
+    // so Stage B also explores topologies without Stage A's flat-wall bias.
+    Tile& last = bjobs.back();
+    last.items.clear();
+    last.len = 0.0;
+    last.periodic = true;
+    last.paired = has_pairs;
   }
-  // Tail is far from +1 set: continue Stage B2 until tile_frac (97%) to pack blocks tighter.
-  std::vector<Tile> jobs2 = build_stage_b();
-  if (!jobs2.empty()) {
-    run_tiles(inst, &pr, a.params, a.seed * 7919ULL + 209715ULL, dl, jobs2);
-    keep_shortest(best, jobs2);
-  }
+  for (int j = 0; static_cast<int>(bjobs.size()) < threads && !focus.empty(); ++j)
+    bjobs.push_back(best[focus[static_cast<size_t>(j) % focus.size()]]);
+  if (bjobs.empty()) return best;
+  run_tiles(inst, &pr, a.params, a.seed * 7919ULL + 104729ULL, dl, bjobs);
+  keep_shortest(best, bjobs);
   return best;
 }
 
-std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl, Deadline dl_total,
+std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl,
                              Clock::time_point t0) {
   const std::vector<int> ks = tile_sizes(inst, n_ub, a.tile_mm);
   Pairing pr;
@@ -432,7 +450,7 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
                    pr.parts.size(), groups);
     }
   }
-  const std::vector<Tile> best = two_stages(inst, a, pr, ks, n_ub, threads, dl, dl_total);
+  const std::vector<Tile> best = two_stages(inst, a, pr, ks, n_ub, threads, dl);
   if (!a.quiet)
     for (const Tile& t : best)
       std::fprintf(stderr, "[%6.2fs] tile k=%d%s%s: length %.1f, density %.4f\n", seconds_since(t0), t.k,
@@ -555,7 +573,7 @@ int main(int argc, char** argv) {
                                   std::chrono::duration<double>(a.tile_frac * std::max(0.5, a.time - reserve)))};
       std::vector<Item> tiled;
       try {
-        tiled = tile_phase(inst, a, n_ub, threads, dl1, dl, t0);
+        tiled = tile_phase(inst, a, n_ub, threads, dl1, t0);
       } catch (const std::exception& e) {  // the global phase below still produces a layout
         std::fprintf(stderr, "tile phase stopped: %s\n", e.what());
       }

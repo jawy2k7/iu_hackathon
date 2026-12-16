@@ -12,6 +12,7 @@ struct Tile {
   std::vector<Item> items;
   bool periodic = false;  // left edges in [0, len); items may reach past len into the next copy
   bool paired = false;    // built from nesting pairs (see pairs.hpp) before being split into pieces
+  int pool_mode = 0;      // pair_pool_mode selector (0=greedy, 1=rand, 2=selective, 3=filler-first)
 };
 
 // Indices into `tiles` (straight tiles only, with repetition) of the best combination along the sheet.

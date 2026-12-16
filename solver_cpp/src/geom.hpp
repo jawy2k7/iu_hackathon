@@ -40,3 +40,30 @@ bool segs_intersect(Vec a, Vec b, Vec c, Vec d);  // closed segments, touching c
 double seg_seg_dist2(Vec a, Vec b, Vec c, Vec d);
 bool point_in_poly(Vec p, const Poly& poly);  // crossing rule; orientation-agnostic
 bool point_in_triangle(Vec p, Vec a, Vec b, Vec c);  // closed triangle
+
+// Division-free exact test: point-to-segment squared distance < g2 (requires g2 > 0).
+inline bool point_seg_dist2_lt(Vec p, Vec a, Vec b, Vec ab, double l2_ab, double g2) {
+  const Vec ap = p - a;
+  const double proj = dot(ap, ab);
+  if (proj <= 0.0) return norm2(ap) < g2;
+  if (proj >= l2_ab) return norm2(p - b) < g2;
+  const double cr = cross(ap, ab);
+  return cr * cr < g2 * l2_ab;
+}
+
+// Fast exact early-exit test: seg_seg_dist2(a, b, c, d) < g2 (requires g2 > 0).
+inline bool seg_seg_dist2_lt(Vec a, Vec b, Vec c, Vec d, double g2) {
+  const Vec ab = b - a;
+  const Vec cd = d - c;
+  const double c1 = cross(ab, c - a), c2 = cross(ab, d - a);
+  if ((c1 > 0.0 && c2 < 0.0) || (c1 < 0.0 && c2 > 0.0)) {
+    const double c3 = cross(cd, a - c), c4 = cross(cd, b - c);
+    if ((c3 > 0.0 && c4 < 0.0) || (c3 < 0.0 && c4 > 0.0)) return true;
+  }
+  const double l2_ab = norm2(ab);
+  if (point_seg_dist2_lt(c, a, b, ab, l2_ab, g2)) return true;
+  if (point_seg_dist2_lt(d, a, b, ab, l2_ab, g2)) return true;
+  const double l2_cd = norm2(cd);
+  if (point_seg_dist2_lt(a, c, d, cd, l2_cd, g2)) return true;
+  return point_seg_dist2_lt(b, c, d, cd, l2_cd, g2);
+}

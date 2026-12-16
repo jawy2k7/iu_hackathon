@@ -13,6 +13,18 @@ struct Pole {
   double r;
 };
 
+struct AxisTemplate {
+  static constexpr size_t kFastPoles = 32;
+  Poly pts;
+  std::vector<Box> edge_boxes;
+  std::vector<Pole> poles;
+  int n_poles = 0;
+  alignas(32) float px[kFastPoles]{};
+  alignas(32) float py[kFastPoles]{};
+  alignas(32) float pr[kFastPoles]{};
+  Box box{};
+};
+
 struct PieceType {
   std::string id;
   int qty = 1;
@@ -31,6 +43,7 @@ struct PieceType {
   std::vector<double> fit_angles;   // local-frame rotations whose bounding box fits the sheet
   bool fit_axis[4] = {false, false, false, false};  // fits at 0, 90, 180, 270 degrees
   double rot_w[4] = {0.35, 0.15, 0.35, 0.15};       // sampling weights of the axis rotations
+  AxisTemplate axis[4];             // pre-rotated search outline + poles + edge boxes at 0, 90, 180, 270 deg
 };
 
 struct Instance {

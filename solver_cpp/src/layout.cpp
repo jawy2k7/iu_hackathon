@@ -17,9 +17,16 @@ Box edge_box(Vec p, Vec q) {
 
 bool poly_poly(const Placed& a, const Placed& b, double g) {
   const double g2 = g * g;
-  const Box qa = inflate(a.box, g);
-  const size_t na = a.pts.size(), nb = b.pts.size();
-  // Edges of b near a (only they can come within g of a), with their boxes computed once.
+  const Poly& a_pts = a.tmpl ? a.tmpl->pts : a.pts;
+  const Poly& b_pts = b.tmpl ? b.tmpl->pts : b.pts;
+  const std::vector<Box>& a_eb = a.tmpl ? a.tmpl->edge_boxes : a.edge_boxes;
+  const std::vector<Box>& b_eb = b.tmpl ? b.tmpl->edge_boxes : b.edge_boxes;
+  const size_t na = a_pts.size(), nb = b_pts.size();
+  const bool has_eb_a = a_eb.size() == na;
+  const bool has_eb_b = b_eb.size() == nb;
+  // Express geometry in b's local frame so b's cached vertices and edge_boxes require zero translation.
+  const double dox = a.ox - b.ox, doy = a.oy - b.oy;
+  const Box qa_b{a.box.x0 - g - b.ox, a.box.y0 - g - b.oy, a.box.x1 + g - b.ox, a.box.y1 + g - b.oy};
   // No thread_local buffer: MinGW static builds crash destroying it at thread exit.
   struct Near {
     Box box;
@@ -34,60 +41,104 @@ bool poly_poly(const Placed& a, const Placed& b, double g) {
   }
   size_t n_near = 0;
   constexpr double inf = std::numeric_limits<double>::infinity();
-  Box span{inf, inf, -inf, -inf};  // union of the near edges' boxes
+  Box span_b{inf, inf, -inf, -inf};  // union of near edges' boxes in b's local frame
   for (size_t j = 0; j < nb; ++j) {
-    const Box e = edge_box(b.pts[j], b.pts[j + 1 == nb ? 0 : j + 1]);
-    if (!boxes_overlap(e, qa)) continue;
+    const Box e = has_eb_b ? b_eb[j] : edge_box(b_pts[j], b_pts[j + 1 == nb ? 0 : j + 1]);
+    if (!boxes_overlap(e, qa_b)) continue;
     near_b[n_near++] = {e, j};
-    span = {std::min(span.x0, e.x0), std::min(span.y0, e.y0), std::max(span.x1, e.x1), std::max(span.y1, e.y1)};
+    span_b = {std::min(span_b.x0, e.x0), std::min(span_b.y0, e.y0), std::max(span_b.x1, e.x1), std::max(span_b.y1, e.y1)};
   }
   if (n_near > 0) {
-    const Box qs = inflate(span, g);  // an edge of a within g of a near edge meets this box
+    // Shift inflated span_b into a's local frame once so non-matching edges of a need zero additions.
+    const Box qs_a{span_b.x0 - g - dox, span_b.y0 - g - doy, span_b.x1 + g - dox, span_b.y1 + g - doy};
     for (size_t i = 0; i < na; ++i) {
-      const Vec p = a.pts[i], q = a.pts[i + 1 == na ? 0 : i + 1];
-      const Box e = edge_box(p, q);
-      if (!boxes_overlap(e, qs)) continue;
-      const Box ei = inflate(e, g);
+      const Box e = has_eb_a ? a_eb[i] : edge_box(a_pts[i], a_pts[i + 1 == na ? 0 : i + 1]);
+      if (!boxes_overlap(e, qs_a)) continue;
+      const Vec p{a_pts[i].x + dox, a_pts[i].y + doy};
+      const Vec& q0 = a_pts[i + 1 == na ? 0 : i + 1];
+      const Vec q{q0.x + dox, q0.y + doy};
+      const Box ei_b{e.x0 + dox - g, e.y0 + doy - g, e.x1 + dox + g, e.y1 + doy + g};
       for (size_t k = 0; k < n_near; ++k) {
-        if (!boxes_overlap(near_b[k].box, ei)) continue;
+        if (!boxes_overlap(near_b[k].box, ei_b)) continue;
         const size_t j = near_b[k].j;
-        if (seg_seg_dist2(p, q, b.pts[j], b.pts[j + 1 == nb ? 0 : j + 1]) < g2) return true;
+        if (seg_seg_dist2_lt(p, q, b_pts[j], b_pts[j + 1 == nb ? 0 : j + 1], g2)) return true;
       }
     }
   }
-  if (box_inside(a.box, b.box) && point_in_poly(a.pts[0], b.pts)) return true;
-  if (box_inside(b.box, a.box) && point_in_poly(b.pts[0], a.pts)) return true;
+  if (box_inside(a.box, b.box) && point_in_poly({a_pts[0].x + dox, a_pts[0].y + doy}, b_pts)) return true;
+  if (box_inside(b.box, a.box) && point_in_poly({b_pts[0].x - dox, b_pts[0].y - doy}, a_pts)) return true;
   return false;
 }
 
 bool circle_poly(const Placed& c, const Placed& p, double g) {
-  const Vec o = c.poles[0].c;
-  if (point_in_poly(o, p.pts)) return true;
+  const auto& cp = c.tmpl ? c.tmpl->poles : c.poles;
+  const Poly& p_pts = p.tmpl ? p.tmpl->pts : p.pts;
+  const Vec o{cp[0].c.x + c.ox - p.ox, cp[0].c.y + c.oy - p.oy};
+  if (point_in_poly(o, p_pts)) return true;
   const double rr = (c.r + g) * (c.r + g);
-  for (size_t k = 0, n = p.pts.size(); k < n; ++k)
-    if (point_seg_dist2(o, p.pts[k], p.pts[k + 1 == n ? 0 : k + 1]) < rr) return true;
+  for (size_t k = 0, n = p_pts.size(); k < n; ++k)
+    if (point_seg_dist2(o, p_pts[k], p_pts[k + 1 == n ? 0 : k + 1]) < rr) return true;
   return false;
 }
 
 }  // namespace
 
+Poly placed_pts(const Placed& g) {
+  if (!g.tmpl) return g.pts;
+  Poly out;
+  out.reserve(g.tmpl->pts.size());
+  const Vec d{g.ox, g.oy};
+  for (const Vec& v : g.tmpl->pts) out.push_back(v + d);
+  return out;
+}
+
+void fill_edge_boxes(Placed& g) {
+  const size_t nv = g.pts.size();
+  g.edge_boxes.resize(nv);
+  for (size_t k = 0; k < nv; ++k) g.edge_boxes[k] = edge_box(g.pts[k], g.pts[k + 1 == nv ? 0 : k + 1]);
+}
+
+void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& out) {
+  const AxisTemplate& a = t.axis[rot & 3];
+  out.box = {a.box.x0 + dx, a.box.y0 + dy, a.box.x1 + dx, a.box.y1 + dy};
+  out.tmpl = &a;
+  out.ox = dx;
+  out.oy = dy;
+  out.r = t.radius;
+  out.circle = t.circle;
+  out.poles_inside = t.poles_inside;
+}
+
 void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
+  // Fast path for exact multiples of 90 deg (axis-aligned search): zero trig, zero copies, O(1).
+  const double q = p.th * (2.0 / kPi);
+  const double rq = std::round(q);
+  if (std::fabs(q - rq) < 1e-12) {
+    transform_axis(t, static_cast<int>(rq) & 3, p.x, p.y, out);
+    return;
+  }
   const double c = std::cos(p.th), s = std::sin(p.th);
   const Vec off{p.x, p.y};
+  out.tmpl = nullptr;
+  out.ox = 0.0;
+  out.oy = 0.0;
   out.circle = t.circle;
   out.poles_inside = t.poles_inside;
   out.r = t.radius;
-  out.poles.resize(t.poles.size());
-  for (size_t k = 0; k < t.poles.size(); ++k) out.poles[k] = {rotate(t.poles[k].c, c, s) + off, t.poles[k].r};
+  const size_t np = t.poles.size();
+  out.poles.resize(np);
+  for (size_t k = 0; k < np; ++k) out.poles[k] = {rotate(t.poles[k].c, c, s) + off, t.poles[k].r};
   if (t.circle) {
     out.pts.clear();
+    out.edge_boxes.clear();
     out.box = {p.x - t.radius, p.y - t.radius, p.x + t.radius, p.y + t.radius};
     return;
   }
-  out.pts.resize(t.search.size());
+  const size_t nv = t.search.size();
+  out.pts.resize(nv);
   constexpr double inf = std::numeric_limits<double>::infinity();
   Box b{inf, inf, -inf, -inf};
-  for (size_t k = 0; k < t.search.size(); ++k) {
+  for (size_t k = 0; k < nv; ++k) {
     const Vec v = rotate(t.search[k], c, s) + off;
     out.pts[k] = v;
     b.x0 = std::min(b.x0, v.x);
@@ -95,38 +146,66 @@ void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
     b.x1 = std::max(b.x1, v.x);
     b.y1 = std::max(b.y1, v.y);
   }
+  out.edge_boxes.resize(nv);
+  for (size_t k = 0; k < nv; ++k) out.edge_boxes[k] = edge_box(out.pts[k], out.pts[k + 1 == nv ? 0 : k + 1]);
   out.box = b;
 }
 
 void translate(Placed& g, double dx, double dy) {
+  g.box = {g.box.x0 + dx, g.box.y0 + dy, g.box.x1 + dx, g.box.y1 + dy};
+  if (g.tmpl) {
+    g.ox += dx;
+    g.oy += dy;
+    return;
+  }
   const Vec d{dx, dy};
   for (Vec& v : g.pts) v = v + d;
+  for (Box& eb : g.edge_boxes) eb = {eb.x0 + dx, eb.y0 + dy, eb.x1 + dx, eb.y1 + dy};
   for (Pole& p : g.poles) p.c = p.c + d;
-  g.box = {g.box.x0 + dx, g.box.y0 + dy, g.box.x1 + dx, g.box.y1 + dy};
 }
 
 void translated(const Placed& src, double dx, double dy, Placed& out) {
-  const Vec d{dx, dy};
+  out.box = {src.box.x0 + dx, src.box.y0 + dy, src.box.x1 + dx, src.box.y1 + dy};
+  out.tmpl = src.tmpl;
+  out.r = src.r;
   out.circle = src.circle;
   out.poles_inside = src.poles_inside;
-  out.r = src.r;
-  out.pts.resize(src.pts.size());
-  for (size_t k = 0; k < src.pts.size(); ++k) out.pts[k] = src.pts[k] + d;
-  out.poles.resize(src.poles.size());
-  for (size_t k = 0; k < src.poles.size(); ++k) out.poles[k] = {src.poles[k].c + d, src.poles[k].r};
-  out.box = {src.box.x0 + dx, src.box.y0 + dy, src.box.x1 + dx, src.box.y1 + dy};
+  if (src.tmpl) {
+    out.ox = src.ox + dx;
+    out.oy = src.oy + dy;
+    return;
+  }
+  out.ox = 0.0;
+  out.oy = 0.0;
+  const Vec d{dx, dy};
+  const size_t nv = src.pts.size();
+  out.pts.resize(nv);
+  for (size_t k = 0; k < nv; ++k) out.pts[k] = src.pts[k] + d;
+  out.edge_boxes.resize(src.edge_boxes.size());
+  for (size_t k = 0; k < src.edge_boxes.size(); ++k) {
+    const Box& eb = src.edge_boxes[k];
+    out.edge_boxes[k] = {eb.x0 + dx, eb.y0 + dy, eb.x1 + dx, eb.y1 + dy};
+  }
+  const size_t np = src.poles.size();
+  out.poles.resize(np);
+  for (size_t k = 0; k < np; ++k) out.poles[k] = {src.poles[k].c + d, src.poles[k].r};
 }
 
 namespace {
 // Two poles closer than g imply the outlines are closer than g (poles lie inside the outlines).
-// Only the largest poles are tried: they catch most deep overlaps at a fraction of the exact test.
+// Check up to the 6 largest poles: catches deep overlaps along long garment panels before exact poly_poly.
 bool poles_touch(const Placed& a, const Placed& b, double g) {
   if (!a.poles_inside || !b.poles_inside) return false;
-  const size_t na = std::min<size_t>(a.poles.size(), 3), nb = std::min<size_t>(b.poles.size(), 3);
+  const auto& ap = a.tmpl ? a.tmpl->poles : a.poles;
+  const auto& bp = b.tmpl ? b.tmpl->poles : b.poles;
+  const double dox = a.ox - b.ox, doy = a.oy - b.oy;
+  const size_t na = std::min<size_t>(ap.size(), 6), nb = std::min<size_t>(bp.size(), 6);
   for (size_t i = 0; i < na; ++i) {
+    const Vec ac{ap[i].c.x + dox, ap[i].c.y + doy};
+    const double arg = ap[i].r + g;
     for (size_t j = 0; j < nb; ++j) {
-      const double r = a.poles[i].r + b.poles[j].r + g;
-      if (norm2(a.poles[i].c - b.poles[j].c) < r * r) return true;
+      const double r = arg + bp[j].r;
+      if (norm2(ac - bp[j].c) < r * r) return true;
     }
   }
   return false;
@@ -136,57 +215,15 @@ bool poles_touch(const Placed& a, const Placed& b, double g) {
 bool conflict(const Placed& a, const Placed& b, double g) {
   if (!boxes_overlap(inflate(a.box, g), b.box)) return false;
   if (a.circle && b.circle) {
+    const auto& ap = a.tmpl ? a.tmpl->poles : a.poles;
+    const auto& bp = b.tmpl ? b.tmpl->poles : b.poles;
+    const Vec d{(ap[0].c.x + a.ox) - (bp[0].c.x + b.ox), (ap[0].c.y + a.oy) - (bp[0].c.y + b.oy)};
     const double r = a.r + b.r + g;
-    return norm2(a.poles[0].c - b.poles[0].c) < r * r;
+    return norm2(d) < r * r;
   }
   if (a.circle) return circle_poly(a, b, g);
   if (b.circle) return circle_poly(b, a, g);
   return poles_touch(a, b, g) || poly_poly(a, b, g);
-}
-
-// Smooth penetration measure between the pole covers (sparrow-style decay keeps it positive).
-// Single precision relative to a's first pole, laid out so the inner loop vectorises.
-double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
-  constexpr size_t kMax = 32;
-  const size_t na = a.poles.size(), nb = b.poles.size();
-  if (na == 0 || nb == 0) return 0.0;
-  if (nb > kMax) {
-    double total = 0;
-    for (const Pole& pa : a.poles) {
-      for (const Pole& pb : b.poles) {
-        const double pd = pa.r + pb.r + g - norm(pa.c - pb.c);
-        const double m = std::min(pa.r, pb.r);
-        const double eps = std::max(0.5, 0.05 * m);
-        total += m * (pd >= eps ? pd : eps * eps / (2 * eps - pd));
-      }
-      if (total > limit) return total;
-    }
-    return total;
-  }
-  const Vec o = a.poles[0].c;
-  alignas(32) float bx[kMax], by[kMax], br[kMax];
-  for (size_t j = 0; j < nb; ++j) {
-    bx[j] = static_cast<float>(b.poles[j].c.x - o.x);
-    by[j] = static_cast<float>(b.poles[j].c.y - o.y);
-    br[j] = static_cast<float>(b.poles[j].r);
-  }
-  float total = 0;
-  for (size_t i = 0; i < na; ++i) {
-    const float ax = static_cast<float>(a.poles[i].c.x - o.x), ay = static_cast<float>(a.poles[i].c.y - o.y);
-    const float ar = static_cast<float>(a.poles[i].r + g);
-    float sum = 0;
-    for (size_t j = 0; j < nb; ++j) {
-      const float dx = ax - bx[j], dy = ay - by[j];
-      const float pd = ar + br[j] - std::sqrt(dx * dx + dy * dy);
-      const float m = std::min(ar - static_cast<float>(g), br[j]);
-      const float eps = std::max(0.5f, 0.05f * m);
-      const float v = pd >= eps ? pd : eps * eps / (2 * eps - pd);
-      sum += v * m;
-    }
-    total += sum;
-    if (total > limit) break;  // largest poles first: the bound is usually crossed after a few rows
-  }
-  return total;
 }
 
 void Grid::init(double max_x, double max_y, double cell) {
@@ -249,8 +286,33 @@ uint32_t Layout::next_stamp() const {
   return cur_stamp_;
 }
 
+void Layout::reset_weights() {
+  if (w_use_flat_) {
+    for (int idx : w_dirty_) {
+      const int i = idx / w_n_, j = idx % w_n_;
+      w_flat_[static_cast<size_t>(i) * w_n_ + j] = 1.0;
+      w_flat_[static_cast<size_t>(j) * w_n_ + i] = 1.0;
+    }
+    w_dirty_.clear();
+  }
+  w_.clear();
+  w_active_ = false;
+  const int n = static_cast<int>(items.size());
+  if (static_cast<size_t>(n) <= kMaxFlatW) {
+    if (!w_use_flat_ || w_n_ != n) {
+      w_use_flat_ = true;
+      w_n_ = n;
+      w_flat_.assign(static_cast<size_t>(n) * n, 1.0);
+    }
+  } else {
+    w_use_flat_ = false;
+    w_n_ = 0;
+  }
+}
+
 double Layout::weight(int i, int j) const {
-  if (w_.empty()) return 1.0;
+  if (!w_active_) return 1.0;
+  if (w_use_flat_) return w_flat_[static_cast<size_t>(i) * w_n_ + j];
   auto it = w_.find(pair_key(i, j));
   return it == w_.end() ? 1.0 : it->second;
 }
@@ -258,10 +320,11 @@ double Layout::weight(int i, int j) const {
 void Layout::link(int i) {
   images(geo[i], [&](const Placed& a) {  // a pair touching through two images is recorded twice
     const uint32_t s = next_stamp();
-    grid_.query(inflate(a.box, kGap), [&](int j) {
+    const Box qa = inflate(a.box, kGap);
+    grid_.query(qa, [&](int j) {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
-      if (!conflict(a, geo[j], kGap)) return false;
+      if (!boxes_overlap(qa, geo[j].box) || !conflict(a, geo[j], kGap)) return false;
       const double o = overlap_proxy(a, geo[j], kGap);
       coll_[i].push_back({j, o});
       coll_[j].push_back({i, o});
@@ -293,6 +356,7 @@ void Layout::unlink(int i) {
 void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   strip = new_strip;
   grid_.clear();
+  const bool size_changed = its.size() != static_cast<size_t>(w_n_) || !w_use_flat_;
   items = its;
   geo.resize(items.size());
   coll_.assign(items.size(), {});
@@ -300,6 +364,20 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   total_ov_ = 0;
   npairs_ = 0;
   overhang_ = 0;
+  if (size_changed && !w_active_) {
+    if (items.size() <= kMaxFlatW) {
+      w_use_flat_ = true;
+      w_n_ = static_cast<int>(items.size());
+      w_flat_.assign(static_cast<size_t>(w_n_) * w_n_, 1.0);
+      w_dirty_.clear();
+    } else {
+      w_use_flat_ = false;
+      w_n_ = 0;
+      w_dirty_.clear();
+    }
+  } else if (w_use_flat_ && items.size() != static_cast<size_t>(w_n_)) {
+    reset_weights();
+  }
   for (size_t i = 0; i < items.size(); ++i) transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
   for (const Placed& g : geo) overhang_ = std::max(overhang_, g.box.x1 - strip);
   for (size_t i = 0; i < items.size(); ++i) {
@@ -312,9 +390,14 @@ int Layout::add(int type, const Pose& p, const Placed& g) {
   const int i = static_cast<int>(items.size());
   items.push_back({type, p});
   geo.push_back(g);
+  if (!geo.back().tmpl && geo.back().edge_boxes.size() != geo.back().pts.size()) fill_edge_boxes(geo.back());
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   coll_.emplace_back();
   stamp_.push_back(0u);
+  if (w_use_flat_ && static_cast<int>(items.size()) > w_n_) {
+    w_use_flat_ = false;
+    w_dirty_.clear();
+  }
   grid_.insert(i, g.box);
   link(i);
   return i;
@@ -325,6 +408,7 @@ void Layout::set_pose(int i, const Pose& p, const Placed& g) {
   grid_.erase(i, geo[i].box);
   items[i].pose = p;
   geo[i] = g;
+  if (!geo[i].tmpl && geo[i].edge_boxes.size() != geo[i].pts.size()) fill_edge_boxes(geo[i]);
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   grid_.insert(i, g.box);
   link(i);
@@ -334,10 +418,11 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
   double cost = 0;
   images(cand, [&](const Placed& c) {
     const uint32_t s = next_stamp();
-    return grid_.query(inflate(c.box, kGap), [&](int j) {
+    const Box qc = inflate(c.box, kGap);
+    return grid_.query(qc, [&](int j) {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
-      if (!conflict(c, geo[j], kGap)) return false;
+      if (!boxes_overlap(qc, geo[j].box) || !conflict(c, geo[j], kGap)) return false;
       const double w = weight(i, j);
       cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
       return cost > upper;
@@ -349,10 +434,11 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
 bool Layout::is_free(int i, const Placed& cand) const {
   return !images(cand, [&](const Placed& c) {
     const uint32_t s = next_stamp();
-    return grid_.query(inflate(c.box, kGap), [&](int j) {
+    const Box qc = inflate(c.box, kGap);
+    return grid_.query(qc, [&](int j) {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
-      return conflict(c, geo[j], kGap);
+      return boxes_overlap(qc, geo[j].box) && conflict(c, geo[j], kGap);
     });
   });
 }
@@ -368,6 +454,35 @@ void Layout::update_weights(double ml, double mu, double decay) {
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
       if (static_cast<int>(i) < j) maxo = std::max(maxo, o);
+  if (w_use_flat_ && static_cast<int>(items.size()) == w_n_) {
+    std::vector<std::pair<int, double>> hot;
+    for (size_t i = 0; i < coll_.size(); ++i) {
+      for (const auto& [j, o] : coll_[i]) {
+        if (static_cast<int>(i) < j) {
+          const int idx = static_cast<int>(i) * w_n_ + j;
+          hot.push_back({idx, w_flat_[static_cast<size_t>(idx)] * (ml + (mu - ml) * (maxo > 0 ? o / maxo : 1.0))});
+        }
+      }
+    }
+    size_t write = 0;
+    for (size_t k = 0; k < w_dirty_.size(); ++k) {
+      const int idx = w_dirty_[k];
+      const int i = idx / w_n_, j = idx % w_n_;
+      const double nv = std::max(1.0, w_flat_[static_cast<size_t>(idx)] * decay);
+      w_flat_[static_cast<size_t>(idx)] = nv;
+      w_flat_[static_cast<size_t>(j) * w_n_ + i] = nv;
+      if (nv > 1.0) w_dirty_[write++] = idx;
+    }
+    w_dirty_.resize(write);
+    for (const auto& [idx, v] : hot) {
+      const int i = idx / w_n_, j = idx % w_n_;
+      if (w_flat_[static_cast<size_t>(idx)] <= 1.0 && v > 1.0) w_dirty_.push_back(idx);
+      w_flat_[static_cast<size_t>(idx)] = v;
+      w_flat_[static_cast<size_t>(j) * w_n_ + i] = v;
+    }
+    w_active_ = !w_dirty_.empty();
+    return;
+  }
   std::vector<std::pair<uint64_t, double>> hot;
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
@@ -380,4 +495,5 @@ void Layout::update_weights(double ml, double mu, double decay) {
     else ++it;
   }
   for (const auto& [k, v] : hot) w_[k] = v;
+  w_active_ = !w_.empty();
 }
