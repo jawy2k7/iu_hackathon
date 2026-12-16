@@ -161,3 +161,7 @@ Chế độ `--sets N`, đo bằng `tools/bench_mr2.py`; số liệu thô ở `r
 - 14 file x 2 giá trị N = 28 lượt: 28/28 đầu ra hợp lệ theo checker, không lỗi chạy. Gồm hình tròn, đa giác 256 đỉnh, 30 loại mảnh, mảnh khuyết hình chữ L/U/T/sao, mảnh mỏng thẳng hàng, tam giác nhỏ nhất, mảnh khổng lồ cộng cát.
 - Các ca không đủ chỗ (s04, s05, s06 N=10, s07 N=10, s14) trả status infeasible, mã thoát 3, và số bộ tối đa xếp được (1 đến 9 bộ), đúng thiết kế.
 - Lỗi nhỏ còn lại: với đề có n = 0 (s02, s03) đầu ra đúng nhưng file báo cáo `--report` không được ghi mới, nên dễ đọc nhầm báo cáo cũ. Chưa sửa.
+
+### 9e. Chạy toàn bộ 1000 đề train, N=10 (16/12)
+- 1000/1000 đề: đầu ra hợp lệ theo checker (không lỗi, không vi phạm khe). 892 đề xếp đủ 10 bộ trong 6000 mm; 108 đề cần hơn 6000 mm nên báo infeasible và trả số bộ tối đa vừa vải (vẫn hợp lệ).
+- Trong 892 đề vừa vải: mật độ u trung bình 0.793 (0.710 đến 0.870), L/LB trung bình 1.263, L trung vị 3328 mm (1553 đến 5999). Mỗi đề tối đa 4.4 s (6 s ngân sách, 1 seed). Dữ liệu: `results/mr2/p1_full1000_N10.csv`.
