@@ -31,13 +31,13 @@ struct Args {
   uint64_t seed = 1;
   bool quiet = false;
   bool stats = false;
-  double tile_frac = 0.97;  // max tile budget when tail is far; adaptive trigger yields 12% to tail when close
-  double tile_mm = 650;     // tile length the preferred tile sizes aim at (between 600 and 800 mm)
-  double stage_a = 0.60;    // share of the tile phase for stage A (leaves 40% for periodic Stage B)
-  double paired_share = 0.75;  // share of the stage A threads that pack nesting pairs
-  bool halving = true;     // two-wave multi-seed screening + top-block deepening inside stage A
+  double tile_frac = 0.97;  // max tile budget when tail is far; adaptive trigger yields 8% at 92% when tail >= 72%
+  double tile_mm = 800;     // tile length the preferred tile sizes aim at (proven on 1,000 files)
+  double stage_a = 0.50;    // share of the tile phase for stage A (leaves 50% for periodic Stage B)
+  double paired_share = 0.50;  // share of stage A threads packing pairs (2+2 on 4 threads, 2+1 on 3 threads)
+  bool halving = true;     // multi-wave screening on >= 6 threads (continuous Stage A on <= 5 threads)
   bool tail_window = true;  // freeze left ~70% of pieces and compact only the rightmost tail window
-  bool adaptive_tail = true;  // stop Stage B early at 88% when tail slack >= 55% of one set
+  bool adaptive_tail = true;  // stop Stage B early at 92% only when tail slack >= 72% of one set
   bool ml = true;          // learned rotation prior + configuration choice
   bool periodic = true;    // periodic tiles (blocks that interlock when repeated)
   bool pairs = true;       // half of the first tile stage packs nesting pairs as rigid items
@@ -296,7 +296,8 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   const double stage_a_sec = std::chrono::duration<double>(stage_a_dur).count();
   const int n_paired = pr.parts.empty() ? 0
                        : (threads == 1 ? (a.paired_share >= 0.5 ? 1 : 0)
-                                       : std::clamp(static_cast<int>(std::round(threads * a.paired_share)), 0, threads));
+                                       : (threads == 3 && a.paired_share >= 0.5 && pr.parts.size() >= 4 ? 2
+                                          : std::clamp(static_cast<int>(std::round(threads * a.paired_share)), 0, threads)));
   const int n_single = threads - n_paired;
   auto make_wave = [&](const std::vector<int>& sizes, bool add_tail_filler) {
     std::vector<Tile> jobs(static_cast<size_t>(threads));
@@ -306,8 +307,8 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
       jobs[j].k = sizes[(jobs[j].paired ? j - n_single : j) % sizes.size()];
       if (jobs[j].k == 1) has_k1 = true;
     }
-    if (add_tail_filler && !has_k1 && threads >= 4 && std::find(sizes.begin(), sizes.end(), 1) != sizes.end()) {
-      // Only dedicate a k=1 tail-filler on 4+ threads, placing it on a single-piece slot when available.
+    if (add_tail_filler && !has_k1 && threads >= 6 && std::find(sizes.begin(), sizes.end(), 1) != sizes.end()) {
+      // Only dedicate a k=1 tail-filler on 6+ threads so 4-thread runs keep all slots on primary tile sizes.
       const int slot = n_single > 0 ? n_single - 1 : threads - 1;
       jobs[static_cast<size_t>(slot)].k = 1;
     }
@@ -315,7 +316,7 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   };
 
   std::vector<Tile> best;  // shortest tile per (k, periodic)
-  if (a.halving && threads >= 2 && stage_a_sec >= 18.0) {
+  if (a.halving && threads >= 6 && stage_a_sec >= 18.0) {
     const Deadline w1{now + std::chrono::duration_cast<Clock::duration>(stage_a_dur * 0.35)};
     const Deadline w2{now + std::chrono::duration_cast<Clock::duration>(stage_a_dur * 0.70)};
     // Wave A1: first independent seed wave around a.tile_mm (default 650 mm)
@@ -379,11 +380,11 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
     return jobs;
   };
 
-  // Adaptive Tail Budget: split Stage B at 88% of total search time. If the assembled tail already has
-  // >= 55% of one set free (close to +1 set), hand the full remaining 12% to Tail Window Compaction;
+  // Adaptive Tail Budget: split Stage B at 92% of total search time. If the assembled tail already has
+  // >= 72% of one set free (very close to +1 set), hand the remaining 8% to Tail Window Compaction;
   // otherwise continue Stage B2 all the way to tile_frac (97%).
   const auto total_dur = dl_total.t - now;
-  const Deadline b_check{now + std::chrono::duration_cast<Clock::duration>(total_dur * 0.88)};
+  const Deadline b_check{now + std::chrono::duration_cast<Clock::duration>(total_dur * 0.92)};
   const bool do_split = a.adaptive_tail && a.tail_window && b_check.t > mid.t && b_check.t < dl.t;
 
   std::vector<Tile> jobs = build_stage_b();
@@ -403,9 +404,9 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   }
   const double set_len = inst.set_area / std::max(1.0, inst.W * 0.83);
   const double tail_frac = (inst.L - used_x) / std::max(1.0, set_len);
-  if (tail_frac >= 0.55) {
+  if (tail_frac >= 0.72) {
     if (!a.quiet)
-      std::fprintf(stderr, "adaptive tail: n=%d, used %.1f mm (tail %.0f%% of 1 set) -> yielding 12%% to tail window\n",
+      std::fprintf(stderr, "adaptive tail: n=%d, used %.1f mm (tail %.0f%% of 1 set) -> yielding 8%% to tail window\n",
                    n_mid, used_x, 100.0 * tail_frac);
     return best;
   }

@@ -450,7 +450,13 @@ bool Searcher::swap_large(Layout& T) {
     const int i = idx[rng_.below(std::min(pool, idx.size()))], j = idx[rng_.below(std::min(pool, idx.size()))];
     if (T.items[i].type == T.items[j].type) continue;
     std::vector<Item> its = T.items;
-    std::swap(its[i].pose, its[j].pose);
+    if (P_.free_rotation) {
+      std::swap(its[i].pose, its[j].pose);
+    } else {
+      // Preserve each piece's own grainline-compliant orientation (expanded composites may hold tilt-safe angles).
+      std::swap(its[i].pose.x, its[j].pose.x);
+      std::swap(its[i].pose.y, its[j].pose.y);
+    }
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
       continue;

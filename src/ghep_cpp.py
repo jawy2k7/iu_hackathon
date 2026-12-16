@@ -100,8 +100,9 @@ def phan_chia_nhan(
     luong: int,
     luong_dat_tay: bool,
     n_ub: int | None = None,
-    py_min_ub: int = 24,
+    py_min_ub: int = 28,
     aspect_wmean: float | None = None,
+    pieces_per_set: int | None = None,
 ) -> tuple[int, int, bool]:
     """Trả về (số luồng C++, số tiến trình Python, chia_gio_1_nhan) theo chế độ --cpp và --luong.
 
@@ -109,8 +110,9 @@ def phan_chia_nhan(
     - chi: (tong, 0, False)
     - ghep: tổng nhân = luong nếu người dùng truyền --luong (> 0), ngược lại = so_nhan().
             Nếu tổng >= 2:
-              + Trên máy ≤ 4 nhân: dồn hết nhân cho C++ nếu n_ub < py_min_ub (mặc định 24) hoặc aspect_wmean < 2,5
-                (thực nghiệm iu-ghep4: Python thắng 0/137 ở mảnh gọn và <1% khi n_ub < 24).
+              + Trên máy ≤ 4 nhân: chỉ tách 1 nhân cho Python ở phân khúc Python thực sự có lợi thế trên
+                1.000 đề iu-tn4 (n_ub ≥ py_min_ub mặc định 28, mảnh thon aspect_wmean ≥ 2,8 và ≥ 18 mảnh/bộ;
+                giữ 7/11 đề Python thắng trong khi dồn đủ 4/4 luồng C++ cho 86,4 % số đề còn lại).
               + Trên máy ≥ 5 nhân: ngưỡng tự hạ về min(py_min_ub, 16) để giữ 1 nhân Python từ n_ub ≥ 16.
             Nếu tổng == 1: (1, 1, True) — chạy nối tiếp chia thời gian trên 1 nhân.
     """
@@ -123,7 +125,12 @@ def phan_chia_nhan(
     if tong >= 2:
         if py_min_ub > 0:
             nguong = py_min_ub if tong <= 4 else min(py_min_ub, 16)
-            if (n_ub is not None and n_ub < nguong) or (tong <= 4 and aspect_wmean is not None and aspect_wmean < 2.5):
+            if n_ub is not None and n_ub < nguong:
+                return tong, 0, False
+            if tong <= 4 and (
+                (aspect_wmean is not None and aspect_wmean < 2.8)
+                or (pieces_per_set is not None and pieces_per_set < 18)
+            ):
                 return tong, 0, False
         return tong - 1, 1, False
     return 1, 1, True

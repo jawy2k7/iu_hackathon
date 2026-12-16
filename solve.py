@@ -38,7 +38,7 @@ GLS_DEFAULT = "off"  # tắt GLS chừa giờ cố định; dùng GLS bản sử
 RETRY_DEFAULT = "moi"  # thử lại không lặp trạng thái (+ M6)
 GLS_GAN_DEFAULT = 25.0  # GLS bản sửa 25 s cuối
 CPP_DEFAULT = "ghep"  # mặc định ghép C++ + Python (tự dồn hết sang C++ khi n_ub < 16)
-PY_MIN_UB_DEFAULT = 24  # trên ≤ 4 nhân: dồn 4/4 C++ khi n_ub < 24 hoặc mảnh gọn (aspect < 2,5); trên ≥ 5 nhân tự hạ về 16
+PY_MIN_UB_DEFAULT = 28  # trên ≤ 4 nhân: dồn 4/4 C++ trừ phân khúc n_ub ≥ 28, aspect ≥ 2,8, ≥ 18 mảnh/bộ; trên ≥ 5 nhân tự hạ về 16
 
 
 def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):
@@ -110,8 +110,10 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
                 aspect_wm = float(static_features(L, W, types)["aspect_wmean"])
             except Exception:
                 aspect_wm = None
+            pcs_per_set = sum(int(t.quantity) for t in types)
             cpp_th, py_pr, chia_gio = phan_chia_nhan(
-                cpp, luong, luong_dat_tay, n_ub=n_ub_est, py_min_ub=py_min_ub, aspect_wmean=aspect_wm
+                cpp, luong, luong_dat_tay, n_ub=n_ub_est, py_min_ub=py_min_ub,
+                aspect_wmean=aspect_wm, pieces_per_set=pcs_per_set,
             )
             if log:
                 che_do = "1 nhân chia giờ" if chia_gio else ("chỉ C++" if py_pr <= 0 else "song song")

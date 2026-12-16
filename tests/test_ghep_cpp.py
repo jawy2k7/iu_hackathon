@@ -55,11 +55,12 @@ class TestGhepCpp(unittest.TestCase):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 3, True), (2, 1, False))
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 2, True), (1, 1, False))
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, True), (1, 1, True))
-            # Phân bổ động theo ngưỡng py_min_ub (mặc định 24 trên <= 4 nhân, 16 trên >= 5 nhân) và aspect_wmean
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=23), (4, 0, False))
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=24), (3, 1, False))
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=2.2), (4, 0, False))
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=3.2), (3, 1, False))
+            # Phân bổ động theo ngưỡng py_min_ub (mặc định 28 trên <= 4 nhân, 16 trên >= 5 nhân), aspect_wmean và số mảnh/bộ
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=27), (4, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=28), (3, 1, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=2.5, pieces_per_set=22), (4, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=3.2, pieces_per_set=14), (4, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=30, aspect_wmean=3.2, pieces_per_set=20), (3, 1, False))
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=10, py_min_ub=0), (3, 1, False))
         with mock.patch.object(ghep_cpp, "so_nhan", return_value=8):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=15), (8, 0, False))
