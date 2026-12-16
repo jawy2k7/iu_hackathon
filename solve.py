@@ -24,7 +24,7 @@ from typing import Any
 
 from src.io_json import read_problem, to_placements, write_output
 from src.placer import (GLS_GAN_DU, PORTFOLIO, PORTFOLIO_GLS_SHARE, cap_mbr, portfolio_from_names, solve_layout,
-                        warmup)
+                        upper_bound, warmup)
 from src.timer import Deadline
 from src.verifier import verify
 
@@ -35,7 +35,8 @@ PORTFOLIO_SET_DEFAULT = "=xk_mbr"  # bản nộp: một cấu hình góc MBR (ch
 GLS_DEFAULT = "off"  # tắt GLS chừa giờ cố định; dùng GLS bản sửa 25 s cuối
 RETRY_DEFAULT = "moi"  # thử lại không lặp trạng thái (+ M6)
 GLS_GAN_DEFAULT = 25.0  # GLS bản sửa 25 s cuối
-CPP_DEFAULT = "ghep"  # mặc định ghép (N-1) luồng C++ + 1 tiến trình Python
+CPP_DEFAULT = "ghep"  # mặc định ghép C++ + Python (tự dồn hết sang C++ khi n_ub < 16)
+PY_MIN_UB_DEFAULT = 16  # ngưỡng n_ub tối thiểu để dành 1 nhân cho Python trong chế độ --cpp ghep (0 = luôn giữ Python)
 
 
 def make_predictor(input_path: str, L: float, W: float, types: list, oof: bool = False, log=None):
@@ -84,7 +85,7 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           m6: bool = True, policy=None, gls_sua_co: str = "mot",
           gls_chuyen: str = "co_dinh", luong: int = 1,
           cpp: str = "tat", goc_mbr: str = "duoi8", input_path: str = "",
-          luong_dat_tay: bool = True) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          luong_dat_tay: bool = True, py_min_ub: int = PY_MIN_UB_DEFAULT) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo).
 
     cpp = "tat": thuần Python (luong > 1 dùng src/song_song.py).
@@ -100,7 +101,8 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
         cpp_bin = tim_hoac_build_cpp(log=log)
         if cpp_bin is not None:
             used_cpp = True
-            cpp_th, py_pr, chia_gio = phan_chia_nhan(cpp, luong, luong_dat_tay)
+            n_ub_est = proven_ub if proven_ub is not None else upper_bound(L, W, types, 1.001)
+            cpp_th, py_pr, chia_gio = phan_chia_nhan(cpp, luong, luong_dat_tay, n_ub=n_ub_est, py_min_ub=py_min_ub)
             if log:
                 che_do = "1 nhân chia giờ" if chia_gio else ("chỉ C++" if py_pr <= 0 else "song song")
                 log(f"ghép C++/Python ({che_do}): C++ {cpp_th} luồng, Python {py_pr} tiến trình, góc {goc_mbr}")
@@ -232,6 +234,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cpp", choices=("ghep", "tat", "chi"), default=CPP_DEFAULT,
                     help="chế độ ghép solver C++ (solver_cpp/bin/nest): ghep = (N-1) luồng C++ + 1 tiến trình Python (mặc định); "
                          "tat = thuần Python; chi = chỉ C++ (lỗi tự lùi về Python)")
+    ap.add_argument("--py-min-ub", type=int, default=PY_MIN_UB_DEFAULT,
+                    help="ngưỡng n_ub tối thiểu để chạy thêm Python trong chế độ --cpp ghep "
+                         "(n_ub < ngưỡng và ≥ 2 nhân sẽ dồn hết sang C++; 0 = luôn chạy Python)")
     ap.add_argument("--pa-moi", action="store_true", help="bật cả ý 2, 3, 4 (= --goc-mbr duoi5 --thu-tu rect --cap-khac-loai)")
     ap.add_argument("--verbose", action="store_true")
     raw_argv = sys.argv[1:] if argv is None else list(argv)
@@ -288,7 +293,8 @@ def main(argv: list[str] | None = None) -> int:
                                 cross_pairs=a.cap_khac_loai, gls_mode=a.gls_mode, gls_gan=a.gls_gan,
                                 gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy,
                                 gls_sua_co=a.gls_sua_co, gls_chuyen=a.gls_chuyen, luong=luong,
-                                cpp=a.cpp, goc_mbr=a.goc_mbr, input_path=a.input, luong_dat_tay=luong_dat_tay)
+                                cpp=a.cpp, goc_mbr=a.goc_mbr, input_path=a.input, luong_dat_tay=luong_dat_tay,
+                                py_min_ub=a.py_min_ub)
     finally:
         if fh is not None:
             fh.close()

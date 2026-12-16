@@ -31,11 +31,11 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 8 | `timer.py` dừng ở khoảng 105 giây | | 12/12 | ✅ | Đã sửa lố giờ trong `_bl_scan` (12/12) và giữa vòng GLS (13/12): chậm nhất 96,3 s trên 1000 đề Kaggle |
 | 9 | Solver v0/v1 Bottom-Left Fill | | 13/12 | ✅ | v0 BLF; v1 thêm ghép cặp 180° + GLS co dải |
 | 10 | `benchmark.py` chạy trên các file train | | 13/12 | ✅ | Kaggle 1000 file tự đẩy qua GitHub Actions khi sửa `scripts/kaggle/queue.txt` |
-| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 17/12 | 🟡 | Portfolio cấu hình BLF, góc MBR ≤ 8°, thử lại M1–M6, GLS bản sửa; tốt nhất `m6-8do-sua25` 18,250 bộ/đề |
-| 12 | Thành phần AI (chọn thứ tự / góc) | | 18/12 | 🟡 | Đã có: LightGBM dự đoán số bộ (`--ml-oof`), LightGBM chọn nước thử lại, `gls_p` (phương án A), `q_blf` AI chọn lúc chuyển BLF → GLS (bước 3, đang đo Kaggle) |
+| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 17/12 | ✅ | Portfolio BLF, MBR ≤ 8°, GLS bản sửa, **ghép C++ (`solver_cpp/bin/nest`) + Python (`--cpp ghep`)**: `iu-ghep4` đạt **18,743** bộ/đề (80,90 % vải, 0 lỗi) |
+| 12 | Thành phần AI (chọn thứ tự / góc / n̂) | | 18/12 | 🟡 | Đã có: LightGBM dự đoán số bộ (`--ml-oof`), LightGBM prior xoay & cấu hình trong C++ (`src/ml_trees.inc`), `gls_p`, `q_blf` (dưới ngưỡng nên chưa bật mặc định) |
 | 13 | Test dữ liệu giống đề ẩn (hình tròn, 256 đỉnh) | | 18/12 | ✅ | 14 bộ trong `tests/stress/`: 0 lỗi, chậm nhất 95,3 s (13/12, chạy trên cloud) |
-| 14 | Viết Hồ sơ Vòng loại | | 20/12 | ⬜ | Nộp sớm trước 20:00 |
-| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | ⬜ | |
+| 14 | Viết Hồ sơ Vòng loại | | 20/12 | 🟡 | Đã cập nhật số liệu đa luồng và ghép C++ + Python (`ho-so-vong-loai-nhap.md`, 16/12); chờ điền thông tin cá nhân & hình SVG |
+| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` cho `solver_cpp/` và `ghep-dong-bo` (16/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | ⬜ | |
 
 ## Quyết định của team
@@ -52,6 +52,8 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 12/12/2026 | Chỉ dùng góc MBR khi mảnh lệch trục ≤ 8° (`--goc-mbr duoi8`) | Thực tiễn xưởng may: mảnh không được lệch nhiều so với canh sợi vải | Huy |
 | 12/12/2026 | Mọi lần đo chạy trên cloud (Kaggle qua `queue.txt` + GitHub Actions, stress qua tác vụ cloud) | Không chiếm máy cá nhân hàng giờ | Huy |
 | 13/12/2026 | Thử phương án AI A (GLS 45 s, co nhiều bản sửa theo `gls_p`) và bước 3 (AI chọn lúc chuyển BLF → GLS theo từng đề) | Dữ liệu GLS thu từ kernel `iu-mbr8-sua-thamdo` | Huy |
+| 14/12/2026 | Chuyển hướng chính sang **tăng tốc lõi tính toán & song song hóa**: đo đa luồng Python (`--luong`) và ghép với lõi C++ (`solver_cpp/bin/nest`) từ nhánh `mihu` | Đo ghép cặp `iu-cap-b3` cho thấy máy nhanh 2,1× lời +0,165 bộ/đề, gấp ~12× bước 3 (+0,013) | Huy |
+| 15–16/12/2026 | Chốt kiến trúc mặc định `--cpp ghep` (`3 C++ + 1 Py` trên 4 CPU), giữ `--goc-mbr duoi8` và `SAFE_GAP = 1,0005 mm` | `iu-ghep4` đạt **18,743** bộ/đề (+0,511 so với `iu-a-hg25`), 0 lỗi verifier, chậm nhất 96,43 s; cộng thêm nhánh `ghep-dong-bo` (`--py-min-ub 16`, `--floor-file`) | Huy |
 
 ## Kết quả benchmark
 
@@ -66,6 +68,11 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 13/12/2026 | `iu-a-45-ai` (phương án A: GLS 45 s, co theo `gls_p`), Kaggle | 1000 | 18,236 (82,3 %) | 78,62% | 95,8 s | 0 |
 | 13/12/2026 | `iu-a-45-nhieu` (GLS 45 s, co đều), Kaggle | 1000 | 18,203 (82,2 %) | 78,48% | 95,7 s | 0 |
 | 13/12/2026 | `iu-a-25-ai` (GLS 25 s, co theo `gls_p`), Kaggle | 1000 | 18,220 (82,3 %) | 78,52% | 95,8 s | 0 |
+| 14/12/2026 | `iu-cap-b3` A (mốc `a-hg25`, ghép cặp) / B (`--gls-chuyen ai`), Kaggle | 1000 | 18,314 / 18,327 | — | 96,2 s / 96,1 s | 0 |
+| 15/12/2026 | `iu-luong3` A (`1 Py`) vs B (`3 Py`, `--luong 3`, ghép cặp 4 CPU), Kaggle | 1000 | 18,280 → 18,345 (+0,065) | — | max 96,06 s | 0 |
+| 15/12/2026 | `iu-ghep2` A (`2 Py`) vs B (`1 C++ + 1 Py`, 2 nhân/cấu hình), Kaggle | 1000 | 18,320 → 18,533 (+0,213) | 78,93% → 80,00% | max 96,61 s | 0 |
+| 16/12/2026 | **`iu-ghep4`** (`--jobs=1 --cpp ghep --luong 4`: `3 C++ + 1 Py`, `--goc-mbr duoi8`), Kaggle | 1000 | **18,743** (83,27 % cận trên) | **80,90%** | P99 95,79 s (max 96,43 s) | 0 |
+| 12–13/12 | Tham chiếu `mihu v3` / `v4` (`4 luồng C++`, không giới hạn 8°, `kGap = 1,0001`), Kaggle | 1000 | 18,756 / 18,781 | 80,96% / 81,06% | max 96,6 s | 0 |
 
 ## Nhật ký hằng ngày
 
@@ -93,3 +100,18 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 - Đã làm: `m6-8do-sua25` đạt 18,250 bộ/đề (tốt nhất dưới 8°, 0 đề > 100 s); kernel thu dữ liệu GLS `iu-mbr8-sua-thamdo`; phương án A (4 kernel): sửa được lố giờ (chậm nhất 96,3 s) nhưng không cấu hình nào hơn ngưỡng +0,03 (tốt nhất `45-ai` +0,004 so với mốc cùng code); bước 3 AI chọn lúc chuyển BLF → GLS (mô phỏng +0,015) đang chạy kernel `iu-b3-ai`; 2 kernel đo nhiễu máy Kaggle (`iu-sua25-lai`, `iu-a-hg25-lai`); stress 14 đề đều đạt
 - Vướng: `iu-a-hg25` kém `m6-8do-sua25` −0,018 bộ/đề, chưa rõ do code hay do máy Kaggle chậm hơn ~3 %
 - Ngày mai: chấm 3 kernel, chọn bản nộp theo kết quả đo nhiễu; bắt đầu Hồ sơ Vòng loại (hạn 20/12)
+
+### 14/12
+- Đã làm: đo ghép cặp `iu-cap-b3` 1000 đề: AI chọn lúc chuyển BLF → GLS chỉ hơn +0,013 ±0,015 (dưới ngưỡng +0,03), nhưng phát hiện máy nhanh 2,1× lời +0,165 ±0,033 bộ/đề. Chuyển hướng sang song song hóa nhiều tiến trình (`src/song_song.py`, `--luong`) và chia shard Kaggle (`--shard`).
+
+### 15/12
+- Đã làm:
+  - `iu-luong3` (ghép cặp 4 CPU): `3 Py` đạt 18,345 so với `1 Py` 18,280 (+0,065 ±0,016, 70 hơn / 5 kém, 0 lỗi).
+  - Tích hợp `solver_cpp` (`nest`: khối tuần hoàn, cặp keyhole, GLS kiểu sparrow, LightGBM trong `src/ml_trees.inc`) vào nhánh `ghep-cpp` với `--max-tilt 8` (`--goc-mbr duoi8`) và verifier `SAFE_GAP = 1,0005 mm`.
+  - `iu-ghep2` (ghép cặp 2 nhân/cấu hình): `1 C++ + 1 Py` đạt **18,533** so với `2 Py` **18,320** (+0,213 ±0,031, 229 hơn / 27 kém, 0 lỗi; riêng C++ 18.426, riêng Py 18.255, ghép 18.533).
+
+### 16/12
+- Đã làm:
+  - Chạy hết cấu hình `3 C++ + 1 Py` (`iu-ghep4-m0..m3`, `--jobs=1 --luong 4`): đạt **18,743** bộ/đề (80,90 % vải, WA 1718,9 m², 0 lỗi, max 96,43 s; máy đều chuẩn 0,98–1,05×). C++ đơn 18.725, Py đơn 18.231, ghép 18.743 (Py thắng C++ ở 18 đề, cả 18 đề đều có `n_ub >= 17`). Khoảng cách tới `mihu v3` (18.756) chỉ còn 13 bộ trên 1000 đề dù bị ràng buộc ≤ 8° ở 799/1000 đề và dùng 3 luồng C++ thay vì 4.
+  - Đẩy `iu-tn4-m0..m3` (nhánh `ghep-tiem-nang`) thử nghiệm cấu hình nâng cao (đang chạy).
+  - Mở nhánh `ghep-dong-bo`: phân bổ CPU động theo `n_ub` (`--py-min-ub 16`, dồn cả 4 nhân cho C++ với đề nhỏ `n_ub < 16`) và đồng bộ `floor.txt` hai chiều (`--floor-file`) giữa C++ và `_ChungCppPy`; cập nhật `AI_USAGE.md`, `PROGRESS.md`, `TONG_HOP_BAN_TIEM_NANG.md`, `ho-so-vong-loai-nhap.md`.

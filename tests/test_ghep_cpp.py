@@ -4,7 +4,9 @@ from __future__ import annotations
 import json
 import math
 import os
+import subprocess
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -53,8 +55,12 @@ class TestGhepCpp(unittest.TestCase):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 3, True), (2, 1, False))
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 2, True), (1, 1, False))
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, True), (1, 1, True))
+            # Phân bổ động theo ngưỡng py_min_ub (mặc định 16): đề nhỏ dồn hết sang C++
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=15), (4, 0, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=16), (3, 1, False))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=10, py_min_ub=0), (3, 1, False))
         with mock.patch.object(ghep_cpp, "so_nhan", return_value=1):
-            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False), (1, 1, True))
+            self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=5), (1, 1, True))
 
     def test_cpp_chi_duoi8_va_khe_10005(self) -> None:
         """--cpp chi với --goc-mbr duoi8: hợp lệ ở SAFE_GAP = 1,0005 mm và mảnh lệch > 8° giữ đúng góc bội số 90°."""
@@ -106,6 +112,79 @@ class TestGhepCpp(unittest.TestCase):
                                    use_gls=False, retry="moi", cpp="ghep", input_path=path, luong=1, luong_dat_tay=True)
         self.assertTrue(rep["valid"])
         self.assertGreater(rep["n"], 0)
+
+    def test_chung_cpp_py_floor_sync(self) -> None:
+        """_ChungCppPy đồng bộ hai chiều qua floor_file ngay cả khi C++ đang chạy và không ghi đè giá trị cao hơn."""
+        with tempfile.TemporaryDirectory() as d:
+            floor_path = os.path.join(d, "floor.txt")
+            fake_proc = mock.MagicMock()
+            fake_proc.poll.return_value = None  # tiến trình con vẫn đang chạy
+            chung = ghep_cpp._ChungCppPy(fake_proc, {}, os.path.join(d, "out.json"), floor_file=floor_path)
+            self.assertEqual(chung.get(), 0)
+
+            # Giả lập C++ ghi sàn mới ra đĩa
+            with open(floor_path, "w", encoding="utf-8") as f:
+                f.write("7\n")
+            self.assertEqual(chung.get(), 7)
+
+            # Python tìm được nghiệm cao hơn -> ghi nguyên tử xuống floor_file
+            chung.push(9)
+            self.assertEqual(chung.get(), 9)
+            self.assertEqual(ghep_cpp._doc_floor(floor_path), 9)
+
+            # Nếu C++ ghi được 11 cao hơn trên đĩa trong lúc đó, push(8) của Python không được ghi đè
+            with open(floor_path, "w", encoding="utf-8") as f:
+                f.write("11\n")
+            chung.push(8)
+            self.assertEqual(ghep_cpp._doc_floor(floor_path), 11)
+            self.assertEqual(chung.get(), 11)
+
+    def test_cpp_floor_file_early_stop_and_write(self) -> None:
+        """Binary C++ ghi được floor_file và dừng ngay nếu floor_file đã đạt >= n_ub."""
+        cpp_bin = ghep_cpp.tim_hoac_build_cpp()
+        self.assertIsNotNone(cpp_bin)
+        path, _ = self._write_inp()
+        with tempfile.TemporaryDirectory() as d:
+            out_path = os.path.join(d, "out.json")
+            floor_path = os.path.join(d, "floor.txt")
+            with open(floor_path, "w", encoding="utf-8") as f:
+                f.write("50\n")
+            t0 = time.monotonic()
+            r = subprocess.run(
+                [cpp_bin, path, out_path, "--time", "6.0", "--threads", "2", "--n-ub", "50", "--floor-file", floor_path, "--quiet"],
+                capture_output=True, text=True, timeout=5.0,
+            )
+            dt = time.monotonic() - t0
+            self.assertEqual(r.returncode, 0)
+            self.assertLess(dt, 2.0, "C++ phải thoát sớm khi floor_file >= n_ub")
+
+            # Khi floor_file thấp, C++ chạy và tự cập nhật số bộ tốt nhất vào floor_file
+            out_path2 = os.path.join(d, "out2.json")
+            floor_path2 = os.path.join(d, "floor2.txt")
+            r2 = subprocess.run(
+                [cpp_bin, path, out_path2, "--time", "3.0", "--threads", "2", "--max-tilt", "8", "--floor-file", floor_path2, "--quiet"],
+                capture_output=True, text=True, timeout=6.0,
+            )
+            self.assertEqual(r2.returncode, 0)
+            self.assertGreater(ghep_cpp._doc_floor(floor_path2), 0)
+
+    def test_ghep_py_min_ub_routing(self) -> None:
+        """py_min_ub cao dồn hết sang C++ (chỉ có luồng -1), py_min_ub=0 chạy song song (-1 và 0)."""
+        path, (inp, L, W, types) = self._write_inp()
+        pf = (CONFIGS["xk_mbr"].__class__(**{**CONFIGS["xk_mbr"].__dict__, "angles": cap_mbr("mbr")}),)
+        logs_cpp: list[dict] = []
+        solve.solve(inp, L, W, types, Deadline(3.0), portfolio=pf, use_gls=False, retry="moi",
+                    trial_log=logs_cpp.append, cpp="ghep", goc_mbr="duoi8",
+                    input_path=path, luong=2, luong_dat_tay=True, py_min_ub=999)
+        ns_cpp = [d["ns"] for d in logs_cpp if d.get("cfg") == "luong"][0]
+        self.assertEqual([wid for wid, _ in ns_cpp], [-1])
+
+        logs_both: list[dict] = []
+        solve.solve(inp, L, W, types, Deadline(3.5), portfolio=pf, use_gls=False, retry="moi",
+                    gls_gan=0.5, trial_log=logs_both.append, cpp="ghep", goc_mbr="duoi8",
+                    input_path=path, luong=2, luong_dat_tay=True, py_min_ub=0)
+        ns_both = [d["ns"] for d in logs_both if d.get("cfg") == "luong"][0]
+        self.assertEqual(sorted(wid for wid, _ in ns_both), [-1, 0])
 
 
 if __name__ == "__main__":

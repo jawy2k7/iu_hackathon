@@ -95,13 +95,20 @@ def tim_hoac_build_cpp(log=None) -> str | None:
     return res
 
 
-def phan_chia_nhan(cpp_mode: str, luong: int, luong_dat_tay: bool) -> tuple[int, int, bool]:
+def phan_chia_nhan(
+    cpp_mode: str,
+    luong: int,
+    luong_dat_tay: bool,
+    n_ub: int | None = None,
+    py_min_ub: int = 16,
+) -> tuple[int, int, bool]:
     """Trả về (số luồng C++, số tiến trình Python, chia_gio_1_nhan) theo chế độ --cpp và --luong.
 
     - tat: (0, luong, False)
     - chi: (tong, 0, False)
     - ghep: tổng nhân = luong nếu người dùng truyền --luong (> 0), ngược lại = so_nhan().
-            Nếu tổng >= 2: (tổng - 1, 1, False) — chạy song song.
+            Nếu tổng >= 2 và n_ub < py_min_ub (py_min_ub > 0): (tong, 0, False) — dồn hết nhân cho C++.
+            Nếu tổng >= 2: (tong - 1, 1, False) — chạy song song.
             Nếu tổng == 1: (1, 1, True) — chạy nối tiếp chia thời gian trên 1 nhân.
     """
     if cpp_mode == "tat":
@@ -111,6 +118,8 @@ def phan_chia_nhan(cpp_mode: str, luong: int, luong_dat_tay: bool) -> tuple[int,
     if cpp_mode == "chi":
         return tong, 0, False
     if tong >= 2:
+        if py_min_ub > 0 and n_ub is not None and n_ub < py_min_ub:
+            return tong, 0, False
         return tong - 1, 1, False
     return 1, 1, True
 
@@ -161,22 +170,59 @@ def _doc_ket_qua_cpp(inp: dict[str, Any], out_path: str, log=None) -> tuple[int,
         return 0, []
 
 
-class _ChungCppPy:
-    """Đối tượng dùng chung cho tiến trình Python khi chạy song song với tiến trình con C++.
+def _doc_floor(path: str | None) -> int:
+    if not path:
+        return 0
+    try:
+        with open(path, encoding="utf-8") as f:
+            txt = f.read().strip()
+        return int(txt) if txt else 0
+    except (OSError, ValueError):
+        return 0
 
-    Nếu C++ xong sớm (ví dụ đã chạm cận trên n_ub), lần gọi get() kế tiếp của Python sẽ đọc ngay số bộ C++
-    để nâng sàn mục tiêu (hoặc dừng sớm BLF ngay nếu đã bằng stop_at).
+
+def _ghi_floor_nguyen_tu(path: str | None, n: int) -> None:
+    if not path or n <= 0:
+        return
+    if n <= _doc_floor(path):
+        return
+    tmp = f"{path}.pytmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(f"{int(n)}\n")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+class _ChungCppPy:
+    """Đối tượng đồng bộ hai chiều giữa tiến trình Python và tiến trình con C++ qua floor_file.
+
+    - C++ ghi số bộ tốt nhất (từ pha ghép khối tuần hoàn hoặc worker) vào floor_file theo thời gian thực.
+    - Python đọc floor_file trong get() để nâng sàn mục tiêu (hoặc dừng sớm BLF nếu đã bằng stop_at),
+      và ghi lại qua push() khi Python vượt lên trước để C++ biết dừng sớm nếu chạm proven_ub.
     """
 
-    def __init__(self, proc: subprocess.Popen, inp: dict[str, Any], out_path: str, floor0: int = 0) -> None:
+    def __init__(
+        self,
+        proc: subprocess.Popen,
+        inp: dict[str, Any],
+        out_path: str,
+        floor_file: str | None = None,
+        floor0: int = 0,
+    ) -> None:
         self._proc = proc
         self._inp = inp
         self._out_path = out_path
-        self._v = int(floor0)
+        self._floor_file = floor_file
+        self._v = max(int(floor0), _doc_floor(floor_file))
         self._checked_cpp = False
         self.cpp_result: tuple[int, list[dict[str, Any]]] | None = None
 
     def get(self) -> int:
+        n_live = _doc_floor(self._floor_file)
+        if n_live > self._v:
+            self._v = n_live
         if not self._checked_cpp and self._proc.poll() is not None:
             self._checked_cpp = True
             n_cpp, pls = _doc_ket_qua_cpp(self._inp, self._out_path)
@@ -186,8 +232,10 @@ class _ChungCppPy:
         return self._v
 
     def push(self, n: int) -> None:
-        if n > self._v:
-            self._v = int(n)
+        n_int = int(n)
+        if n_int > self._v:
+            self._v = n_int
+            _ghi_floor_nguyen_tu(self._floor_file, n_int)
 
 
 def chay_ghep_cpp(
@@ -222,12 +270,15 @@ def chay_ghep_cpp(
                 json.dump(inp, f)
         out_file = os.path.join(tmpdir, "cpp_out.json")
         err_file = os.path.join(tmpdir, "cpp.err")
+        floor_file = os.path.join(tmpdir, "floor.txt")
 
-        def _make_cmd(t_sec: float, n_th: int) -> list[str]:
+        def _make_cmd(t_sec: float, n_th: int, use_floor: bool = False) -> list[str]:
             cmd = [cpp_bin, in_file, out_file, "--time", f"{t_sec:.2f}", "--threads", str(n_th), "--seed", str(seed)]
             cmd += _co_goc_cpp(goc_mbr)
             if proven_ub is not None:
                 cmd += ["--n-ub", str(proven_ub)]
+            if use_floor:
+                cmd += ["--floor-file", floor_file]
             if log is None:
                 cmd.append("--quiet")
             return cmd
@@ -287,7 +338,7 @@ def chay_ghep_cpp(
         ef = open(err_file, "w", encoding="utf-8")
         proc = None
         try:
-            proc = subprocess.Popen(_make_cmd(t_cpp, cpp_threads), stdout=ef, stderr=subprocess.STDOUT)
+            proc = subprocess.Popen(_make_cmd(t_cpp, cpp_threads, use_floor=True), stdout=ef, stderr=subprocess.STDOUT)
         except Exception as e:
             ef.close()
             if log:
@@ -295,7 +346,7 @@ def chay_ghep_cpp(
             n_py, lay = chay_py_1(deadline, None)
             return [(n_py, 0, "py", lay)]
 
-        chung = _ChungCppPy(proc, inp, out_file)
+        chung = _ChungCppPy(proc, inp, out_file, floor_file=floor_file)
         n_py, lay = 0, []
         try:
             n_py, lay = chay_py_1(deadline, chung)

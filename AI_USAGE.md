@@ -12,6 +12,7 @@ Mỗi khi dùng AI để sinh code, viết tài liệu hoặc phân tích, hãy 
 | Gemini (Google) | | Phân tích EDA |
 | Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code solver, công cụ kiểm tra và đo, các mô hình ML; phân tích số liệu Kaggle |
 | Claude Code – tác vụ chạy trên cloud (Anthropic) | Claude Sonnet 5.5 | Chạy stress 14 đề trên máy cloud, viết báo cáo số đo (không sửa code) |
+| Antigravity (Google Deepmind) | | Điều phối song song, ghép C++ + Python (`src/ghep_cpp.py`), phân bổ CPU động, đồng bộ `floor_file`, tổng hợp số liệu Kaggle & hồ sơ |
 
 ## Nhật ký sử dụng
 
@@ -59,6 +60,11 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 13/12/2026 | tests/test_pa_moi.py (TestPhuongAnA, TestBuoc3) | Claude Code (Opus 5.5) | Sinh toàn bộ | 8 test cho phương án A và bước 3 | |
 | 13/12/2026 | results/stress_pa_*, results/stress_b3_* | Claude Code cloud (Sonnet 5.5) | Sinh toàn bộ | Chạy stress 14 đề trên cloud cho phương án A và bước 3, viết báo cáo số đo | |
 | 13/12/2026 | TONG_HOP_BAN_TIEM_NANG.md, phân tích dữ liệu kaggle_kq/ai_gls/ (ngoài repo) | Claude Code (Opus 5.5) | Tài liệu | Tổng hợp cơ chế, số liệu Kaggle, các phương án AI; phân tích dữ liệu GLS/BLF và mô phỏng luật chuyển | |
+| 14/12/2026 | `src/song_song.py`, `scripts/benchmark.py` (`--shard`, `--resume`), `solve.py` (`--luong`), `tests/test_song_song.py` | Antigravity | Sinh toàn bộ | Chạy nhiều tiến trình BLF+GLS song song theo đề (`--luong`) chia sẻ sàn tốt nhất; chia shard & chạy tiếp trên Kaggle | |
+| 14–15/12/2026 | `solver_cpp/` (`src/*.cpp`, `src/*.hpp`, `src/ml_trees.inc`, `ml/`, `tools/`, `build.sh`) | Claude Code (Opus 5.5) (nhánh `mihu`), Antigravity (tích hợp) | Sinh toàn bộ | Tích hợp solver C++ (`nest`: khối tuần hoàn, ghép cặp keyhole, GLS kiểu sparrow, LightGBM prior góc xoay & chọn cấu hình xuất trong `src/ml_trees.inc`) cùng giới hạn `--max-tilt` / `--max-tilt-strict` (`--goc-mbr duoi8`) và biên `kGap = 1,00055 mm` | |
+| 15/12/2026 | `src/ghep_cpp.py`, `solve.py` (`--cpp`), `tests/test_ghep_cpp.py` | Antigravity | Sinh toàn bộ | Điều phối ghép `(N-1)` luồng C++ + `1` tiến trình Python (`--cpp ghep`) hoặc chỉ C++ (`--cpp chi`), tự lùi về Python nếu thiếu binary; cùng đi qua verifier `SAFE_GAP = 1,0005 mm` | |
+| 16/12/2026 | `solver_cpp/src/main.cpp` (`--floor-file`), `src/ghep_cpp.py`, `solve.py` (`--py-min-ub`), `tests/test_ghep_cpp.py` | Antigravity | Sinh toàn bộ | Phân bổ CPU động theo `n_ub` (`n_ub < 16` dồn toàn bộ nhân cho C++) và đồng bộ hai chiều `floor.txt` theo thời gian thực giữa C++ (`nest`) và Python (`_ChungCppPy`) | |
+| 16/12/2026 | `AI_USAGE.md`, `PROGRESS.md`, `TONG_HOP_BAN_TIEM_NANG.md`, `ho-so-vong-loai-nhap.md` | Antigravity | Tài liệu | Cập nhật khai báo `solver_cpp/` + LightGBM, tiến độ và số liệu 1000 đề (`iu-luong3`, `iu-ghep2`, `iu-ghep4`) vào hồ sơ & tài liệu nhóm | |
 
 ## Phần do đội tự viết hoàn toàn
 

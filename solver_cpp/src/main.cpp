@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -41,6 +42,7 @@ struct Args {
   double max_tilt_deg = 90.0;  // MBR grainline tilt limit in degrees (>= 45 = unrestricted)
   bool strict_tilt = false;    // true: tilt < max_tilt_deg; false: tilt <= max_tilt_deg
   int n_ub_cap = -1;       // optional tighter proven upper bound from caller
+  std::string floor_file;  // optional two-way set-count sync file with external solver
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
   SearchParams params;
@@ -50,12 +52,50 @@ struct Shared {
   std::mutex m;
   int best_n = -1;
   std::vector<Item> best;
+  std::string floor_file;
+  int ext_n = 0;
+  Clock::time_point last_poll{};
+
+  int read_floor_unlocked() const {
+    if (floor_file.empty()) return 0;
+    std::ifstream ifs(floor_file);
+    int v = 0;
+    return (ifs >> v) ? v : 0;
+  }
+
+  void write_floor_unlocked(int n) const {
+    if (floor_file.empty() || n <= 0) return;
+    const std::string tmp = floor_file + ".cpptmp";
+    {
+      std::ofstream ofs(tmp, std::ios::trunc);
+      if (!ofs) return;
+      ofs << n << '\n';
+    }
+    std::rename(tmp.c_str(), floor_file.c_str());
+  }
+
+  int poll_floor(bool force = false) {
+    if (floor_file.empty()) return 0;
+    std::lock_guard<std::mutex> lk(m);
+    const Clock::time_point now = Clock::now();
+    if (force || last_poll == Clock::time_point{} ||
+        now - last_poll >= std::chrono::milliseconds(50)) {
+      last_poll = now;
+      ext_n = std::max(ext_n, read_floor_unlocked());
+    }
+    return ext_n;
+  }
 
   bool offer(int n, const std::vector<Item>& items) {
     std::lock_guard<std::mutex> lk(m);
     if (n <= best_n) return false;
     best_n = n;
     best = items;
+    if (!floor_file.empty()) {
+      const int disk_n = read_floor_unlocked();
+      ext_n = std::max(ext_n, disk_n);
+      if (best_n > disk_n) write_floor_unlocked(best_n);
+    }
     return true;
   }
   bool newer(int mine, int& n, std::vector<Item>& items) {
@@ -88,6 +128,7 @@ void usage() {
                "  --max-tilt DEG  only rotate to MBR when piece tilt <= DEG (e.g. 8 for workshop rule)\n"
                "  --max-tilt-strict DEG  only rotate to MBR when piece tilt < DEG (e.g. 5)\n"
                "  --n-ub UB  cap upper bound at proven bound UB for early stopping\n"
+               "  --floor-file F sync best set count with an external solver via file F\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
                "  --stats    print per-worker search statistics\n");
 }
@@ -109,6 +150,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--max-tilt") { const char* v = next(); if (!v) return false; a.max_tilt_deg = std::atof(v); a.strict_tilt = false; }
     else if (s == "--max-tilt-strict") { const char* v = next(); if (!v) return false; a.max_tilt_deg = std::atof(v); a.strict_tilt = true; }
     else if (s == "--n-ub") { const char* v = next(); if (!v) return false; a.n_ub_cap = std::atoi(v); }
+    else if (s == "--floor-file") { const char* v = next(); if (!v) return false; a.floor_file = v; }
     else if (s == "--config") {
       const char* v = next();
       if (!v) return false;
@@ -293,7 +335,7 @@ void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline d
     n = count_sets(inst, L.items);
     if (sh.offer(n, L.items) && log) std::fprintf(stderr, "[%6.2fs] n=%d (initial, worker %d)\n", seconds_since(t0), n, id);
   }
-  while (!dl.expired() && n < n_ub) {
+  while (!dl.expired() && n < n_ub && sh.poll_floor(false) < n_ub) {
     int gn;
     std::vector<Item> gi;
     if (sh.newer(n, gn, gi)) {
@@ -377,7 +419,8 @@ int main(int argc, char** argv) {
                                std::chrono::duration<double>(std::max(0.5, a.time - reserve)))};
     int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
     Shared sh;
-    if (a.tile_frac > 0 && n_ub >= 2) {
+    sh.floor_file = a.floor_file;
+    if (sh.poll_floor(true) < n_ub && a.tile_frac > 0 && n_ub >= 2) {
       const Deadline dl1{t0 + std::chrono::duration_cast<Clock::duration>(
                                   std::chrono::duration<double>(a.tile_frac * std::max(0.5, a.time - reserve)))};
       std::vector<Item> tiled;
@@ -390,7 +433,7 @@ int main(int argc, char** argv) {
       if (nt > 0 && sh.offer(nt, tiled) && !a.quiet)
         std::fprintf(stderr, "[%6.2fs] n=%d (tiles)\n", seconds_since(t0), nt);
     }
-    if (sh.best_n < n_ub) {
+    if (sh.best_n < n_ub && sh.poll_floor(true) < n_ub) {
       std::vector<std::thread> pool;
       for (int k = 0; k < threads; ++k)
         pool.emplace_back(worker, std::cref(inst), a.params, a.seed * 1000003ULL + k, dl, n_ub, std::ref(sh), k,
