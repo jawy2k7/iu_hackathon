@@ -165,3 +165,14 @@ Chế độ `--sets N`, đo bằng `tools/bench_mr2.py`; số liệu thô ở `r
 ### 9e. Chạy toàn bộ 1000 đề train, N=10 (16/12)
 - 1000/1000 đề: đầu ra hợp lệ theo checker (không lỗi, không vi phạm khe). 892 đề xếp đủ 10 bộ trong 6000 mm; 108 đề cần hơn 6000 mm nên báo infeasible và trả số bộ tối đa vừa vải (vẫn hợp lệ).
 - Trong 892 đề vừa vải: mật độ u trung bình 0.793 (0.710 đến 0.870), L/LB trung bình 1.263, L trung vị 3328 mm (1553 đến 5999). Mỗi đề tối đa 4.4 s (6 s ngân sách, 1 seed). Dữ liệu: `results/mr2/p1_full1000_N10.csv`.
+
+### 9f. Toàn bộ 1000 đề train, N = 5, 10, 20 (16/12)
+Một seed, 6 s (N=5, 10) và 8 s (N=20). Đề không vừa 6000 mm (infeasible) vẫn cho đầu ra hợp lệ nhưng không tính vào u và L.
+
+| N | số đề chạy | hợp lệ | vừa vải | u trung bình (min-max) | L/LB | L trung vị (mm) |
+|---|---|---|---|---|---|---|
+| 5 | 1000 | 1000 | 1000 | 0.801 (0.722-0.875) | 1.249 | 1743 |
+| 10 | 1000 | 1000 | 892 | 0.793 (0.710-0.870) | 1.263 | 3328 |
+| 20 | 1000 | 1000 | 369 | 0.794 (0.709-0.849) | 1.260 | 4643 |
+
+Kết luận: mật độ gần như không đổi theo N (khoảng 0.79 đến 0.80), nên L tăng gần tuyến tính theo N. Số đề vừa vải giảm mạnh khi N tăng (1000, 892, 369 đề), nên với N lớn phần lớn đề phải dùng đường gốc (bài mihu) hoặc báo infeasible.
