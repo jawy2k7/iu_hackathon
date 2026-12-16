@@ -186,11 +186,10 @@ class TestGhepCpp(unittest.TestCase):
         ns_both = [d["ns"] for d in logs_both if d.get("cfg") == "luong"][0]
         self.assertEqual(sorted(wid for wid, _ in ns_both), [-1, 0])
 
-    def test_kich_ban_3_slanted_pairs_and_tail_window(self) -> None:
-        """Kịch bản 3: ghép cặp cạnh vát (trapezoid), đa mảnh lấp hõm, và Tail Window Compaction hợp lệ ở SAFE_GAP."""
-        # Hình thang vát nghiêng ~20° + mảnh L lõm + mảnh nhỏ lấp hõm, đủ nhỏ để > 150 mảnh trên tấm (kích hoạt tail window)
-        trapezoid = [[0, 0], [110, 0], [80, 42], [0, 42]]
-        notch = [[0, 0], [90, 0], [90, 18], [32, 18], [32, 52], [0, 52]]
+    def test_kich_ban_3_duoi8_pairs_and_tail_window(self) -> None:
+        """Kịch bản 3 giữ chuẩn 8°: ghép cặp đa mảnh lấp hõm + Tail Window Compaction hợp lệ ở SAFE_GAP và khóa góc > 8°."""
+        trapezoid = _rot_poly([[0, 0], [110, 0], [80, 42], [0, 42]], 18.0)  # lệch > 8° -> phải khóa bội số 90°
+        notch = _rot_poly([[0, 0], [90, 0], [90, 18], [32, 18], [32, 52], [0, 52]], 4.0)  # lệch <= 8°
         small_filler = [[0, 0], [42, 0], [42, 24], [0, 24]]
         inp_kb3 = {
             "L": 1200,
@@ -203,11 +202,23 @@ class TestGhepCpp(unittest.TestCase):
         }
         path, (inp, L, W, types) = self._write_inp(inp_kb3)
         pls, rep = solve.solve(inp, L, W, types, Deadline(6.0), portfolio=(CONFIGS["xk_mbr"],),
-                               use_gls=False, retry="moi", cpp="ghep", goc_mbr="tatca",
+                               use_gls=False, retry="moi", cpp="ghep", goc_mbr="duoi8",
                                input_path=path, luong=4, luong_dat_tay=True, py_min_ub=16)
         self.assertTrue(rep["valid"])
         self.assertGreater(rep["n"], 0)
         self.assertTrue(verify(inp, {"placements": pls}, gap=solve.SAFE_GAP)["valid"])
+        by_id = {t.id: t for t in types}
+        for pl in pls:
+            t = by_id[pl["piece_id"]]
+            dx0, dy0 = t.pts[1][0] - t.pts[0][0], t.pts[1][1] - t.pts[0][1]
+            v = pl["vertices"]
+            dx1, dy1 = v[1][0] - v[0][0], v[1][1] - v[0][1]
+            ang = (math.degrees(math.atan2(dy1, dx1) - math.atan2(dy0, dx0))) % 90.0
+            rot_mod90 = min(ang, 90.0 - ang)
+            if tilt_deg(t.pts) > 8.0:
+                self.assertLess(rot_mod90, 1e-4, f"Mảnh {t.id} lệch > 8° bị xoay {rot_mod90}°")
+            else:
+                self.assertLessEqual(rot_mod90, 8.01, f"Mảnh {t.id} vượt quá 8°: {rot_mod90}°")
 
 
 if __name__ == "__main__":

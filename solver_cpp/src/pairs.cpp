@@ -224,14 +224,10 @@ std::vector<Part> members(const Pairing& pr, int x) {
 // Merges types a and b (pieces or composites) into a new composite if that pays off; returns its index.
 int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, bool filler_mode = false) {
   const PieceType t = pr.inst.types[a], u = pr.inst.types[b];  // copies: types grows below
-  if (pp.max_tilt_deg < 45.0) {
-    // Preserve grainline constraint: only pair pieces whose local frame angles match mod 90 deg.
-    double d = std::fmod(t.theta0 - u.theta0, kPi / 2);
-    if (d < 0) d += kPi / 2;
-    if (std::min(d, kPi / 2 - d) > 1e-4) return -1;
-  }
   Placed ga, gu;
   transform_shape(t, {0, 0, 0}, ga);
+  // Under grainline cap (max_tilt_deg < 45): only cardinal relative rotations (0/90/180/270) and
+  // cardinal composite orientation (comp.theta0 in {0, 90}), which preserves every piece's own theta0 mod 90°.
   const bool allow_slanted = pp.max_tilt_deg >= 45.0;
   const Contact c = best_contact(t, u, ga, pr.inst.W, allow_slanted, filler_mode);
   // Two pieces: the pair must fill its box better than either piece. Groups (or small concave-fillers):
@@ -245,6 +241,8 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
   comp.id = t.id + "+" + u.id;
   prep_outline(comp, keyhole(ga.pts, gu.pts), pr.inst, pp);
   if (comp.fit_angles.empty()) return -1;
+  if (pp.max_tilt_deg < 45.0 && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3]))
+    return -1;
   // Re-verify gain on the final oriented composite bounding box when slanted mating was used.
   const double final_box = box_area(bounds(comp.search));
   const double final_gain = group ? 1.0 - final_box / boxes : (t.area + u.area) / final_box - std::max(fill(t), fill(u));

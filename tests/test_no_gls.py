@@ -49,7 +49,7 @@ class TestNoGls(unittest.TestCase):
             self.assertEqual(m.call_args.kwargs["use_gls"], want, extra)
 
     def test_default_is_submission(self) -> None:
-        """Không tham số = --cpp ghep --portfolio-set =xk_mbr --no-gls --retry moi --goc-mbr tatca --gls-gan 25."""
+        """Không tham số = --cpp ghep --portfolio-set =xk_mbr --no-gls --retry moi --goc-mbr duoi8 --gls-gan 25."""
         path, _ = self._problem()
         out = path.replace("in.json", "out.json")
         ok = mock.MagicMock(return_value=([], {"n": 0, "WA": 0.0, "utilization": 0.0}))
@@ -61,9 +61,9 @@ class TestNoGls(unittest.TestCase):
             pf = kw["portfolio"]
             self.assertEqual(None if pf is None else [c.name for c in pf], want, extra)
             if pf is not None and want == ["xk_mbr"]:
-                self.assertEqual(pf[0].angles, placer.CONFIGS["xk_mbr"].angles)
+                self.assertEqual(pf[0].angles, placer.cap_mbr(placer.CONFIGS["xk_mbr"].angles))
             self.assertEqual((kw["cpp"], kw["goc_mbr"], kw["retry"], kw["use_gls"], kw["gls_gan"], kw["gls_gan_du"], kw["gls_gan_nguon"]),
-                             ("ghep", "tatca", "moi", False, 25.0, 0.02, "ban_sua"), extra)
+                             ("ghep", "duoi8", "moi", False, 25.0, 0.02, "ban_sua"), extra)
 
     def test_scan_stops_at_deadline(self) -> None:
         """Quá hạn giữa lúc quét: _bl_scan trả -2, Packer.place trả None, _blf_run dừng với nghiệm hợp lệ."""

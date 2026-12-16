@@ -30,7 +30,7 @@ from src.verifier import verify
 
 SAFE_GAP = 1.0001  # biên an toàn khi tự kiểm tra (đề: 1 mm, sai số checker 1e-6 -> vẫn dư 100 lần)
 TIME_DEFAULT = 115.0  # ngân sách mặc định Kịch bản 3 (chạy nội bộ 110 s, chừa 10 s trước hạn 120 s)
-GOC_MBR_DEFAULT = "tatca"  # Kịch bản 3: mở toàn bộ góc MBR theo đúng luật đề cho xoay tự do (duoi8 nếu giữ chuẩn xưởng)
+GOC_MBR_DEFAULT = "duoi8"  # ràng buộc thực tiễn xưởng may: chỉ xoay MBR khi mảnh lệch trục ≤ 8° (mở tự do: --goc-mbr tatca)
 ML_DEFAULT = "on"  # mô hình dự đoán số bộ (src/ml.py); xem results/lgbm_report.md
 PORTFOLIO_DEFAULT = "on"  # nhiều cấu hình BLF trong cùng ngân sách; xem results/portfolio_report.md, results/angles_report.md
 PORTFOLIO_SET_DEFAULT = "=xk_mbr"  # bản nộp: một cấu hình góc MBR (chỉ loại lệch trục ≤ 8°)
@@ -209,7 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trial-log", default="", help="ghi mỗi lượt tìm mục tiêu một dòng JSON vào file này (mặc định tắt)")
     # phương án mới (team chốt 11/12/2026); mặc định giữ hành vi cũ cho tới khi đo xong theo QUY_TRINH_DO.md
     ap.add_argument("--goc-mbr", choices=("tatca", "duoi5", "duoi8"), default=GOC_MBR_DEFAULT,
-                    help="góc MBR: mọi loại (tatca, mặc định Kịch bản 3 theo luật đề), lệch trục ≤ 8° (duoi8), hay < 5° (duoi5)")
+                    help="góc MBR: chỉ loại lệch trục ≤ 8° (duoi8, mặc định theo chuẩn xưởng may), < 5° (duoi5), hay mọi loại (tatca)")
     ap.add_argument("--thu-tu", choices=("area", "rect"), default="area",
                     help="ý 2: thứ tự gốc của loại mảnh: to trước (area) hay gần chữ nhật và to trước (rect)")
     ap.add_argument("--cap-khac-loai", action="store_true", help="ý 3: ghép thêm cặp khác loại (mảnh lồi + mảnh lõm)")
