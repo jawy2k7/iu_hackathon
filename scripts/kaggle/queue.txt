@@ -102,3 +102,11 @@ iu-ghep4-m0                    | --portfolio on --portfolio-set =xk_mbr --no-gls
 iu-ghep4-m1                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=1/4 --cpp ghep --luong 4
 iu-ghep4-m2                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/4 --cpp ghep --luong 4
 iu-ghep4-m3                    | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/4 --cpp ghep --luong 4
+
+# Nhánh ghep-tiem-nang (16/12): 3 C++ + 1 Python + cải tiến (tile_frac 0.97, stage_a 0.65, paired_share 0.75,
+# lấp hõm mảnh nhỏ keyhole, khóa 8° ghép cặp, cắt sớm góc Python, GLS squeeze kiểu sparrow).
+# Cờ giống hệt iu-ghep4-m0..m3 để đối chứng sạch trên 1000 đề (~6,6 giờ/kernel).
+iu-tn4-m0                      | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=0/4 --cpp ghep --luong 4
+iu-tn4-m1                      | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=1/4 --cpp ghep --luong 4
+iu-tn4-m2                      | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=2/4 --cpp ghep --luong 4
+iu-tn4-m3                      | --portfolio on --portfolio-set =xk_mbr --no-gls --retry moi --ml-oof --goc-mbr duoi8 --gls-gan 25 --gls-gan-du 0.02 --gls-gan-nguon ban_sua --luu-luot --jobs=1 --manh=3/4 --cpp ghep --luong 4
