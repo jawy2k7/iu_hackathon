@@ -80,7 +80,27 @@ bool poles_touch(const Placed& a, const Placed& b, double g) {
 
 }  // namespace
 
+void transform_axis(const PieceType& t, int k, double dx, double dy, Placed& out) {
+  const AxisPose& ap = t.axis[k];
+  const Vec off{dx, dy};
+  out.circle = t.circle;
+  out.poles_inside = t.poles_inside;
+  out.r = t.radius;
+  const size_t np = ap.poles.size();
+  out.poles.resize(np);
+  for (size_t i = 0; i < np; ++i) out.poles[i] = {ap.poles[i].c + off, ap.poles[i].r};
+  const size_t nv = ap.pts.size();
+  out.pts.resize(nv);
+  for (size_t i = 0; i < nv; ++i) out.pts[i] = ap.pts[i] + off;
+  out.box = {ap.box.x0 + dx, ap.box.y0 + dy, ap.box.x1 + dx, ap.box.y1 + dy};
+}
+
 void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
+  const int ak = t.circle ? 0 : axis_index(p.th);
+  if (ak >= 0 && !t.axis[ak].poles.empty()) {
+    transform_axis(t, ak, p.x, p.y, out);
+    return;
+  }
   const double c = std::cos(p.th), s = std::sin(p.th);
   const Vec off{p.x, p.y};
   out.circle = t.circle;
@@ -437,6 +457,14 @@ void Layout::set_pose(int i, const Pose& p, const Placed& g) {
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   if (use_grid_) grid_.insert(i, g.box);
   link(i);
+}
+
+double Layout::current_cost(int i) const {
+  if (coll_[i].empty()) return 0.0;
+  prepare_row_w(i);
+  double cost = 0.0;
+  for (const auto& [j, o] : coll_[i]) cost += ((i == active_row_) ? row_w_[j] : 1.0) * o;
+  return cost;
 }
 
 double Layout::eval(int i, const Placed& cand, double upper) const {

@@ -190,6 +190,34 @@ std::vector<double> fit_angles(const Poly& outline, double theta0, double L, dou
   return out;
 }
 
+void build_axis_cache(PieceType& t) {
+  static constexpr double kCos[4] = {1.0, 0.0, -1.0, 0.0};
+  static constexpr double kSin[4] = {0.0, 1.0, 0.0, -1.0};
+  for (int k = 0; k < 4; ++k) {
+    AxisPose& ap = t.axis[k];
+    ap.poles.resize(t.poles.size());
+    for (size_t i = 0; i < t.poles.size(); ++i)
+      ap.poles[i] = {rotate(t.poles[i].c, kCos[k], kSin[k]), t.poles[i].r};
+    if (t.circle) {
+      ap.pts.clear();
+      ap.box = {-t.radius, -t.radius, t.radius, t.radius};
+      continue;
+    }
+    ap.pts.resize(t.search.size());
+    constexpr double inf = std::numeric_limits<double>::infinity();
+    Box b{inf, inf, -inf, -inf};
+    for (size_t i = 0; i < t.search.size(); ++i) {
+      const Vec v = rotate(t.search[i], kCos[k], kSin[k]);
+      ap.pts[i] = v;
+      b.x0 = std::min(b.x0, v.x);
+      b.y0 = std::min(b.y0, v.y);
+      b.x1 = std::max(b.x1, v.x);
+      b.y1 = std::max(b.y1, v.y);
+    }
+    ap.box = b;
+  }
+}
+
 void prep_circle(PieceType& t, const Instance& inst) {
   t.area = kPi * t.radius * t.radius;
   t.kerf_area = kPi * (t.radius + 0.5) * (t.radius + 0.5);
@@ -201,6 +229,7 @@ void prep_circle(PieceType& t, const Instance& inst) {
   t.fit_angles.clear();
   if (fits) t.fit_angles.push_back(0.0);
   for (bool& a : t.fit_axis) a = fits;
+  build_axis_cache(t);
 }
 
 void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
@@ -243,6 +272,7 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   t.search = s;
   t.size = 2 * rmax;
   t.poles = compute_poles(s, pp.max_poles, t.poles_inside);
+  build_axis_cache(t);
 }
 
 }  // namespace
@@ -369,6 +399,7 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
   t.search = p;
   t.size = 2 * rmax;
   t.poles = compute_poles(p, pp.max_poles, t.poles_inside);
+  build_axis_cache(t);
 }
 
 void preprocess(Instance& inst, const PrepParams& pp) {

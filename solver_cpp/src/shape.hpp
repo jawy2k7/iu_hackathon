@@ -13,6 +13,12 @@ struct Pole {
   double r;
 };
 
+struct AxisPose {
+  Poly pts;
+  std::vector<Pole> poles;
+  Box box{};
+};
+
 struct PieceType {
   std::string id;
   int qty = 1;
@@ -28,6 +34,7 @@ struct PieceType {
   Poly search;          // CCW outline in the local frame that contains the original piece
   std::vector<Pole> poles;          // circles in the local frame (overlap proxy), largest first
   bool poles_inside = false;        // every pole lies inside `search` (overlapping poles imply a collision)
+  AxisPose axis[4];                 // precomputed local geometry at 0, 90, 180, 270 deg
   std::vector<double> fit_angles;   // local-frame rotations whose bounding box fits the sheet
   bool fit_axis[4] = {false, false, false, false};  // fits at 0, 90, 180, 270 degrees
   double rot_w[4] = {0.35, 0.15, 0.35, 0.15};       // sampling weights of the axis rotations

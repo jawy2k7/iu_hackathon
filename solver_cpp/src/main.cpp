@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -43,7 +44,22 @@ struct Args {
   int group = 2;           // largest number of pieces merged into one rigid item (2: pairs only)
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
+  std::string viz_dump;    // optional path to export stage-by-stage telemetry JSON for demo UI
   SearchParams params;
+};
+
+struct VizCapture {
+  std::string config_name_s = "base";
+  double config_gain = 0.0;
+  Pairing pr;
+  bool has_pr = false;
+  std::vector<int> ks;
+  std::vector<Tile> stage_a;
+  std::vector<Tile> stage_b;
+  std::vector<Item> assembled;
+  int assembled_n = 0;
+  int periodic_copies = 0;
+  double tile_end_s = 0.0;
 };
 
 struct Shared {
@@ -99,6 +115,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     if (s == "-h" || s == "--help") return false;
     if (s == "--quiet") a.quiet = true;
     else if (s == "--stats") a.stats = true;
+    else if (s == "--viz-dump") { const char* v = next(); if (!v) return false; a.viz_dump = v; }
     else if (s == "--free") a.params.free_rotation = true;
     else if (s == "--trace") a.params.trace = true;
     else if (s == "--no-ml") a.ml = false;
@@ -258,7 +275,7 @@ std::vector<Tile> periodic_jobs(const std::vector<Tile>& best, const std::vector
 // to reach (n_cur + 1) sets in the shortest total length, plus the current knapsack combination;
 // half of the threads continue straight tiles and the other half shrink periodic versions.
 std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing& pr, const std::vector<int>& ks,
-                             int threads, Deadline dl) {
+                             int threads, Deadline dl, VizCapture* viz = nullptr) {
   const auto now = Clock::now();
   const Deadline mid{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * a.stage_a)};
   // On curved-strip instances with spoon-stacks, paired threads dominate single threads in Stage A:
@@ -281,6 +298,7 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   run_tiles(inst, &pr, a.params, a.seed * 7919ULL, mid, jobs);
   std::vector<Tile> best;  // shortest tile per (k, periodic)
   keep_shortest(best, jobs);
+  if (viz) viz->stage_a = best;
   if (!a.quiet)
     for (const Tile& t : best)
       std::fprintf(stderr, "stage A: tile k=%d%s: length %.1f\n", t.k, t.paired ? " (pairs)" : "", t.len);
@@ -290,21 +308,30 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   std::vector<int> focus = target_tiles(best, n_cur + 1);
   for (int t : cur_pick)
     if (std::find(focus.begin(), focus.end(), t) == focus.end()) focus.push_back(t);
-  if (focus.empty()) return best;
+  if (focus.empty()) {
+    if (viz) viz->stage_b = best;
+    return best;
+  }
   const int n_wrap = a.periodic ? std::max(1, threads / 2) : 0;
   jobs = periodic_jobs(best, focus, n_wrap);
   for (int j = 0; static_cast<int>(jobs.size()) < threads; ++j) jobs.push_back(best[focus[j % focus.size()]]);
   run_tiles(inst, &pr, a.params, a.seed * 7919ULL + 104729ULL, dl, jobs);
   keep_shortest(best, jobs);
+  if (viz) viz->stage_b = best;
   return best;
 }
 
 std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl,
-                             Clock::time_point t0) {
+                             Clock::time_point t0, VizCapture* viz = nullptr) {
   const std::vector<int> ks = tile_sizes(inst, n_ub, a.tile_mm);
+  if (viz) viz->ks = ks;
   Pairing pr;
   if (a.pairs && threads >= 2) {  // capped: it runs before any tile is packed
     pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time), a.spoon);
+    if (viz) {
+      viz->pr = pr;
+      viz->has_pr = true;
+    }
     if (!a.quiet) {
       size_t groups = 0;
       for (const auto& p : pr.parts) groups += p.size() > 2;
@@ -312,7 +339,7 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
                    pr.parts.size(), groups);
     }
   }
-  const std::vector<Tile> best = two_stages(inst, a, pr, ks, threads, dl);
+  const std::vector<Tile> best = two_stages(inst, a, pr, ks, threads, dl, viz);
   if (!a.quiet)
     for (const Tile& t : best)
       std::fprintf(stderr, "[%6.2fs] tile k=%d%s%s: length %.1f, density %.4f\n", seconds_since(t0), t.k,
@@ -320,8 +347,265 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
                    t.k * inst.set_area / (inst.W * t.len));
   int copies = 0;
   std::vector<Item> out = assemble_tiles(inst, best, &copies);
+  if (viz) {
+    viz->assembled = out;
+    viz->periodic_copies = copies;
+    viz->tile_end_s = seconds_since(t0);
+  }
   if (!a.quiet) std::fprintf(stderr, "[%6.2fs] assembled %d periodic cop%s\n", seconds_since(t0), copies, copies == 1 ? "y" : "ies");
   return out;
+}
+
+void viz_escape(std::string& s, const std::string& v) {
+  s.push_back('"');
+  for (char c : v) {
+    if (c == '"' || c == '\\') s.push_back('\\');
+    if (static_cast<unsigned char>(c) >= 0x20) s.push_back(c);
+  }
+  s.push_back('"');
+}
+
+void viz_num(std::string& s, double v, const char* fmt = "%.4f") {
+  char buf[48];
+  std::snprintf(buf, sizeof(buf), fmt, std::isfinite(v) ? v : 0.0);
+  s += buf;
+}
+
+void viz_poly(std::string& s, const Poly& p) {
+  s.push_back('[');
+  for (size_t i = 0; i < p.size(); ++i) {
+    if (i) s.push_back(',');
+    s.push_back('[');
+    viz_num(s, p[i].x, "%.3f");
+    s.push_back(',');
+    viz_num(s, p[i].y, "%.3f");
+    s.push_back(']');
+  }
+  s.push_back(']');
+}
+
+void viz_poles(std::string& s, const std::vector<Pole>& poles) {
+  s.push_back('[');
+  for (size_t i = 0; i < poles.size(); ++i) {
+    if (i) s.push_back(',');
+    s.push_back('[');
+    viz_num(s, poles[i].c.x, "%.3f");
+    s.push_back(',');
+    viz_num(s, poles[i].c.y, "%.3f");
+    s.push_back(',');
+    viz_num(s, poles[i].r, "%.3f");
+    s.push_back(']');
+  }
+  s.push_back(']');
+}
+
+void viz_items(std::string& s, const Instance& inst, const std::vector<Item>& items) {
+  s.push_back('[');
+  for (size_t i = 0; i < items.size(); ++i) {
+    if (i) s.push_back(',');
+    const Item& it = items[i];
+    const PieceType& pt = inst.types[it.type];
+    const double tilt = pt.circle ? 0.0 : axis_deviation(it.pose.th + pt.theta0) * 180.0 / kPi;
+    s.push_back('[');
+    s += std::to_string(it.type);
+    s.push_back(',');
+    viz_num(s, it.pose.x, "%.3f");
+    s.push_back(',');
+    viz_num(s, it.pose.y, "%.3f");
+    s.push_back(',');
+    viz_num(s, it.pose.th, "%.6f");
+    s.push_back(',');
+    viz_num(s, tilt, "%.2f");
+    s.push_back(']');
+  }
+  s.push_back(']');
+}
+
+void viz_tiles(std::string& s, const Instance& inst, const std::vector<Tile>& tiles) {
+  s.push_back('[');
+  for (size_t i = 0; i < tiles.size(); ++i) {
+    if (i) s.push_back(',');
+    const Tile& t = tiles[i];
+    const double dens = t.len > 0 ? t.k * inst.set_area / (inst.W * t.len) : 0.0;
+    s += "{\"k\":" + std::to_string(t.k) + ",\"len\":";
+    viz_num(s, t.len, "%.2f");
+    s += ",\"periodic\":";
+    s += t.periodic ? "true" : "false";
+    s += ",\"paired\":";
+    s += t.paired ? "true" : "false";
+    s += ",\"density\":";
+    viz_num(s, dens, "%.4f");
+    s += ",\"items\":";
+    viz_items(s, inst, t.items);
+    s.push_back('}');
+  }
+  s.push_back(']');
+}
+
+void write_viz_dump(const std::string& path, const Instance& inst, const Args& a, const VizCapture& v,
+                    const std::vector<Placement>& final_pl, int n_final, int n_ub_area, int n_ub_kerf, int n_ub,
+                    double used_len, double max_tilt_deg, double elapsed_s) {
+  std::string s;
+  s.reserve(1 << 18);
+  s += "{\"meta\":{\"L\":";
+  viz_num(s, inst.L, "%.2f");
+  s += ",\"W\":";
+  viz_num(s, inst.W, "%.2f");
+  s += ",\"set_area\":";
+  viz_num(s, inst.set_area, "%.2f");
+  s += ",\"set_kerf_area\":";
+  viz_num(s, inst.set_kerf_area, "%.2f");
+  s += ",\"pieces_per_set\":" + std::to_string(inst.pieces_per_set);
+  s += ",\"n_ub_area\":" + std::to_string(n_ub_area) + ",\"n_ub_kerf\":" + std::to_string(n_ub_kerf);
+  s += ",\"n_ub\":" + std::to_string(n_ub) + ",\"n_assembled\":" + std::to_string(v.assembled_n);
+  s += ",\"n_final\":" + std::to_string(n_final) + ",\"periodic_copies\":" + std::to_string(v.periodic_copies);
+  s += ",\"config\":";
+  viz_escape(s, v.config_name_s);
+  s += ",\"config_gain\":";
+  viz_num(s, v.config_gain, "%.5f");
+  s += ",\"ml\":" + std::string(a.ml ? "true" : "false");
+  s += ",\"pairs\":" + std::string(a.pairs ? "true" : "false");
+  s += ",\"spoon\":" + std::string(a.spoon ? "true" : "false");
+  s += ",\"periodic\":" + std::string(a.periodic ? "true" : "false");
+  s += ",\"has_spoon\":" + std::string((v.has_pr && v.pr.has_spoon) ? "true" : "false");
+  s += ",\"max_tilt_cap\":";
+  viz_num(s, a.max_tilt, "%.2f");
+  s += ",\"max_tilt_deg\":";
+  viz_num(s, max_tilt_deg, "%.3f");
+  s += ",\"used_length\":";
+  viz_num(s, used_len, "%.2f");
+  s += ",\"tile_end_s\":";
+  viz_num(s, v.tile_end_s, "%.3f");
+  s += ",\"time_s\":";
+  viz_num(s, elapsed_s, "%.3f");
+  s += ",\"ks\":[";
+  for (size_t i = 0; i < v.ks.size(); ++i) {
+    if (i) s.push_back(',');
+    s += std::to_string(v.ks[i]);
+  }
+  s += "]},\"types\":[";
+  for (size_t i = 0; i < inst.types.size(); ++i) {
+    if (i) s.push_back(',');
+    const PieceType& t = inst.types[i];
+    Poly orig_local;
+    if (!t.circle) {
+      const double c = std::cos(t.theta0), sn = std::sin(t.theta0);
+      orig_local.resize(t.orig.size());
+      for (size_t k = 0; k < t.orig.size(); ++k) orig_local[k] = rotate(t.orig[k] - t.centroid, c, sn);
+    }
+    const double s_area = t.circle ? t.area : std::fabs(signed_area(t.search));
+    s += "{\"idx\":" + std::to_string(i) + ",\"id\":";
+    viz_escape(s, t.id);
+    s += ",\"qty\":" + std::to_string(t.qty) + ",\"circle\":" + std::string(t.circle ? "true" : "false");
+    s += ",\"radius\":";
+    viz_num(s, t.radius, "%.3f");
+    s += ",\"area\":";
+    viz_num(s, t.area, "%.2f");
+    s += ",\"kerf_area\":";
+    viz_num(s, t.kerf_area, "%.2f");
+    s += ",\"search_area\":";
+    viz_num(s, s_area, "%.2f");
+    s += ",\"perim\":";
+    viz_num(s, t.perim, "%.2f");
+    s += ",\"size\":";
+    viz_num(s, t.size, "%.2f");
+    s += ",\"theta0_deg\":";
+    viz_num(s, t.theta0 * 180.0 / kPi, "%.2f");
+    s += ",\"rot_w\":[";
+    for (int r = 0; r < 4; ++r) {
+      if (r) s.push_back(',');
+      viz_num(s, t.rot_w[r], "%.3f");
+    }
+    s += "],\"orig_local\":";
+    viz_poly(s, orig_local);
+    s += ",\"search\":";
+    viz_poly(s, t.search);
+    s += ",\"poles\":";
+    viz_poles(s, t.poles);
+    s.push_back('}');
+  }
+  s += "],\"composites\":[";
+  if (v.has_pr) {
+    for (size_t c = 0; c < v.pr.parts.size(); ++c) {
+      if (c) s.push_back(',');
+      const PieceType& ct = v.pr.inst.types[v.pr.n_orig + c];
+      const Box cb = bounds(ct.search);
+      const double cb_area = std::max(1e-9, (cb.x1 - cb.x0) * (cb.y1 - cb.y0));
+      double sum_part_area = 0.0, sum_single_box = 0.0;
+      for (const Part& p : v.pr.parts[c]) {
+        const PieceType& pt = inst.types[p.type];
+        sum_part_area += pt.area;
+        if (pt.circle) {
+          sum_single_box += 4.0 * pt.radius * pt.radius;
+        } else {
+          const Box pb = bounds(pt.search);
+          sum_single_box += (pb.x1 - pb.x0) * (pb.y1 - pb.y0);
+        }
+      }
+      const double before_fill = sum_single_box > 0 ? sum_part_area / sum_single_box : 0.0;
+      const double after_fill = sum_part_area / cb_area;
+      s += "{\"idx\":" + std::to_string(c) + ",\"n_parts\":" + std::to_string(v.pr.parts[c].size());
+      s += ",\"is_spoon\":" + std::string((v.pr.has_spoon && v.pr.parts[c].size() > 2) ? "true" : "false");
+      s += ",\"gain\":";
+      viz_num(s, c < v.pr.gain.size() ? v.pr.gain[c] : 0.0, "%.4f");
+      s += ",\"box_fill_before\":";
+      viz_num(s, before_fill, "%.4f");
+      s += ",\"box_fill_after\":";
+      viz_num(s, after_fill, "%.4f");
+      s += ",\"outline\":";
+      viz_poly(s, ct.search);
+      s += ",\"poles\":";
+      viz_poles(s, ct.poles);
+      s += ",\"parts\":[";
+      for (size_t k = 0; k < v.pr.parts[c].size(); ++k) {
+        if (k) s.push_back(',');
+        const Part& p = v.pr.parts[c][k];
+        const PieceType& pt = inst.types[p.type];
+        const double tilt = pt.circle ? 0.0 : axis_deviation(p.rel.th + pt.theta0) * 180.0 / kPi;
+        s.push_back('[');
+        s += std::to_string(p.type);
+        s.push_back(',');
+        viz_num(s, p.rel.x, "%.3f");
+        s.push_back(',');
+        viz_num(s, p.rel.y, "%.3f");
+        s.push_back(',');
+        viz_num(s, p.rel.th, "%.6f");
+        s.push_back(',');
+        viz_num(s, tilt, "%.2f");
+        s.push_back(']');
+      }
+      s += "]}";
+    }
+  }
+  s += "],\"stage_a_tiles\":";
+  viz_tiles(s, inst, v.stage_a);
+  s += ",\"stage_b_tiles\":";
+  viz_tiles(s, inst, v.stage_b);
+  s += ",\"assembled\":";
+  viz_items(s, inst, v.assembled);
+  s += ",\"final\":[";
+  for (size_t i = 0; i < final_pl.size(); ++i) {
+    if (i) s.push_back(',');
+    const Placement& pl = final_pl[i];
+    const PieceType& pt = inst.types[pl.type];
+    const double tilt = pt.circle ? 0.0 : axis_deviation(pl.pose.th + pt.theta0) * 180.0 / kPi;
+    s.push_back('[');
+    s += std::to_string(pl.set_id);
+    s.push_back(',');
+    s += std::to_string(pl.type);
+    s.push_back(',');
+    viz_num(s, pl.pose.x, "%.3f");
+    s.push_back(',');
+    viz_num(s, pl.pose.y, "%.3f");
+    s.push_back(',');
+    viz_num(s, pl.pose.th, "%.6f");
+    s.push_back(',');
+    viz_num(s, tilt, "%.2f");
+    s.push_back(']');
+  }
+  s += "]}\n";
+  std::ofstream out(path, std::ios::binary);
+  if (out) out.write(s.data(), static_cast<std::streamsize>(s.size()));
 }
 
 void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, int n_ub, Shared& sh,
@@ -335,7 +619,7 @@ void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline d
   } else {
     S.build_initial(L, n_ub);
     n = count_sets(inst, L.items);
-    if (sh.offer(n, L.items) && log) std::fprintf(stderr, "[%6.2fs] n=%d (initial, worker %d)\n", seconds_since(t0), n, id);
+    if (n > 0 && sh.offer(n, L.items) && log) std::fprintf(stderr, "[%6.2fs] n=%d (initial, worker %d)\n", seconds_since(t0), n, id);
   }
   while (!dl.expired() && n < n_ub) {
     int gn;
@@ -376,6 +660,8 @@ int main(int argc, char** argv) {
     return 2;
   }
   Instance inst;
+  VizCapture viz;
+  VizCapture* viz_ptr = a.viz_dump.empty() ? nullptr : &viz;
   try {
     inst = load_instance(a.in);
     PrepParams pp;
@@ -388,6 +674,10 @@ int main(int argc, char** argv) {
       const int c = a.config >= 0 ? a.config : choose_config(inst, &gain);
       apply_config(c, pp, a.params);
       if (c != 0) preprocess(inst, pp);
+      if (viz_ptr) {
+        viz_ptr->config_name_s = config_name(c);
+        viz_ptr->config_gain = gain;
+      }
       if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
     }
     a.prep = pp;
@@ -417,7 +707,7 @@ int main(int argc, char** argv) {
 
   std::vector<Item> best;
   if (n_ub > 0) {
-    const double reserve = 1.5 + 0.02 * a.time;
+    const double reserve = std::min(1.5 + 0.02 * a.time, 0.25 * a.time);
     const double search_budget = std::max(0.5, a.time - reserve);
     const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(search_budget))};
     int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
@@ -428,11 +718,12 @@ int main(int argc, char** argv) {
       const Deadline dl1{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::max(0.1, tile_s)))};
       std::vector<Item> tiled;
       try {
-        tiled = tile_phase(inst, a, n_ub, threads, dl1, t0);
+        tiled = tile_phase(inst, a, n_ub, threads, dl1, t0, viz_ptr);
       } catch (const std::exception& e) {  // the global phase below still produces a layout
         std::fprintf(stderr, "tile phase stopped: %s\n", e.what());
       }
       const int nt = count_sets(inst, tiled);
+      if (viz_ptr) viz_ptr->assembled_n = nt;
       if (nt > 0 && sh.offer(nt, tiled) && !a.quiet)
         std::fprintf(stderr, "[%6.2fs] n=%d (tiles)\n", seconds_since(t0), nt);
     }
@@ -447,11 +738,14 @@ int main(int argc, char** argv) {
   }
 
   int n = 0;
+  std::vector<Placement> final_pl;
   try {
-    write_solution(a.out, inst, finalize(inst, best, &n));
+    final_pl = finalize(inst, best, &n);
+    write_solution(a.out, inst, final_pl);
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
     n = 0;
+    final_pl.clear();
     try {
       write_solution(a.out, inst, {});
     } catch (const std::exception&) {
@@ -467,9 +761,14 @@ int main(int argc, char** argv) {
     used = std::max(used, g.box.x1);
     if (!pt.circle) max_tilt_deg = std::max(max_tilt_deg, axis_deviation(it.pose.th + pt.theta0) * 180.0 / kPi);
   }
+  const double elapsed_s = seconds_since(t0);
+  if (viz_ptr) {
+    write_viz_dump(a.viz_dump, inst, a, *viz_ptr, final_pl, n, n_ub_area, n_ub_kerf, n_ub, used, max_tilt_deg,
+                   elapsed_s);
+  }
   if (!a.quiet)
     std::fprintf(stderr, "done: n=%d (upper bound %d), utilization=%.4f, used length %.1f (density %.4f), max_tilt=%.2fdeg, WA=%.2f, time=%.2fs\n",
                  n, n_ub, util, used, used > 0 ? n * inst.set_area / (inst.W * used) : 0.0, max_tilt_deg,
-                 inst.L * inst.W - n * inst.set_area, seconds_since(t0));
+                 inst.L * inst.W - n * inst.set_area, elapsed_s);
   return 0;
 }

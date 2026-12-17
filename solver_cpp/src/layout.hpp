@@ -30,6 +30,14 @@ struct Placed {  // world-frame geometry of one item; new fields: update transfo
   Box box{};
 };
 
+inline int axis_index(double th) {
+  const double q = th * (2.0 / kPi);
+  const int k = static_cast<int>(q >= 0.0 ? (q + 0.5) : (q - 0.5));
+  if (std::fabs(q - static_cast<double>(k)) < 1e-11) return ((k % 4) + 4) & 3;
+  return -1;
+}
+
+void transform_axis(const PieceType& t, int k, double dx, double dy, Placed& out);
 void transform_shape(const PieceType& t, const Pose& p, Placed& out);
 void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
@@ -78,6 +86,7 @@ class Layout {
   int add(int type, const Pose& p, const Placed& g);
   void set_pose(int i, const Pose& p, const Placed& g);
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
+  double current_cost(int i) const;                            // exact weighted overlap of item i at current pose
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }
   int coll_degree(int i) const { return static_cast<int>(coll_[i].size()); }

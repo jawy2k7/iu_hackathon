@@ -111,7 +111,27 @@ void Searcher::place_lbf(Layout& L, int type, double& front) {
   double best_obj = kInf;
   Pose best;
   for (int k = 0; k < P_.lbf_samples; ++k) {
-    Pose p{choose_angle(t), 0, 0};
+    const double th = choose_angle(t);
+    const int ak = t.circle ? 0 : axis_index(th);
+    if (ak >= 0 && !t.axis[ak].poles.empty()) {
+      const Box& ab = t.axis[ak].box;
+      const double w = ab.x1 - ab.x0, h = ab.y1 - ab.y0;
+      if (h > inst_.W - 2 * kEdge) continue;
+      const double hi = front + kGap;
+      const double lo = rng_.uni() < 0.5 ? 0.0 : std::max(0.0, front - 3 * w);
+      const double x0 = kEdge + lo + rng_.uni() * (hi - lo);
+      const double y0 = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h);
+      const double dx = x0 - ab.x0, dy = y0 - ab.y0;
+      const double obj = ab.x1 + dx + 0.01 * y0;
+      if (obj >= best_obj) continue;
+      transform_axis(t, ak, dx, dy, cand_);
+      if (!L.is_free(-1, cand_)) continue;
+      best_obj = obj;
+      best = {th, dx, dy};
+      best_g_ = cand_;
+      continue;
+    }
+    Pose p{th, 0, 0};
     transform_shape(t, p, cand_);
     const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
     if (h > inst_.W - 2 * kEdge) continue;
@@ -171,8 +191,7 @@ void Searcher::slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g
       if (d[2] != 0 && astep < 1e-4) continue;
       Pose q{p.th + d[2] * astep, p.x + d[0] * step, p.y + d[1] * step};
       if (d[2] == 0) {
-        tmp_ = g;
-        translate(tmp_, d[0] * step, d[1] * step);
+        translated(g, d[0] * step, d[1] * step, tmp_);
       } else {
         transform_shape(t, q, tmp_);
       }
@@ -218,20 +237,34 @@ void Searcher::move_item(Layout& L, int i) {
   const PieceType& t = inst_.types[L.items[i].type];
   Pose best = L.items[i].pose;
   best_g_ = L.geo[i];
-  double best_c = L.eval(i, best_g_, kInf);
+  double best_c = L.current_cost(i);
   ++st_.moves;
   for (int k = 0; k < P_.container_samples && best_c > 0; ++k) {
     ++st_.evals;
-    Pose p{choose_angle(t), 0, 0};
-    transform_shape(t, p, cand_);
-    const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
-    if (h > inst_.W - 2 * kEdge || w > (L.periodic ? L.strip - kGap : L.strip - 2 * kEdge)) continue;
-    const double dx = L.periodic ? rng_.uni() * L.strip - cand_.box.x0
-                                 : kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - cand_.box.x0;
-    const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
-    translate(cand_, dx, dy);
-    p.x += dx;
-    p.y += dy;
+    const double th = choose_angle(t);
+    const int ak = t.circle ? 0 : axis_index(th);
+    Pose p{th, 0, 0};
+    if (ak >= 0 && !t.axis[ak].poles.empty()) {
+      const Box& ab = t.axis[ak].box;
+      const double w = ab.x1 - ab.x0, h = ab.y1 - ab.y0;
+      if (h > inst_.W - 2 * kEdge || w > (L.periodic ? L.strip - kGap : L.strip - 2 * kEdge)) continue;
+      const double dx = L.periodic ? rng_.uni() * L.strip - ab.x0
+                                   : kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - ab.x0;
+      const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - ab.y0;
+      transform_axis(t, ak, dx, dy, cand_);
+      p.x = dx;
+      p.y = dy;
+    } else {
+      transform_shape(t, p, cand_);
+      const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
+      if (h > inst_.W - 2 * kEdge || w > (L.periodic ? L.strip - kGap : L.strip - 2 * kEdge)) continue;
+      const double dx = L.periodic ? rng_.uni() * L.strip - cand_.box.x0
+                                   : kEdge + rng_.uni() * (L.strip - 2 * kEdge - w) - cand_.box.x0;
+      const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
+      translate(cand_, dx, dy);
+      p.x += dx;
+      p.y += dy;
+    }
     const double c = L.eval(i, cand_, best_c);
     if (c < best_c) {
       best_c = c;
