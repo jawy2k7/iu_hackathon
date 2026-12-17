@@ -1,0 +1,23 @@
+{
+  "tag": "val50_mihu_l3",
+  "num_files": 50,
+  "scenarios": {
+    "S3": {
+      "files": 50,
+      "valid_both": 50,
+      "sum_n_nosplit": 500,
+      "sum_n_split": 552,
+      "sum_delta": 52,
+      "mean_delta": 1.04,
+      "improved_files": 40,
+      "sum_ub_nosplit": 646,
+      "sum_ub_split": 748,
+      "pct_ub_split": 73.8,
+      "mean_util_nosplit_pct": 60.84,
+      "mean_util_split_pct": 68.77,
+      "delta_util_pp": 7.93,
+      "mean_split_sets": 1.04,
+      "mean_time_s": 5.49
+    }
+  }
+}

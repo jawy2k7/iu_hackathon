@@ -1,0 +1,23 @@
+{
+  "tag": "step0_mihu",
+  "num_files": 20,
+  "scenarios": {
+    "S1": {
+      "files": 20,
+      "valid_both": 20,
+      "sum_n_nosplit": 822,
+      "sum_n_split": 826,
+      "sum_delta": 4,
+      "mean_delta": 0.2,
+      "improved_files": 4,
+      "sum_ub_nosplit": 1011,
+      "sum_ub_split": 1032,
+      "pct_ub_split": 80.04,
+      "mean_util_nosplit_pct": 77.48,
+      "mean_util_split_pct": 77.8,
+      "delta_util_pp": 0.32,
+      "mean_split_sets": 0.2,
+      "mean_time_s": 7.17
+    }
+  }
+}

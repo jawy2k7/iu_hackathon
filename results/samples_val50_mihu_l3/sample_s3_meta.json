@@ -1,0 +1,36 @@
+{
+  "file": "set_000256.json",
+  "n_nosplit": 4,
+  "n_split": 7,
+  "delta": 3,
+  "ub_split": 10,
+  "verify": {
+    "valid": true,
+    "n": 7,
+    "n_strict": 7,
+    "WA": 2290592.5709155006,
+    "utilization": 0.661736747916638,
+    "set_area": 640147.7755834999,
+    "total_area": 6771627.0,
+    "area_used": 6771627.0,
+    "sheets_used": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+    ],
+    "split_sets_count": 3,
+    "num_placements": 245,
+    "min_gap": 1.0001118368212585,
+    "gap": 1.0,
+    "errors": [],
+    "per_sheet_counts": {
+      "S1": 57,
+      "S2": 53,
+      "S3": 19,
+      "S4": 57,
+      "S5": 59
+    }
+  }
+}

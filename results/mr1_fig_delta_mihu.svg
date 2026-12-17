@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="480" viewBox="0 0 1120 480" font-family="Segoe UI, Arial, sans-serif">
+<rect width="1120" height="480" fill="#ffffff"/>
+<text x="28" y="36" font-size="19" font-weight="700" fill="#111827">Hiệu quả chế độ tách bộ MR1 (Δ = n_tách − n_không_tách) trên 50 đề kiểm chứng độc lập</text>
+<text x="28" y="58" font-size="12.5" fill="#4b5563">Backend: mihu/solver_cpp (nest) + MR1 Bước B/C · 100% hợp lệ chuẩn BTC (gap &gt;= 1,0 mm, 0 lỗi)</text>
+<rect x="24" y="76" width="520" height="378" rx="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="44" y="104" font-size="14.5" font-weight="700" fill="#111827">1. Số bộ tăng thêm trung bình (Δ / đề)</text>
+<line x1="84" y1="350.0" x2="504" y2="350.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="76" y="354.0" text-anchor="end" font-size="11" fill="#6b7280">+0.0</text>
+<line x1="84" y1="295.0" x2="504" y2="295.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="76" y="299.0" text-anchor="end" font-size="11" fill="#6b7280">+0.5</text>
+<line x1="84" y1="240.0" x2="504" y2="240.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="76" y="244.0" text-anchor="end" font-size="11" fill="#6b7280">+1.0</text>
+<line x1="84" y1="185.0" x2="504" y2="185.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="76" y="189.0" text-anchor="end" font-size="11" fill="#6b7280">+1.5</text>
+<line x1="84" y1="130.0" x2="504" y2="130.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="76" y="134.0" text-anchor="end" font-size="11" fill="#6b7280">+2.0</text>
+<rect x="116.0" y="341.2" width="82" height="8.8" rx="5" fill="#2563eb" fill-opacity="0.88"/>
+<text x="157.0" y="333.2" text-anchor="middle" font-size="13.5" font-weight="700" fill="#2563eb">+0.08</text>
+<text x="157.0" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">S1</text>
+<text x="157.0" y="388" text-anchor="middle" font-size="11" fill="#374151">Tổng +4 bộ</text>
+<text x="157.0" y="404" text-anchor="middle" font-size="11" fill="#374151">Thắng 3/50</text>
+<rect x="252.0" y="264.2" width="82" height="85.8" rx="5" fill="#059669" fill-opacity="0.88"/>
+<text x="293.0" y="256.2" text-anchor="middle" font-size="13.5" font-weight="700" fill="#059669">+0.78</text>
+<text x="293.0" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">S2</text>
+<text x="293.0" y="388" text-anchor="middle" font-size="11" fill="#374151">Tổng +39 bộ</text>
+<text x="293.0" y="404" text-anchor="middle" font-size="11" fill="#374151">Thắng 35/50</text>
+<rect x="388.0" y="224.6" width="82" height="125.4" rx="5" fill="#d97706" fill-opacity="0.88"/>
+<text x="429.0" y="216.6" text-anchor="middle" font-size="13.5" font-weight="700" fill="#d97706">+1.14</text>
+<text x="429.0" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">S3</text>
+<text x="429.0" y="388" text-anchor="middle" font-size="11" fill="#374151">Tổng +57 bộ</text>
+<text x="429.0" y="404" text-anchor="middle" font-size="11" fill="#374151">Thắng 43/50</text>
+<rect x="564" y="76" width="532" height="378" rx="10" fill="#f9fafb" stroke="#e5e7eb" stroke-width="1.5"/>
+<text x="584" y="104" font-size="14.5" font-weight="700" fill="#111827">2. Hiệu suất dùng vải TB: Không tách vs Cho tách (%)</text>
+<rect x="860" y="92" width="14" height="12" rx="2" fill="#9ca3af"/>
+<text x="880" y="102" font-size="11.5" fill="#374151">Không tách</text>
+<rect x="965" y="92" width="14" height="12" rx="2" fill="#059669"/>
+<text x="985" y="102" font-size="11.5" fill="#374151">Cho tách (MR1)</text>
+<line x1="618" y1="350.0" x2="1062" y2="350.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="610" y="354.0" text-anchor="end" font-size="11" fill="#6b7280">0%</text>
+<line x1="618" y1="295.0" x2="1062" y2="295.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="610" y="299.0" text-anchor="end" font-size="11" fill="#6b7280">25%</text>
+<line x1="618" y1="240.0" x2="1062" y2="240.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="610" y="244.0" text-anchor="end" font-size="11" fill="#6b7280">50%</text>
+<line x1="618" y1="185.0" x2="1062" y2="185.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="610" y="189.0" text-anchor="end" font-size="11" fill="#6b7280">75%</text>
+<line x1="618" y1="130.0" x2="1062" y2="130.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="610" y="134.0" text-anchor="end" font-size="11" fill="#6b7280">100%</text>
+<rect x="652.0" y="182.7" width="46" height="167.3" rx="4" fill="#9ca3af"/>
+<text x="675.0" y="176.7" text-anchor="middle" font-size="11" font-weight="600" fill="#4b5563">76.1%</text>
+<rect x="706.0" y="182.4" width="46" height="167.6" rx="4" fill="#2563eb"/>
+<text x="729.0" y="176.4" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563eb">76.2%</text>
+<text x="702.0" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">S1</text>
+<text x="702.0" y="388" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2563eb">+0.13 pp</text>
+<text x="702.0" y="404" text-anchor="middle" font-size="10.5" fill="#4b5563">S1: 3 tấm 6000×1500</text>
+<rect x="790.0" y="190.8" width="46" height="159.2" rx="4" fill="#9ca3af"/>
+<text x="813.0" y="184.8" text-anchor="middle" font-size="11" font-weight="600" fill="#4b5563">72.3%</text>
+<rect x="844.0" y="185.8" width="46" height="164.2" rx="4" fill="#059669"/>
+<text x="867.0" y="179.8" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">74.6%</text>
+<text x="840.0" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">S2</text>
+<text x="840.0" y="388" text-anchor="middle" font-size="11.5" font-weight="700" fill="#059669">+2.28 pp</text>
+<text x="840.0" y="404" text-anchor="middle" font-size="10.5" fill="#4b5563">S2: 1 tấm 6000 + 3 khúc tồn</text>
+<rect x="928.0" y="222.3" width="46" height="127.7" rx="4" fill="#9ca3af"/>
+<text x="951.0" y="216.3" text-anchor="middle" font-size="11" font-weight="600" fill="#4b5563">58.0%</text>
+<rect x="982.0" y="203.7" width="46" height="146.3" rx="4" fill="#d97706"/>
+<text x="1005.0" y="197.7" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d97706">66.5%</text>
+<text x="978.0" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#111827">S3</text>
+<text x="978.0" y="388" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d97706">+8.45 pp</text>
+<text x="978.0" y="404" text-anchor="middle" font-size="10.5" fill="#4b5563">S3: 5 khúc tồn nhỏ</text>
+</svg>
