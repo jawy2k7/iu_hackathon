@@ -131,6 +131,9 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
             luong = so_luong(0)
 
     if not used_cpp:
+        if luong > 1:
+            from src.song_song import so_luong
+            luong = so_luong(luong)
         warmup()
         if luong <= 1:
             n, layout = solve_layout(L, W, types, deadline, log=log, portfolio=portfolio, trial_log=trial_log, **kw)
@@ -259,8 +262,13 @@ def main(argv: list[str] | None = None) -> int:
         a.goc_mbr, a.thu_tu, a.cap_khac_loai = "duoi5", "rect", True
     luong = 1
     if a.luong != 1:
-        from src.song_song import so_luong
-        luong = so_luong(a.luong)
+        if a.cpp == "tat":
+            from src.song_song import so_luong
+            luong = so_luong(a.luong)
+        else:
+            from src.song_song import so_nhan
+            nhan = so_nhan()
+            luong = max(1, nhan if a.luong <= 0 else min(a.luong, nhan))
     t_main = START if argv is None else time.monotonic()
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
     inp, L, W, types = read_problem(a.input)
