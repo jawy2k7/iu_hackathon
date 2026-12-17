@@ -11,36 +11,71 @@ uint64_t pair_key(int i, int j) {
   return (static_cast<uint64_t>(static_cast<uint32_t>(i)) << 32) | static_cast<uint32_t>(j);
 }
 
-Box edge_box(Vec p, Vec q) {
-  return {std::min(p.x, q.x), std::min(p.y, q.y), std::max(p.x, q.x), std::max(p.y, q.y)};
+struct NearEdge {
+  double rx, ry, sx, sy;
+  double cdx, cdy, inv_cd2;
+  double x0, y0, x1, y1;
+};
+
+inline double pt_seg_d2_pre(double px, double py, double ax, double ay, double abx, double aby, double inv_ab2) {
+  const double apx = px - ax, apy = py - ay;
+  const double t = std::clamp((apx * abx + apy * aby) * inv_ab2, 0.0, 1.0);
+  const double ex = apx - abx * t, ey = apy - aby * t;
+  return ex * ex + ey * ey;
 }
 
 bool poly_poly(const Placed& a, const Placed& b, double g) {
   const double g2 = g * g;
   const Box qa = inflate(a.box, g), qb = inflate(b.box, g);
   const size_t na = a.pts.size(), nb = b.pts.size();
-  // Edges of b near a. No thread_local buffer: MinGW static builds crash destroying it at thread exit.
-  int stack_buf[1024];
-  std::vector<int> heap_buf;
-  int* near_b = stack_buf;
-  if (nb > 1024) {
+  // Precompute edges of b near a (endpoints, bbox, direction, inv_len2) to avoid
+  // repeated gathers, divisions, and cross-TU calls in the O(na * n_near) inner loop.
+  NearEdge stack_buf[512];
+  std::vector<NearEdge> heap_buf;
+  NearEdge* near_b = stack_buf;
+  if (nb > 512) {
     heap_buf.resize(nb);
     near_b = heap_buf.data();
   }
   size_t n_near = 0;
-  for (size_t j = 0; j < nb; ++j)
-    if (boxes_overlap(edge_box(b.pts[j], b.pts[j + 1 == nb ? 0 : j + 1]), qa)) near_b[n_near++] = static_cast<int>(j);
+  for (size_t j = 0; j < nb; ++j) {
+    const Vec r = b.pts[j], s = b.pts[j + 1 == nb ? 0 : j + 1];
+    const double x0 = std::min(r.x, s.x), x1 = std::max(r.x, s.x);
+    if (x1 < qa.x0 || x0 > qa.x1) continue;
+    const double y0 = std::min(r.y, s.y), y1 = std::max(r.y, s.y);
+    if (y1 < qa.y0 || y0 > qa.y1) continue;
+    const double cdx = s.x - r.x, cdy = s.y - r.y;
+    const double cd2 = cdx * cdx + cdy * cdy;
+    near_b[n_near++] = {r.x, r.y, s.x, s.y, cdx, cdy, cd2 > 0.0 ? 1.0 / cd2 : 0.0, x0, y0, x1, y1};
+  }
   if (n_near > 0) {
     for (size_t i = 0; i < na; ++i) {
       const Vec p = a.pts[i], q = a.pts[i + 1 == na ? 0 : i + 1];
-      const Box e = edge_box(p, q);
-      if (!boxes_overlap(e, qb)) continue;
-      const Box ei = inflate(e, g);
+      const double ex0 = std::min(p.x, q.x), ex1 = std::max(p.x, q.x);
+      if (ex1 < qb.x0 || ex0 > qb.x1) continue;
+      const double ey0 = std::min(p.y, q.y), ey1 = std::max(p.y, q.y);
+      if (ey1 < qb.y0 || ey0 > qb.y1) continue;
+      const double eix0 = ex0 - g, eix1 = ex1 + g, eiy0 = ey0 - g, eiy1 = ey1 + g;
+      const double abx = q.x - p.x, aby = q.y - p.y;
+      const double ab2 = abx * abx + aby * aby;
+      const double inv_ab2 = ab2 > 0.0 ? 1.0 / ab2 : 0.0;
       for (size_t k = 0; k < n_near; ++k) {
-        const int j = near_b[k];
-        const Vec r = b.pts[j], s = b.pts[static_cast<size_t>(j) + 1 == nb ? 0 : j + 1];
-        if (!boxes_overlap(edge_box(r, s), ei)) continue;
-        if (seg_seg_dist2(p, q, r, s) < g2) return true;
+        const NearEdge& e = near_b[k];
+        if (e.x1 < eix0 || e.x0 > eix1 || e.y1 < eiy0 || e.y0 > eiy1) continue;
+        if (pt_seg_d2_pre(p.x, p.y, e.rx, e.ry, e.cdx, e.cdy, e.inv_cd2) < g2) return true;
+        if (pt_seg_d2_pre(q.x, q.y, e.rx, e.ry, e.cdx, e.cdy, e.inv_cd2) < g2) return true;
+        if (pt_seg_d2_pre(e.rx, e.ry, p.x, p.y, abx, aby, inv_ab2) < g2) return true;
+        if (pt_seg_d2_pre(e.sx, e.sy, p.x, p.y, abx, aby, inv_ab2) < g2) return true;
+        // All 4 endpoints are >= g away, so touching/collinear cases are already handled when g > 0;
+        // only strict interior crossing remains (plus fallback when g == 0).
+        const double o1 = abx * (e.ry - p.y) - aby * (e.rx - p.x);
+        const double o2 = abx * (e.sy - p.y) - aby * (e.sx - p.x);
+        if ((o1 > 0.0 && o2 < 0.0) || (o1 < 0.0 && o2 > 0.0)) {
+          const double o3 = e.cdx * (p.y - e.ry) - e.cdy * (p.x - e.rx);
+          const double o4 = e.cdx * (q.y - e.ry) - e.cdy * (q.x - e.rx);
+          if ((o3 > 0.0 && o4 < 0.0) || (o3 < 0.0 && o4 > 0.0)) return true;
+        }
+        if (g2 == 0.0 && segs_intersect(p, q, {e.rx, e.ry}, {e.sx, e.sy})) return true;
       }
     }
   }
@@ -159,15 +194,17 @@ double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
     by[j] = static_cast<float>(b.poles[j].c.y - o.y);
     br[j] = static_cast<float>(b.poles[j].r);
   }
+  const float gf = static_cast<float>(g);
   float total = 0;
   for (size_t i = 0; i < na; ++i) {
     const float ax = static_cast<float>(a.poles[i].c.x - o.x), ay = static_cast<float>(a.poles[i].c.y - o.y);
-    const float ar = static_cast<float>(a.poles[i].r + g);
+    const float ar0 = static_cast<float>(a.poles[i].r);
+    const float ar = ar0 + gf;
     float sum = 0;
     for (size_t j = 0; j < nb; ++j) {
       const float dx = ax - bx[j], dy = ay - by[j];
       const float pd = ar + br[j] - std::sqrt(dx * dx + dy * dy);
-      const float m = std::min(ar - static_cast<float>(g), br[j]);
+      const float m = std::min(ar0, br[j]);
       const float eps = std::max(0.5f, 0.05f * m);
       const float v = pd >= eps ? pd : eps * eps / (2 * eps - pd);
       sum += v * m;

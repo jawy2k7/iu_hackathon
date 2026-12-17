@@ -9,9 +9,11 @@
 
 namespace {
 
-constexpr int kMaxTypes = 8;     // only the largest piece types are paired
+constexpr int kMaxTypes = 12;    // largest piece types considered for pairing (still bounded by budget_s)
 constexpr int kDirections = 16;  // approach directions per relative rotation
 constexpr int kRefined = 4;      // best contacts refined by coordinate descent
+
+double fill(const PieceType& t);
 
 Box merge(const Box& a, const Box& b) {
   return {std::min(a.x0, b.x0), std::min(a.y0, b.y0), std::max(a.x1, b.x1), std::max(a.y1, b.y1)};
@@ -49,6 +51,18 @@ Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, d
       const Pose p{r * kPi / 2, hi * cx, hi * cy};
       cs.push_back({p, area_at(p)});
     }
+    // Concave cavity search: ray binary search assumes monotonicity from the origin, which misses
+    // interior pockets (L/T/U/C/crotch cutouts). When piece t is deeply concave, probe a small grid
+    // inside its bounding box to catch interlocking and cavity-nested poses before refinement.
+    if (fill(t) < 0.72 && u.area <= t.area * 1.05) {
+      const double w = ga.box.x1 - ga.box.x0, h = ga.box.y1 - ga.box.y0;
+      for (int gx = 0; gx < 5; ++gx) {
+        for (int gy = 0; gy < 5; ++gy) {
+          const Pose p{r * kPi / 2, ga.box.x0 + (gx + 0.5) * w / 5.0, ga.box.y0 + (gy + 0.5) * h / 5.0};
+          if (free_at(p)) cs.push_back({p, area_at(p)});
+        }
+      }
+    }
   }
   std::sort(cs.begin(), cs.end(), [](const Contact& a, const Contact& b) { return a.area < b.area; });
   cs.resize(std::min<size_t>(cs.size(), kRefined));
@@ -71,17 +85,45 @@ Contact best_contact(const PieceType& t, const PieceType& u, const Placed& ga, d
   return *std::min_element(cs.begin(), cs.end(), [](const Contact& a, const Contact& b) { return a.area < b.area; });
 }
 
-// Keyhole outline: a from its vertex closest to b, bridge, all of b, bridge back.
+// Keyhole outline: a from its vertex closest to b (preferring a non-crossing bridge for concave
+// pockets), bridge, all of b, bridge back.
 Poly keyhole(const Poly& a, const Poly& b) {
-  size_t ia = 0, ib = 0;
-  double best = std::numeric_limits<double>::infinity();
+  auto bridge_clear = [&](size_t ia, size_t ib) {
+    const Vec p = a[ia], q = b[ib];
+    const size_t na = a.size(), nb = b.size();
+    for (size_t k = 0; k < na; ++k) {
+      const size_t kn = (k + 1) % na;
+      if (k == ia || kn == ia) continue;
+      if (segs_intersect(p, q, a[k], a[kn])) return false;
+    }
+    for (size_t k = 0; k < nb; ++k) {
+      const size_t kn = (k + 1) % nb;
+      if (k == ib || kn == ib) continue;
+      if (segs_intersect(p, q, b[k], b[kn])) return false;
+    }
+    return true;
+  };
+  size_t ia = 0, ib = 0, ia_any = 0, ib_any = 0;
+  double best_clear = std::numeric_limits<double>::infinity();
+  double best_any = std::numeric_limits<double>::infinity();
   for (size_t i = 0; i < a.size(); ++i)
-    for (size_t j = 0; j < b.size(); ++j)
-      if (norm2(a[i] - b[j]) < best) {
-        best = norm2(a[i] - b[j]);
+    for (size_t j = 0; j < b.size(); ++j) {
+      const double d2 = norm2(a[i] - b[j]);
+      if (d2 < best_any) {
+        best_any = d2;
+        ia_any = i;
+        ib_any = j;
+      }
+      if (d2 < best_clear && bridge_clear(i, j)) {
+        best_clear = d2;
         ia = i;
         ib = j;
       }
+    }
+  if (!std::isfinite(best_clear)) {
+    ia = ia_any;
+    ib = ib_any;
+  }
   Poly k;
   for (size_t i = 0; i <= a.size(); ++i) k.push_back(a[(ia + i) % a.size()]);
   for (size_t j = 0; j <= b.size(); ++j) k.push_back(b[(ib + j) % b.size()]);

@@ -162,6 +162,7 @@ void prep_circle(PieceType& t, const Instance& inst) {
   t.area = kPi * t.radius * t.radius;
   t.perim = 2 * kPi * t.radius;
   t.size = 2 * t.radius;
+  t.max_radius = t.radius;
   t.poles = {{{0, 0}, t.radius}};
   t.poles_inside = true;
   const bool fits = 2 * t.radius <= std::min(inst.L, inst.W) - 2 * kEdge;
@@ -177,6 +178,9 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   t.area = std::fabs(a);
   t.perim = perimeter(p);
   t.centroid = area_centroid(p);
+  double mr = 0;
+  for (const Vec& v : t.orig) mr = std::max(mr, norm(v - t.centroid));
+  t.max_radius = mr;
   for (Vec& v : p) v = v - t.centroid;
   Poly exact = drop_straight(p);
   Poly s = simplify_outer(exact, pp.simplify_frac * t.area);
@@ -266,6 +270,8 @@ Instance load_instance(const std::string& path) {
   const std::string text = read_file(path);
   const JVal root = JsonParser(text).parse();
   Instance inst;
+  const size_t slash = path.find_last_of("/\\");
+  inst.source_name = (slash == std::string::npos) ? path : path.substr(slash + 1);
   inst.L = get_num(root.get("L"), "L");
   inst.W = get_num(root.get("W"), "W");
   if (inst.L <= 0 || inst.W <= 0) throw std::runtime_error("L and W must be positive");
@@ -277,8 +283,10 @@ Instance load_instance(const std::string& path) {
     if (o->kind == JVal::Str && o->str == "min_length") inst.min_length = true;
   const JVal* pieces = root.get("pieces");
   if (!pieces || pieces->kind != JVal::Arr) throw std::runtime_error("missing pieces array");
-  for (const JVal& pv : pieces->arr) {
+  for (size_t idx = 0; idx < pieces->arr.size(); ++idx) {
+    const JVal& pv = pieces->arr[idx];
     PieceType t;
+    t.orig_index = static_cast<int>(idx);
     const JVal* id = pv.get("id");
     if (!id || id->kind != JVal::Str) throw std::runtime_error("piece without string id");
     t.id = id->str;

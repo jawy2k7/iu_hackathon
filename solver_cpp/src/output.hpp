@@ -12,5 +12,8 @@ struct Placement {
 };
 
 // Assigns items to complete sets, verifies the exact geometry and drops offenders until valid.
-std::vector<Placement> finalize(const Instance& inst, std::vector<Item> items, int* n_sets);
+// When allow_angle_nudge is true, applies a tiny rotation nudge only if a pair would trigger
+// the web checker's parallel-edge false intersection bug.
+std::vector<Placement> finalize(const Instance& inst, std::vector<Item> items, int* n_sets,
+                                bool allow_angle_nudge = true);
 void write_solution(const std::string& path, const Instance& inst, const std::vector<Placement>& pl);

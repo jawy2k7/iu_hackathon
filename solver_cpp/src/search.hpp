@@ -66,8 +66,8 @@ class Searcher {
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
-  void continue_strip(Layout& L);  // keeps shrinking a feasible strip layout until the deadline
-  bool shrink_to(Layout& T, double goal);
+  void continue_strip(Layout& L, double start_shrink = -1.0);  // keeps shrinking a feasible strip layout until the deadline
+  bool shrink_to(Layout& T, double goal, double start_shrink = -1.0);
   bool separate(Layout& L);
   const SearchStats& stats() const { return st_; }
 

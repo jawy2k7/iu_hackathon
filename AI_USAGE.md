@@ -10,7 +10,9 @@ Mỗi khi dùng AI để sinh code, viết tài liệu hoặc phân tích, hãy 
 |---|---|---|
 | Claude (Anthropic) | | Lên kế hoạch, sinh code, giải thích đề |
 | Gemini (Google) | | Phân tích EDA |
-| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code công cụ kiểm tra: verifier, vẽ SVG, sinh test khó |
+| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code công cụ kiểm tra và lõi solver C++ (`solver_cpp/`) |
+| Claude Code (Anthropic) | Claude Sonnet 5.5 | Phát triển chế độ MR2 (`--sets`), công cụ MR2, benchmark và báo cáo |
+| Antigravity (Google) | Gemini | Tóm tắt, sửa lỗi MR2, tương thích web checker, tinh chỉnh GLS, tối ưu hình học & test tự động |
 
 ## Nhật ký sử dụng
 
@@ -30,6 +32,12 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 09/12/2026 | scripts/gen_stress.py, tests/stress/ | Claude Code (Opus 5.5) | Sinh toàn bộ | Sinh 14 bộ test khó (hình tròn, 256 đỉnh, 30 loại/40 mảnh, L/T/U/sao, n = 0/1/2, khe đúng 1 mm, xoay chéo) và bộ ngẫu nhiên | |
 | 09/12/2026 | tests/test_verifier.py | Claude Code (Opus 5.5) | Sinh toàn bộ | 34 test cho verifier, gồm ví dụ trong đề và lời giải dựng tay cho các ca stress | |
 | 09/12/2026 | src/verifier.py, scripts/draw_svg.py, scripts/gen_stress.py, tests/test_verifier.py | Claude Code (Opus 5.5) | Sinh toàn bộ | Thêm type hint, docstring tiếng Việt và test ví dụ xoay R1 90° trong đề | |
+| 09/12/2026 | solver_cpp/src/ (toàn bộ solver C++), solver_cpp/tools/ (checker.py, viz.py, bench.py, gen_stress.py), solver_cpp/README.md | Claude Code (Opus 5.5) | Sinh toàn bộ | Solver strip packing + GLS kiểu sparrow, ghép khối + knapsack, kiểm tra cuối trên hình gốc, checker độc lập và tài liệu | |
+| 09–10/12/2026 | solver_cpp/src/ (layout, search, shape, features, learned, tiling, pairs, main), solver_cpp/ml/ | Claude Code (Opus 5.5) | Sinh toàn bộ | Tăng tốc GLS, prior góc xoay LightGBM, khối tuần hoàn, ghép đôi keyhole, knapsack hỗn hợp | |
+| 11–14/12/2026 | solver_cpp/src/ (pairs, tiling, layout, search, main), solver_cpp/ml/kaggle/, solver_cpp/EXPERIMENTS.md | Claude Code (Opus 5.5) | Sinh toàn bộ | Gộp nhóm, cắt chu kỳ ít thò, 24 pole, pool 20 + noimp 100 kiểu sparrow, pipeline Kaggle 1000 đề và nhật ký thí nghiệm | |
+| 15/12/2026 | solver_cpp/src/main.cpp, shape.*, search.*, solver_cpp/tools/ (bench_mr2, mr2_table, mr2_stock, mr2_multi, mr2_defects), docs/mr2/demo.html | Claude Code (Sonnet 5.5) | Sinh toàn bộ | Chế độ MR2 `--sets N`, `--grain`, `--block`, cầu nối đề gốc, bảng L(N), kho khúc tồn, đa size, vải lỗi và trang demo | |
+| 16/12/2026 | solver_cpp/tools/ (mr2_cutplan, mr2_quote, mr2_knife, mr2_predict, mr2_compose, mr2_ab_compose, mr2_split.json), results/mr2/, solver_cpp/EXPERIMENTS.md | Claude Code (Sonnet 5.5) | Sinh toàn bộ | Công cụ kế hoạch/đường dao/dự đoán ML, chạy 1000 đề N=5/10/20, A/B `fine`, đính chính T3, so sánh sparrow và chia dữ liệu cố định | |
+| 17/12/2026 | solver_cpp/src/ (main, output, shape, layout, search, pairs), solver_cpp/build.sh, solver_cpp/tools/ (mr2_run, mr2_multi, mr2_defects, mr2_predict), tests/test_mr2.py, docs/mr2/README.md, solver_cpp/EXPERIMENTS.md | Antigravity (Gemini) | Sinh một phần | Sửa lỗi `--report` khi n=0, sửa lỗi bỏ phí 60% thời gian & tách cặp Stage 2, xuất `piece_ref`/`rotation`/`x`/`y` + bảo vệ cạnh song song web checker, tối ưu `poly_poly` & ghép cặp hốc lõm, tinh chỉnh bước co mịn MR2 (A/B 80 cặp: −2,09%, thắng 71/74), tích hợp công cụ đa size/vải lỗi/dự đoán thuần NumPy và bộ test tự động | |
 | | src/io_json.py | | | | |
 | | src/geometry.py | | | | |
 | | scripts/benchmark.py | | | | |

@@ -361,8 +361,8 @@ void Searcher::squeeze(Layout& L, double new_strip) {
 
 // Shrinks the (feasible) strip of T toward `goal` by squeeze + separate (+ compaction).
 // Returns true when T.strip <= goal; T is always left feasible.
-bool Searcher::shrink_to(Layout& T, double goal) {
-  double step = P_.shrink_init * T.strip;
+bool Searcher::shrink_to(Layout& T, double goal, double start_shrink) {
+  double step = (start_shrink > 0 ? start_shrink : P_.shrink_init) * T.strip;
   int fails = 0;
   while (T.strip > goal && !dl_.expired()) {
     const double max_step = P_.shrink_init * T.strip, min_step = P_.shrink_min * T.strip;
@@ -432,7 +432,12 @@ bool Searcher::swap_large(Layout& T) {
     const int i = idx[rng_.below(std::min(pool, idx.size()))], j = idx[rng_.below(std::min(pool, idx.size()))];
     if (T.items[i].type == T.items[j].type) continue;
     std::vector<Item> its = T.items;
-    std::swap(its[i].pose, its[j].pose);
+    if (P_.grain) {
+      std::swap(its[i].pose.x, its[j].pose.x);
+      std::swap(its[i].pose.y, its[j].pose.y);
+    } else {
+      std::swap(its[i].pose, its[j].pose);
+    }
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
       continue;
@@ -474,6 +479,15 @@ void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
   continue_strip(L);
 }
 
-void Searcher::continue_strip(Layout& L) {
-  while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0);
+void Searcher::continue_strip(Layout& L, double start_shrink) {
+  double s = start_shrink > 0 ? start_shrink : P_.shrink_init;
+  while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) {
+    shrink_to(L, 0.0, s);
+    // After failing max_fails times at shrink_min, perturb and resume near shrink_min
+    // instead of wasting 4 doomed large-step separations from shrink_init.
+    if (!dl_.expired()) {
+      disrupt(L);
+      s = std::min(P_.shrink_init, 2.0 * P_.shrink_min);
+    }
+  }
 }

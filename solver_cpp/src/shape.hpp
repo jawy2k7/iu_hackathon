@@ -15,9 +15,11 @@ struct Pole {
 
 struct PieceType {
   std::string id;
+  int orig_index = 0;   // 0-based index in input JSON pieces array (for web piece_ref A,B,...)
   int qty = 1;
   bool circle = false;
   double radius = 0;
+  double max_radius = 0;  // max distance from centroid to orig vertices (or radius for circle)
   Poly orig;            // input vertices in input order (output must keep this order)
   Vec centroid;         // area centroid of the input polygon
   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
@@ -34,6 +36,7 @@ struct PieceType {
 
 struct Instance {
   double L = 0, W = 0;
+  std::string source_name;    // basename of input JSON file (for web piece_ref)
   std::vector<PieceType> types;
   double set_area = 0;
   int pieces_per_set = 0;

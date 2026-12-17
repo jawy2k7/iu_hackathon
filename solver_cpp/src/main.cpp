@@ -41,6 +41,10 @@ struct Args {
   int config = -1;         // forced configuration index (-1: learned choice)
   int block = 0;           // MR2: >0 and sets > block: pack blocks of <= block sets and concatenate them (L(a+b) <= L(a)+L(b)+gap)
   int sets = 0;            // >0: MR2 mode, strip-pack exactly this many sets as short as possible
+  double stage1_frac = 0.40;  // MR2: fraction of budget for Stage 1 (diverse single+pairs) before Stage 2 focus
+  double focus_tol = 1.02;    // MR2 Stage 2: keep Stage 1 candidates within focus_tol * best_len
+  bool custom_shrink_init = false;
+  bool custom_shrink_min = false;
   SearchParams params;
 };
 
@@ -112,6 +116,15 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--grain") { a.params.grain = true; a.pairs = false; }
     else if (s == "--block") { const char* v = next(); if (!v) return false; a.block = std::max(0, std::atoi(v)); }
     else if (s == "--sets") { const char* v = next(); if (!v) return false; a.sets = std::max(1, std::atoi(v)); }
+    else if (s == "--stage1") { const char* v = next(); if (!v) return false; a.stage1_frac = std::clamp(std::atof(v), 0.1, 1.0); }
+    else if (s == "--focus-tol") { const char* v = next(); if (!v) return false; a.focus_tol = std::clamp(std::atof(v), 1.0, 2.0); }
+    else if (s == "--noimp") { const char* v = next(); if (!v) return false; a.params.sep_no_improve = std::max(10, std::atoi(v)); }
+    else if (s == "--pool") { const char* v = next(); if (!v) return false; a.params.pool_tries = std::max(0, std::atoi(v)); }
+    else if (s == "--shrink-init") { const char* v = next(); if (!v) return false; a.params.shrink_init = std::clamp(std::atof(v), 0.0005, 0.1); a.custom_shrink_init = true; }
+    else if (s == "--shrink-min") { const char* v = next(); if (!v) return false; a.params.shrink_min = std::clamp(std::atof(v), 0.0001, 0.02); a.custom_shrink_min = true; }
+    else if (s == "--disrupt") { const char* v = next(); if (!v) return false; a.params.disrupt_every = std::max(1, std::atoi(v)); }
+    else if (s == "--max-fails") { const char* v = next(); if (!v) return false; a.params.max_fails = std::max(1, std::atoi(v)); }
+    else if (s == "--strikes") { const char* v = next(); if (!v) return false; a.params.sep_strikes = std::max(1, std::atoi(v)); }
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }
     else if (s == "--tile-frac") { const char* v = next(); if (!v) return false; a.tile_frac = std::clamp(std::atof(v), 0.0, 1.0); }
     else if (s == "--time") { const char* v = next(); if (!v) return false; a.time = std::atof(v); }
@@ -309,14 +322,21 @@ void worker(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, in
   }
 }
 
-// MR2: pack exactly `n` sets into the shortest strip (any length). Half of the workers use single pieces,
-// half use nesting pairs as rigid items (when available); the shortest feasible layout wins.
-std::vector<Item> sets_mode(const Instance& inst, const Args& a, int n, int threads, Deadline dl, Clock::time_point t0) {
+struct SetCand {
+  std::vector<Item> items;
+  double len = 1e18;
+  bool paired = false;
+};
+
+// MR2 Stage 1: pack exactly `n` sets into the shortest strip (any length). Half of the workers use
+// single pieces, half use nesting pairs as rigid items (when available) and then expand them back to
+// individual pieces ready for Stage 2 refinement.
+std::vector<SetCand> sets_stage1(const Instance& inst, const Args& a, int n, int threads, Deadline dl,
+                                 Clock::time_point t0) {
   Pairing pr;
   if (a.pairs && threads >= 2) pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time));
   const bool have_pairs = !pr.parts.empty();
-  struct Res { std::vector<Item> items; double len = 1e18; };
-  std::vector<Res> res(threads);
+  std::vector<SetCand> res(threads);
   std::vector<std::thread> pool;
   for (int k = 0; k < threads; ++k)
     pool.emplace_back([&, k]() {
@@ -327,26 +347,91 @@ std::vector<Item> sets_mode(const Instance& inst, const Args& a, int n, int thre
           Searcher S(pr.inst, a.params, seed, dl);
           Layout LP(pr.inst, inst.L);
           S.minimize_pool(LP, pair_pool(pr, n));
-          L.rebuild(expand_pairs(pr, LP.items), LP.strip);
-          Searcher S2(inst, a.params, seed + 7, dl);  // pieces again: the split layout may shrink further
-          S2.continue_strip(L);
+          L.rebuild(expand_pairs(pr, LP.items), inst.L);
+          L.strip = L.max_x() + kEdge;
+          if (L.n_pairs() > 0) {
+            Searcher Sfix(inst, a.params, seed + 7, Deadline{Clock::now() + std::chrono::milliseconds(300)});
+            Sfix.separate(L);
+          }
+          res[k].paired = true;
         } else {
           Searcher S(inst, a.params, seed, dl);
           S.minimize_strip(L, n);
         }
-        res[k].items = L.items;
-        res[k].len = L.max_x() + kEdge;
+        if (L.n_pairs() == 0 && !L.items.empty()) {
+          res[k].items = std::move(L.items);
+          res[k].len = L.max_x() + kEdge;
+        }
       } catch (const std::exception& e) {
         std::fprintf(stderr, "worker %d stopped: %s\n", k, e.what());
       }
     });
   for (auto& th : pool) th.join();
-  int bi = 0;
   for (int k = 0; k < threads; ++k) {
-    if (!a.quiet) std::fprintf(stderr, "[%6.2fs] worker %d (%s): length %.1f\n", seconds_since(t0), k, have_pairs && k % 2 ? "pairs" : "single", res[k].len);
-    if (res[k].len < res[bi].len) bi = k;
+    if (!a.quiet)
+      std::fprintf(stderr, "[%6.2fs] stage1 worker %d (%s): length %.1f\n", seconds_since(t0), k,
+                   res[k].paired ? "pairs" : "single", res[k].len);
   }
-  return res[bi].items;
+  std::sort(res.begin(), res.end(), [](const SetCand& u, const SetCand& v) { return u.len < v.len; });
+  return res;
+}
+
+// MR2 Stage 2: continue shrinking the best feasible Stage 1 candidate(s) on individual pieces until dl.
+// Expands paired layouts get individual-piece refinement here, and threads focus on the strongest basin(s).
+std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::vector<SetCand>& cands,
+                              int threads, Deadline dl, Clock::time_point t0) {
+  std::vector<const SetCand*> close;
+  for (const SetCand& c : cands) {
+    if (c.items.empty()) continue;
+    if (close.empty() || c.len <= close[0]->len * a.focus_tol) close.push_back(&c);
+  }
+  if (close.empty()) return {};
+  if (dl.expired()) return close[0]->items;
+
+  std::vector<SetCand> res(threads);
+  std::vector<std::thread> pool;
+  for (int k = 0; k < threads; ++k)
+    pool.emplace_back([&, k]() {
+      try {
+        const SetCand& src = *close[static_cast<size_t>(k) % close.size()];
+        const uint64_t seed = a.seed * 1000003ULL + 104729ULL + k;
+        Layout L(inst, src.len);
+        L.rebuild(src.items, src.len);
+        Searcher S(inst, a.params, seed, dl);
+        // Paired layouts were just expanded into individual pieces and may still have quick gains
+        // from slightly larger steps; already-converged single layouts resume near shrink_min.
+        const double s0 = src.paired ? std::min(a.params.shrink_init, 4.0 * a.params.shrink_min)
+                                     : std::min(a.params.shrink_init, 2.0 * a.params.shrink_min);
+        S.continue_strip(L, s0);
+        if (L.n_pairs() == 0 && !L.items.empty()) {
+          res[k].items = std::move(L.items);
+          res[k].len = L.max_x() + kEdge;
+          res[k].paired = src.paired;
+        }
+      } catch (const std::exception& e) {
+        std::fprintf(stderr, "stage2 worker %d stopped: %s\n", k, e.what());
+      }
+    });
+  for (auto& th : pool) th.join();
+  const std::vector<Item>* best_items = &close[0]->items;
+  double best_len = close[0]->len;
+  for (int k = 0; k < threads; ++k) {
+    if (!a.quiet)
+      std::fprintf(stderr, "[%6.2fs] stage2 worker %d (from %s): length %.1f\n", seconds_since(t0), k,
+                   res[k].paired ? "pairs" : "single", res[k].len);
+    if (!res[k].items.empty() && res[k].len < best_len) {
+      best_len = res[k].len;
+      best_items = &res[k].items;
+    }
+  }
+  return *best_items;
+}
+
+std::vector<Item> sets_mode(const Instance& inst, const Args& a, int n, int threads, Deadline dl, Clock::time_point t0) {
+  const auto rem = std::chrono::duration<double>(dl.t - Clock::now());
+  const Deadline dl1{Clock::now() + std::chrono::duration_cast<Clock::duration>(rem * a.stage1_frac)};
+  std::vector<SetCand> cands = sets_stage1(inst, a, n, threads, dl1, t0);
+  return sets_stage2(inst, a, cands, threads, dl, t0);
 }
 
 // MR2 for large N: solve ceil(n/block) independent blocks, then place them end to end (theory T3).
@@ -420,6 +505,11 @@ int main(int argc, char** argv) {
       double gain = 0;
       const int c = a.config >= 0 ? a.config : (a.sets > 0 ? config_index("fine") : choose_config(inst, &gain));
       apply_config(c, pp, a.params);
+      if (a.sets > 0 && a.config < 0) {
+        // Tuned on mr2_split.json phat_trien (75 pairs, N=5,10): finer shrink steps suit longer MR2 strips.
+        if (!a.custom_shrink_init) a.params.shrink_init = 0.007;
+        if (!a.custom_shrink_min) a.params.shrink_min = 0.0005;
+      }
       if (c != 0) preprocess(inst, pp);
       a.prep = pp;
       if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
@@ -429,6 +519,13 @@ int main(int argc, char** argv) {
     try {
       write_solution(a.out, Instance{}, {});  // an empty layout is always valid (n = 0)
     } catch (const std::exception&) {
+    }
+    if (a.sets > 0 && !a.report.empty()) {
+      std::ofstream rf(a.report);
+      rf << "{\"mr2\":true,\"status\":\"error\",\"sets\":0,\"requested\":" << a.sets
+         << ",\"length\":0.0000,\"length_needed\":0.0000,\"density\":0.0000,\"lower_bound\":0.0000,"
+            "\"leftover\":{\"x0\":0.0000,\"length\":0.0000,\"width\":0.0000},\"time_s\":"
+         << seconds_since(t0) << "}\n";
     }
     return 1;
   }
@@ -444,25 +541,32 @@ int main(int argc, char** argv) {
   const int n_ub = impossible ? 0 : static_cast<int>(std::min(1e7, std::floor(inst.L * inst.W / inst.set_area)));
 
   std::vector<Item> best;
-  if (a.sets > 0 && !impossible) {
+  const bool allow_nudge = !a.params.grain;
+  if (a.sets > 0) {
+    if (impossible) {
+      write_solution(a.out, inst, {});
+      char b0[600];
+      const double lb = inst.W > 0 ? a.sets * inst.set_area / inst.W : 0.0;
+      std::snprintf(b0, sizeof b0,
+        "{\"mr2\":true,\"status\":\"infeasible\",\"sets\":0,\"requested\":%d,\"length\":0.0000,\"length_needed\":0.0000,"
+        "\"density\":0.0000,\"lower_bound\":%.4f,\"leftover\":{\"x0\":0.0000,\"length\":%.4f,\"width\":%.4f},\"time_s\":%.2f}",
+        a.sets, lb, inst.L, inst.W, seconds_since(t0));
+      std::fprintf(stderr, "%s\n", b0);
+      if (!a.report.empty()) { std::ofstream rf(a.report); rf << b0 << "\n"; }
+      return 3;
+    }
     const double Lorig = inst.L;
-    inst.L = std::max(inst.L, 3.0 * a.sets * inst.set_area / inst.W + 3000.0);  // MR2: length is free
-    const double reserve = 1.5 + 0.02 * a.time;
-    const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::max(0.5, a.time - reserve)))};
+    const double reserve = std::min(1.5, 0.08 * a.time + 0.15) + 0.02 * a.time;
+    const auto budget = std::chrono::duration<double>(std::max(0.3, a.time - reserve));
+    const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(budget)};
     const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
     int req = a.sets;
-    // First try at 60% of the budget; if N sets need more than the sheet, retry with fewer sets (largest that fits).
-    const auto budget = std::chrono::duration<double>(std::max(0.5, a.time - reserve));
-    const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * 0.4)};
-    best = sets_tiled(inst, a, req, threads, dl_first, t0);
-    auto need_of = [&](const std::vector<Item>& its) { double nd = 0; Placed q; for (const Item& it : its) { transform_shape(inst.types[it.type], it.pose, q); nd = std::max(nd, q.box.x1); } return nd; };
-    const double first_need = need_of(best);
-    if (first_need > Lorig) {
-      // N sets do not fit in the sheet with the strip packer: use the original-problem solver on the real sheet,
-      // then keep the N sets that end furthest left (removing sets keeps a layout valid).
+
+    auto run_original_fallback = [&](double need_est) -> int {
       inst.L = Lorig;
       Args a2 = a;
-      a2.time = seconds_since(t0) + std::max(1.0, budget.count() * 0.6) + reserve;
+      const double rem_s = std::max(0.5, std::chrono::duration<double>(dl.t - Clock::now()).count());
+      a2.time = seconds_since(t0) + rem_s + reserve;
       std::vector<Item> orig = original_pipeline(inst, a2, n_ub, t0);
       // keep, per piece type, the N*qty pieces that end furthest left: N complete sets with the shortest strip
       std::vector<std::vector<std::pair<double, size_t>>> by_type(inst.types.size());
@@ -474,7 +578,7 @@ int main(int argc, char** argv) {
         for (size_t k = 0; k < std::min(want, by_type[t].size()); ++k) sel.push_back(orig[by_type[t][k].second]);
       }
       int keep = 0;
-      std::vector<Placement> pl = finalize(inst, sel, &keep);
+      std::vector<Placement> pl = finalize(inst, sel, &keep, allow_nudge);
       double used = 0;
       for (const Placement& p : pl) { Placed h; transform_shape(inst.types[p.type], p.pose, h); used = std::max(used, h.box.x1); }
       write_solution(a.out, inst, pl);
@@ -482,12 +586,49 @@ int main(int argc, char** argv) {
       std::snprintf(b2, sizeof b2,
         "{\"mr2\":true,\"status\":\"%s\",\"sets\":%d,\"requested\":%d,\"length\":%.4f,\"length_needed\":%.4f,\"density\":%.4f,"
         "\"lower_bound\":%.4f,\"leftover\":{\"x0\":%.4f,\"length\":%.4f,\"width\":%.4f},\"source\":\"original\",\"time_s\":%.2f}",
-        keep == req ? "ok" : "infeasible", keep, req, used, first_need, used > 0 ? keep * inst.set_area / (inst.W * used) : 0.0,
+        keep == req ? "ok" : "infeasible", keep, req, used, need_est, used > 0 ? keep * inst.set_area / (inst.W * used) : 0.0,
         req * inst.set_area / inst.W, used, std::max(0.0, Lorig - used), inst.W, seconds_since(t0));
       std::fprintf(stderr, "%s\n", b2);
       if (!a.report.empty()) { std::ofstream rf(a.report); rf << b2 << "\n"; }
       return keep == req ? 0 : 3;
+    };
+
+    // If mathematically impossible to fit req sets in Lorig (even at 100% density),
+    // dedicate 100% of budget directly to the original-problem solver for maximum feasible sets.
+    if (req > n_ub) {
+      return run_original_fallback(req * inst.set_area / inst.W);
     }
+
+    inst.L = std::max(inst.L, 3.0 * a.sets * inst.set_area / inst.W + 3000.0);  // MR2: length is free
+    auto need_of = [&](const std::vector<Item>& its) {
+      double nd = 0;
+      Placed q;
+      for (const Item& it : its) { transform_shape(inst.types[it.type], it.pose, q); nd = std::max(nd, q.box.x1); }
+      return nd;
+    };
+
+    if (a.block > 0 && req > a.block) {
+      const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * a.stage1_frac)};
+      best = sets_tiled(inst, a, req, threads, dl_first, t0);
+      const double first_need = need_of(best);
+      if (first_need > Lorig) return run_original_fallback(first_need);
+      if (!best.empty() && !dl.expired()) {
+        std::vector<SetCand> cands{{best, first_need + kEdge, false}};
+        best = sets_stage2(inst, a, cands, threads, dl, t0);
+      }
+    } else {
+      // Stage 1: diverse single + paired strip packing; check if req sets fit in Lorig.
+      const auto dl1 = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * a.stage1_frac)};
+      std::vector<SetCand> cands = sets_stage1(inst, a, req, threads, dl1, t0);
+      const double first_need = cands.empty() || cands[0].items.empty() ? 1e18 : need_of(cands[0].items);
+      if (first_need > Lorig) {
+        return run_original_fallback(first_need);
+      }
+      // Stage 2: req sets fit in Lorig -> use remaining budget to refine the best candidate(s)
+      // on individual pieces (this also refines expanded paired layouts).
+      best = sets_stage2(inst, a, cands, threads, dl, t0);
+    }
+    inst.L = Lorig;
     // Keep only pieces inside the real sheet; incomplete sets are dropped by finalize (removing a set keeps validity).
     std::vector<Item> kept;
     Placed g;
@@ -496,7 +637,7 @@ int main(int argc, char** argv) {
     double need = 0;
     for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); need = std::max(need, g.box.x1); }
     int ns = 0;
-    std::vector<Placement> pl = finalize(inst, fits ? best : kept, &ns);
+    std::vector<Placement> pl = finalize(inst, fits ? best : kept, &ns, allow_nudge);
     write_solution(a.out, inst, pl);
     double used = 0;
     for (const Placement& p : pl) { Placed h; Item tmp; tmp.type = p.type; tmp.pose = p.pose; transform_shape(inst.types[tmp.type], tmp.pose, h); used = std::max(used, h.box.x1); }
@@ -514,7 +655,7 @@ int main(int argc, char** argv) {
 
   int n = 0;
   try {
-    write_solution(a.out, inst, finalize(inst, best, &n));
+    write_solution(a.out, inst, finalize(inst, best, &n, allow_nudge));
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
     n = 0;

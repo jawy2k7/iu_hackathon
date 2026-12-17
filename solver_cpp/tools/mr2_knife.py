@@ -79,9 +79,10 @@ def main():
     pts = [start_pt(p) for p in pls]
     file_len = tour_len(pts, list(range(len(pts))))
     o1 = nn(pts); nn_len = tour_len(pts, o1); o2, opt_len = two_opt(pts, o1)
+    saving = round(100 * (1 - opt_len / file_len), 1) if file_len > 0 else 0.0
     print(json.dumps({"pieces": len(pls), "cut_perimeter_m": round(sum(perimeter(p, radius) for p in pls) / 1000, 2),
                       "air_travel_file_order_m": round(file_len / 1000, 2), "air_travel_nn_m": round(nn_len / 1000, 2),
-                      "air_travel_2opt_m": round(opt_len / 1000, 2), "saving_pct": round(100 * (1 - opt_len / file_len), 1),
+                      "air_travel_2opt_m": round(opt_len / 1000, 2), "saving_pct": saving,
                       "parallel_edges_near_m": round(near_parallel(pls, a.near) / 1000, 2)}))
     if a.order_out: json.dump(o2, open(a.order_out, "w"))
 

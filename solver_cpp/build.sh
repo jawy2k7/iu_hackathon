@@ -5,7 +5,13 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p bin
-FLAGS="-std=c++17 -O3 -fno-math-errno -fno-trapping-math -ffp-contract=off -Wall -Wextra ${STATIC--static}"
+if [ "${STATIC+x}" != "x" ]; then
+  case "$(uname -s)" in
+    Darwin) STATIC="" ;;
+    *) STATIC="-static" ;;
+  esac
+fi
+FLAGS="-std=c++17 -O3 -fno-math-errno -fno-trapping-math -ffp-contract=off -Wall -Wextra ${STATIC}"
 ${CXX:-g++} $FLAGS -pthread -o bin/nest src/*.cpp
 echo "built $(pwd)/bin/nest"
 if [ "$1" = "--ml" ]; then  # training-data harness for ml/gen_data.py

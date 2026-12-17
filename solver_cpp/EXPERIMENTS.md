@@ -182,3 +182,24 @@ Kết luận: mật độ gần như không đổi theo N (khoảng 0.79 đến 
 - Khớp khối xoay 180 độ (`tools/mr2_mesh.py`): chỉ rút 0,02 đến 0,15%, bỏ.
 - sparrow 0.3.0 (MIT, `min_item_separation`=1,0005, xoay liên tục, 2 luồng) so với lõi C++ cùng thời gian: N=10, 15 s, 10 đề: lõi C++ ngắn hơn trung bình 2,07%, thắng 10/10; N=20, 60 s, 5 đề: C++ thắng 5/5 (khoảng 1 đến 3%). Chưa kiểm hợp lệ đầu ra sparrow vì không cần dùng.
 - Số liệu: `results/mr2/ab_compose_dev.csv`, `ab_compose_fair.csv`, `sp_cmp10.csv`, `sp_cmp5_n20_60.csv`.
+
+### 9h. Cải tiến MR2: sửa lỗi ngân sách thời gian, tách cặp Stage 2, bước co mịn, tương thích web checker (17/12/2026)
+- **Sửa 3 lỗi kỹ thuật trong lõi MR2:**
+  1. Lỗi `--report` với đề không khả thi (`n = 0`, vd. `s02`, `s03`): nay luôn ghi báo cáo JSON mới (`status: "infeasible"`, `sets: 0`), xuất nghiệm rỗng hợp lệ và trả mã thoát `3`.
+  2. Lỗi lãng phí 60% thời gian & chết bước tách cặp trong `main.cpp`: trước đây `sets_tiled` chỉ chạy `0,4 * budget` rồi thoát ngay khi khả thi (biến `dl` không dùng), và `S2.continue_strip` sau `expand_pairs` nhận `dl` đã hết hạn nên chạy 0 vòng. Nay tách rõ **Stage 1 (40%, single + pairs)** → kiểm khả thi trong `Lorig` → **Stage 2 (60%, tách cặp ra mảnh rời và tiếp tục co dải các phương án tốt nhất)**; khôi phục `inst.L = Lorig` trước `finalize()`; nếu `req > n_ub` chuyển thẳng sang `original_pipeline` với 100% thời gian; sửa `continue_strip` không nhảy lại bước co 1% sau khi đã hội tụ ở `shrink_min`.
+  3. Tương thích web checker (`output.cpp`, `shape.cpp`): xuất thêm `piece_ref` (`<basename>::<A..Z,AA..>`), `rotation`, `x`, `y` khớp `re()` (< 1e-9 mm), và bộ bảo vệ `fix_web_parallel_edges` xoay lệch $\delta$ siêu nhỏ chỉ khi phát hiện cặp cạnh song song gây báo sai ở hàm `un()` của web checker (tắt khi dùng `--grain` để giữ đúng 0°/180°).
+  4. Sửa lỗi `--grain` trong `search.cpp` (`swap_large` trước đây tráo cả `pose.th` giữa hai loại mảnh có `theta0` khác nhau làm lệch góc sợi): khi bật `--grain` chỉ tráo tọa độ `(x, y)`, giữ nguyên góc 0°/180° của từng mảnh. Sửa lỗi chia 0 ở `mr2_knife.py` khi đầu ra rỗng.
+- **Tối ưu hình học & ghép cặp mảnh lõm:**
+  - `layout.cpp`: tính trước tọa độ/bbox/nghịch đảo bình phương độ dài cạnh trong `poly_poly` và đưa hằng ra ngoài vòng trong `overlap_proxy`.
+  - `pairs.cpp`: tăng `kMaxTypes` 8 → 12 (vẫn giới hạn 2% thời gian), bổ sung quét lưới 5×5 trong hộp bao khi mảnh lõm sâu (`fill < 0.72`) để tìm tư thế cài vào hốc lõm, chọn cầu nối `keyhole` không cắt cạnh.
+- **Chỉnh tham số GLS cho MR2 trên `phat_trien` (không chạm `giu_rieng`):**
+  - Vòng 1 (`phat_trien[0:15]`, N ∈ {5, 10}, 30 cặp, 6 s, 2 luồng): giảm kiên nhẫn (`noimp 60/70`, `strikes 2`, `pool 10/15`, `shrink-init 0.02`, `stage1 0.30`) đều kém hơn mặc định +0,21% đến +0,37%.
+  - Vòng 2 (`phat_trien[0:15]`, 30 cặp): bước co mịn `--shrink-init 0.007 --shrink-min 0.0005` thắng **−0,379% ± 0,178%** (18/12, Wilcoxon p = 0,046).
+  - Kiểm chứng chéo độc lập (`phat_trien[15:40]`, 45 cặp ok): `--shrink-init 0.007 --shrink-min 0.0005` tiếp tục thắng **−0,156% ± 0,171%** (27/18; gộp 75 cặp: thắng 45/75, TB −0,245%). Đã đặt làm mặc định riêng cho chế độ `--sets` (chế độ đề gốc giữ nguyên 0,01 / 0,001).
+- **Đo A/B chốt so với `mr2-tools` gốc trên 40 đề chưa đụng thuộc `phat_trien[40:80]`** (N ∈ {5, 10}, 80 cặp, 8 s, 2 luồng, xen kẽ thứ tự chạy; `results/mr2/ab_mr2_improve_dev40_8s.csv`):
+  - **80/80 hợp lệ** theo checker, `max_t = 7,10 s < 8,0 s`.
+  - **N = 5 (40 cặp ok):** L ngắn hơn **−1,959% ± 0,201%** (trung vị −1,564%), u: 0,8041 → 0,8201 (+1,60 điểm %), thắng **39/40**, Wilcoxon p = 4,32e-08.
+  - **N = 10 (34 cặp ok):** L ngắn hơn **−2,241% ± 0,231%** (trung vị −2,214%), u: 0,7988 → 0,8171 (+1,83 điểm %), thắng **32/34**, Wilcoxon p = 9,26e-07 (6 ca không vừa: tổng bộ 45 = 45).
+  - **Gộp (74 cặp ok):** L ngắn hơn **−2,088% ± 0,151%** (trung vị −1,864%), u: 0,8017 → 0,8187 (+1,71 điểm %), thắng **71/74**, Wilcoxon **p = 3,38e-13**.
+- **Đo 3 seed trên đề mẫu & ca khó (N = 5, 8 s, 2 luồng):** `set_000000` 1003,2 → 988,3 mm (**−1,49%**, u 0,8339 → 0,8465); `s09_max_types` (30 loại mảnh) 2860,4 → 2799,8 mm (**−2,12%**, u 0,5820 → 0,5945); `s10_concave_LTU_star` (L/T/U/sao lõm) 2833,3 → 2704,1 mm (**−4,56%**, u 0,5882 → 0,6165, +2,83 điểm %).
+- **Công cụ & kiểm thử bổ sung:** `mr2_run.py` (wrapper bắt buộc qua checker + `src/verifier.py` + kiểm định dạng web, tùy chọn `node check.mjs`), tích hợp & sửa lỗi `mr2_multi.py` (đa size S/M/L, sửa biên hình tròn) và `mr2_defects.py` (vải lỗi, giữ đồng bộ `rotation/x/y`), nâng cấp `mr2_predict.py` chạy không cần `scikit-learn` (RBF Kernel Ridge thuần NumPy + chống rò rỉ dữ liệu, MAE 0,012 trên 599 đề `huan_luyen`), và bộ test tự động `tests/test_mr2.py`. Tập `giu_rieng` (200 đề) vẫn giữ nguyên hoàn toàn chưa đụng.
