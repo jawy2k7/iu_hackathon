@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NestFlow Studio — Minh Họa Trực Quan Hệ Thống Cắt Rập Vải Thông Minh</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">NF</div>
+      <div>
+        <div class="brand-title">NestFlow Studio <span class="ver-pill">IT Hackathon 2026</span></div>
+        <div class="brand-sub">Hệ thống tự động xếp rập tiết kiệm vải — Minh họa trực quan từng bước hoạt động</div>
+      </div>
+    </div>
+
+    <nav class="mode-tabs" role="tablist">
+      <button class="mode-tab active" data-tab="main" id="tabBtnMain">
+        <span class="tab-dot"></span> Cách Máy Xếp 1 Cuộn Vải (5 Bước)
+      </button>
+      <button class="mode-tab" data-tab="mr1" id="tabBtnMr1">
+        <span class="tab-dot mr1"></span> Mở Rộng: Tận Dụng Nhiều Tấm Vải Dư
+      </button>
+    </nav>
+
+    <div class="topbar-actions">
+      <button class="btn btn-outline" id="btnWalkthrough" title="Tự động đi qua từng bước từ 1 đến 5 để trình bày">
+        ▶ Trình Chiếu 5 Bước
+      </button>
+      <label class="btn btn-outline file-upload-btn" title="Tải file rập JSON của bạn để máy xếp thử">
+        ⬆ Tải File Rập
+        <input type="file" id="fileInputJson" accept=".json" hidden />
+      </label>
+    </div>
+  </header>
+
+  <!-- ==================== WORKSPACE 1: MAIN 5-STAGE SOLVER ==================== -->
+  <main id="viewMain" class="workspace">
+    <!-- CONTROL RIBBON -->
+    <section class="control-ribbon">
+      <div class="ctrl-group grow">
+        <label class="ctrl-label">Chọn bộ rập mẫu</label>
+        <select id="presetSelect" class="ctrl-select"></select>
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">Thời gian máy tìm (<span id="timeVal">8</span> giây)</label>
+        <input type="range" id="timeSlider" min="2" max="25" step="1" value="8" class="ctrl-range" />
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">Độ xoay theo thớ vải</label>
+        <select id="tiltSelect" class="ctrl-select compact">
+          <option value="8" selected>Lệch tối đa 8° (Đúng thớ vải)</option>
+          <option value="0">Chỉ xoay thẳng 0° / 90°</option>
+          <option value="45">Xoay tự do mọi góc</option>
+        </select>
+      </div>
+      <div class="ctrl-group toggles-group">
+        <label class="ctrl-label">Bật / tắt từng kỹ thuật tối ưu</label>
+        <div class="chip-toggles">
+          <label class="chip-toggle"><input type="checkbox" id="optMl" checked /><span>Gợi ý chiều xoay AI</span></label>
+          <label class="chip-toggle"><input type="checkbox" id="optPairs" checked /><span>Ghép cặp khít</span></label>
+          <label class="chip-toggle"><input type="checkbox" id="optSpoon" checked /><span>Xếp chồng "thìa"</span></label>
+          <label class="chip-toggle"><input type="checkbox" id="optPeriodic" checked /><span>Đan răng lược</span></label>
+        </div>
+      </div>
+      <div class="ctrl-actions">
+        <button class="btn btn-primary" id="btnRunLive">⚡ Cho Máy Xếp Thử</button>
+      </div>
+    </section>
+
+    <!-- LIVE STATUS BANNER -->
+    <div id="liveBanner" class="live-banner hidden">
+      <div class="live-spinner"></div>
+      <div class="live-info">
+        <strong id="livePhaseText">Máy đang bắt đầu xếp rập...</strong>
+        <span id="liveLogLine" class="mono muted"></span>
+      </div>
+      <div class="live-progress-wrap"><div id="liveProgressBar" class="live-progress-bar"></div></div>
+      <span id="liveTimer" class="mono">0.0s</span>
+    </div>
+
+    <!-- HERO KPI STRIP -->
+    <section class="kpi-strip">
+      <div class="kpi-card accent-cyan">
+        <div class="kpi-label">Số bộ quần áo cắt được</div>
+        <div class="kpi-value mono"><span id="kpiN">—</span><span class="kpi-sub" id="kpiUb">/ — tối đa</span></div>
+        <div class="kpi-foot" id="kpiUbPct">—% giới hạn diện tích vật lý</div>
+      </div>
+      <div class="kpi-card accent-emerald">
+        <div class="kpi-label">Tỷ lệ tận dụng cuộn vải</div>
+        <div class="kpi-value mono" id="kpiUtil">—%</div>
+        <div class="kpi-foot" id="kpiWa">Vải thừa: — m²</div>
+      </div>
+      <div class="kpi-card accent-amber">
+        <div class="kpi-label">Khe hở lưỡi dao hẹp nhất</div>
+        <div class="kpi-value mono" id="kpiGap">— mm</div>
+        <div class="kpi-foot" id="kpiTilt">Độ lệch thớ vải max: —°</div>
+      </div>
+      <div class="kpi-card accent-indigo">
+        <div class="kpi-label">Cách máy tối ưu &amp; Tốc độ</div>
+        <div class="kpi-value mono" id="kpiConfig">—</div>
+        <div class="kpi-foot" id="kpiArch">—</div>
+      </div>
+      <div class="kpi-card accent-rose" id="kpiVerifyCard">
+        <div class="kpi-label">Kiểm tra chất lượng cắt</div>
+        <div class="kpi-value mono" id="kpiVerify">—</div>
+        <div class="kpi-foot" id="kpiProcrustes">Độ chính xác hình dáng: —</div>
+      </div>
+    </section>
+
+    <!-- 5-STAGE INTERACTIVE VISUAL PIPELINE STEPPER -->
+    <section class="pipeline-bar" aria-label="Quy trình 5 bước xếp rập">
+      <button class="pipe-node active" data-stage="1">
+        <div class="pipe-num">1</div>
+        <div class="pipe-body">
+          <div class="pipe-title">Đo &amp; Bọc Khung Mảnh</div>
+          <div class="pipe-meta" id="pipeMeta1">Làm gọn viền · Vòng đo chạm</div>
+        </div>
+      </button>
+      <div class="pipe-arrow">➜</div>
+      <button class="pipe-node" data-stage="2">
+        <div class="pipe-num">2</div>
+        <div class="pipe-body">
+          <div class="pipe-title">Xếp Chồng Kiểu "Thìa"</div>
+          <div class="pipe-meta" id="pipeMeta2">Gom dải cong cho đặc</div>
+        </div>
+      </button>
+      <div class="pipe-arrow">➜</div>
+      <button class="pipe-node" data-stage="3">
+        <div class="pipe-num">3</div>
+        <div class="pipe-body">
+          <div class="pipe-title">Đóng Khối Đan Răng Lược</div>
+          <div class="pipe-meta" id="pipeMeta3">Hai đầu ăn khớp nhau</div>
+        </div>
+      </button>
+      <div class="pipe-arrow">➜</div>
+      <button class="pipe-node" data-stage="4">
+        <div class="pipe-num">4</div>
+        <div class="pipe-body">
+          <div class="pipe-title">Trải Cuộn Vải 6m &amp; So Sánh</div>
+          <div class="pipe-meta" id="pipeMeta4">Nén chặt từng milimét</div>
+        </div>
+      </button>
+      <div class="pipe-arrow">➜</div>
+      <button class="pipe-node" data-stage="5">
+        <div class="pipe-num">5</div>
+        <div class="pipe-body">
+          <div class="pipe-title">Kính Lúp Soi Khe 1 mm</div>
+          <div class="pipe-meta" id="pipeMeta5">Phóng đại 120× kiểm chứng</div>
+        </div>
+      </button>
+    </section>
+
+    <!-- SIMPLE VISUAL CALLOUT -->
+    <section class="stage-callout" id="stageCallout">
+      <div class="callout-badge" id="calloutBadge">BƯỚC 1 / 5</div>
+      <div class="callout-text" id="calloutText"></div>
+      <div class="callout-nav">
+        <button class="btn btn-sm btn-ghost" id="btnPrevStage">← Bước trước</button>
+        <button class="btn btn-sm btn-ghost" id="btnNextStage">Bước tiếp →</button>
+      </div>
+    </section>
+
+    <!-- ========== STAGE 1: MEASURE & WRAP PIECES ========== -->
+    <section class="stage-panel active" id="stagePanel1">
+      <!-- VISUAL STORYBOARD DIAGRAM FOR STAGE 1 -->
+      <div class="visual-story-card">
+        <div class="story-title">💡 Hình minh họa Bước 1: Tại sao máy phải "bọc khung &amp; đặt vòng tròn" trước khi xếp?</div>
+        <div class="story-svg-wrap">
+          <svg viewBox="0 0 920 128" class="story-svg" xmlns="http://www.w3.org/2000/svg">
+            <!-- Panel 1: Raw jagged piece -->
+            <rect x="6" y="8" width="270" height="112" rx="10" fill="#111a2e" stroke="#2d4061"/>
+            <text x="20" y="28" fill="#94a3b8" font-size="11.5" font-weight="700">① Mảnh vải gốc (rất nhiều điểm cong)</text>
+            <path d="M 35 92 Q 70 40 135 55 Q 195 70 245 45 L 252 66 Q 195 96 135 80 Q 82 68 50 105 Z" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/>
+            <g fill="#f43f5e">
+              <circle cx="35" cy="92" r="2.5"/><circle cx="58" cy="64" r="2.5"/><circle cx="92" cy="49" r="2.5"/><circle cx="135" cy="55" r="2.5"/><circle cx="175" cy="63" r="2.5"/><circle cx="215" cy="56" r="2.5"/><circle cx="245" cy="45" r="2.5"/>
+              <circle cx="252" cy="66" r="2.5"/><circle cx="215" cy="83" r="2.5"/><circle cx="170" cy="86" r="2.5"/><circle cx="135" cy="80" r="2.5"/><circle cx="90" cy="76" r="2.5"/><circle cx="50" cy="105" r="2.5"/>
+            </g>
+            <text x="20" y="112" fill="#fb7185" font-size="10.5">80–256 cạnh cong → kiểm tra đụng nhau rất chậm</text>
+
+            <text x="290" y="70" fill="#38bdf8" font-size="22" font-weight="700">➜</text>
+
+            <!-- Panel 2: Outer wrapper + inner circles -->
+            <rect x="322" y="8" width="286" height="112" rx="10" fill="#111a2e" stroke="#38bdf8"/>
+            <text x="336" y="28" fill="#38bdf8" font-size="11.5" font-weight="700">② Bọc khung gọn ngoài + Vòng tròn đo chạm</text>
+            <path d="M 346 92 L 385 45 L 455 52 L 515 58 L 575 40 L 586 68 L 520 92 L 450 84 L 402 79 L 365 108 Z" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5,3"/>
+            <path d="M 352 92 Q 387 40 452 55 Q 512 70 562 45 L 569 66 Q 512 96 452 80 Q 399 68 367 105 Z" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.5"/>
+            <g fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="1.5">
+              <circle cx="378" cy="83" r="10"/><circle cx="406" cy="64" r="10"/><circle cx="436" cy="65" r="11"/><circle cx="468" cy="70" r="11"/><circle cx="500" cy="73" r="11"/><circle cx="532" cy="68" r="11"/><circle cx="556" cy="58" r="9"/>
+            </g>
+            <text x="336" y="112" fill="#34d399" font-size="10.5">Bọc sát ngoài (0 cắt lẹm) · Vòng tròn đụng = biết ngay!</text>
+
+            <text x="622" y="70" fill="#38bdf8" font-size="22" font-weight="700">➜</text>
+
+            <!-- Panel 3: AI Orientation Compass -->
+            <rect x="654" y="8" width="260" height="112" rx="10" fill="#111a2e" stroke="#10b981"/>
+            <text x="668" y="28" fill="#34d399" font-size="11.5" font-weight="700">③ AI gợi ý chiều xoay tiết kiệm nhất</text>
+            <circle cx="716" cy="72" r="28" fill="#0b1120" stroke="#334155" stroke-width="1.5"/>
+            <line x1="688" y1="72" x2="744" y2="72" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="716" y1="48" x2="716" y2="96" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="3,2"/>
+            <text x="756" y="60" fill="#e2e8f0" font-size="11" font-weight="700">Nằm dọc (0°/180°)</text>
+            <rect x="756" y="65" width="136" height="7" rx="3.5" fill="#1e293b"/>
+            <rect x="756" y="65" width="108" height="7" rx="3.5" fill="#10b981"/>
+            <text x="756" y="89" fill="#94a3b8" font-size="10.5">Nằm ngang (90°/270°)</text>
+            <rect x="756" y="94" width="136" height="7" rx="3.5" fill="#1e293b"/>
+            <rect x="756" y="94" width="32" height="7" rx="3.5" fill="#f59e0b"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid-3-stage1">
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Các mảnh trong 1 bộ (<span id="s1TypeCount">0</span> loại)</h3>
+            <span class="tag-pill">Bấm chọn mảnh</span>
+          </div>
+          <div id="s1PieceList" class="scroll-list"></div>
+        </div>
+
+        <div class="panel-card canvas-card">
+          <div class="card-head">
+            <h3 id="s1CanvasTitle">Soi chi tiết từng mảnh rập</h3>
+            <div class="layer-checks">
+              <label><input type="checkbox" id="s1ShowOrig" checked /> Hình cắt thật</label>
+              <label><input type="checkbox" id="s1ShowSearch" checked /> Khung bọc ngoài</label>
+              <label><input type="checkbox" id="s1ShowPoles" checked /> Vòng tròn đo chạm</label>
+              <label><input type="checkbox" id="s1ShowBox" checked /> Khung chữ nhật</label>
+            </div>
+          </div>
+          <div class="canvas-wrap fabric-bg">
+            <canvas id="canvasStage1"></canvas>
+          </div>
+          <div class="canvas-legend">
+            <span><i class="swatch sw-orig"></i> Đường cắt thật của mảnh vải</span>
+            <span><i class="swatch sw-search"></i> Viền bọc ngoài gọn nhẹ (bảo vệ mảnh thật)</span>
+            <span><i class="swatch sw-pole"></i> Vòng tròn nội tiếp phát hiện va chạm siêu tốc</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Thông số mảnh &amp; Gợi ý chiều xoay</h3>
+            <span class="tag-pill emerald">AI Tự Động</span>
+          </div>
+          <div id="s1MlBox" class="info-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STAGE 2: SPOON-STACKING & PAIRING ========== -->
+    <section class="stage-panel" id="stagePanel2">
+      <!-- VISUAL STORYBOARD DIAGRAM FOR STAGE 2 -->
+      <div class="visual-story-card">
+        <div class="story-title">💡 Hình minh họa Bước 2: Bí quyết "Xếp Thìa" biến dải cong tốn vải thành khối đặc</div>
+        <div class="story-svg-wrap">
+          <svg viewBox="0 0 920 128" class="story-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="wasteHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(244,63,94,0.35)" stroke-width="2"/>
+              </pattern>
+            </defs>
+            <!-- Left: Loose curved strips -->
+            <rect x="6" y="8" width="380" height="112" rx="10" fill="#111a2e" stroke="#f43f5e"/>
+            <text x="20" y="27" fill="#fb7185" font-size="11.5" font-weight="700">✕ Cách cũ: Xếp rời từng dải cong chữ C</text>
+            <!-- 3 separate loose boxes with huge red hatched waste -->
+            <g transform="translate(22,36)">
+              <rect x="0" y="0" width="106" height="58" rx="4" fill="url(#wasteHatch)" stroke="#fb7185" stroke-dasharray="4,2"/>
+              <path d="M 8 48 Q 53 4 98 48 L 92 55 Q 53 18 14 55 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.2"/>
+              <rect x="118" y="0" width="106" height="58" rx="4" fill="url(#wasteHatch)" stroke="#fb7185" stroke-dasharray="4,2"/>
+              <path d="M 126 48 Q 171 4 216 48 L 210 55 Q 171 18 132 55 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.2"/>
+              <rect x="236" y="0" width="106" height="58" rx="4" fill="url(#wasteHatch)" stroke="#fb7185" stroke-dasharray="4,2"/>
+              <path d="M 244 48 Q 289 4 334 48 L 328 55 Q 289 18 250 55 Z" fill="#38bdf8" stroke="#0284c7" stroke-width="1.2"/>
+            </g>
+            <text x="20" y="112" fill="#fda4af" font-size="10.8">Mỗi mảnh chỉ chiếm ~31% khung → 69% phần gạch đỏ bị bỏ trống!</text>
+
+            <text x="404" y="70" fill="#10b981" font-size="24" font-weight="700">➜</text>
+
+            <!-- Right: Spoon stacked -->
+            <rect x="440" y="8" width="474" height="112" rx="10" fill="#111a2e" stroke="#10b981"/>
+            <text x="454" y="27" fill="#34d399" font-size="11.5" font-weight="700">✓ Giải pháp của đội: Xếp chồng kiểu "Xếp Thìa" + Bọc khung liền khối</text>
+            <g transform="translate(460,34)">
+              <rect x="0" y="0" width="150" height="66" rx="4" fill="rgba(16,185,129,0.1)" stroke="#10b981" stroke-dasharray="4,2"/>
+              <path d="M 8 36 Q 75 -4 142 36 L 136 44 Q 75 10 14 44 Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1"/>
+              <path d="M 8 47 Q 75 7 142 47 L 136 55 Q 75 21 14 55 Z" fill="#10b981" stroke="#a7f3d0" stroke-width="1"/>
+              <path d="M 8 58 Q 75 18 142 58 L 136 66 Q 75 32 14 66 Z" fill="#f59e0b" stroke="#fde68a" stroke-width="1"/>
+              <path d="M 6 35 Q 75 -7 144 35 L 144 66 Q 75 32 6 66 Z" fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="5,3"/>
+            </g>
+            <text x="630" y="54" fill="#e2e8f0" font-size="12" font-weight="700">Độ đặc tăng vọt: 31% ➜ 75%+</text>
+            <text x="630" y="74" fill="#94a3b8" font-size="11">• Các dải trượt sát nhau theo chiều cong</text>
+            <text x="630" y="91" fill="#94a3b8" font-size="11">• Giữ thẳng thớ vải ≤ 8° — 0 lỗi hình học</text>
+            <text x="630" y="108" fill="#34d399" font-size="11">• Bấm "▶ Xem Hoạt Ảnh" bên dưới để xem thật!</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid-3-stage1">
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Các cụm ghép máy tự tìm (<span id="s2CompCount">0</span>)</h3>
+            <span class="tag-pill amber" id="s2SpoonBadge">—</span>
+          </div>
+          <div id="s2CompList" class="scroll-list"></div>
+        </div>
+
+        <div class="panel-card canvas-card">
+          <div class="card-head wrap-head">
+            <h3 id="s2CanvasTitle">Cận cảnh cụm mảnh được ghép</h3>
+            <div class="layer-checks">
+              <button class="btn btn-sm btn-primary" id="btnAnimStage2">▶ Xem Hoạt Ảnh Xếp Thìa</button>
+              <label><input type="checkbox" id="s2ShowParts" checked /> Từng mảnh</label>
+              <label><input type="checkbox" id="s2ShowEnv" checked /> Viền bọc cụm</label>
+              <label><input type="checkbox" id="s2ShowPoles" /> Vòng đo chạm</label>
+              <label><input type="checkbox" id="s2ShowBox" checked /> Khung chữ nhật</label>
+            </div>
+          </div>
+          <div class="canvas-wrap fabric-bg">
+            <canvas id="canvasStage2"></canvas>
+          </div>
+          <div class="canvas-legend">
+            <span><i class="swatch sw-part1"></i> Các mảnh rập thật (đặt sát khe 1 mm)</span>
+            <span><i class="swatch sw-env"></i> Viền bọc cả cụm để máy xoay/đẩy 1 lần</span>
+            <span><i class="swatch sw-box"></i> Khung chữ nhật đo độ gọn của cụm</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Hiệu quả tiết kiệm không gian</h3>
+            <span class="tag-pill cyan">Trước vs Sau</span>
+          </div>
+          <div id="s2InsightBox" class="info-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STAGE 3: INTERLOCKING BLOCKS ========== -->
+    <section class="stage-panel" id="stagePanel3">
+      <!-- VISUAL STORYBOARD DIAGRAM FOR STAGE 3 -->
+      <div class="visual-story-card">
+        <div class="story-title">💡 Hình minh họa Bước 3: Tại sao "Đan Răng Lược" dài ít vải hơn xếp khối thẳng?</div>
+        <div class="story-svg-wrap">
+          <svg viewBox="0 0 920 128" class="story-svg" xmlns="http://www.w3.org/2000/svg">
+            <!-- Left: Straight walled blocks -->
+            <rect x="6" y="8" width="415" height="112" rx="10" fill="#111a2e" stroke="#f43f5e"/>
+            <text x="20" y="27" fill="#fb7185" font-size="11.5" font-weight="700">✕ Xếp khối có vách ngăn thẳng (lãng phí ở khe nối)</text>
+            <g transform="translate(22,36)">
+              <!-- Block 1 -->
+              <rect x="0" y="0" width="150" height="58" fill="#1e293b" stroke="#64748b" stroke-dasharray="3,2"/>
+              <path d="M 4 4 L 118 4 L 146 28 L 114 54 L 4 54 Z" fill="rgba(56,189,248,0.45)" stroke="#38bdf8" stroke-width="1.4"/>
+              <!-- Red wasted seam gap -->
+              <rect x="150" y="0" width="38" height="58" fill="rgba(244,63,94,0.22)" stroke="#f43f5e" stroke-width="1.5"/>
+              <text x="154" y="33" fill="#fda4af" font-size="9.5" font-weight="700">BỎ PHÍ</text>
+              <!-- Block 2 -->
+              <rect x="188" y="0" width="150" height="58" fill="#1e293b" stroke="#64748b" stroke-dasharray="3,2"/>
+              <path d="M 192 4 L 306 4 L 334 28 L 302 54 L 192 54 Z" fill="rgba(16,185,129,0.45)" stroke="#10b981" stroke-width="1.4"/>
+              <line x1="0" y1="68" x2="338" y2="68" stroke="#fb7185" stroke-width="1.8"/>
+              <text x="115" y="79" fill="#fda4af" font-size="10">Tổng chiều dài bị đội lên</text>
+            </g>
+
+            <text x="436" y="70" fill="#38bdf8" font-size="24" font-weight="700">➜</text>
+
+            <!-- Right: Interlocking periodic blocks -->
+            <rect x="472" y="8" width="442" height="112" rx="10" fill="#111a2e" stroke="#10b981"/>
+            <text x="486" y="27" fill="#34d399" font-size="11.5" font-weight="700">✓ Đan răng lược liên tiếp (đuôi khối 1 chui vào hốc khối 2!)</text>
+            <g transform="translate(488,36)">
+              <!-- Block 1 -->
+              <path d="M 4 4 L 118 4 L 154 28 L 114 54 L 4 54 Z" fill="rgba(56,189,248,0.5)" stroke="#38bdf8" stroke-width="1.5"/>
+              <!-- Block 2 shifted closer, interlocking! -->
+              <path d="M 122 4 L 236 4 L 272 28 L 232 54 L 122 54 L 158 28 Z" fill="rgba(16,185,129,0.5)" stroke="#10b981" stroke-width="1.5"/>
+              <!-- Seam line -->
+              <line x1="138" y1="-4" x2="138" y2="62" stroke="#f43f5e" stroke-width="2" stroke-dasharray="5,3"/>
+              <!-- Saved length bracket -->
+              <rect x="278" y="4" width="60" height="50" rx="5" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-dasharray="4,2"/>
+              <text x="285" y="26" fill="#34d399" font-size="10.5" font-weight="700">TIẾT KIỆM</text>
+              <text x="288" y="42" fill="#6ee7b7" font-size="10.5" font-weight="700">CHIỀU DÀI!</text>
+              <line x1="0" y1="68" x2="272" y2="68" stroke="#34d399" stroke-width="2"/>
+              <text x="58" y="79" fill="#6ee7b7" font-size="10">Rút ngắn mỗi khối 20–40 mm × 6 khối → thêm trọn +1 bộ!</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid-3-stage3">
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Các khối mẫu máy tạo ra</h3>
+            <span class="tag-pill cyan">Chọn khối để xem</span>
+          </div>
+          <div id="s3TileList" class="scroll-list"></div>
+        </div>
+
+        <div class="panel-card canvas-card">
+          <div class="card-head wrap-head">
+            <h3 id="s3CanvasTitle">Hình minh họa khối đan răng lược</h3>
+            <div class="layer-checks">
+              <button class="btn btn-sm btn-primary" id="btnAnimStage3">▶ Xem Hoạt Ảnh Khớp Nối</button>
+              <label><input type="checkbox" id="s3ShowGhost" checked /> Hiện 2 khối kế bên</label>
+              <label><input type="checkbox" id="s3ShowPoles" /> Vòng đo chạm</label>
+              <label><input type="checkbox" id="s3ShowTilt" /> Góc xoay</label>
+            </div>
+          </div>
+          <div class="canvas-wrap fabric-bg">
+            <canvas id="canvasStage3"></canvas>
+          </div>
+          <div class="canvas-legend">
+            <span><i class="swatch sw-seam"></i> Đường ranh lặp giữa 2 khối liên tiếp</span>
+            <span><i class="swatch sw-ghost"></i> Khối kế bên (màu xanh mờ) đan khít vào mảnh màu vàng</span>
+            <span id="s3TileFormula" class="mono"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STAGE 4: FULL 6M ROLL + REPLAY + A/B PHOTO COMPARE ========== -->
+    <section class="stage-panel" id="stagePanel4">
+      <div class="panel-card canvas-card full-sheet-card">
+        <div class="card-head wrap-head">
+          <div class="head-left">
+            <h3>Sơ đồ cắt hoàn chỉnh trên cuộn vải 6 m × 1.5 m</h3>
+            <div class="segmented" id="s4PhaseSeg">
+              <button class="seg-btn" data-view="assembled">Vừa ghép xong các khối</button>
+              <button class="seg-btn active" data-view="final">Bản cuối sau khi nén chặt</button>
+            </div>
+            <button class="btn btn-sm btn-primary" id="btnAnimStage4">▶ Xem Máy Xếp Từng Bộ</button>
+          </div>
+          <div class="head-right">
+            <select id="s4ColorMode" class="ctrl-select compact">
+              <option value="piece" selected>Tô màu theo loại mảnh</option>
+              <option value="set">Tô màu theo từng bộ (Bộ #1..N)</option>
+              <option value="tilt">Tô màu theo độ nghiêng thớ vải</option>
+            </select>
+            <label class="inline-chk"><input type="checkbox" id="s4ShowPoles" /> Vòng đo chạm</label>
+            <label class="inline-chk"><input type="checkbox" id="s4ShowPeriodic" checked /> Vạch chia từng khối lặp</label>
+            <button class="btn btn-sm btn-ghost" id="btnResetZoom">↺ Toàn cảnh</button>
+            <button class="btn btn-sm btn-outline" id="btnDownloadJson">⬇ Tải file cắt JSON</button>
+          </div>
+        </div>
+        <div class="canvas-wrap fabric-bg sheet-wrap">
+          <canvas id="canvasStage4"></canvas>
+          <div id="s4Tooltip" class="canvas-tooltip hidden"></div>
+        </div>
+        <div class="canvas-footer mono">
+          <span id="s4StatusLeft">Cuộn chuột để phóng to · Kéo chuột để di chuyển · Rê chuột lên mảnh vải để xem tên &amp; góc xoay</span>
+          <span id="s4StatusRight"></span>
+        </div>
+      </div>
+
+      <div class="grid-2-bottom">
+        <!-- SIMPLIFIED CONVERGENCE VISUAL -->
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Quá trình máy nén ngắn chiều dài vải theo thời gian</h3>
+            <span class="tag-pill emerald mono" id="s4EvalsBadge">—</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="canvasConvergence"></canvas>
+          </div>
+          <div id="s4WorkerTable" class="mini-table-wrap"></div>
+        </div>
+
+        <!-- DIRECT VISUAL BEFORE / AFTER COMPARISON -->
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>So Sánh Trực Quan: Khi Tắt vs Bật Kỹ Thuật Tối Ưu</h3>
+            <span class="tag-pill amber">Chứng minh bằng hình ảnh</span>
+          </div>
+          <div class="ab-controls">
+            <select id="abModeSelect" class="ctrl-select">
+              <option value="no_spoon">So sánh: Không xếp chồng "thìa" vs Có xếp thìa</option>
+              <option value="no_periodic">So sánh: Khối vách thẳng vs Đan răng lược</option>
+              <option value="no_pairs">So sánh: Chỉ xếp mảnh rời vs Có ghép cặp &amp; thìa</option>
+              <option value="no_ml">So sánh: Không có AI gợi ý góc vs Có AI</option>
+              <option value="tilt_0">So sánh: Khóa cứng 0°/90° vs Nghiêng nhẹ ≤ 8°</option>
+            </select>
+            <button class="btn btn-primary" id="btnRunAb">⚖ So Sánh Ngay</button>
+          </div>
+          <div id="abResultArea" class="ab-result-area">
+            <div class="empty-hint">Đang tải ảnh so sánh đối chứng...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== STAGE 5: MAGNIFYING LOUPE & 3 GOLDEN RULES ========== -->
+    <section class="stage-panel" id="stagePanel5">
+      <!-- VISUAL STORYBOARD DIAGRAM FOR STAGE 5 -->
+      <div class="visual-story-card">
+        <div class="story-title">💡 Hình minh họa Bước 5: 3 Quy tắc an toàn bắt buộc của máy cắt vải công nghiệp</div>
+        <div class="story-svg-wrap">
+          <svg viewBox="0 0 920 100" class="story-svg" xmlns="http://www.w3.org/2000/svg">
+            <!-- Rule 1: 1mm kerf blade -->
+            <rect x="6" y="6" width="294" height="88" rx="9" fill="#111a2e" stroke="#10b981"/>
+            <rect x="20" y="28" width="48" height="46" rx="4" fill="rgba(37,99,235,0.45)" stroke="#38bdf8" stroke-width="1.5"/>
+            <rect x="78" y="28" width="48" height="46" rx="4" fill="rgba(16,185,129,0.45)" stroke="#34d399" stroke-width="1.5"/>
+            <line x1="73" y1="18" x2="73" y2="82" stroke="#f43f5e" stroke-width="2" stroke-dasharray="3,2"/>
+            <text x="64" y="16" fill="#fb7185" font-size="9.5" font-weight="700">≥1mm</text>
+            <text x="138" y="38" fill="#fff" font-size="12" font-weight="700">① Khe lưỡi dao ≥ 1.0 mm</text>
+            <text x="138" y="56" fill="#94a3b8" font-size="10.8">Mọi mảnh cách nhau ít nhất 1 mm</text>
+            <text x="138" y="72" fill="#34d399" font-size="10.8">để lưỡi cắt không làm rách vải.</text>
+
+            <!-- Rule 2: Inside sheet -->
+            <rect x="313" y="6" width="294" height="88" rx="9" fill="#111a2e" stroke="#38bdf8"/>
+            <rect x="328" y="24" width="84" height="52" rx="4" fill="#fbf8f1" stroke="#38bdf8" stroke-width="2"/>
+            <rect x="336" y="31" width="32" height="38" rx="3" fill="rgba(37,99,235,0.55)" stroke="#1d4ed8"/>
+            <rect x="372" y="34" width="32" height="32" rx="3" fill="rgba(245,158,11,0.55)" stroke="#b45309"/>
+            <text x="424" y="38" fill="#fff" font-size="12" font-weight="700">② Gọn trong mép vải</text>
+            <text x="424" y="56" fill="#94a3b8" font-size="10.8">100% các đỉnh nằm trọn bên trong</text>
+            <text x="424" y="72" fill="#38bdf8" font-size="10.8">cuộn 6000 × 1500 mm, 0 lố mép.</text>
+
+            <!-- Rule 3: Grainline <= 8 deg + exact shape -->
+            <rect x="620" y="6" width="294" height="88" rx="9" fill="#111a2e" stroke="#f59e0b"/>
+            <line x1="654" y1="22" x2="654" y2="78" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <g transform="translate(654,50) rotate(-7)">
+              <rect x="-14" y="-24" width="28" height="48" rx="4" fill="rgba(245,158,11,0.35)" stroke="#f59e0b" stroke-width="1.8"/>
+            </g>
+            <text x="684" y="38" fill="#fff" font-size="12" font-weight="700">③ Đúng thớ vải &amp; nguyên khuôn</text>
+            <text x="684" y="56" fill="#94a3b8" font-size="10.8">Chỉ xoay nghiêng nhẹ ≤ 8°, giữ nguyên</text>
+            <text x="684" y="72" fill="#fbbf24" font-size="10.8">kích thước &amp; không lật ngược mặt vải.</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="audit-scorecard" id="s5Scorecard"></div>
+      <div class="grid-3-stage5">
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>8 vị trí 2 mảnh nằm sát nhau nhất</h3>
+            <span class="tag-pill rose">Bấm để soi kính lúp</span>
+          </div>
+          <div id="s5GapList" class="scroll-list"></div>
+        </div>
+
+        <div class="panel-card canvas-card">
+          <div class="card-head">
+            <h3 id="s5LoupeTitle">Kính lúp phóng đại khe cắt 1 mm</h3>
+            <div class="loupe-controls">
+              <label class="inline-chk"><input type="checkbox" id="s5ShowKerf" checked /> Vùng an toàn lưỡi dao</label>
+              <span class="mono">Phóng đại <strong id="s5ZoomVal">45×</strong></span>
+              <input type="range" id="s5ZoomSlider" min="10" max="120" value="45" class="ctrl-range short" />
+            </div>
+          </div>
+          <div class="canvas-wrap fabric-bg loupe-wrap">
+            <canvas id="canvasLoupe"></canvas>
+          </div>
+          <div class="canvas-legend">
+            <span><i class="swatch sw-caliper"></i> Thước đo khoảng cách thật giữa 2 mép vải</span>
+            <span><i class="swatch sw-kerf"></i> Đệm lưỡi dao 0.5 mm mỗi bên (không đè lên nhau = đạt chuẩn!)</span>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Vị trí đang soi trên cuộn vải 6m</h3>
+            <span class="tag-pill cyan">Bản đồ định vị</span>
+          </div>
+          <div class="minimap-wrap fabric-bg">
+            <canvas id="canvasMinimap"></canvas>
+          </div>
+          <div id="s5DetailBox" class="info-stack"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== WORKSPACE 2: MR1 MULTI-SHEET STUDIO ==================== -->
+  <main id="viewMr1" class="workspace hidden">
+    <!-- VISUAL STORYBOARD FOR MR1 -->
+    <div class="visual-story-card">
+      <div class="story-title">💡 Hình minh họa Mở Rộng MR1: Tận dụng các tấm vải dư đầu cây bằng "Tách Bộ Thông Minh"</div>
+      <div class="story-svg-wrap">
+        <svg viewBox="0 0 920 112" class="story-svg" xmlns="http://www.w3.org/2000/svg">
+          <!-- Left: No split -->
+          <rect x="6" y="6" width="405" height="100" rx="10" fill="#111a2e" stroke="#f43f5e"/>
+          <text x="18" y="25" fill="#fb7185" font-size="11.5" font-weight="700">✕ Cách cắt cũ (Không tách bộ): Mỗi tấm cắt riêng</text>
+          <rect x="20" y="34" width="165" height="48" rx="4" fill="#fbf8f1" stroke="#64748b"/>
+          <rect x="25" y="39" width="90" height="38" rx="3" fill="rgba(37,99,235,0.55)" stroke="#1e3a8a"/>
+          <text x="42" y="62" fill="#fff" font-size="10.5" font-weight="700">Bộ #1 đủ</text>
+          <rect x="120" y="39" width="58" height="38" rx="3" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" stroke-dasharray="3,2"/>
+          <text x="126" y="62" fill="#be123c" font-size="9.5" font-weight="700">Dư bỏ phí</text>
+
+          <rect x="200" y="34" width="195" height="48" rx="4" fill="#fbf8f1" stroke="#64748b"/>
+          <rect x="205" y="39" width="90" height="38" rx="3" fill="rgba(16,185,129,0.55)" stroke="#065f46"/>
+          <text x="222" y="62" fill="#fff" font-size="10.5" font-weight="700">Bộ #2 đủ</text>
+          <rect x="300" y="39" width="88" height="38" rx="3" fill="rgba(244,63,94,0.18)" stroke="#f43f5e" stroke-dasharray="3,2"/>
+          <text x="318" y="62" fill="#be123c" font-size="9.5" font-weight="700">Dư bỏ phí</text>
+          <text x="18" y="98" fill="#fda4af" font-size="10.8">Chỉ được 2 bộ — 2 phần đầu tấm đều không đủ chỗ cho trọn 1 bộ mới.</text>
+
+          <text x="426" y="62" fill="#10b981" font-size="24" font-weight="700">➜</text>
+
+          <!-- Right: Smart cross-sheet split -->
+          <rect x="462" y="6" width="452" height="100" rx="10" fill="#111a2e" stroke="#10b981"/>
+          <text x="474" y="25" fill="#34d399" font-size="11.5" font-weight="700">✓ MR1 Tách bộ thông minh: Ghép phần dư 2 tấm thành Bộ #3!</text>
+          <rect x="476" y="34" width="165" height="48" rx="4" fill="#fbf8f1" stroke="#10b981"/>
+          <rect x="481" y="39" width="90" height="38" rx="3" fill="rgba(37,99,235,0.55)" stroke="#1e3a8a"/>
+          <text x="498" y="62" fill="#fff" font-size="10.5" font-weight="700">Bộ #1</text>
+          <rect x="576" y="39" width="58" height="38" rx="3" fill="rgba(245,158,11,0.85)" stroke="#b91c1c" stroke-width="1.8"/>
+          <text x="582" y="62" fill="#111827" font-size="9.5" font-weight="800">Tay #3</text>
+
+          <rect x="676" y="34" width="222" height="48" rx="4" fill="#fbf8f1" stroke="#10b981"/>
+          <rect x="681" y="39" width="90" height="38" rx="3" fill="rgba(16,185,129,0.55)" stroke="#065f46"/>
+          <text x="698" y="62" fill="#fff" font-size="10.5" font-weight="700">Bộ #2</text>
+          <rect x="776" y="39" width="114" height="38" rx="3" fill="rgba(245,158,11,0.85)" stroke="#b91c1c" stroke-width="1.8"/>
+          <text x="795" y="62" fill="#111827" font-size="10" font-weight="800">Thân áo #3</text>
+
+          <!-- Connector arc -->
+          <path d="M 605 39 Q 718 16 830 39" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="4,2"/>
+          <text x="474" y="98" fill="#6ee7b7" font-size="10.8">Cứu thêm +1 bộ hoàn chỉnh (tô màu vàng) · Giữ số bộ tách ở mức tối thiểu!</text>
+        </svg>
+      </div>
+    </div>
+
+    <section class="control-ribbon">
+      <div class="ctrl-group grow">
+        <label class="ctrl-label">Chọn kịch bản kho vải dư</label>
+        <select id="mr1PresetSelect" class="ctrl-select"></select>
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">Thời gian xếp (<span id="mr1TimeVal">6</span> giây)</label>
+        <input type="range" id="mr1TimeSlider" min="3" max="20" step="1" value="6" class="ctrl-range" />
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">Chỉ cần cắt đúng (số bộ đơn hàng)</label>
+        <input type="number" id="mr1OrderSets" min="1" max="200" placeholder="Cắt tối đa (để trống)" class="ctrl-input" />
+      </div>
+      <div class="ctrl-group">
+        <label class="ctrl-label">Tận dụng phần dư</label>
+        <label class="chip-toggle"><input type="checkbox" id="mr1SplitToggle" checked /><span>Ghép chéo giữa các tấm</span></label>
+      </div>
+      <div class="ctrl-actions">
+        <button class="btn btn-primary" id="btnRunMr1">🧩 Cho Máy Xếp Nhiều Tấm</button>
+      </div>
+    </section>
+
+    <!-- MR1 4-STEP PIPELINE BAR (PLAIN VIETNAMESE) -->
+    <section class="mr1-pipeline" id="mr1Pipeline">
+      <div class="mr1-step active" id="mr1StepA"><strong>Bước 1 · Xếp từng tấm</strong><span>Tấm cùng cỡ giải 1 lần rồi nhân bản</span></div>
+      <div class="pipe-arrow">➜</div>
+      <div class="mr1-step active" id="mr1StepB"><strong>Bước 2 · Nhồi phần dư</strong><span>Đặt thêm các mảnh lẻ vào đuôi vải trống</span></div>
+      <div class="pipe-arrow">➜</div>
+      <div class="mr1-step active" id="mr1StepC"><strong>Bước 3 · Ghép đủ bộ</strong><span>Hạn chế tối đa số bộ bị tách tấm</span></div>
+      <div class="pipe-arrow">➜</div>
+      <div class="mr1-step" id="mr1StepD"><strong>Bước 4 · Phá bẫy toàn cục</strong><span>Tự xếp lại mảnh lớn trước nếu vẫn còn dư địa</span></div>
+      <div class="pipe-arrow">➜</div>
+      <div class="mr1-step" id="mr1StepQ3"><strong>Chọn tấm tiết kiệm</strong><span>Cắt vừa đủ đơn hàng, giữ nguyên tấm thừa</span></div>
+    </section>
+
+    <!-- MR1 KPI STRIP -->
+    <section class="kpi-strip">
+      <div class="kpi-card accent-amber">
+        <div class="kpi-label">Cách cũ (Không tách bộ)</div>
+        <div class="kpi-value mono" id="mr1KpiNoSplit">—</div>
+        <div class="kpi-foot" id="mr1KpiNoSplitUtil">Tận dụng vải: —%</div>
+      </div>
+      <div class="kpi-card accent-emerald">
+        <div class="kpi-label">Cách mới (Ghép chéo MR1)</div>
+        <div class="kpi-value mono" id="mr1KpiSplit">—</div>
+        <div class="kpi-foot" id="mr1KpiDelta">Cứu thêm: —</div>
+      </div>
+      <div class="kpi-card accent-cyan">
+        <div class="kpi-label">Tỷ lệ tận dụng vải chung</div>
+        <div class="kpi-value mono" id="mr1KpiUtil">—%</div>
+        <div class="kpi-foot" id="mr1KpiUb">Giới hạn diện tích: — bộ</div>
+      </div>
+      <div class="kpi-card accent-indigo">
+        <div class="kpi-label">Số bộ tách &amp; Vải giữ nguyên</div>
+        <div class="kpi-value mono" id="mr1KpiSplitSets">—</div>
+        <div class="kpi-foot" id="mr1KpiSaved">—</div>
+      </div>
+      <div class="kpi-card accent-rose">
+        <div class="kpi-label">Kiểm tra an toàn đa tấm</div>
+        <div class="kpi-value mono" id="mr1KpiVerify">—</div>
+        <div class="kpi-foot" id="mr1KpiGap">Khe cắt hẹp nhất: —</div>
+      </div>
+    </section>
+
+    <div class="mr1-layout-grid">
+      <div class="mr1-sidebar">
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Các tấm vải trong kho (<span id="mr1SheetCount">0</span>)</h3>
+            <button class="btn btn-sm btn-ghost" id="btnAddSheet">+ Thêm tấm</button>
+          </div>
+          <div id="mr1SheetEditor" class="sheet-editor-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-head">
+            <h3>Những bộ được ghép từ nhiều tấm</h3>
+            <span class="tag-pill amber">Bấm để chiếu sáng</span>
+          </div>
+          <div id="mr1SplitChips" class="split-chips"></div>
+        </div>
+      </div>
+
+      <div class="panel-card canvas-card">
+        <div class="card-head wrap-head">
+          <div class="head-left">
+            <h3 id="mr1CanvasTitle">Sơ đồ cắt thực tế trên từng tấm vải</h3>
+            <div class="segmented" id="mr1ModeSeg">
+              <button class="seg-btn" data-mview="nosplit">Xem cách cũ (Không tách)</button>
+              <button class="seg-btn active" data-mview="split">Xem cách mới (Ghép chéo MR1)</button>
+            </div>
+          </div>
+          <div class="head-right">
+            <span class="muted" id="mr1HighlightInfo">Mảnh màu vàng là bộ được cứu thêm nhờ ghép xuyên tấm</span>
+          </div>
+        </div>
+        <div id="mr1SheetsGrid" class="mr1-sheets-grid"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+{
+  "main": [
+    {
+      "id": "set_000339",
+      "name": "set_000339 — Dải cong chữ C (Spoon-Stacking v2)",
+      "tag": "Spoon v2 + Tuần hoàn ±P",
+      "badge": "HERO",
+      "desc": "14 mảnh/bộ chứa dải cạp cong lõm sâu (conv ≈ 0.42). Minh họa rõ nhất Spoon-Stacking đẩy box_fill từ 31.6% lên >70% + 5 bản sao tuần hoàn ±P.",
+      "default_time": 8.0,
+      "recommended_ab": "no_spoon",
+      "cached": true
+    },
+    {
+      "id": "set_000125",
+      "name": "set_000125 — Rập quần áo chuẩn (Keyhole ±8°)",
+      "tag": "Keyhole ±8° + LightGBM",
+      "badge": "TRAIN",
+      "desc": "Bộ rập quần áo công nghiệp mật độ cao, minh họa ghép cặp Keyhole nghiêng vi mô ±8°, tiên nghiệm góc xoay LightGBM và lắp ghép Knapsack tuần hoàn.",
+      "default_time": 8.0,
+      "recommended_ab": "no_periodic",
+      "cached": true
+    },
+    {
+      "id": "s08_poly256",
+      "name": "s08_poly256 — Đa giác lõm 256 đỉnh (Stress Test)",
+      "tag": "Đơn giản hóa ngoài + 24 Cực",
+      "badge": "STRESS",
+      "desc": "Đa giác lõm 256 đỉnh phức tạp. Minh họa ấn tượng phép đơn giản hóa bao ngoài bảo toàn 100% + xấp xỉ 24 cực nội tiếp tăng tốc va chạm.",
+      "default_time": 6.0,
+      "recommended_ab": "no_periodic",
+      "cached": true
+    },
+    {
+      "id": "s01_circles_only",
+      "name": "s01_circles_only — Mảnh hình tròn giải tích",
+      "tag": "Hình tròn chính xác",
+      "badge": "STRESS",
+      "desc": "Kiểm thử hình học tròn thuần túy (lưu tọa độ tâm + bán kính chính xác, không xấp xỉ đa giác).",
+      "default_time": 5.0,
+      "recommended_ab": "no_periodic",
+      "cached": true
+    }
+  ],
+  "mr1": [
+    {
+      "id": "mr1_s3_082",
+      "name": "S3 — 5 tấm vụn dư xưởng (set_000082)",
+      "badge": "Δ=+2 BỘ (+19 pp)",
+      "desc": "5 tấm vải vụn khác kích thước. Không tách chỉ đạt 5 bộ (47.9% util); bật MR1 tách bộ + Bước B/C nhảy lên 7 bộ (67.0% util, tiết kiệm ~1.0 m²).",
+      "sheets": [
+        {
+          "id": "tam_1",
+          "L": 765,
+          "W": 1454
+        },
+        {
+          "id": "tam_2",
+          "L": 800,
+          "W": 1343
+        },
+        {
+          "id": "tam_3",
+          "L": 1085,
+          "W": 1172
+        },
+        {
+          "id": "tam_4",
+          "L": 851,
+          "W": 1241
+        },
+        {
+          "id": "tam_5",
+          "L": 698,
+          "W": 1014
+        }
+      ],
+      "default_time": 6.0,
+      "default_order_sets": null,
+      "cached": true
+    },
+    {
+      "id": "mr1_s2_086",
+      "name": "S2 — 1 tấm chuẩn + 3 tấm dư (set_000086)",
+      "badge": "Q3 TIẾT KIỆM 5.6 m²",
+      "desc": "Kịch bản nhà máy thực tế: 1 cuộn chuẩn 6000×1500 kèm 3 tấm đầu cây. Nhập order_sets = 10 để xem Q3 tự chọn đúng 2 tấm vừa đủ và bảo toàn nguyên 2 tấm dư (~5.62 m²).",
+      "sheets": [
+        {
+          "id": "tam_chuan",
+          "L": 6000,
+          "W": 1500
+        },
+        {
+          "id": "du_1",
+          "L": 1583,
+          "W": 1500
+        },
+        {
+          "id": "du_2",
+          "L": 1458,
+          "W": 1500
+        },
+        {
+          "id": "du_3",
+          "L": 2162,
+          "W": 1500
+        }
+      ],
+      "default_time": 7.0,
+      "default_order_sets": null,
+      "cached": true
+    },
+    {
+      "id": "mr1_step_d_trap",
+      "name": "Bẫy Step D — 2 tấm vừa khít tổng diện tích",
+      "badge": "STEP D MỨC 3",
+      "desc": "Ca minh họa kinh điển: Bước A tham lam mỗi tấm giữ 1 bộ nên kẹt ở 1 bộ; Bước D (Boulders-First đa tấm) phá bẫy mở khóa 2/2 bộ (100% UB).",
+      "sheets": [
+        {
+          "id": "tam_A",
+          "L": 700,
+          "W": 360
+        },
+        {
+          "id": "tam_B",
+          "L": 500,
+          "W": 500
+        }
+      ],
+      "default_time": 4.0,
+      "default_order_sets": null,
+      "cached": true
+    }
+  ],
+  "ab_cached": {
+    "set_000339": [
+      "no_spoon"
+    ]
+  }
+}
