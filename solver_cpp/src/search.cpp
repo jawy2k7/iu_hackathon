@@ -118,7 +118,29 @@ void Searcher::place_lbf(Layout& L, int type, double& front) {
   double best_obj = kInf;
   Pose best;
   for (int k = 0; k < P_.lbf_samples; ++k) {
-    Pose p{choose_angle(t), 0, 0};
+    const double th = choose_angle(t);
+    const double q = th * (2.0 / kPi);
+    const double rq = std::round(q);
+    if (std::fabs(q - rq) < 1e-12) {
+      const int rot = static_cast<int>(rq) & 3;
+      const Box& ab = t.axis[rot].box;
+      const double w = ab.x1 - ab.x0, h = ab.y1 - ab.y0;
+      if (h > inst_.W - 2 * kEdge) continue;
+      const double hi = front + kGap;
+      const double lo = rng_.uni() < 0.5 ? 0.0 : std::max(0.0, front - 3 * w);
+      const double x0 = kEdge + lo + rng_.uni() * (hi - lo);
+      const double y0 = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h);
+      const double dx = x0 - ab.x0, dy = y0 - ab.y0;
+      const double obj = ab.x1 + dx + 0.01 * y0;
+      if (obj >= best_obj) continue;
+      transform_axis(t, rot, dx, dy, cand_);
+      if (!L.is_free(-1, cand_)) continue;
+      best_obj = obj;
+      best = {th, dx, dy};
+      best_g_ = cand_;
+      continue;
+    }
+    Pose p{th, 0, 0};
     transform_shape(t, p, cand_);
     const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
     if (h > inst_.W - 2 * kEdge) continue;
@@ -179,8 +201,7 @@ void Searcher::slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g
       if (d[2] != 0 && astep < 1e-4) continue;
       Pose q{p.th + d[2] * astep, p.x + d[0] * step, p.y + d[1] * step};
       if (d[2] == 0) {
-        tmp_ = g;
-        translate(tmp_, d[0] * step, d[1] * step);
+        translated(g, d[0] * step, d[1] * step, tmp_);
       } else {
         transform_shape(t, q, tmp_);
       }
@@ -226,7 +247,7 @@ void Searcher::move_item(Layout& L, int i) {
   const PieceType& t = inst_.types[L.items[i].type];
   Pose best = L.items[i].pose;
   best_g_ = L.geo[i];
-  double best_c = L.eval(i, best_g_, kInf);
+  double best_c = L.current_cost(i);
   ++st_.moves;
   for (int k = 0; k < P_.container_samples && best_c > 0; ++k) {
     ++st_.evals;
@@ -275,9 +296,10 @@ void Searcher::move_item(Layout& L, int i) {
       best_g_ = cand_;
     }
   }
-  const double sigma = 0.25 * t.size;
+  const int half_f = P_.focused_samples / 2;
   for (int k = 0; k < P_.focused_samples && best_c > 0; ++k) {
     ++st_.evals;
+    const double sigma = (k < half_f ? 0.25 : 0.04) * t.size;
     Pose p = best;
     const double dx = rng_.normal() * sigma, dy = rng_.normal() * sigma;
     const double r = rng_.uni();
@@ -303,16 +325,19 @@ void Searcher::move_item(Layout& L, int i) {
   L.set_pose(i, best, best_g_);
 }
 
-// Coordinate descent on (x, y, theta) with adaptive steps.
+// Coordinate descent on (x, y[, theta]) with adaptive steps.
 void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
   const PieceType& t = inst_.types[L.items[i].type];
-  double step[3] = {0.05 * t.size, 0.05 * t.size, (t.circle || !P_.free_rotation) ? 0.0 : 0.02};
+  const bool use_rot = !t.circle && P_.free_rotation;
+  const int ndims = use_rot ? 3 : 2;
+  double step[3] = {0.05 * t.size, 0.05 * t.size, use_rot ? 0.02 : 0.0};
   const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
-  for (int it = 0; it < 120 && cost > 0; ++it) {
-    ++st_.evals;
-    const int d = it % 3;
-    if (step[0] < min_step[0] && step[1] < min_step[1] && step[2] < min_step[2]) break;
+  const int max_it = use_rot ? 120 : 80;
+  for (int it = 0; it < max_it && cost > 0; ++it) {
+    const int d = it % ndims;
+    if (step[0] < min_step[0] && step[1] < min_step[1] && (!use_rot || step[2] < min_step[2])) break;
     if (step[d] < min_step[d]) continue;
+    ++st_.evals;
     bool improved = false;
     for (double sg : {1.0, -1.0}) {
       Pose q = p;
@@ -372,12 +397,34 @@ bool Searcher::separate(Layout& L) {
   return L.n_pairs() == 0;
 }
 
-// Removes `old - new` mm of strip, either as a vertical slice at a random x or proportionally.
+// Removes `old - new` mm of strip, either as a vertical slice biased toward sparse columns or proportionally.
 void Searcher::squeeze(Layout& L, double new_strip) {
   const double old = L.strip, delta = old - new_strip;
   const bool slice = rng_.uni() < 0.7;
   const double base_x = (!L.periodic && win_x0_ > 0.0 && win_x0_ < new_strip - 1.0) ? win_x0_ : 0.0;
-  const double xs = base_x + rng_.uni() * std::max(0.0, new_strip - base_x);
+  const double span_old = std::max(1.0, old - base_x);
+  const double span_new = std::max(0.0, new_strip - base_x);
+  double xs = base_x + rng_.uni() * span_new;
+  if (slice && !L.items.empty() && span_old > 1.0) {
+    constexpr int kBins = 32;
+    double dens[kBins] = {};
+    for (size_t i = 0; i < L.items.size(); ++i) {
+      if (is_fixed(static_cast<int>(i))) continue;
+      const Box& b = L.geo[i].box;
+      double c = 0.5 * (b.x0 + b.x1);
+      if (L.periodic) c -= old * std::floor(c / old);
+      else c -= base_x;
+      const int bin = std::clamp(static_cast<int>(c / span_old * kBins), 0, kBins - 1);
+      dens[bin] += inst_.types[L.items[i].type].area;
+    }
+    // Tournament of 4 random bins: pick the sparsest vertical slice so compression targets empty space.
+    int best_bin = static_cast<int>(rng_.below(kBins));
+    for (int t = 1; t < 4; ++t) {
+      const int b = static_cast<int>(rng_.below(kBins));
+      if (dens[b] < dens[best_bin]) best_bin = b;
+    }
+    xs = base_x + (best_bin + rng_.uni()) * (span_new / kBins);
+  }
   std::vector<Item> its = L.items;
   for (size_t i = 0; i < its.size(); ++i) {
     if (is_fixed(static_cast<int>(i))) continue;
@@ -446,11 +493,12 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
   return T.strip <= goal && T.n_pairs() == 0;
 }
 
-// Escapes a stuck feasible layout: swaps the poses of two large items of different types and
-// re-separates at the same strip length; keeps the old layout if that fails.
+// Escapes a stuck feasible layout: swaps two large items (or perturbs a hotspot) and re-separates;
+// keeps the old layout if that fails.
 void Searcher::disrupt(Layout& T) {
   const std::vector<Item> saved = T.items;
-  if (swap_large(T) && !separate(T)) T.rebuild(saved, T.strip);
+  const bool moved = swap_large(T) || disrupt_hotspot(T);
+  if (moved && !separate(T)) T.rebuild(saved, T.strip);
 }
 
 // Localized Ruin-and-Recreate (LNS) inside a vertical band: escapes macro-topology traps that
@@ -534,19 +582,31 @@ bool Searcher::ruin_band(Layout& T) {
 }
 
 // sparrow's exploration: instead of going back to the last feasible length, stays at the length the
-// separation failed at. Keeps the near-feasible layouts the separations ended in and restarts from
-// one of the least overlapping (index |N(0,1)| in overlap order) after swapping two large items
-// or running a localized vertical-band ruin-and-recreate (30% of tries).
+// separation failed at. Keeps a diverse pool of near-feasible layouts and restarts from one of the
+// least overlapping (index |N(0,1)| in overlap order) after swapping large items or ruining a hotspot.
 bool Searcher::persist(Layout& T) {
   std::vector<std::pair<double, std::vector<Item>>> pool{{T.total_overlap(), T.items}};
   for (int r = 0; r < P_.pool_tries && !dl_.expired(); ++r) {
     std::sort(pool.begin(), pool.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
     const size_t k = std::min(pool.size() - 1, static_cast<size_t>(std::fabs(rng_.normal())));
     T.rebuild(pool[k].second, T.strip);
-    const bool did_ruin = P_.ruin_lns && (r % 3 == 2) && ruin_band(T);
-    if (!did_ruin) swap_large(T);
+    bool moved = false;
+    if (P_.ruin_lns && (r % 3 == 2)) moved = ruin_band(T);
+    if (!moved) {
+      moved = (r % 3 == 2) ? (disrupt_hotspot(T) || swap_large(T)) : (swap_large(T) || disrupt_hotspot(T));
+      if (!moved) disrupt_hotspot(T);
+    }
     if (separate(T)) return true;
-    pool.emplace_back(T.total_overlap(), T.items);
+    const double ov = T.total_overlap();
+    // Diversity filter: skip near-duplicate overlap values so the pool holds distinct basins.
+    bool dup = false;
+    for (const auto& entry : pool) {
+      if (std::fabs(entry.first - ov) <= 1e-3 * std::max(1.0, ov)) {
+        dup = true;
+        break;
+      }
+    }
+    if (!dup) pool.emplace_back(ov, T.items);
   }
   return false;
 }
@@ -585,6 +645,56 @@ bool Searcher::swap_large(Layout& T) {
     return true;
   }
   return false;
+}
+
+// Local ruin-and-recreate around the most heavily penalized colliding item (works even when all large
+// items share the same type). Moves the hotspot item and up to 2 colliding neighbors to fresh poses.
+bool Searcher::disrupt_hotspot(Layout& T) {
+  if (T.items.empty()) return false;
+  int hot = -1;
+  double best_score = -1.0;
+  for (int i = 0; i < static_cast<int>(T.items.size()); ++i) {
+    if (is_fixed(i) || !T.colliding(i)) continue;
+    double sc = 0;
+    for (const auto& [j, o] : T.coll_neighbors(i)) sc += T.pair_weight(i, j) * o;
+    if (sc > best_score) {
+      best_score = sc;
+      hot = i;
+    }
+  }
+  if (hot < 0) {
+    for (int tries = 0; tries < 8; ++tries) {
+      const int cand = static_cast<int>(rng_.below(T.items.size()));
+      if (!is_fixed(cand)) {
+        hot = cand;
+        break;
+      }
+    }
+    if (hot < 0) return false;
+  }
+  std::vector<int> cluster{hot};
+  const auto& nbrs = T.coll_neighbors(hot);
+  for (const auto& [j, _] : nbrs) {
+    if (cluster.size() >= 3) break;
+    if (!is_fixed(j) && std::find(cluster.begin(), cluster.end(), j) == cluster.end()) cluster.push_back(j);
+  }
+  std::vector<Item> its = T.items;
+  bool changed = false;
+  const double base_x = (!T.periodic && win_x0_ > 0.0 && win_x0_ < T.strip - 1.0) ? win_x0_ : 0.0;
+  for (int id : cluster) {
+    const PieceType& t = inst_.types[its[id].type];
+    for (int tries = 0; tries < 8; ++tries) {
+      Pose p{choose_angle(t), base_x + rng_.uni() * std::max(1.0, T.strip - base_x), rng_.uni() * inst_.W};
+      if (fit_container(t, T, p, cand_)) {
+        its[id].pose = p;
+        changed = true;
+        break;
+      }
+    }
+  }
+  if (!changed) return false;
+  T.rebuild(its, T.strip);
+  return true;
 }
 
 bool Searcher::try_next_set(Layout& L) {

@@ -15,21 +15,23 @@ struct Part {
 struct Pairing {
   Instance inst;                          // original types first, then composite types (qty 0)
   int n_orig = 0;
+  bool has_spoon = false;                 // true if curved-strip spoon-stacks were created
   std::vector<std::vector<Part>> parts;   // parts[c - n_orig]: original pieces of composite type c
   std::vector<double> gain;               // bounding-box efficiency gain of each composite
   std::vector<char> is_filler;            // 1 if composite was built by concave-notch filler pairing
 };
 
-// Composites: first pairs among the largest piece types, then (max_parts > 2) merges of the best new
-// composites with pieces or composites, while the result fills its bounding box better than both
-// members by at least min_gain. Stops creating composites after budget_s seconds. `inst` must be
-// preprocessed.
+// Composites: spoon-stacks of deeply concave strips (when spoon=true), pairs among the largest piece
+// types, cavity-filling pairs, and (max_parts > 2) further merges, while the result fills its
+// bounding box better by at least min_gain. Stops creating composites after budget_s seconds.
+// `inst` must be preprocessed.
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain = 0.05, int max_parts = 2,
-                   double budget_s = 2.0);
-// Item types for n_sets sets: mode 0 = greedy gain, 1 = randomized top-K gain, 2 = high-gain selective (>=0.11),
-// 3 = concave-filler priority first.
+                   double budget_s = 2.0, bool spoon = true);
+// Item types for n_sets sets: largest groups first, then best gain, then single pieces.
+// variant == 0 uses deterministic greedy order; variant > 0 perturbs composite priorities.
+// max_stack_sz == 0 uses auto ((pr.has_spoon && variant >= 2) ? 6 : 1000); > 0 sets explicit cap.
+std::vector<int> pair_pool(const Pairing& pr, int n_sets, uint64_t variant = 0, size_t max_stack_sz = 0);
+// Legacy mode wrapper (compatibility).
 std::vector<int> pair_pool_mode(const Pairing& pr, int n_sets, int mode, uint64_t seed = 1);
-// Classic mode 0 wrapper (compatibility).
-std::vector<int> pair_pool(const Pairing& pr, int n_sets);
 // Replaces composite items by their parts (original types, exact relative poses).
 std::vector<Item> expand_pairs(const Pairing& pr, const std::vector<Item>& items);

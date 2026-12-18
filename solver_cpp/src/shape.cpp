@@ -72,18 +72,38 @@ double rotated_box_area(const Poly& p, double th, double* w, double* h) {
 }
 
 // Orientation that minimises the bounding box, long side along x.
-double normal_angle(const Poly& p) {
+// When 0 <= max_tilt_deg < 45, restricts the tilt from cardinal axes (0/90/180/270 deg) to
+// [-max_tilt_deg, +max_tilt_deg] so every axis-aligned placement obeys the fabric grainline cap.
+double normal_angle(const Poly& p, double max_tilt_deg = -1.0, double extra_th = 1e30) {
   double best = kInf, best_th = 0, w, h;
-  for (int k = 0; k < 360; ++k) {
-    double th = k * kPi / 360.0;
+  auto consider = [&](double th) {
     double a = rotated_box_area(p, th, &w, &h);
     if (a < best - 1e-9) {
       best = a;
       best_th = th;
     }
+  };
+  if (max_tilt_deg < 0.0 || max_tilt_deg >= 45.0) {
+    for (int k = 0; k < 360; ++k) consider(k * kPi / 360.0);
+  } else if (max_tilt_deg <= 1e-9) {
+    consider(0.0);
+  } else {
+    const double max_rad = max_tilt_deg * kPi / 180.0;
+    const int steps = static_cast<int>(std::floor(max_tilt_deg * 2.0 + 1e-9));  // 0.5 deg grid
+    consider(0.0);
+    consider(-max_rad);
+    consider(max_rad);
+    for (int k = -steps; k <= steps; ++k) {
+      const double th = k * kPi / 360.0;
+      if (std::fabs(th) <= max_rad + 1e-12) consider(th);
+    }
+    if (std::fabs(extra_th) < 1e20) {
+      const double off = signed_axis_offset(extra_th);
+      if (std::fabs(off) <= max_rad + 1e-12) consider(off);
+    }
   }
   rotated_box_area(p, best_th, &w, &h);
-  return h > w ? best_th + kPi / 2 : best_th;
+  return h > w ? best_th + kPi / 2.0 : best_th;
 }
 
 double axis_long_angle(const Poly& p) {
@@ -184,21 +204,37 @@ std::vector<Pole> compute_poles(const Poly& p, int max_poles, bool& inside) {
 
 // Rotations at which the outline's bounding box fits the sheet (same tolerance as the search
 // container): 0.5 degree grid, refined to 0.01 degree when the coarse grid finds nothing.
-std::vector<double> fit_angles(const Poly& outline, double L, double W, bool axis[4]) {
+// When max_tilt_deg < 45, keeps only rotations whose total angle (th + theta0) stays within
+// max_tilt_deg of a cardinal axis, falling back to diagonal angles only if nothing fits.
+std::vector<double> fit_angles(const Poly& outline, double theta0, double L, double W, double max_tilt_deg,
+                               bool axis[4]) {
   auto fits = [&](double th) {
     double w, h;
     rotated_box_area(outline, th, &w, &h);
     return w <= L - 2 * kEdge && h <= W - 2 * kEdge;
   };
-  std::vector<double> out;
+  const bool capped = max_tilt_deg >= 0.0 && max_tilt_deg < 45.0;
+  const double max_rad = capped ? max_tilt_deg * kPi / 180.0 + 1e-9 : kPi;
+  std::vector<double> out, fallback;
   for (int k = 0; k < 720; ++k) {
-    const bool f = fits(k * kPi / 360.0);
-    if (f) out.push_back(k * kPi / 360.0);
+    const double th = k * kPi / 360.0;
+    const bool f = fits(th);
     if (k % 180 == 0) axis[k / 180] = f;
+    if (f) {
+      if (!capped || axis_deviation(th + theta0) <= max_rad) out.push_back(th);
+      else fallback.push_back(th);
+    }
   }
-  if (out.empty())
-    for (int k = 0; k < 36000; ++k)
-      if (fits(k * kPi / 18000.0)) out.push_back(k * kPi / 18000.0);
+  if (out.empty() && !fallback.empty()) return fallback;
+  if (out.empty()) {
+    for (int k = 0; k < 36000; ++k) {
+      const double th = k * kPi / 18000.0;
+      if (!fits(th)) continue;
+      if (!capped || axis_deviation(th + theta0) <= max_rad) out.push_back(th);
+      else fallback.push_back(th);
+    }
+    if (out.empty()) return fallback;
+  }
   return out;
 }
 
@@ -248,6 +284,7 @@ void build_axis_templates(PieceType& t) {
 
 void prep_circle(PieceType& t, const Instance& inst) {
   t.area = kPi * t.radius * t.radius;
+  t.kerf_area = kPi * (t.radius + 0.5) * (t.radius + 0.5);
   t.perim = 2 * kPi * t.radius;
   t.size = 2 * t.radius;
   t.poles = {{{0, 0}, t.radius}};
@@ -265,50 +302,48 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   if (a < 0) std::reverse(p.begin(), p.end());
   t.area = std::fabs(a);
   t.perim = perimeter(p);
+  // Proven lower bound on |P (+) D_{0.5}|: Brunn-Minkowski for any simple polygon,
+  // and exact Steiner formula when convex.
+  const double r_kerf = 0.5;
+  const double bm = t.area + 2.0 * r_kerf * std::sqrt(kPi * t.area) + kPi * r_kerf * r_kerf;
+  bool is_convex = true;
+  for (size_t i = 0, n = p.size(); i < n; ++i) {
+    if (cross(p[(i + 1) % n] - p[i], p[(i + 2) % n] - p[(i + 1) % n]) < -1e-9) {
+      is_convex = false;
+      break;
+    }
+  }
+  t.kerf_area = is_convex ? (t.area + r_kerf * t.perim + kPi * r_kerf * r_kerf) : bm;
   t.centroid = area_centroid(p);
   for (Vec& v : p) v = v - t.centroid;
   Poly exact = drop_straight(p);
   Poly s = simplify_outer(exact, pp.simplify_frac * t.area);
-  if (pp.max_tilt_deg >= 45.0) {
+  if (pp.max_tilt_deg < 0.0 || pp.max_tilt_deg >= 45.0) {
     t.locked_tilt = false;
-    t.theta0 = normal_angle(s);
-  } else {
+    t.theta0 = normal_angle(s, -1.0);
+  } else if (pp.strict_tilt) {
     const double mbr_th = exact_mbr_angle(t.orig);
-    const double d_deg = mbr_th * 180.0 / kPi;
-    const double tilt = tilt_deg_of(mbr_th);
-    const bool allow = pp.strict_tilt ? (tilt < pp.max_tilt_deg) : (tilt <= pp.max_tilt_deg);
-    const bool can_clamp = !allow && !pp.strict_tilt && pp.clamp_tilt_deg > pp.max_tilt_deg && tilt <= pp.clamp_tilt_deg;
-    if (allow) {
+    if (tilt_deg_of(mbr_th) < pp.max_tilt_deg - 0.01) {
       t.locked_tilt = false;
       double w, h;
       rotated_box_area(s, mbr_th, &w, &h);
-      t.theta0 = h > w ? mbr_th + kPi / 2 : mbr_th;
-    } else if (can_clamp) {
-      // Piece tilt is moderately over max_tilt_deg (e.g. 8..16 deg): rotate toward MBR capped at max_tilt_deg.
-      const double cap_rad = (pp.max_tilt_deg - 0.01) * kPi / 180.0;
-      const double clamped_th = d_deg <= 45.0 ? cap_rad : (kPi / 2 - cap_rad);
-      double w0, h0, wc, hc;
-      const double a0 = rotated_box_area(s, 0.0, &w0, &h0);
-      const double ac = rotated_box_area(s, clamped_th, &wc, &hc);
-      if (ac < a0 - 1e-6) {
-        t.locked_tilt = false;
-        t.theta0 = hc > wc ? clamped_th + kPi / 2 : clamped_th;
-      } else {
-        t.locked_tilt = true;
-        t.theta0 = axis_long_angle(s);
-      }
+      t.theta0 = h > w ? mbr_th + kPi / 2.0 : mbr_th;
     } else {
       t.locked_tilt = true;
       t.theta0 = axis_long_angle(s);
     }
+  } else {
+    t.locked_tilt = false;
+    const double cap_deg = std::max(0.0, pp.max_tilt_deg - 0.01);
+    t.theta0 = normal_angle(s, cap_deg, exact_mbr_angle(t.orig));
   }
   const double c = std::cos(t.theta0), sn = std::sin(t.theta0);
   for (Vec& v : s) v = rotate(v, c, sn);
   for (Vec& v : exact) v = rotate(v, c, sn);
   // The simplified outline is slightly larger; keep the exact one when that costs feasible rotations.
   bool axis_exact[4];
-  std::vector<double> fa_exact = fit_angles(exact, inst.L, inst.W, axis_exact);
-  t.fit_angles = fit_angles(s, inst.L, inst.W, t.fit_axis);
+  std::vector<double> fa_exact = fit_angles(exact, t.theta0, inst.L, inst.W, pp.max_tilt_deg, axis_exact);
+  t.fit_angles = fit_angles(s, t.theta0, inst.L, inst.W, pp.max_tilt_deg, t.fit_axis);
   if (t.fit_angles.size() < fa_exact.size()) {
     s = exact;
     t.fit_angles = fa_exact;
@@ -418,15 +453,25 @@ Instance load_instance(const std::string& path) {
   return inst;
 }
 
+double signed_axis_offset(double phi) {
+  const double q = kPi / 2.0;
+  double r = std::fmod(phi, q);
+  if (r < 0) r += q;
+  return r > 0.5 * q ? r - q : r;
+}
+
+double axis_deviation(double phi) { return std::fabs(signed_axis_offset(phi)); }
+
 double outline_mbr_angle(const Poly& outline) {
   Poly p = outline;
   if (signed_area(p) < 0) std::reverse(p.begin(), p.end());
   const Vec c = area_centroid(p);
   for (Vec& v : p) v = v - c;
-  return normal_angle(p);
+  return normal_angle(p, -1.0);
 }
 
-void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp, double forced_theta0) {
+void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp, double forced_theta0,
+                  bool keep_orientation) {
   if (signed_area(p) < 0) std::reverse(p.begin(), p.end());
   t.circle = false;
   t.qty = 0;
@@ -436,8 +481,10 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
   for (Vec& v : p) v = v - t.centroid;
   if (std::fabs(forced_theta0) < 1e20) {
     t.theta0 = forced_theta0;
+  } else if (keep_orientation) {
+    t.theta0 = axis_long_angle(p);
   } else {
-    t.theta0 = pp.max_tilt_deg < 45.0 ? axis_long_angle(p) : normal_angle(p);
+    t.theta0 = (pp.max_tilt_deg >= 0.0 && pp.max_tilt_deg < 45.0) ? axis_long_angle(p) : normal_angle(p, -1.0);
   }
   const double c = std::cos(t.theta0), sn = std::sin(t.theta0);
   double rmax = 0;
@@ -445,7 +492,7 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
     v = rotate(v, c, sn);
     rmax = std::max(rmax, norm(v));
   }
-  t.fit_angles = fit_angles(p, inst.L, inst.W, t.fit_axis);
+  t.fit_angles = fit_angles(p, t.theta0, inst.L, inst.W, keep_orientation ? 0.0 : pp.max_tilt_deg, t.fit_axis);
   t.search = p;
   t.size = 2 * rmax;
   t.poles = compute_poles(p, pp.max_poles, t.poles_inside);
@@ -454,11 +501,13 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
 
 void preprocess(Instance& inst, const PrepParams& pp) {
   inst.set_area = 0;
+  inst.set_kerf_area = 0;
   inst.pieces_per_set = 0;
   for (PieceType& t : inst.types) {
     if (t.circle) prep_circle(t, inst);
     else prep_polygon(t, inst, pp);
     inst.set_area += t.qty * t.area;
+    inst.set_kerf_area += t.qty * t.kerf_area;
     inst.pieces_per_set += t.qty;
   }
 }

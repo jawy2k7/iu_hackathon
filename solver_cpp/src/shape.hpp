@@ -35,6 +35,7 @@ struct PieceType {
   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
   bool locked_tilt = false;  // true when grainline cap locked this piece to exact 0/90/180/270°
   double area = 0;      // exact area of the piece
+  double kerf_area = 0; // proven lower bound on Minkowski dilation by g/2 = 0.5 mm
   double perim = 0;
   double size = 0;      // diameter of the local search outline (step-size scale)
   Poly search;          // CCW outline in the local frame that contains the original piece
@@ -50,6 +51,7 @@ struct Instance {
   double L = 0, W = 0;
   std::vector<PieceType> types;
   double set_area = 0;
+  double set_kerf_area = 0;
   int pieces_per_set = 0;
 };
 
@@ -61,12 +63,18 @@ struct PrepParams {
   double clamp_tilt_deg = 16.0;  // pieces in (max_tilt_deg, clamp_tilt_deg] clamp toward MBR at max_tilt_deg
 };
 
+// Signed offset (rad) from the nearest multiple of pi/2, in (-pi/4, +pi/4].
+double signed_axis_offset(double phi);
+// Unsigned angular deviation (rad) from the nearest multiple of pi/2, in [0, pi/4].
+double axis_deviation(double phi);
+
 Instance load_instance(const std::string& path);
 void preprocess(Instance& inst, const PrepParams& pp);
 Poly simplify_outer(const Poly& ccw, double area_budget);
-// Search-only type from a ready outline (e.g. a pair of pieces): t.centroid and t.theta0 receive the
-// frame change local = Rot(theta0) * (p - centroid); poles and feasible rotations are computed.
-// When forced_theta0 is finite, it overrides the automatic orientation (used for tilt-safe composites).
+// Search-only type from a ready outline (e.g. a pair or spoon stack): t.centroid and t.theta0 receive
+// the frame change local = Rot(theta0) * (p - centroid); poles and feasible rotations are computed.
+// When forced_theta0 is finite, it overrides the automatic orientation; otherwise keep_orientation=true
+// restricts t.theta0 to {0, pi/2} so constituent pieces keep their exact axial deviation.
 void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp,
-                  double forced_theta0 = 1e30);
+                  double forced_theta0 = 1e30, bool keep_orientation = false);
 double outline_mbr_angle(const Poly& outline);

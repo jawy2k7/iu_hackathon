@@ -9,7 +9,7 @@ double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
   if (a.tmpl && b.tmpl && a.tmpl->n_poles > 0 && b.tmpl->n_poles > 0) {
     const int na = a.tmpl->n_poles, nb = b.tmpl->n_poles;
     const float gf = static_cast<float>(g);
-    const float lim = static_cast<float>(limit);
+    const float lim = static_cast<float>(std::min(limit, 1e30));
     const float dox = static_cast<float>(a.ox - b.ox);
     const float doy = static_cast<float>(a.oy - b.oy);
     const float* __restrict axp = a.tmpl->px;
