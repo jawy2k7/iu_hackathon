@@ -1,6 +1,6 @@
 # Solver C++ (nhánh `mihu`)
 
-> **Bản mới nhất (16/12/2026 — `≤ 8°` + `SPOON v2`):** Xem báo cáo tổng hợp đầy đủ (kết quả thật 1.000 file `nesting-8deg` = **18.823 bộ, `+42` bộ vs `v4`, 100% `≤ 8,00°`, 0 lỗi**, chi tiết **Spoon-Stacking v2**, EDA 1.000 file và lộ trình cải tiến tiếp theo) tại **[CONTEXT_SPOON_EDA.md](CONTEXT_SPOON_EDA.md)**.
+> **Bản chính thức mới nhất (18/12/2026 — `≤ 8°` + `SPOON v2`):** Đạt **18.893 bộ / 1.000 file trên Kaggle** (`81,53%` util, `83,94%` cận diện tích, `85,39%` cận trừ khe, **`+112 bộ` so với `v4` tự do góc (`+0,46 ± 0,06 pp`, `7,7σ`), riêng 312 file dải cong `+70 bộ` với 70 thắng / 3 thua**, 100% `≤ 8,00°`, `0` lỗi, `max_time = 96,6s`). Xem báo cáo đầy đủ, phân vị, EDA và lộ trình cải tiến tại **[CONTEXT_SPOON_EDA.md](CONTEXT_SPOON_EDA.md)** và bảng từng file tại [`results/kaggle_spoon8_1000.csv`](../results/kaggle_spoon8_1000.csv).
 
 Solver xếp mảnh rập lên tấm vải 6000 × 1500 mm, viết bằng C++17, không dùng thư viện ngoài lúc chạy. Thư mục này độc lập với phần Python ở `src/`. Đầu vào và đầu ra đúng định dạng của đề.
 

@@ -1,4 +1,4 @@
-# Nhật ký thí nghiệm solver C++ (cập nhật 15/12/2026)
+# Nhật ký thí nghiệm solver C++ (cập nhật 18/12/2026)
 
 File này liệt kê **mọi hướng đã thử** cho solver trong `solver_cpp/`: hướng đã giữ, hướng trung tính, hướng làm kém đi, và hướng đang đo. Mục đích là để người (hoặc agent) tiếp theo không thử lại những gì đã biết là không có lợi. Mô tả thuật toán đầy đủ nằm trong `solver_cpp/README.md`. Lý do chọn từng quyết định chính (và vì sao không chọn phương án khác) ở mục 9.
 
@@ -24,8 +24,10 @@ Cận trên diện tích Σ floor(L·W / diện tích bộ) = 22.508 bộ. Trừ
 |---|---|---|---|---|---|
 | Trước 12/12 (12 pole, 80% thời gian cho pha khối) | 18.620 | 82,73% | 84,15% | 0,8046 | |
 | **v3** (24 pole, 92% thời gian cho pha khối) | **18.756** | **83,33%** | **84,77%** | **0,8096** | +136 bộ: hơn ở 163 file, kém ở 30, bằng ở 807; hiệu suất +0,49 ± 0,06 điểm % |
-| v4 (v3 + pool + noimp 100) | 18.781 | 83,44% | 84,88% | 0,8106 | +25 bộ: hơn ở 81 file, kém ở 56; hiệu suất +0,11 ± 0,06 điểm % |
-| v5 (v4 + `--tile-frac 0.97`) | đang chạy | | | | kernel `nesting-v5-{0..3}`. Thử trước trên shard 0 với mã v4: +11 bộ, hơn ở 11 file, **không kém file nào**, hiệu suất +0,22 ± 0,07 |
+| v4 (v3 + pool + noimp 100) | 18.781 | 83,44% | 84,88% | 0,8106 | +25 bộ: hơn ở 81 file, kém ở 56; hiệu suất +0,11 ± 0,06 điểm % *(lưu ý: xoay tới 45°, vi phạm `≤ 8°` ở 799/1000 file)* |
+| v5 (v4 + `--tile-frac 0.97`) | thử 250 file | | | | kernel `nesting-v5-{0..3}`. Thử trên shard 0 với mã v4: +11 bộ, hơn ở 11 file, **không kém file nào**, hiệu suất +0,22 ± 0,07 |
+| **`nesting-8deg`** (`--max-tilt 8`, micro-tilt `±8°`, cavity, AABB phẳng + `row_w_`, cài khối `T+rot180`, `n+1`, `tf97`) | **18.823** | **83,63%** | **85,07%** | **0,8126** | **+42 bộ** vs v4 (`82` thắng / `40` thua / `878` hòa; `+0,19 ± 0,06 pp`); 100% `≤ 8,00°`, `0` lỗi (`nesting-8deg-{0..4}`) |
+| **`nesting-8deg` + `SPOON v2`** *(xếp thìa dải cong + `slab_envelope` + 75% luồng Stage A trên 312 file cong)* | **18.893** | **83,94%** | **85,39%** | **0,8153** | **+112 bộ** vs v4 (`140` thắng / `28` thua / `832` hòa; **`+0,46 ± 0,06 pp`, `7,7σ`**); riêng 312 file cong **+70 bộ** vs `nesting-8deg` (`70` thắng / `3` thua; `+0,86 ± 0,11 pp`). 100% `≤ 8,00°`, `0` lỗi, `max_t = 96,6s` (`results/kaggle_spoon8_1000.csv`) |
 
 0 lời giải không hợp lệ ở mọi bản. Không file nào đạt đúng cận trên; thường thiếu 2–5 bộ.
 
@@ -50,6 +52,8 @@ Cận trên diện tích Σ floor(L·W / diện tích bộ) = 22.508 bộ. Trừ
 | 14/12 | **Tách kiên nhẫn hơn: 100 vòng không cải thiện mới tính một strike** (trước là 40) | Cùng pool 20, ở 40 s: **+0,61 ± 0,14**, thắng 26/40. 70 vòng +0,19; 150 vòng +0,55. Ở 20 s: 200 vòng +0,46, 400 vòng +0,34 | `SearchParams::sep_no_improve` |
 | 14/12 | Dừng sớm trong `overlap_proxy` khi tổng vượt ngưỡng của `eval` (quyết định không đổi) | Lượt dời/giây +3–10% (đo thô) | `src/layout.cpp` |
 | 15/12 | `poly_poly`: tính hộp bao các cạnh gần của mảnh b một lần, lọc cạnh của a theo hộp bao chung của các cạnh đó (quyết định không đổi) | Lượt dời/giây **+8,5%**, 6/6 file nhanh hơn (+3% đến +15%); đo bằng cách chạy đồng thời bản cũ và mới | `src/layout.cpp` |
+| 16/12 | Khóa góc `--max-tilt 8` + ghép cặp vi nghiêng `±8°` + `cavity_contact` + AABB phẳng/`row_w_` + cài khối `T+rot180` + Stage B `n+1` + `--tile-frac 0.97` | Toàn tập 1000 file (`nesting-8deg`): **18.823 bộ (+42 vs v4)**, `81,26%` util, 100% `≤ 8,00°`, `0` lỗi; tốc độ moves/s `+9,2–10,5%` | `src/{shape,layout,pairs,tiling,search,main}.cpp` |
+| 16–18/12 | **Spoon-Stacking v1 + v2** cho dải cong (`conv < 0,60`): xếp thìa cùng loại `k=2..12` & liên loại cùng độ cong + bao ngoài `slab_envelope` (số đỉnh hằng số) + tự cấp 75% luồng Stage A & stack vừa `≤ 6` (`has_spoon`) | Toàn tập 1000 file (`nesting-8deg` + `nesting-spoon`): **18.893 bộ (+112 vs v4, +70 trên 312 file cong: 70 thắng / 3 thua)**, `81,53%` util (`85,39%` cận trừ khe), `0` lỗi, `≤ 8,00°` | `src/pairs.{hpp,cpp}`, `src/main.cpp`, `CONTEXT_SPOON_EDA.md` |
 
 ## 4. Hướng trung tính hoặc làm kém đi (đã gỡ, hoặc để tắt)
 
