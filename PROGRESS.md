@@ -37,6 +37,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 14 | Viết Hồ sơ Vòng loại | | 20/12 | 🟡 | Đã cập nhật số liệu đa luồng và ghép C++ + Python (`ho-so-vong-loai-nhap.md`, 16/12); chờ điền thông tin cá nhân & hình SVG |
 | 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` cho `solver_cpp/` và `ghep-dong-bo` (16/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | ⬜ | |
+| 17 | Web demo cho người dùng thử (`web/`) | | 18/12 | ✅ | `uv run python web/server.py`: 3 phiên bản, đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh; chia sẻ ra ngoài bằng `sh web/chia_se.sh` |
 
 ## Quyết định của team
 
@@ -54,6 +55,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 13/12/2026 | Thử phương án AI A (GLS 45 s, co nhiều bản sửa theo `gls_p`) và bước 3 (AI chọn lúc chuyển BLF → GLS theo từng đề) | Dữ liệu GLS thu từ kernel `iu-mbr8-sua-thamdo` | Huy |
 | 14/12/2026 | Chuyển hướng chính sang **tăng tốc lõi tính toán & song song hóa**: đo đa luồng Python (`--luong`) và ghép với lõi C++ (`solver_cpp/bin/nest`) từ nhánh `mihu` | Đo ghép cặp `iu-cap-b3` cho thấy máy nhanh 2,1× lời +0,165 bộ/đề, gấp ~12× bước 3 (+0,013) | Huy |
 | 15–16/12/2026 | Chốt kiến trúc mặc định `--cpp ghep` (`3 C++ + 1 Py` trên 4 CPU), giữ `--goc-mbr duoi8` và `SAFE_GAP = 1,0005 mm` | `iu-ghep4` đạt **18,743** bộ/đề (+0,511 so với `iu-a-hg25`), 0 lỗi verifier, chậm nhất 96,43 s; cộng thêm nhánh `ghep-dong-bo` (`--py-min-ub 16`, `--floor-file`) | Huy |
+| 18/12/2026 | Chốt bản **`thang-spoon-v2-8luong` + `web/` demo** làm nhánh chính **`main`** của dự án | A/B 24 đề × 25 s thắng `+5` bộ (`+0,82 pp`, `4/12/0` trên đề dải cong); 80 đề đầu benchmark 1.000 đề × 115 s thắng tuyệt đối `8/72/0` (`+8` bộ, `+0,45 pp`) trước `pc_8t_duoi8` (`18,953`) và `13/67/0` trước `mihu SPOON 4t`, `0` lỗi, `bad8 = 0`, `max_t = 111,97 s` | Huy |
 
 ## Kết quả benchmark
 
@@ -127,6 +129,8 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Mở nhánh `thang-spoon-v2-8luong`: hợp nhất trọn gói **SPOON v2** (`add_spoon_stacks`, `slab_envelope` tương thích Zero-Copy, lịch 8 luồng `6 paired/spoon + 2 single`, 75/25 expand polish) + tối ưu vòng lặp nóng (AABB phẳng `bx0_/by0_/bx1_/by1_`, `w_adj_`/`row_w_` L1, `current_cost` `O(deg)`, `squeeze` 32 bin, `disrupt_hotspot`) + cài răng lược `T + rot180(T)` / `abut_offset` / `target_tiles(n+1)`.
   - Kiểm định `14/14` stress test (`tests/stress/s01..s14`): `0` lỗi verifier, `bad8 = 0`.
   - Benchmark A/B so cặp `24` đề (`16` cong + `8` thường, `8 luồng × 25 s`): bản mới đạt **454 bộ (`81,86%`)** so với bản cũ 25 s **449 bộ (`81,04%`)** (`+5` bộ, `+0,82 pp`, riêng 16 đề cong thắng `4/12/0` = `+0,95 pp`), vượt cả mốc bản cũ 115 s (`449`) và `mihu SPOON 4t 100 s` (`452`).
-  - Bắt đầu chạy benchmark trọn bộ 1.000 đề (`115 s`, `8 luồng`, `JOBS=2`, `--resume`) ghi vào `results/pc_8t_spoon2_duoi8.{csv,tsv}`.
-- Vướng: Chưa hoàn tất benchmark 1.000 đề của nhánh mới (~15,5 giờ).
-- Ngày mai: Kiểm định 1.000 đầu ra (`bad8 = 0`, `0` lỗi), đối chiếu với `18.953`, cập nhật Hồ sơ Vòng loại (hạn 20/12 23:59).
+  - Web demo `web/` (việc 17): chọn 1 trong 3 phiên bản, 11 đề mẫu hoặc tải đề mới, xuất hình xếp PNG/SVG và JSON đúng định dạng đề, bảng phân tích + lịch sử chạy, khe tùy chỉnh 1–20 mm, chia sẻ Cloudflare quick tunnel (`web/chia_se.sh`).
+  - Bắt đầu chạy benchmark trọn bộ 1.000 đề (`115 s`, `8 luồng`, `JOBS=2`, `--resume`) ghi vào `results/pc_8t_spoon2_duoi8.{csv,tsv}` (80 đề đầu: `8/72/0` = `+8` bộ vs `pc_8t_duoi8`, `13/67/0` vs `mihu SPOON 4t`, `0` lỗi, `bad8 = 0`).
+  - Hợp nhất `thang-spoon-v2-8luong` + `web/` demo và **chốt đẩy lên nhánh chính `main`** của dự án.
+- Vướng: Benchmark 1.000 đề bản `main` mới đang chạy (~14 giờ nữa hoàn tất); link tunnel đổi mỗi lần chạy.
+- Ngày mai: Kiểm định 1.000 đầu ra (`bad8 = 0`, `0` lỗi), cập nhật kết quả cuối `results/pc_8t_spoon2_duoi8.{csv,tsv}` lên `main`, hoàn thiện Hồ sơ Vòng loại (hạn 20/12 23:59) và chụp hình demo.

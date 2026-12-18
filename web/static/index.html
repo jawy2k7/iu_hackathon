@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo xếp mảnh rập lên vải</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="7" width="30" height="18" rx="2"/><path d="M5 11h7l-2 10H5zM14 11h5v4h-5zM14 17h8v4h-8zM21 11h6v4l-4 0z"/></svg>
+    <div>
+      <h1>Xếp mảnh rập lên vải</h1>
+      <p>Demo solver · IT Hackathon 2026</p>
+    </div>
+  </div>
+  <div id="trangThaiChung" class="muted"></div>
+</header>
+
+<main class="layout">
+  <aside class="panel">
+   <div class="panel-scroll">
+    <section>
+      <h2><span class="step">1</span> Phiên bản</h2>
+      <div id="dsPhienBan" class="version-list" role="radiogroup" aria-label="Phiên bản solver"></div>
+    </section>
+
+    <section>
+      <h2><span class="step">2</span> File input (đề)</h2>
+      <select id="chonDe" aria-label="Chọn đề"></select>
+      <div class="upload-row">
+        <label class="btn btn-ghost" for="taiDe">Tải file input mới…</label>
+        <input type="file" id="taiDe" accept=".json,application/json" hidden>
+        <span id="taiDeTrangThai" class="muted small"></span>
+      </div>
+      <div id="thongTinDe" class="input-info"></div>
+      <a id="xemDeLink" target="_blank" rel="noopener" title="Mở hình các loại mảnh ở tab mới">
+        <img id="xemDe" class="preview" alt="Các loại mảnh của đề">
+      </a>
+    </section>
+
+    <section>
+      <h2><span class="step">3</span> Tham số</h2>
+      <div id="dsThamSo" class="params"></div>
+    </section>
+   </div>
+
+   <div class="panel-foot">
+    <button id="nutChay" class="btn btn-primary btn-run">Chạy xếp</button>
+
+    <div id="tienTrinh" class="progress-box" hidden>
+      <div class="progress-head">
+        <span id="tienTrinhChu">Đang chạy…</span>
+        <button id="nutHuy" class="btn btn-small btn-ghost">Hủy</button>
+      </div>
+      <div class="bar"><div id="tienTrinhThanh"></div></div>
+      <details>
+        <summary>Log solver</summary>
+        <pre id="logSolver"></pre>
+      </details>
+    </div>
+   </div>
+  </aside>
+
+  <section class="content">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Hình xếp thực tế</h2>
+          <p id="tieuDeKetQua" class="muted small">Chưa có kết quả. Chọn phiên bản, đề rồi bấm “Chạy xếp”.</p>
+        </div>
+        <div class="actions">
+          <button id="taiPng" class="btn" disabled>Tải hình (PNG)</button>
+          <a id="taiJson" class="btn disabled" aria-disabled="true">Tải bố trí (JSON)</a>
+          <a id="taiSvg" class="link small disabled" target="_blank" rel="noopener">SVG</a>
+        </div>
+      </div>
+      <div id="hinhXep" class="layout-view"><div class="empty">Tấm vải 6000 × 1500 mm sẽ hiện ở đây</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Bảng số liệu phân tích</h2>
+        <span id="maLanChay" class="muted small"></span>
+      </div>
+      <table id="bangPhanTich" class="stats"><tbody><tr><td class="empty">Chưa có số liệu</td></tr></tbody></table>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Lịch sử các lần xử lý</h2>
+        <span class="muted small">Bấm một dòng để xem lại</span>
+      </div>
+      <div class="table-scroll">
+        <table id="bangLichSu" class="history"></table>
+      </div>
+    </div>
+  </section>
+</main>
+<canvas id="canvasPng" hidden></canvas>
+<script src="/static/app.js"></script>
+</body>
+</html>
