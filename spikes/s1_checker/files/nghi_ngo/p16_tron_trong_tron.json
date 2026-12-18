@@ -1,0 +1,102 @@
+{
+ "placements": [
+  {
+   "set_id": 1,
+   "piece_id": "C1",
+   "piece_ref": "input_hinh_tron.json::A",
+   "center": [
+    50,
+    50
+   ]
+  },
+  {
+   "set_id": 1,
+   "piece_id": "C1",
+   "piece_ref": "input_hinh_tron.json::A",
+   "center": [
+    200,
+    50
+   ]
+  },
+  {
+   "set_id": 1,
+   "piece_id": "T",
+   "piece_ref": "input_hinh_tron.json::C",
+   "rotation": 0.0,
+   "x": 258.79773408334034,
+   "y": -41.20226591665965,
+   "vertices": [
+    [
+     300.0,
+     0.0
+    ],
+    [
+     400.0,
+     0.0
+    ],
+    [
+     300.0,
+     100.0
+    ]
+   ]
+  },
+  {
+   "set_id": 1,
+   "piece_id": "C2",
+   "piece_ref": "input_hinh_tron.json::B",
+   "center": [
+    450,
+    50
+   ]
+  },
+  {
+   "set_id": 2,
+   "piece_id": "C1",
+   "piece_ref": "input_hinh_tron.json::A",
+   "center": [
+    1050,
+    50
+   ]
+  },
+  {
+   "set_id": 2,
+   "piece_id": "C1",
+   "piece_ref": "input_hinh_tron.json::A",
+   "center": [
+    1200,
+    50
+   ]
+  },
+  {
+   "set_id": 2,
+   "piece_id": "T",
+   "piece_ref": "input_hinh_tron.json::C",
+   "rotation": 0.0,
+   "x": 1258.7977340833402,
+   "y": -41.20226591665965,
+   "vertices": [
+    [
+     1300.0,
+     0.0
+    ],
+    [
+     1400.0,
+     0.0
+    ],
+    [
+     1300.0,
+     100.0
+    ]
+   ]
+  },
+  {
+   "set_id": 2,
+   "piece_id": "C2",
+   "piece_ref": "input_hinh_tron.json::B",
+   "center": [
+    1050,
+    50
+   ]
+  }
+ ]
+}

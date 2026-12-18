@@ -1,0 +1,381 @@
+[
+ {
+  "ten": "p01_khe_tru_5e-7",
+  "input": "input_vi_du_de.json",
+  "output": "p01_khe_tru_5e-7.json",
+  "cau_hoi": "Khe 1 mm − 5e-7 (trong ε = 1e-6): web có nhận không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p02_khe_tru_2e-6",
+  "input": "input_vi_du_de.json",
+  "output": "p02_khe_tru_2e-6.json",
+  "cau_hoi": "Khe 1 mm − 2e-6 (ngoài ε): web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "gap"
+   ]
+  }
+ },
+ {
+  "ten": "p03_ra_ngoai_5e-7",
+  "input": "input_vi_du_de.json",
+  "output": "p03_ra_ngoai_5e-7.json",
+  "cau_hoi": "Set 2 lấn ra ngoài mép dưới 5e-7 mm (trong ε): web có nhận không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p04_ra_ngoai_2e-6",
+  "input": "input_vi_du_de.json",
+  "output": "p04_ra_ngoai_2e-6.json",
+  "cau_hoi": "Set 2 lấn ra ngoài mép dưới 2e-6 mm (ngoài ε): web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "outside"
+   ]
+  }
+ },
+ {
+  "ten": "p05_dinh_lech_5e-7",
+  "input": "input_vi_du_de.json",
+  "output": "p05_dinh_lech_5e-7.json",
+  "cau_hoi": "Một đỉnh lệch 5e-7 mm (méo hình trong ε): web có nhận không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p06_dinh_lech_5e-6",
+  "input": "input_vi_du_de.json",
+  "output": "p06_dinh_lech_5e-6.json",
+  "cau_hoi": "Một đỉnh lệch 5e-6 mm (méo hình ngoài ε): web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "shape"
+   ]
+  }
+ },
+ {
+  "ten": "p07_lat_guong",
+  "input": "input_vi_du_de.json",
+  "output": "p07_lat_guong.json",
+  "cau_hoi": "R1 bị lật (đỉnh theo chiều kim đồng hồ): web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "shape"
+   ]
+  }
+ },
+ {
+  "ten": "p08_doi_thu_tu_dinh",
+  "input": "input_vi_du_de.json",
+  "output": "p08_doi_thu_tu_dinh.json",
+  "cau_hoi": "Đỉnh R1 đúng vị trí nhưng xoay vòng thứ tự đi 1: web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "shape"
+   ]
+  }
+ },
+ {
+  "ten": "p09_thieu_dinh",
+  "input": "input_vi_du_de.json",
+  "output": "p09_thieu_dinh.json",
+  "cau_hoi": "R1 thiếu 1 đỉnh: web có bỏ bộ đó không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "vertex_count"
+   ]
+  }
+ },
+ {
+  "ten": "p10_bo_thieu_manh",
+  "input": "input_vi_du_de.json",
+  "output": "p10_bo_thieu_manh.json",
+  "cau_hoi": "Set 2 thiếu C1: web tính n bao nhiêu, có báo lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "incomplete_set"
+   ]
+  }
+ },
+ {
+  "ten": "p11_bo_thua_manh",
+  "input": "input_vi_du_de.json",
+  "output": "p11_bo_thua_manh.json",
+  "cau_hoi": "Set 2 thừa một R1: web tính n bao nhiêu, có báo lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "incomplete_set"
+   ]
+  }
+ },
+ {
+  "ten": "p12_set_id_roi_rac",
+  "input": "input_vi_du_de.json",
+  "output": "p12_set_id_roi_rac.json",
+  "cau_hoi": "set_id là 1 và 7 (không liên tục): web có nhận n = 2 không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p13_set_id_0",
+  "input": "input_vi_du_de.json",
+  "output": "p13_set_id_0.json",
+  "cau_hoi": "set_id là 0 và 1: web có nhận set_id = 0 không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p14_rong",
+  "input": "input_vi_du_de.json",
+  "output": "p14_rong.json",
+  "cau_hoi": "Danh sách rỗng: web có cho hợp lệ, n = 0, WA = L × W không?",
+  "doi": {
+   "valid": true,
+   "n": 0,
+   "n_strict": 0,
+   "WA": 9000000.0,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p15_tron_trong_tam_giac",
+  "input": "input_hinh_tron.json",
+  "output": "p15_tron_trong_tam_giac.json",
+  "cau_hoi": "C2 nằm trọn trong tam giác, không chạm cạnh: web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8979138.099,
+   "loi": [
+    "gap"
+   ]
+  }
+ },
+ {
+  "ten": "p16_tron_trong_tron",
+  "input": "input_hinh_tron.json",
+  "output": "p16_tron_trong_tron.json",
+  "cau_hoi": "C2 nằm trọn trong C1 (đồng tâm): web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8979138.099,
+   "loi": [
+    "gap"
+   ]
+  }
+ },
+ {
+  "ten": "p17_da_giac_trong_da_giac",
+  "input": "input_long_nhau.json",
+  "output": "p17_da_giac_trong_da_giac.json",
+  "cau_hoi": "Hình vuông nhỏ nằm trọn trong hình vuông lớn, không chạm cạnh: web có bắt lỗi không?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8959600.0,
+   "loi": [
+    "gap"
+   ]
+  }
+ },
+ {
+  "ten": "p18_trong_hoc_chu_u",
+  "input": "input_chu_u.json",
+  "output": "p18_trong_hoc_chu_u.json",
+  "cau_hoi": "Mảnh lõm: set 1 nhét vuông vào hốc chữ U cách đúng 1 mm, set 2 chỉ cách 0,5 mm",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8992000.0,
+   "loi": [
+    "gap"
+   ]
+  }
+ },
+ {
+  "ten": "p19_song_song_180_chi_set1",
+  "input": "input_tam_giac_doi.json",
+  "output": "p19_song_song_180_chi_set1.json",
+  "cau_hoi": "Chỉ set 1 của ca 4 (T và bản xoay đúng 180°, cách 5,657 mm): web có báo oan không?",
+  "doi": {
+   "valid": true,
+   "n": 1,
+   "n_strict": 1,
+   "WA": 8990000.0,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p20_song_song_lech_0001_chi_set2",
+  "input": "input_tam_giac_doi.json",
+  "output": "p20_song_song_lech_0001_chi_set2.json",
+  "cau_hoi": "Chỉ set 2 của ca 4 (xoay lệch thêm 0,001°): cách né này có qua web không?",
+  "doi": {
+   "valid": true,
+   "n": 1,
+   "n_strict": 1,
+   "WA": 8990000.0,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p21_song_song_cung_huong",
+  "input": "input_hinh_binh_hanh.json",
+  "output": "p21_song_song_cung_huong.json",
+  "cau_hoi": "Hai bình hành cùng hướng 0°, cạnh xiên song song cách 5,37 mm: web có báo oan không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8980000.0,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p22_song_song_cung_huong_lech",
+  "input": "input_hinh_binh_hanh.json",
+  "output": "p22_song_song_cung_huong_lech.json",
+  "cau_hoi": "Như p21 nhưng bản thứ hai xoay lệch 0,001°: web có còn báo không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8980000.0,
+   "loi": []
+  }
+ },
+ {
+  "ten": "p23_hoc_chu_u_chi_set1",
+  "input": "input_chu_u.json",
+  "output": "p23_hoc_chu_u_chi_set1.json",
+  "cau_hoi": "Chỉ set 1 của p18 (vuông trong hốc chữ U, khe đúng 1 mm): web có cho hợp lệ không?",
+  "doi": {
+   "valid": true,
+   "n": 1,
+   "n_strict": 1,
+   "WA": 8992000.0,
+   "loi": []
+  }
+ },
+ {
+  "ten": "f1_vertices_khac_rotation_xy",
+  "input": "input_vi_du_de.json",
+  "output": "f1_vertices_khac_rotation_xy.json",
+  "cau_hoi": "vertices nói R1 đè lên mảnh khác, rotation/x/y nói không: web tin trường nào?",
+  "doi": {
+   "valid": false,
+   "n": 1,
+   "n_strict": 0,
+   "WA": 8982546.018,
+   "loi": [
+    "gap"
+   ]
+  }
+ },
+ {
+  "ten": "f2_piece_id_A_B",
+  "input": "input_vi_du_de.json",
+  "output": "f2_piece_id_A_B.json",
+  "cau_hoi": "Dùng tên A, B (tên web tự đặt) trong piece_id, không có piece_ref: web có nhận không?",
+  "doi": {
+   "valid": false,
+   "n": 0,
+   "n_strict": 0,
+   "WA": 9000000.0,
+   "loi": [
+    "unknown_piece"
+   ]
+  }
+ },
+ {
+  "ten": "f3_piece_ref_khong_rotation",
+  "input": "input_vi_du_de.json",
+  "output": "f3_piece_ref_khong_rotation.json",
+  "cau_hoi": "Có piece_ref nhưng không có rotation/x/y: web có nhận không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ },
+ {
+  "ten": "f4_piece_ref_sai_ten_file",
+  "input": "input_vi_du_de.json",
+  "output": "f4_piece_ref_sai_ten_file.json",
+  "cau_hoi": "piece_ref ghi khac.json::A thay vì input_vi_du_de.json::A: web có nhận không?",
+  "doi": {
+   "valid": true,
+   "n": 2,
+   "n_strict": 2,
+   "WA": 8965092.037,
+   "loi": []
+  }
+ }
+]

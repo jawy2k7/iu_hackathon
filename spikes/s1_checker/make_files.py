@@ -2,6 +2,8 @@
 
 Chạy:  uv run python spikes/s1_checker/make_files.py
 Ghi vào spikes/s1_checker/files/ và tự kiểm tra từng file bằng src/verifier.py.
+Mỗi output có thêm bản <tên>_web.json kèm piece_ref/rotation/x/y, phòng khi web
+checker không nhận định dạng chỉ có piece_id như trong đề.
 """
 from __future__ import annotations
 
@@ -25,6 +27,8 @@ CIRCLES = {"L": L, "W": W, "pieces": [
     {"id": "C1", "quantity": 2, "radius": 50},
     {"id": "C2", "quantity": 1, "radius": 7},
     {"id": "T", "quantity": 1, "vertices": TRI}]}
+# Mỗi bộ có 2 tam giác T: dùng để thử lỗi "cạnh song song" của web checker.
+TRI_PAIR = {"L": L, "W": W, "pieces": [{"id": "T", "quantity": 2, "vertices": TRI}]}
 
 
 def place(pts: list, deg: float, tx: float, ty: float) -> list[list[float]]:
@@ -76,12 +80,80 @@ def circles() -> list[dict]:
     ]
 
 
+def parallel_180() -> list[dict]:
+    """T và bản xoay 180°, hai cạnh huyền song song cách 8/√2 ≈ 5,657 mm: hợp lệ theo đề.
+
+    Hàm un() của web checker (dò ở nhánh mr2-improve) coi hai cạnh song song có hộp bao
+    chồng nhau là chạm nhau, nên set 1 có thể bị báo lỗi khe oan.
+    Set 2 giống set 1 nhưng xoay lệch thêm 0,001°, là cách né lỗi mà nhánh C++ dùng.
+    Tọa độ đều là số nguyên để hai cạnh song song đúng tuyệt đối trong float.
+    """
+    out = []
+    for k, (x0, delta) in enumerate([(200, 0.0), (600, 0.001)]):
+        # T chiếm x [x0, x0+100], cạnh huyền nằm trên đường x + y = x0 + 300.
+        # Bản 180° có góc vuông tại (a, b), cạnh huyền trên x + y = a + b - 100 = x0 + 308;
+        # dời thêm (+20, -20) dọc cạnh huyền để hộp bao của hai cạnh huyền chồng nhau.
+        a, b = x0 + 124, 284
+        out += [
+            {"set_id": k + 1, "piece_id": "T", "vertices": place(TRI, 0, x0, 200)},
+            {"set_id": k + 1, "piece_id": "T", "vertices": place(TRI, 180 + delta, a, b)},
+        ]
+    return out
+
+
 # (tên file output, input, placements, n mong đợi nếu chỉ trừ bộ lỗi, có hợp lệ không)
 CASES = [
     ("1_hop_le_khe_1mm", "input_vi_du_de", EXAMPLE, tight_row(), 4, True),
     ("2_loi_khe_set2", "input_vi_du_de", EXAMPLE, gap_error_in_set2(), 3, False),
     ("3_hinh_tron", "input_hinh_tron", CIRCLES, circles(), 2, True),
+    ("4_canh_song_song_180", "input_tam_giac_doi", TRI_PAIR, parallel_180(), 2, True),
 ]
+
+
+def area_centroid(pts: list) -> tuple[float, float]:
+    """Trọng tâm đa giác theo công thức dây giày."""
+    a = cx = cy = 0.0
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+        c = x1 * y2 - x2 * y1
+        a += c
+        cx += (x1 + x2) * c
+        cy += (y1 + y2) * c
+    return cx / (3 * a), cy / (3 * a)
+
+
+def piece_code(idx: int) -> str:
+    """Tên web checker đặt cho loại mảnh thứ idx (0 → A, 25 → Z, 26 → AA)."""
+    s, t = "", idx + 1
+    while t > 0:
+        t -= 1
+        s = chr(ord("A") + t % 26) + s
+        t //= 26
+    return s
+
+
+def web_placement(inp: dict, inp_file: str, pl: dict) -> dict:
+    """Thêm piece_ref, rotation, x, y như output C++ nhánh mr2-improve (định dạng web dò ra, chưa kiểm chứng).
+
+    rotation: góc xoay (độ, [0, 360)); (x, y) = trọng tâm sau khi đặt trừ bán kính bao lớn nhất.
+    """
+    k = [p["id"] for p in inp["pieces"]].index(pl["piece_id"])
+    out = {"set_id": pl["set_id"], "piece_id": pl["piece_id"],
+           "piece_ref": f"{inp_file}::{piece_code(k)}"}
+    if "center" in pl:
+        out["center"] = pl["center"]
+        return out
+    p, q = inp["pieces"][k]["vertices"], pl["vertices"]
+    gx, gy = area_centroid(p)
+    qx, qy = area_centroid(q)
+    # góc xoay khớp nhất: arg của tổng (P_i - G)* · (Q_i - C) theo số phức
+    cross = sum((x - gx) * (v - qy) - (y - gy) * (u - qx) for (x, y), (u, v) in zip(p, q))
+    dot = sum((x - gx) * (u - qx) + (y - gy) * (v - qy) for (x, y), (u, v) in zip(p, q))
+    deg = math.degrees(math.atan2(cross, dot)) % 360.0
+    if deg > 360.0 - 1e-11 or deg < 1e-11:
+        deg = 0.0
+    r = max(math.hypot(x - gx, y - gy) for x, y in p)
+    out.update(rotation=deg, x=qx - r, y=qy - r, vertices=q)
+    return out
 
 
 def main() -> None:
@@ -93,10 +165,15 @@ def main() -> None:
             json.dump(inp, f, indent=1)
         with open(os.path.join(out_dir, name + ".json"), "w") as f:
             json.dump({"placements": placements}, f, indent=1)
+        web = [web_placement(inp, inp_name + ".json", p) for p in placements]
+        with open(os.path.join(out_dir, name + "_web.json"), "w") as f:
+            json.dump({"placements": web}, f, indent=1)
         r = verify(inp, {"placements": placements})
         assert (r["n"], r["valid"]) == (n_want, valid_want), (name, r["n"], r["valid"], r["errors"])
+        assert verify(inp, {"placements": web})["n"] == n_want, name
+        gap = "> 2 mm" if r["min_gap"] is None else f"{r['min_gap']:.9f}"
         print(f"{name}.json (input {inp_name}.json): hợp lệ={r['valid']}, n={r['n']}, "
-              f"n_strict={r['n_strict']}, WA={r['WA']:.4f}, khe nhỏ nhất={r['min_gap']:.9f}")
+              f"n_strict={r['n_strict']}, WA={r['WA']:.4f}, khe nhỏ nhất={gap}")
 
 
 if __name__ == "__main__":
