@@ -6,6 +6,9 @@
 
 namespace {
 
+// Margin (mm) added to float32 AABB bounds so rounding never misses a contact even on huge sheets.
+constexpr float kFlatBoxPad = 0.05f;
+
 Box edge_box(Vec p, Vec q) {
   return {std::min(p.x, q.x), std::min(p.y, q.y), std::max(p.x, q.x), std::max(p.y, q.y)};
 }
@@ -304,10 +307,10 @@ void Layout::link(int i) {
       return false;
     };
     if (!use_grid_) {
-      const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
-      const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
-      const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
-      const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
+      const float cx0 = static_cast<float>(a.box.x0 - kGap) - kFlatBoxPad;
+      const float cy0 = static_cast<float>(a.box.y0 - kGap) - kFlatBoxPad;
+      const float cx1 = static_cast<float>(a.box.x1 + kGap) + kFlatBoxPad;
+      const float cy1 = static_cast<float>(a.box.y1 + kGap) + kFlatBoxPad;
       for (int j = 0; j < n; ++j) {
         if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
         visit(j);
@@ -367,10 +370,10 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   if (!periodic && !use_grid_) {
     for (int i = 0; i < static_cast<int>(n); ++i) {
       const Placed& a = geo[i];
-      const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
-      const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
-      const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
-      const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
+      const float cx0 = static_cast<float>(a.box.x0 - kGap) - kFlatBoxPad;
+      const float cy0 = static_cast<float>(a.box.y0 - kGap) - kFlatBoxPad;
+      const float cx1 = static_cast<float>(a.box.x1 + kGap) + kFlatBoxPad;
+      const float cy1 = static_cast<float>(a.box.y1 + kGap) + kFlatBoxPad;
       for (int j = 0; j < i; ++j) {
         if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
         if (!conflict(a, geo[j], kGap)) continue;
@@ -384,10 +387,10 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   } else if (!use_grid_) {
     for (int i = 0; i < static_cast<int>(n); ++i) {
       images(geo[i], [&](const Placed& a) {
-        const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
-        const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
-        const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
-        const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
+        const float cx0 = static_cast<float>(a.box.x0 - kGap) - kFlatBoxPad;
+        const float cy0 = static_cast<float>(a.box.y0 - kGap) - kFlatBoxPad;
+        const float cx1 = static_cast<float>(a.box.x1 + kGap) + kFlatBoxPad;
+        const float cy1 = static_cast<float>(a.box.y1 + kGap) + kFlatBoxPad;
         for (int j = 0; j < i; ++j) {
           if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
           if (!conflict(a, geo[j], kGap)) continue;
@@ -445,10 +448,10 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
   double cost = 0;
   images(cand, [&](const Placed& c) {
     if (!use_grid_) {
-      const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
-      const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
-      const float cx1 = static_cast<float>(c.box.x1 + kGap) + 1e-3f;
-      const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
+      const float cx0 = static_cast<float>(c.box.x0 - kGap) - kFlatBoxPad;
+      const float cy0 = static_cast<float>(c.box.y0 - kGap) - kFlatBoxPad;
+      const float cx1 = static_cast<float>(c.box.x1 + kGap) + kFlatBoxPad;
+      const float cy1 = static_cast<float>(c.box.y1 + kGap) + kFlatBoxPad;
       for (int j = 0; j < n; ++j) {
         if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
         if (!conflict(c, geo[j], kGap)) continue;
@@ -475,10 +478,10 @@ bool Layout::is_free(int i, const Placed& cand) const {
   const int n = static_cast<int>(items.size());
   return !images(cand, [&](const Placed& c) {
     if (!use_grid_) {
-      const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
-      const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
-      const float cx1 = static_cast<float>(c.box.x1 + kGap) + 1e-3f;
-      const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
+      const float cx0 = static_cast<float>(c.box.x0 - kGap) - kFlatBoxPad;
+      const float cy0 = static_cast<float>(c.box.y0 - kGap) - kFlatBoxPad;
+      const float cx1 = static_cast<float>(c.box.x1 + kGap) + kFlatBoxPad;
+      const float cy1 = static_cast<float>(c.box.y1 + kGap) + kFlatBoxPad;
       for (int j = 0; j < n; ++j) {
         if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
         if (conflict(c, geo[j], kGap)) return true;

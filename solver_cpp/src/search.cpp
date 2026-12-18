@@ -62,6 +62,13 @@ double Searcher::choose_angle(const PieceType& t) {
   return t.fit_angles[rng_.below(t.fit_angles.size())];
 }
 
+bool Searcher::angle_allowed(const PieceType& t, double th) const {
+  if (t.circle || P_.max_tilt_deg < 0.0 || P_.max_tilt_deg >= 45.0) return true;
+  // Diagonal-only pieces (cannot fit on any cardinal axis) bypass the axial tilt cap.
+  if (!t.fit_axis[0] && !t.fit_axis[1] && !t.fit_axis[2] && !t.fit_axis[3]) return true;
+  return axis_deviation(th + t.theta0) <= P_.max_tilt_deg * kPi / 180.0 + 1e-9;
+}
+
 namespace {
 // Adjusts (dx, dy) so that box moved by it lies inside [0, strip] x [0, W]; false if it cannot fit.
 // Periodic layouts have no x walls: the left edge is wrapped into [0, strip) instead.
@@ -170,6 +177,7 @@ void Searcher::slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g
     for (const auto& d : dirs) {
       if (d[2] != 0 && astep < 1e-4) continue;
       Pose q{p.th + d[2] * astep, p.x + d[0] * step, p.y + d[1] * step};
+      if (d[2] != 0 && !angle_allowed(t, q.th)) continue;
       if (d[2] == 0) {
         tmp_ = g;
         translate(tmp_, d[0] * step, d[1] * step);
@@ -247,8 +255,11 @@ void Searcher::move_item(Layout& L, int i) {
     const double dx = rng_.normal() * sigma, dy = rng_.normal() * sigma;
     const double r = rng_.uni();
     bool rotated = true;
-    if (!t.circle && P_.free_rotation && r < 0.3) p.th += rng_.normal() * 0.05;
-    else if (!t.circle && r < 0.35) p.th += kPi;
+    if (!t.circle && P_.free_rotation && r < 0.3) {
+      const double cand_th = p.th + rng_.normal() * 0.05;
+      if (angle_allowed(t, cand_th)) p.th = cand_th;
+      else rotated = false;
+    } else if (!t.circle && r < 0.35) p.th += kPi;
     else rotated = false;
     if (rotated) {
       p.x += dx;
@@ -286,7 +297,7 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
       Pose q = p;
       if (d == 2) {
         q.th += sg * step[d];
-        if (!fit_container(t, L, q, cand_)) continue;
+        if (!angle_allowed(t, q.th) || !fit_container(t, L, q, cand_)) continue;
       } else if (!shift_container(g, L, d == 0 ? sg * step[d] : 0.0, d == 1 ? sg * step[d] : 0.0, q, cand_)) {
         continue;
       }

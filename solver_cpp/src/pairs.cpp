@@ -468,22 +468,22 @@ int register_spoon_composite(Pairing& pr, const std::vector<int>& types, const s
   return static_cast<int>(pr.inst.types.size()) - 1;
 }
 
-// Detects curved / crescent strips that nest tightly in parallel ("spoon-stacking") and builds
-// compact multi-piece stacks (both same-type and co-aligned cross-type families) with simplified
-// outer slab envelopes, keeping all constituent pieces strictly within max_tilt_deg.
-void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>& all_polys, const PrepParams& pp,
-                      std::unordered_set<int>& spoon_set, const Deadline& dl) {
-  struct SpoonInfo {
-    int type;
-    double ux, uy;    // unit stacking direction in type's local frame
-    double step;      // minimum gap-respecting shift along (ux, uy)
-    double dim_u;     // bounding span along stacking axis
-    double dim_v;     // bounding span perpendicular to stacking axis
-    double f1;        // single-piece bounding-box fill
-  };
-  const double max_stack_span = std::min({0.45 * orig.W, 0.45 * orig.L, 450.0});
-  std::vector<SpoonInfo> spoons;
+struct SpoonInfo {
+  int type;
+  double ux, uy;    // unit stacking direction in type's local frame
+  double step;      // minimum gap-respecting shift along (ux, uy)
+  double dim_u;     // bounding span along stacking axis
+  double dim_v;     // bounding span perpendicular to stacking axis
+  double f1;        // single-piece bounding-box fill
+};
 
+// Stage 1 of spoon-stacking: detect every concave strip type that packs tightly by parallel shift
+// and build same-type stacks of sizes k in {2, 3, 4, 6, 8, 12}.
+std::vector<SpoonInfo> detect_same_type_spoons(const Instance& orig, Pairing& pr, const std::vector<int>& all_polys,
+                                               const PrepParams& pp, const SpoonParams& sp,
+                                               double max_stack_span, std::unordered_set<int>& spoon_set,
+                                               const Deadline& dl) {
+  std::vector<SpoonInfo> spoons;
   for (int ti : all_polys) {
     if (dl.expired()) break;
     const PieceType& t = orig.types[ti];
@@ -493,7 +493,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
     const double w = ga.box.x1 - ga.box.x0, h = ga.box.y1 - ga.box.y0;
     if (w <= 0 || h <= 0) continue;
     const double f1 = t.area / (w * h);
-    if (f1 >= 0.78) continue;
+    if (f1 >= sp.max_fill1) continue;
 
     const double sx = min_linear_shift(ga, t, 0.0, 0.0, 0.0, 1.0, 0.0, w + kGap + 2.0);
     const double sy = min_linear_shift(ga, t, 0.0, 0.0, 0.0, 0.0, 1.0, h + kGap + 2.0);
@@ -506,7 +506,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
     const double f4 = use_x ? f4_x : f4_y;
     if (!std::isfinite(step) || step <= 0) continue;
     const double marg = t.area / (step * dim_v);
-    if (step > 0.78 * dim_u || marg < 0.75 || f4 - f1 < 0.12) continue;
+    if (step > sp.max_step_ratio * dim_u || marg < sp.min_marginal_fill || f4 - f1 < sp.min_gain_k4) continue;
 
     spoons.push_back({ti, ux, uy, step, dim_u, dim_v, f1});
     spoon_set.insert(ti);
@@ -529,8 +529,14 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
       register_spoon_composite(pr, types, poses, geos, ux, uy, fk - f1, pp);
     }
   }
+  return spoons;
+}
 
-  // Cross-type co-aligned spoon families (e.g. multiple curved waistband variants of similar curvature).
+// Stage 2 of spoon-stacking: group distinct spoon types with matching curvature (0/180 deg) into
+// co-aligned families and build 1..3-set combined stacks ordered shortest-to-longest along v.
+void stack_cross_type_families(const Instance& orig, Pairing& pr, const std::vector<SpoonInfo>& spoons,
+                               const PrepParams& pp, const SpoonParams& sp, double max_stack_span,
+                               const Deadline& dl) {
   if (spoons.size() < 2 || dl.expired()) return;
   std::vector<char> used(spoons.size(), 0);
   for (size_t i = 0; i < spoons.size() && !dl.expired(); ++i) {
@@ -588,7 +594,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
     for (const Member& m : fam) qty_sum += orig.types[spoons[m.idx].type].qty;
     for (int sets = 1; sets <= 3 && !dl.expired(); ++sets) {
       const int total_k = sets * qty_sum;
-      if (total_k < 3 || total_k > 16) continue;
+      if (total_k < 3 || total_k > sp.max_family_parts) continue;
       std::vector<int> types;
       std::vector<Pose> poses;
       std::vector<Placed> geos;
@@ -654,21 +660,31 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
       if (span_u > max_stack_span) break;
       const double fk = area_sum / box_area(b);
       const double avg_f1 = f1_sum / static_cast<double>(geos.size());
-      if (fk - avg_f1 >= 0.12) register_spoon_composite(pr, types, poses, geos, a.ux, a.uy, fk - avg_f1, pp);
+      if (fk - avg_f1 >= sp.min_gain_k4)
+        register_spoon_composite(pr, types, poses, geos, a.ux, a.uy, fk - avg_f1, pp);
     }
   }
+}
+
+void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>& all_polys, const PrepParams& pp,
+                      const SpoonParams& sp, std::unordered_set<int>& spoon_set, const Deadline& dl) {
+  const double max_stack_span = std::min({0.45 * orig.W, 0.45 * orig.L, sp.max_stack_span});
+  const std::vector<SpoonInfo> spoons =
+      detect_same_type_spoons(orig, pr, all_polys, pp, sp, max_stack_span, spoon_set, dl);
+  stack_cross_type_families(orig, pr, spoons, pp, sp, max_stack_span, dl);
 }
 
 }  // namespace
 
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, int max_parts, double budget_s,
-                   bool spoon) {
+                   const SpoonParams& sp) {
   constexpr size_t kSeeds = 8;  // best new composites carried into the next merging round
   using Clock = std::chrono::steady_clock;
   const Deadline dl{Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(budget_s))};
   Pairing pr;
   pr.inst = inst;
   pr.n_orig = static_cast<int>(inst.types.size());
+  pr.medium_stack_cap = sp.medium_stack_cap;
   std::vector<int> all_polys;
   for (int t = 0; t < pr.n_orig; ++t)
     if (!inst.types[t].circle && inst.types[t].qty > 0) all_polys.push_back(t);
@@ -677,7 +693,7 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
 
   // Spoon-stack deeply concave strips across ALL polygon types (including outside top-8).
   std::unordered_set<int> spoon_set;
-  if (spoon) add_spoon_stacks(inst, pr, all_polys, pp, spoon_set, dl);
+  if (sp.enabled) add_spoon_stacks(inst, pr, all_polys, pp, sp, spoon_set, dl);
   pr.has_spoon = !spoon_set.empty() && !pr.parts.empty();
 
   std::vector<int> cand = all_polys;
@@ -739,7 +755,7 @@ std::vector<int> pair_pool(const Pairing& pr, int n_sets, uint64_t variant) {
     // when variant >= 2 on spoon-stack instances, prefer medium nimble stacks (<= 6 pieces)
     // alongside the full-stack threads (variant 0, 1) to avoid bulky blocks in tight tiles.
     Rng rng(variant * 0x9E3779B97F4A7C15ULL + 17ULL);
-    const size_t max_sz = (pr.has_spoon && variant >= 2) ? 6 : 1000;
+    const size_t max_sz = (pr.has_spoon && variant >= 2) ? pr.medium_stack_cap : 1000;
     order.erase(std::remove_if(order.begin(), order.end(),
                                [&](int c) { return pr.parts[c].size() > max_sz; }),
                 order.end());

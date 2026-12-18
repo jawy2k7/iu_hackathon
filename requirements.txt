@@ -1,0 +1,8 @@
+# Core solver (solver_cpp/bin/nest + solve.py) không cần gói Python ngoài nào khi chạy.
+# Các gói bên dưới chỉ dùng cho bộ kiểm định độc lập (src/verifier.py, solver_cpp/tools/checker.py):
+numpy>=1.24
+
+# Tùy chọn — chỉ cần nếu huấn luyện lại LightGBM (solver_cpp/ml/train.py) hoặc đẩy Kaggle:
+# lightgbm>=4.0
+# scikit-learn>=1.3
+# kaggle>=1.6

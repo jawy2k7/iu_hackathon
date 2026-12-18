@@ -39,10 +39,12 @@ struct Args {
   bool ml = true;          // learned rotation prior + configuration choice
   bool periodic = true;    // periodic tiles (blocks that interlock when repeated)
   bool pairs = true;       // half of the first tile stage packs nesting pairs as rigid items
-  bool spoon = true;       // parallel spoon-stacking for deeply concave strips
+  SpoonParams spoon;       // parallel spoon-stacking parameters for deeply concave strips
   int group = 2;           // largest number of pieces merged into one rigid item (2: pairs only)
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
+  int pool_tries_override = -1;
+  int noimp_override = -1;
   SearchParams params;
 };
 
@@ -87,6 +89,8 @@ void usage() {
                "  --no-pairs only single pieces in the tile phase (no nesting pairs)\n"
                "  --no-spoon disable spoon-stacking of curved concave strips\n"
                "  --group N  merge nesting pieces into groups of up to N pieces (default 2: pairs)\n"
+               "  --pool-tries N  near-feasible layouts explored when stuck (default 20)\n"
+               "  --noimp N  separation iterations without improvement per strike (default 100)\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
                "  --stats    print per-worker search statistics\n");
 }
@@ -104,8 +108,10 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--no-ml") a.ml = false;
     else if (s == "--no-periodic") a.periodic = false;
     else if (s == "--no-pairs") a.pairs = false;
-    else if (s == "--no-spoon") a.spoon = false;
+    else if (s == "--no-spoon") a.spoon.enabled = false;
     else if (s == "--group") { const char* v = next(); if (!v) return false; a.group = std::clamp(std::atoi(v), 2, 8); }
+    else if (s == "--pool-tries") { const char* v = next(); if (!v) return false; a.pool_tries_override = std::max(0, std::atoi(v)); }
+    else if (s == "--noimp") { const char* v = next(); if (!v) return false; a.noimp_override = std::max(10, std::atoi(v)); }
     else if (s == "--config") {
       const char* v = next();
       if (!v) return false;
@@ -264,7 +270,7 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   // On curved-strip instances with spoon-stacks, paired threads dominate single threads in Stage A:
   // allocate 75% of Stage A threads to paired/spoon (keeping >=1 single thread as safety net),
   // letting extra threads explore both full stacks (pvar 0,1) and medium nimble stacks (pvar >=2).
-  const double pshare = (!a.paired_share_set && pr.has_spoon && threads >= 4) ? 0.75 : a.paired_share;
+  const double pshare = (!a.paired_share_set && pr.has_spoon && threads >= 4) ? a.spoon.stage_a_paired_share : a.paired_share;
   const int n_paired = pr.parts.empty() ? 0 : static_cast<int>(threads * pshare + 1e-9);
   const int n_single = threads - n_paired;
   std::vector<Tile> jobs(static_cast<size_t>(threads));
@@ -390,6 +396,9 @@ int main(int argc, char** argv) {
       if (c != 0) preprocess(inst, pp);
       if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
     }
+    a.params.max_tilt_deg = a.max_tilt;
+    if (a.pool_tries_override >= 0) a.params.pool_tries = a.pool_tries_override;
+    if (a.noimp_override >= 0) a.params.sep_no_improve = a.noimp_override;
     a.prep = pp;
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
@@ -447,11 +456,14 @@ int main(int argc, char** argv) {
   }
 
   int n = 0;
+  std::vector<Placement> final_pl;
   try {
-    write_solution(a.out, inst, finalize(inst, best, &n));
+    final_pl = finalize(inst, best, &n);
+    write_solution(a.out, inst, final_pl);
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
     n = 0;
+    final_pl.clear();
     try {
       write_solution(a.out, inst, {});
     } catch (const std::exception&) {
@@ -461,11 +473,11 @@ int main(int argc, char** argv) {
   const double util = inst.L * inst.W > 0 ? n * inst.set_area / (inst.L * inst.W) : 0;
   double used = 0, max_tilt_deg = 0;
   Placed g;
-  for (const Item& it : best) {
-    const PieceType& pt = inst.types[it.type];
-    transform_shape(pt, it.pose, g);
+  for (const Placement& pl : final_pl) {
+    const PieceType& pt = inst.types[pl.type];
+    transform_shape(pt, pl.pose, g);
     used = std::max(used, g.box.x1);
-    if (!pt.circle) max_tilt_deg = std::max(max_tilt_deg, axis_deviation(it.pose.th + pt.theta0) * 180.0 / kPi);
+    if (!pt.circle) max_tilt_deg = std::max(max_tilt_deg, axis_deviation(pl.pose.th + pt.theta0) * 180.0 / kPi);
   }
   if (!a.quiet)
     std::fprintf(stderr, "done: n=%d (upper bound %d), utilization=%.4f, used length %.1f (density %.4f), max_tilt=%.2fdeg, WA=%.2f, time=%.2fs\n",

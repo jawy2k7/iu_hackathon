@@ -44,6 +44,7 @@ struct SearchParams {
   int disrupt_every = 3;       // failures at minimum step between two disruptions
   int pool_tries = 20;         // >0: a failed separation at minimum step keeps working at that length (persist)
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
+  double max_tilt_deg = 8.0;   // tilt cap enforced even when free_rotation=true (<0 or >=45: unrestricted)
   bool trace = false;          // print strip-shrinking progress to stderr
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
@@ -79,6 +80,7 @@ class Searcher {
   Placed tmp_, best_g_, cand_;
 
   double choose_angle(const PieceType& t);
+  bool angle_allowed(const PieceType& t, double th) const;
   bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);
   bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
   void place_lbf(Layout& L, int type, double& front);

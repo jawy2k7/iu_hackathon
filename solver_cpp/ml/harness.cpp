@@ -87,6 +87,7 @@ int main(int argc, char** argv) {
     }
   }
   Instance inst = load_instance(argv[1]);
+  P.max_tilt_deg = pp.max_tilt_deg;
   preprocess(inst, pp);
   if (ml) apply_rotation_prior(inst);
   if (ph >= 0)
@@ -107,7 +108,9 @@ int main(int argc, char** argv) {
   long long moves = 0;
   int n_comp = 0;
   if (pairs > 0) {
-    const Pairing pr = make_pairs(inst, pp, pairs, group, std::min(2.0, 0.05 * secs), spoon);
+    SpoonParams sp;
+    sp.enabled = spoon;
+    const Pairing pr = make_pairs(inst, pp, pairs, group, std::min(2.0, 0.05 * secs), sp);
     for (const auto& prt : pr.parts) n_comp += prt.size() > 2 ? 100 : 1;  // groups counted in hundreds
     const Deadline dlp = split > 0 ? Deadline{C::now() + std::chrono::duration_cast<C::duration>((dl1.t - C::now()) * split)} : dl1;
     Searcher S(pr.inst, P, seed, dlp);
