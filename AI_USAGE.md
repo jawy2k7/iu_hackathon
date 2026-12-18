@@ -10,7 +10,7 @@ Mỗi khi dùng AI để sinh code, viết tài liệu hoặc phân tích, hãy 
 |---|---|---|
 | Claude (Anthropic) | | Lên kế hoạch, sinh code, giải thích đề |
 | Gemini (Google) | | Phân tích EDA |
-| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code solver, công cụ kiểm tra và đo, các mô hình ML; phân tích số liệu Kaggle |
+| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code solver, công cụ kiểm tra và đo, các mô hình ML, web demo; phân tích số liệu Kaggle |
 | Claude Code – tác vụ chạy trên cloud (Anthropic) | Claude Sonnet 5.5 | Chạy stress 14 đề trên máy cloud, viết báo cáo số đo (không sửa code) |
 | Antigravity (Google Deepmind) | | Điều phối song song, ghép C++ + Python (`src/ghep_cpp.py`), phân bổ CPU động, đồng bộ `floor_file`, tổng hợp số liệu Kaggle & hồ sơ |
 
@@ -67,6 +67,9 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 16/12/2026 | `AI_USAGE.md`, `PROGRESS.md`, `TONG_HOP_BAN_TIEM_NANG.md`, `ho-so-vong-loai-nhap.md` | Antigravity | Tài liệu | Cập nhật khai báo `solver_cpp/` + LightGBM, tiến độ và số liệu 1000 đề (`iu-luong3`, `iu-ghep2`, `iu-ghep4`) vào hồ sơ & tài liệu nhóm | |
 | 16/12/2026 | Nhánh `kich-ban-3`: `solver_cpp/src/{pairs.cpp,search.hpp,search.cpp,main.cpp,tiling.cpp,shape.hpp,shape.cpp,layout.hpp,output.cpp}`, `src/{placer.py,ghep_cpp.py}`, `solve.py`, `tests/` | Antigravity | Sinh toàn bộ | Triển khai Kịch bản 3 chuẩn 8° (`--goc-mbr duoi8`): ghép cặp cạnh vát/đa-filler/MBR an toàn `≤ 8°`, kẹp góc về `8°` cho mảnh lệch `(8°, 16°]` (cả C++ & Python), vá rò góc `swap_large`, cân bằng Stage A/B `50/50` (`tile_mm = 800`, `2+2` trên 4 luồng, Halving chỉ bật từ `≥ 6` luồng), Knapsack phối 2 khối tuần hoàn, Adaptive Tail (`92%`/`97%`) + Tail Window Compaction, phân bổ động `4/4` C++ hiệu chỉnh theo 1.000 đề `iu-tn4` (`n_ub ≥ 28`, `aspect ≥ 2,8`, `≥ 18` mảnh/bộ), nới `115 s` và biên `1,00015 / 1,0001 mm` | |
 | 16–17/12/2026 | Nhánh `thang-mihu-8luong`: `solver_cpp/{build.sh,ml/harness.cpp,src/{geom.hpp,shape.hpp,shape.cpp,layout.hpp,layout.cpp,proxy.cpp,output.cpp,pairs.hpp,pairs.cpp,tiling.hpp,search.hpp,search.cpp,main.cpp}}`, `src/ghep_cpp.py`, `solve.py`, `tests/test_ghep_cpp.py` | Antigravity | Sinh toàn bộ | Đợt 1 + Đợt 2 tối ưu 8 luồng (hỗ trợ đủ cả `--goc-mbr duoi8` lẫn `--goc-mbr tatca`): tăng tốc lõi C++ đạt **`1,33×`** số nước đi/giây nhờ Zero-Copy `Placed` + `AxisTemplate[4]` gọn L1, SIMD float `proxy.cpp`, `seg_seg_dist2_lt` không phép chia, `w_flat` L1, `-flto`; tối ưu 8 luồng (Multi-seed Top-K Stage A `5` ghép + `3` đơn trên 3 cỡ khối tốt nhất, Stage B `4+4` tập trung vào khối thắng + sửa `swap_large` xoay bội 90° giữ `bad8 = 0`, kẹp góc MBR cho cặp ghép `duoi8`, lazy `warmup()` & biên dự phòng `1,5..3,5 s` trong `solve.py`) | |
+| 18/12/2026 | `web/` (`server.py`, `config.py`, `jobs.py`, `analyze.py`, `inputs.py`, `khe.py`, `static/`, `README.md`) | Claude Code (Opus 5.5) | Sinh toàn bộ | Web demo solver: chọn 3 phiên bản (mạnh nhất 8 luồng / 1 luồng xoay tự do / 1 luồng ≤ 8°), đề mẫu + tải đề mới, hình xếp PNG/SVG + JSON đúng định dạng đề, bảng phân tích và lịch sử chạy, khe tùy chỉnh bằng cách phình mảnh (khe − 1)/2 rồi trả về mảnh gốc; thêm phiên bản/tham số chỉ cần sửa `config.py` | |
+| 18/12/2026 | `web/chia_se.sh`, `web/server.py`, `web/jobs.py` | Claude Code (Opus 5.5) | Sinh toàn bộ | Chia sẻ demo qua Internet: Cloudflare quick tunnel, mật khẩu HTTP Basic, giới hạn hàng đợi (429), ẩn đường dẫn máy trong log | |
+| 18/12/2026 | `web/static/` (`index.html`, `style.css`, `app.js`) | Claude Code (Opus 5.5) | Sinh toàn bộ | Cột thiết lập bên trái cuộn độc lập, nút Chạy luôn ở đáy cột, bóng mờ báo còn nội dung, thanh tiêu đề cố định | |
 
 ## Phần do đội tự viết hoàn toàn
 

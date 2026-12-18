@@ -37,6 +37,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 14 | Viết Hồ sơ Vòng loại | | 20/12 | 🟡 | Đã cập nhật số liệu đa luồng và ghép C++ + Python (`ho-so-vong-loai-nhap.md`, 16/12); chờ điền thông tin cá nhân & hình SVG |
 | 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` cho `solver_cpp/` và `ghep-dong-bo` (16/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | ⬜ | |
+| 17 | Web demo cho người dùng thử (`web/`) | | 18/12 | ✅ | `uv run python web/server.py`: 3 phiên bản, đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh; chia sẻ ra ngoài bằng `sh web/chia_se.sh` |
 
 ## Quyết định của team
 
@@ -115,3 +116,12 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Chạy hết cấu hình `3 C++ + 1 Py` (`iu-ghep4-m0..m3`, `--jobs=1 --luong 4`): đạt **18,743** bộ/đề (80,90 % vải, WA 1718,9 m², 0 lỗi, max 96,43 s; máy đều chuẩn 0,98–1,05×). C++ đơn 18.725, Py đơn 18.231, ghép 18.743 (Py thắng C++ ở 18 đề, cả 18 đề đều có `n_ub >= 17`). Khoảng cách tới `mihu v3` (18.756) chỉ còn 13 bộ trên 1000 đề dù bị ràng buộc ≤ 8° ở 799/1000 đề và dùng 3 luồng C++ thay vì 4.
   - Đẩy `iu-tn4-m0..m3` (nhánh `ghep-tiem-nang`) thử nghiệm cấu hình nâng cao (đang chạy).
   - Mở nhánh `ghep-dong-bo`: phân bổ CPU động theo `n_ub` (`--py-min-ub 16`, dồn cả 4 nhân cho C++ với đề nhỏ `n_ub < 16`) và đồng bộ `floor.txt` hai chiều (`--floor-file`) giữa C++ và `_ChungCppPy`; cập nhật `AI_USAGE.md`, `PROGRESS.md`, `TONG_HOP_BAN_TIEM_NANG.md`, `ho-so-vong-loai-nhap.md`.
+
+### 18/12
+- Đã làm:
+  - Web demo `web/` (việc 17): chọn 1 trong 3 phiên bản (mạnh nhất = C++ 8 luồng xoay tự do; 1 luồng xoay tự do; 1 luồng ≤ 8°), 11 đề mẫu (6 train + 5 stress) hoặc tải đề mới, xuất hình xếp PNG/SVG và JSON đúng định dạng đề, bảng phân tích + lịch sử các lần chạy.
+  - Khe tùy chỉnh 1–20 mm: phình mảnh thêm (khe − 1)/2, giải, rồi trả về mảnh gốc; verifier xác nhận khe thật (thử khe 3 mm: khe nhỏ nhất 3,0017 mm, hợp lệ).
+  - Chia sẻ cho người ngoài thử bằng `web/chia_se.sh`: Cloudflare quick tunnel, mật khẩu, hàng đợi tối đa 3 lượt, ẩn đường dẫn máy.
+  - Chỉnh giao diện: cột thiết lập cuộn độc lập, nút Chạy luôn hiện.
+- Vướng: link tunnel đổi mỗi lần chạy và chỉ sống khi máy bật; máy chạy lần lượt từng lượt nên người sau phải chờ.
+- Ngày mai: cho vài người thử demo và ghi góp ý; dùng demo chụp hình xếp cho Hồ sơ Vòng loại (việc 14).
