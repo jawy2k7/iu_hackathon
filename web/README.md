@@ -14,6 +14,27 @@ Chỉ dùng thư viện chuẩn của Python, không cài thêm gói. Cần `sol
 và dataset ở `../ITHackathon/train/` cho các đề mẫu train (thiếu thì chỉ hiện ca stress và file tải lên).
 Các lần chạy được xếp hàng và chạy lần lượt, để các phiên bản không tranh CPU với nhau.
 
+## Chia sẻ cho người khác thử (qua Internet)
+
+```bash
+brew install cloudflared       # một lần
+sh web/chia_se.sh              # in ra link https://….trycloudflare.com và mật khẩu
+MAT_KHAU_DEMO='...' sh web/chia_se.sh   # tự đặt mật khẩu
+```
+
+Script bật server (chỉ nghe trên 127.0.0.1), mở đường hầm Cloudflare và giữ máy không ngủ. Solver vẫn chạy trên máy
+này nên phải để máy bật; Ctrl+C là tắt cả link lẫn server. Mỗi lần chạy script ra một link mới.
+Người nhận mở link, nhập mật khẩu (tên đăng nhập gõ gì cũng được).
+
+Bảo vệ khi chia sẻ:
+- Mật khẩu (HTTP Basic Auth) cho mọi trang và API, lấy từ biến môi trường `MAT_KHAU_DEMO` hoặc cờ `--mat-khau`.
+- Hàng đợi tối đa 3 lần chạy cùng lúc (`--hang-doi`, biến `HANG_DOI` của script; 0 = không giới hạn).
+- Log và thông báo lỗi gửi cho trình duyệt đã ẩn đường dẫn trên máy (`~`, `<repo>`, `<runs>`, `<tmp>`).
+- Mọi người dùng chung lịch sử và danh sách file tải lên; chỉ gửi link cho người cần thử và tắt sau buổi demo.
+
+Cùng mạng Wi-Fi thì không cần đường hầm: `MAT_KHAU_DEMO='...' uv run python web/server.py --host 0.0.0.0`,
+người khác mở `http://<IP máy>:8765`.
+
 ## Các file
 
 | File | Vai trò |
@@ -24,6 +45,7 @@ Các lần chạy được xếp hàng và chạy lần lượt, để các phi�
 | `khe.py` | Khe tùy chỉnh: phình mảnh trước khi giải, đổi ngược sau khi giải |
 | `analyze.py` | Bảng số liệu phân tích + cột bảng lịch sử |
 | `inputs.py` | Danh sách đề mẫu, nhận file tải lên |
+| `chia_se.sh` | Chia sẻ qua Internet: server + đường hầm Cloudflare + mật khẩu |
 | `static/` | Giao diện (HTML/CSS/JS thuần, sinh từ `/api/config`) |
 
 Mỗi lần chạy có một thư mục `runs/<id>/`: `input.json`, `output.json` (bố trí cuối), `layout.svg`, `log.txt`,

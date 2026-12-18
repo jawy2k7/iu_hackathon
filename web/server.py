@@ -18,8 +18,11 @@ API (JSON):
 from __future__ import annotations
 
 import argparse
+import base64
+import hmac
 import json
 import mimetypes
+import os
 import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +41,8 @@ from jobs import JobManager, draw_svg  # noqa: E402
 
 STATIC_DIR = WEB_DIR / "static"
 MANAGER: JobManager | None = None
+MAT_KHAU = ""   # rỗng = không hỏi mật khẩu (chỉ nên dùng khi chạy trên máy mình)
+HANG_DOI = 3    # tối đa bấy nhiêu lần chạy đang chờ/chạy cùng lúc; 0 = không giới hạn
 
 
 def cau_hinh() -> dict[str, Any]:
@@ -84,6 +89,22 @@ class Handler(BaseHTTPRequestHandler):
             ctype += "; charset=utf-8"
         self._gui(200, path.read_bytes(), ctype, extra)
 
+    def _xac_thuc(self) -> bool:
+        """HTTP Basic Auth: tên đăng nhập gì cũng được, chỉ so mật khẩu. Sai thì trả 401 để trình duyệt hỏi lại."""
+        if not MAT_KHAU:
+            return True
+        h = self.headers.get("Authorization", "")
+        if h.startswith("Basic "):
+            try:
+                _, _, mk = base64.b64decode(h[6:]).decode("utf-8").partition(":")
+                if hmac.compare_digest(mk.encode("utf-8"), MAT_KHAU.encode("utf-8")):
+                    return True
+            except (ValueError, UnicodeDecodeError):
+                pass
+        self._gui(401, "Cần mật khẩu để dùng web demo.".encode("utf-8"), "text/plain; charset=utf-8",
+                  {"WWW-Authenticate": 'Basic realm="Demo xep manh rap", charset="UTF-8"'})
+        return False
+
     def _doc_body(self) -> Any:
         n = int(self.headers.get("Content-Length") or 0)
         if n > MAX_UPLOAD_BYTES:
@@ -92,6 +113,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------------------------------------------------------- GET
     def do_GET(self) -> None:
+        if not self._xac_thuc():
+            return
         path = unquote(urlparse(self.path).path)
         if path in ("/", "/index.html"):
             return self._file(STATIC_DIR / "index.html", "text/html")
@@ -131,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---------------------------------------------------------------- POST
     def do_POST(self) -> None:
+        if not self._xac_thuc():
+            return
         path = urlparse(self.path).path
         try:
             body = self._doc_body()
@@ -149,6 +174,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._loi(400, "phiên bản không tồn tại")
             if it is None:
                 return self._loi(400, "đề không tồn tại")
+            if HANG_DOI > 0 and MANAGER.so_dang_cho() >= HANG_DOI:
+                return self._loi(429, f"hàng đợi đang đầy ({HANG_DOI} lần chạy), đợi một lần chạy xong rồi thử lại")
             job = MANAGER.tao(v, clamp_params(body.get("params") or {}), it)
             return self._json(job.chi_tiet())
         m = re.fullmatch(r"/api/jobs/([\w-]+)/huy", path)
@@ -158,14 +185,23 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    global MANAGER
+    global MANAGER, MAT_KHAU, HANG_DOI
     ap = argparse.ArgumentParser(description="Web demo solver xếp mảnh rập")
     ap.add_argument("--host", default=HOST)
     ap.add_argument("--port", type=int, default=PORT)
+    ap.add_argument("--mat-khau", default=os.environ.get("MAT_KHAU_DEMO", ""),
+                    help="hỏi mật khẩu này trước khi cho dùng (mặc định lấy từ biến môi trường MAT_KHAU_DEMO; "
+                         "nên dùng biến môi trường để mật khẩu không hiện trong danh sách tiến trình)")
+    ap.add_argument("--hang-doi", type=int, default=HANG_DOI,
+                    help="tối đa bấy nhiêu lần chạy đang chờ/chạy cùng lúc (0 = không giới hạn)")
     a = ap.parse_args()
+    MAT_KHAU, HANG_DOI = a.mat_khau, max(0, a.hang_doi)
     MANAGER = JobManager()
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     print(f"Web demo: http://{a.host}:{a.port}  (Ctrl+C để dừng)", flush=True)
+    print(f"  mật khẩu: {'BẬT' if MAT_KHAU else 'tắt'} · hàng đợi tối đa: {HANG_DOI or 'không giới hạn'}", flush=True)
+    if not MAT_KHAU and a.host not in ("127.0.0.1", "localhost", "::1"):
+        print("  Cảnh báo: đang mở cho máy khác truy cập mà không có mật khẩu (thêm MAT_KHAU_DEMO=...)", flush=True)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

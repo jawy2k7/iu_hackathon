@@ -13,6 +13,7 @@ import queue
 import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -37,6 +38,21 @@ def _nap_draw_svg():
 
 
 draw_svg = _nap_draw_svg()
+
+# Đường dẫn trên máy chủ bị thay bằng nhãn ngắn trước khi gửi cho trình duyệt (log.txt trên đĩa vẫn giữ nguyên).
+_TMP = tempfile.gettempdir()
+_AN = sorted({(str(RUNS_DIR), "<runs>"), (str(ROOT), "<repo>"), (str(ROOT.parent), "<thu-muc-du-an>"),
+              ("/private" + _TMP, "<tmp>"), (_TMP, "<tmp>"), (str(Path.home()), "~")},
+             key=lambda kv: -len(kv[0]))
+
+
+def an_duong_dan(s: str | None) -> str | None:
+    """Ẩn đường dẫn trên máy chủ (thư mục nhà, repo, thư mục tạm) trong một dòng log hoặc thông báo lỗi."""
+    if not s:
+        return s
+    for goc, nhan in _AN:
+        s = s.replace(goc, nhan)
+    return s
 
 
 def phien_ban_dict(v: Version) -> dict[str, Any]:
@@ -72,16 +88,18 @@ class Job:
         t.update({"luc": time.strftime("%H:%M:%S %d/%m", time.localtime(self.tao_luc)),
                   "phien_ban": self.version.get("ten", ""), "de": self.input_ten,
                   "time": f"{self.params.get('time', 0):g} s", "khe": f"{self.params.get('khe', 1):g} mm"})
-        return {"id": self.id, "trang_thai": self.trang_thai, "loi": self.loi, "cot": t}
+        return {"id": self.id, "trang_thai": self.trang_thai, "loi": an_duong_dan(self.loi), "cot": t}
 
     def chi_tiet(self, log_tail: int = 400) -> dict[str, Any]:
-        """Toàn bộ thông tin một job cho giao diện."""
+        """Toàn bộ thông tin một job cho giao diện (đã ẩn đường dẫn trên máy chủ)."""
         now = time.time()
-        return {"id": self.id, "trang_thai": self.trang_thai, "loi": self.loi, "version": self.version,
+        version = {k: v for k, v in self.version.items() if k != "repo"}
+        return {"id": self.id, "trang_thai": self.trang_thai, "loi": an_duong_dan(self.loi), "version": version,
                 "params": self.params, "input_id": self.input_id, "input_ten": self.input_ten,
                 "tao_luc": self.tao_luc, "bat_dau": self.bat_dau, "ket_thuc": self.ket_thuc,
                 "da_chay": ((self.ket_thuc or now) - self.bat_dau) if self.bat_dau else 0.0,
-                "ket_qua": self.ket_qua, "log": self.log[-log_tail:], "tom_tat": self.tom_tat()}
+                "ket_qua": self.ket_qua, "log": [an_duong_dan(s) for s in self.log[-log_tail:]],
+                "tom_tat": self.tom_tat()}
 
     def luu(self) -> None:
         """Ghi job.json (không kèm log; log nằm ở log.txt)."""
@@ -132,6 +150,10 @@ class JobManager:
             self.jobs[jid] = job
         self.q.put(jid)
         return job
+
+    def so_dang_cho(self) -> int:
+        """Số lần chạy đang chờ hoặc đang chạy."""
+        return sum(1 for j in self.jobs.values() if j.trang_thai in ("cho", "chay"))
 
     def vi_tri_cho(self, jid: str) -> int:
         """Số job đang chờ trước job này (0 = chạy kế tiếp)."""
