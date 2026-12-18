@@ -20,6 +20,7 @@
 
 <main class="layout">
   <aside class="panel">
+   <div class="panel-scroll">
     <section>
       <h2><span class="step">1</span> Phiên bản</h2>
       <div id="dsPhienBan" class="version-list" role="radiogroup" aria-label="Phiên bản solver"></div>
@@ -43,7 +44,9 @@
       <h2><span class="step">3</span> Tham số</h2>
       <div id="dsThamSo" class="params"></div>
     </section>
+   </div>
 
+   <div class="panel-foot">
     <button id="nutChay" class="btn btn-primary btn-run">Chạy xếp</button>
 
     <div id="tienTrinh" class="progress-box" hidden>
@@ -57,6 +60,7 @@
         <pre id="logSolver"></pre>
       </details>
     </div>
+   </div>
   </aside>
 
   <section class="content">

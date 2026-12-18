@@ -12,6 +12,8 @@
   --bad-soft: #fdecea;
   --warn: #9a6700;
   --radius: 10px;
+  --topbar-h: 64px;   /* chiều cao thanh tiêu đề, cột trái tính chiều cao theo nó */
+  --gap: 16px;        /* khoảng cách cột trái với thanh tiêu đề và đáy màn hình */
 }
 
 * { box-sizing: border-box; }
@@ -32,7 +34,8 @@ p { margin: 0; }
 /* ---------------------------------------------------------------- khung */
 .topbar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 12px 24px; background: var(--card); border-bottom: 1px solid var(--line);
+  height: var(--topbar-h); padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line);
+  position: sticky; top: 0; z-index: 10;
 }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand p { color: var(--muted); font-size: 12.5px; }
@@ -40,16 +43,45 @@ p { margin: 0; }
 
 .layout {
   display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 20px;
-  padding: 20px 24px 40px; max-width: 1680px; margin: 0 auto;
+  padding: var(--gap) 24px; max-width: 1680px; margin: 0 auto;  /* lề dưới = --gap để cột trái không bị đẩy lên ở cuối trang */
 }
-@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
 
+/* Cột trái: cao vừa màn hình, phần trên cuộn độc lập, nút Chạy luôn nằm ở đáy cột. */
 .panel {
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 18px; align-self: start; position: sticky; top: 16px;
-  display: flex; flex-direction: column; gap: 20px;
+  align-self: start; position: sticky; top: calc(var(--topbar-h) + var(--gap));
+  max-height: calc(100vh - var(--topbar-h) - 2 * var(--gap));
+  max-height: calc(100dvh - var(--topbar-h) - 2 * var(--gap));
+  display: flex; flex-direction: column; overflow: hidden;
 }
+.panel-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 18px; display: flex; flex-direction: column; gap: 20px;
+  scrollbar-width: thin; scrollbar-color: #c3cad2 transparent;
+}
+.panel-scroll::-webkit-scrollbar { width: 8px; }
+.panel-scroll::-webkit-scrollbar-thumb { background: #c3cad2; border-radius: 99px; border: 2px solid var(--card); }
+.panel-foot {
+  flex: none; padding: 12px 18px 16px; border-top: 1px solid var(--line); background: var(--card);
+  display: flex; flex-direction: column; gap: 10px; position: relative; transition: box-shadow .15s;
+}
+/* Bóng mờ báo còn nội dung khuất (app.js gắn class khuat-tren / khuat-duoi). */
+.panel::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px; z-index: 1;
+  background: linear-gradient(rgba(0,0,0,.10), transparent); opacity: 0; transition: opacity .15s; pointer-events: none;
+}
+.panel.khuat-tren::before { opacity: 1; }
+.panel.khuat-duoi .panel-foot { box-shadow: 0 -6px 10px -6px rgba(0,0,0,.22); }
+.panel-foot .progress-box details[open] pre#logSolver { max-height: min(220px, 28vh); }
 .panel section { display: flex; flex-direction: column; gap: 10px; }
+
+/* Màn hình hẹp: một cột, cột trái trở lại cuộn theo trang. */
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; }
+  .topbar { position: static; height: auto; padding: 12px 16px; }
+  .panel { position: relative; top: 0; max-height: none; overflow: visible; }
+  .panel-scroll { overflow: visible; }
+}
 .step {
   display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px;
   border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; vertical-align: 1px;

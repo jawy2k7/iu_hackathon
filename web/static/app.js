@@ -320,8 +320,25 @@ async function openJob(id) {
   showJob(job);
 }
 
+// ---------------------------------------------------------------- cột trái cuộn độc lập
+/** Gắn class khuat-tren / khuat-duoi lên cột trái để CSS hiện bóng khi còn nội dung bị khuất. */
+function theoDoiCuonCotTrai() {
+  const khung = document.querySelector(".panel-scroll");
+  const panel = khung.parentElement;
+  const cap = () => {
+    panel.classList.toggle("khuat-tren", khung.scrollTop > 2);
+    panel.classList.toggle("khuat-duoi", khung.scrollTop + khung.clientHeight < khung.scrollHeight - 2);
+  };
+  khung.addEventListener("scroll", cap, { passive: true });
+  // khung đổi cỡ (đổi cỡ cửa sổ, hiện tiến trình) hoặc nội dung đổi cỡ (ảnh xem trước tải xong…)
+  const ro = new ResizeObserver(cap);
+  ro.observe(khung);
+  khung.querySelectorAll("section").forEach((s) => ro.observe(s));
+}
+
 // ---------------------------------------------------------------- khởi động
 async function init() {
+  theoDoiCuonCotTrai();
   S.config = await api("/api/config");
   S.inputs = await api("/api/inputs");
   S.versionId = S.config.versions[0]?.id;
