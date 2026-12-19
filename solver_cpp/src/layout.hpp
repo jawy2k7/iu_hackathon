@@ -9,7 +9,8 @@
 
 #include "shape.hpp"
 
-constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
+inline double kGap = 1.0 + 1.5e-4;        // kerf used during search (safely above SAFE_GAP = 1.0001; overridable via --gap)
+inline double kVerifyGap = 1.0 + 1.01e-4;  // exact output verification gap (overridable via --gap)
 
 struct Pose {
   double th = 0, x = 0, y = 0;  // world = Rot(th) * local + (x, y)

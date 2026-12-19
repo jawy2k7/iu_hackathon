@@ -251,6 +251,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="ngưỡng n_ub tối thiểu để chạy thêm Python trong chế độ --cpp ghep "
                          "(n_ub < ngưỡng và ≥ 2 nhân sẽ dồn hết sang C++; 0 = luôn chạy Python)")
     ap.add_argument("--pa-moi", action="store_true", help="bật cả ý 2, 3, 4 (= --goc-mbr duoi5 --thu-tu rect --cap-khac-loai)")
+    # Mở rộng 1 (MR1 — nhiều tấm vải): chỉ kích hoạt khi file input có khóa "sheets"; đề 1 tấm gốc giữ nguyên 100%
+    ap.add_argument("--split-sets", choices=("auto", "on", "off"), default="auto",
+                    help="MR1: cho phép tách bộ qua nhiều tấm (auto = đọc từ JSON, mặc định on)")
+    ap.add_argument("--target-sets", type=int, default=None,
+                    help="MR1 (Q3): chế độ đơn hàng D bộ, ưu tiên tổng diện tích tấm nhỏ nhất")
+    ap.add_argument("--mr1-gap", type=float, default=1.0005,
+                    help="MR1: biên an toàn khe cắt khi kiểm định đa tấm (mặc định 1,0005 mm)")
+    ap.add_argument("--no-step-d", action="store_true",
+                    help="MR1: tắt Bước D (xếp lại toàn cục đa tấm), chỉ chạy Bước A + Bước B")
     ap.add_argument("--verbose", action="store_true")
     raw_argv = sys.argv[1:] if argv is None else list(argv)
     luong_dat_tay = any(tok == "--luong" or tok.startswith("--luong=") for tok in raw_argv)
@@ -263,6 +272,37 @@ def main(argv: list[str] | None = None) -> int:
         luong = so_luong(a.luong)
     t_main = START if argv is None else time.monotonic()
     log = (lambda m: print(m, file=sys.stderr)) if a.verbose else None
+    import json as _json
+    with open(a.input, encoding="utf-8") as _f:
+        _raw_inp = _json.load(_f)
+    if isinstance(_raw_inp, dict) and "sheets" in _raw_inp:
+        from src.ext.multi_sheet import solve_multi
+        from src.song_song import so_nhan
+
+        split_opt = None if a.split_sets == "auto" else (a.split_sets == "on")
+        mr1_backend = "py" if a.cpp == "tat" else ("cpp" if a.cpp == "chi" else "auto")
+        mr1_threads = luong if luong_dat_tay else max(1, min(4, so_nhan()))
+        rem_time = max(0.5, a.time - (time.monotonic() - t_main))
+        placements, rep, _ = solve_multi(
+            _raw_inp,
+            time_budget=rem_time,
+            split_sets=split_opt,
+            target_sets=a.target_sets,
+            backend=mr1_backend,
+            goc_mbr=a.goc_mbr,
+            threads=mr1_threads,
+            gap=a.mr1_gap,
+            use_step_d=not a.no_step_d,
+            log=log,
+        )
+        write_output(a.output, placements)
+        print(
+            f"n={rep['n']} bộ_tách={rep['split_count']} "
+            f"tấm_dùng={rep['num_sheets_used']}/{rep['num_sheets_total']} "
+            f"WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
+            f"thời gian={time.monotonic() - t_main:.1f}s"
+        )
+        return 0
     inp, L, W, types = read_problem(a.input)
     # Chỉ biên dịch Numba ngay từ đầu khi chạy thuần Python (--cpp tat); ở chế độ C++ thì đẩy vào nhánh Python
     # để tiến trình C++ khởi chạy sớm hơn ~0,5 s (và không tốn công warmup trên 86,4 % đề chạy thuần C++).
