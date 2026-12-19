@@ -135,8 +135,8 @@ async function ttTheoDiaChi() {
     const muc = hd[1] && document.getElementById("hd-" + hd[1]);
     if (muc) muc.scrollIntoView({ block: "start" });
     else window.scrollTo(0, 0);
-    document.querySelectorAll(".hd-muc a").forEach((a) => {
-      a.classList.toggle("chon", a.getAttribute("href") === `#huong-dan/${hd[1] || "bat-dau"}`);
+    document.querySelectorAll(".hd-nav a").forEach((a) => {
+      a.classList.toggle("chon", a.getAttribute("href") === `#huong-dan/${hd[1]}`);
     });
   }
   if (tab !== "thuat-toan") return;

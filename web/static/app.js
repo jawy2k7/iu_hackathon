@@ -337,19 +337,18 @@ function theoDoiCuonCotTrai() {
 }
 
 // ---------------------------------------------------------------- tab Hướng dẫn
-/** Điền bảng phiên bản và tham số của tab Hướng dẫn từ /api/config, để hướng dẫn luôn khớp config.py. */
+/** Điền thẻ phiên bản của tab Hướng dẫn từ /api/config, để hướng dẫn luôn khớp config.py. */
 function renderHuongDan() {
-  $("hdPhienBan").replaceChildren(...S.config.versions.map((v, i) => el("tr", {},
-    el("td", {}, i + 1),
-    el("td", {}, el("b", {}, v.ten), el("div", { class: "muted small" }, v.mo_ta)),
-    el("td", {}, v.luong),
-    el("td", {}, v.gioi_han_goc === null ? "Xoay tự do" : `≤ ${v.gioi_han_goc}°`),
-    el("td", { class: "small" }, v.so_lieu || "—"))));
-  $("hdThamSo").replaceChildren(...S.config.params.map((p) => el("tr", {},
-    el("td", {}, el("b", {}, p.ten)),
-    el("td", {}, `${p.mac_dinh} ${p.don_vi}`),
-    el("td", {}, `${p.min}–${p.max} ${p.don_vi}`),
-    el("td", { class: "small" }, p.goi_y || ""))));
+  $("hdPhienBan").replaceChildren(...S.config.versions.map((v, i) => el("div", {
+    class: "hd-pb-the" + (i === 0 ? " nen-dung" : ""), title: v.so_lieu || null,
+  },
+    i === 0 ? el("span", { class: "hd-ruy-bang" }, "Nên dùng") : null,
+    el("span", { class: "hd-pb-so" }, `PHIÊN BẢN ${i + 1}`),
+    el("b", {}, v.ten),
+    el("div", { class: "badges" },
+      el("span", { class: "badge" }, `${v.luong} luồng`),
+      el("span", { class: "badge goc" }, v.gioi_han_goc === null ? "Xoay tự do" : `Góc ≤ ${v.gioi_han_goc}°`)),
+    v.tom_tat ? el("p", {}, v.tom_tat) : null)));
 }
 
 // ---------------------------------------------------------------- khởi động

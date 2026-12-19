@@ -37,6 +37,7 @@ class Version:
     luong: int                       # số luồng CPU phiên bản dùng (để hiển thị)
     gioi_han_goc: float | None       # độ lệch trục tối đa; None = xoay tự do
     so_lieu: str = ""                # số liệu đã đo, hiển thị để tham khảo
+    tom_tat: str = ""                # một câu ngắn cho thẻ phiên bản ở tab Hướng dẫn
     repo: Path = ROOT                # thư mục chứa solve.py; đổi để chạy nhánh khác
     lenh: tuple[str, ...] = ("uv", "run", "python", "solve.py")
     co_log: tuple[str, ...] = ("--verbose",)  # cờ in log chi tiết (không hiện trên giao diện); () nếu solve.py không có
@@ -52,6 +53,7 @@ _TAT_CA: tuple[Version, ...] = (
         luong=8,
         gioi_han_goc=8.0,
         so_lieu="1000 đề (PC 8 luồng, 115 s): 19,087 bộ/đề, dùng vải 82,40 %, 0 lỗi, 0 mảnh lệch > 8°",
+        tom_tat="Bản nộp thi, mạnh nhất: 19,087 bộ/đề trên 1000 đề.",
     ),
     Version(
         id="1luong-tudo",
@@ -61,6 +63,7 @@ _TAT_CA: tuple[Version, ...] = (
         luong=1,
         gioi_han_goc=None,
         so_lieu="Kaggle 1000 đề (bản ghep-cpp): C++ 1 luồng 18,426 bộ/đề, Python 1 luồng 18,255",
+        tom_tat="Để so sánh: chỉ 1 luồng, mảnh xoay góc bất kỳ.",
     ),
     Version(
         id="1luong-8do",
@@ -70,6 +73,7 @@ _TAT_CA: tuple[Version, ...] = (
         luong=1,
         gioi_han_goc=8.0,
         so_lieu="Cùng lõi với bản 2, thêm --max-tilt 8 cho C++",
+        tom_tat="Để so sánh: chỉ 1 luồng, giữ quy tắc 8°.",
     ),
     Version(
         id="mihu-spoon-v2",
@@ -80,6 +84,7 @@ _TAT_CA: tuple[Version, ...] = (
         luong=4,
         gioi_han_goc=8.0,
         so_lieu="1000 đề (Kaggle 4 luồng, 100 s): 18,893 bộ/đề, dùng vải 81,53 %, 0 lỗi",
+        tom_tat="Để so sánh: bản C++ riêng của mihu, 18,893 bộ/đề.",
         repo=REPO_MIHU,
         lenh=("uv", "run", "--no-project", "python", "solve.py"),  # nhánh mihu không có pyproject, chỉ cần stdlib
         co_log=(),                                                  # solve.py của mihu tự in log, không có --verbose

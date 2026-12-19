@@ -141,5 +141,6 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Web demo thêm phiên bản 4 "SPOON v2 của mihu": chạy `solve.py` nhánh `mihu` (`6dcc307`) qua worktree `../mihu-spoon-v2`, 4 luồng, góc ≤ 8°, đúng cấu hình mihu đo 1.000 đề (18,893 bộ/đề); chạy thử qua web hợp lệ ở khe 1 mm và 3 mm, 0 mảnh lệch > 8°.
   - Tab "Hướng dẫn" sử dụng web demo: sơ đồ màn hình đánh số, từng bước chạy, ý nghĩa bảng số liệu, so sánh phiên bản, xử lý lỗi; bảng phiên bản và tham số tự sinh từ `web/config.py`.
   - Sửa số liệu bản chốt trên web thành 19,087 bộ/đề (benchmark 1.000 đề nhánh `thang-spoon-v2-8luong`).
+  - Làm lại tab "Hướng dẫn" ít chữ, nhiều hình: 5 bước kèm sơ đồ màn hình tô sáng, thẻ phiên bản, 4 ô số kết quả mẫu, mẹo có biểu tượng, hỏi đáp gập/mở.
 - Vướng: máy khác muốn có phiên bản 4 phải chạy `git worktree add ../mihu-spoon-v2 origin/mihu`; nhánh `web-thuat-toan` chưa gộp vào `main`.
 - Ngày mai: gộp `web-thuat-toan` vào `main`, chạy thử web trên máy dùng để thuyết trình, hoàn thiện Hồ sơ Vòng loại (hạn 20/12).

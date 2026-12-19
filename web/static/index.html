@@ -123,230 +123,172 @@
   </section>
 </main>
 
-<!-- Tab Hướng dẫn: chữ viết sẵn ở đây; bảng phiên bản và tham số sinh từ /api/config (app.js, renderHuongDan) -->
+<!-- Tab Hướng dẫn: chữ viết sẵn ở đây; thẻ phiên bản sinh từ /api/config (app.js, renderHuongDan) -->
 <main class="hd" id="tabHuongDan" hidden>
-  <nav class="hd-muc" aria-label="Mục lục hướng dẫn">
-    <p class="muted small">Hướng dẫn sử dụng</p>
-    <ol>
-      <li><a href="#huong-dan/bat-dau">Bắt đầu nhanh</a></li>
-      <li><a href="#huong-dan/phien-ban">1. Chọn phiên bản</a></li>
-      <li><a href="#huong-dan/de">2. Chọn hoặc tải đề</a></li>
-      <li><a href="#huong-dan/tham-so">3. Chỉnh tham số</a></li>
-      <li><a href="#huong-dan/chay">4. Chạy, hàng đợi, hủy</a></li>
-      <li><a href="#huong-dan/ket-qua">5. Đọc kết quả</a></li>
-      <li><a href="#huong-dan/so-sanh">6. So sánh các phiên bản</a></li>
-      <li><a href="#huong-dan/thuat-toan">Tab Thuật toán</a></li>
-      <li><a href="#huong-dan/loi">Khi gặp lỗi</a></li>
-    </ol>
-  </nav>
+  <header class="hd-dau">
+    <h2>Dùng web demo trong 1 phút</h2>
+    <p>Chọn → Chạy → Xem. Mỗi lần chạy mất đúng thời gian bạn đặt (mặc định 30 giây).</p>
+    <nav class="hd-nav" aria-label="Các mục hướng dẫn">
+      <a href="#huong-dan/cach-chay">Cách chạy</a>
+      <a href="#huong-dan/phien-ban">Phiên bản</a>
+      <a href="#huong-dan/ket-qua">Đọc kết quả</a>
+      <a href="#huong-dan/meo">Mẹo</a>
+      <a href="#huong-dan/trinh-chieu">Trình chiếu</a>
+      <a href="#huong-dan/loi">Gặp lỗi?</a>
+    </nav>
+  </header>
 
-  <article class="hd-bai">
-    <section class="card hd-muc-lon" id="hd-bat-dau">
-      <h2>Bắt đầu nhanh</h2>
-      <p>Web này chạy solver thật trên máy chủ của đội: bạn chọn phiên bản và đề, bấm chạy, rồi xem hình xếp mảnh
-        lên tấm vải, bảng số liệu và tải file kết quả. Mỗi lần chạy mất đúng thời gian bạn đặt (mặc định 30 giây)
-        cộng vài giây kiểm tra.</p>
-      <div class="hd-so-do">
-        <svg viewBox="0 0 640 300" role="img" aria-label="Sơ đồ màn hình Chạy demo, đánh số theo thứ tự thao tác">
-          <rect class="khung" x="8" y="8" width="204" height="284" rx="8"/>
-          <rect class="o" x="20" y="20" width="180" height="70" rx="5"/><text x="30" y="40">Phiên bản</text>
-          <rect class="dong" x="30" y="50" width="150" height="12" rx="3"/><rect class="dong" x="30" y="68" width="120" height="12" rx="3"/>
-          <rect class="o" x="20" y="100" width="180" height="76" rx="5"/><text x="30" y="120">File input (đề)</text>
-          <rect class="dong" x="30" y="130" width="150" height="14" rx="3"/><rect class="nut-phu" x="30" y="152" width="96" height="16" rx="3"/>
-          <rect class="o" x="20" y="186" width="180" height="50" rx="5"/><text x="30" y="206">Tham số</text>
-          <rect class="dong" x="30" y="216" width="60" height="12" rx="3"/><rect class="dong" x="100" y="216" width="60" height="12" rx="3"/>
-          <rect class="nut" x="20" y="250" width="180" height="30" rx="6"/><text class="chu-nut" x="110" y="270">Chạy xếp</text>
+  <section class="card hd-phan" id="hd-cach-chay">
+    <h3 class="hd-tieu-de">Cách chạy</h3>
+    <div class="hd-cach">
+      <svg class="hd-man-hinh" viewBox="0 0 640 300" role="img" aria-label="Sơ đồ tab Chạy demo, đánh số theo thứ tự thao tác">
+        <rect class="khung" x="8" y="8" width="204" height="284" rx="8"/>
+        <rect class="o v1" x="20" y="20" width="180" height="70" rx="5"/><text x="30" y="40">Phiên bản</text>
+        <rect class="dong" x="30" y="50" width="150" height="12" rx="3"/><rect class="dong" x="30" y="68" width="120" height="12" rx="3"/>
+        <rect class="o v2" x="20" y="100" width="180" height="76" rx="5"/><text x="30" y="120">File input (đề)</text>
+        <rect class="dong" x="30" y="130" width="150" height="14" rx="3"/><rect class="nut-phu" x="30" y="152" width="96" height="16" rx="3"/>
+        <rect class="o v3" x="20" y="186" width="180" height="50" rx="5"/><text x="30" y="206">Tham số</text>
+        <rect class="dong" x="30" y="216" width="60" height="12" rx="3"/><rect class="dong" x="100" y="216" width="60" height="12" rx="3"/>
+        <rect class="nut v4" x="20" y="250" width="180" height="30" rx="6"/><text class="chu-nut" x="110" y="270">Chạy xếp</text>
 
-          <rect class="khung" x="224" y="8" width="408" height="134" rx="8"/><text x="236" y="30">Hình xếp thực tế</text>
-          <rect class="nut-phu" x="508" y="18" width="52" height="16" rx="3"/><rect class="nut-phu" x="566" y="18" width="52" height="16" rx="3"/>
-          <rect class="vai" x="236" y="44" width="384" height="88" rx="2"/>
-          <g class="manh">
-            <rect x="242" y="50" width="34" height="36"/><rect x="242" y="90" width="34" height="36"/>
-            <rect x="280" y="50" width="22" height="76"/><rect x="306" y="50" width="34" height="36"/>
-            <rect x="306" y="90" width="34" height="36"/><rect x="344" y="50" width="22" height="76"/>
-            <rect x="370" y="50" width="34" height="36"/><rect x="370" y="90" width="34" height="36"/>
-            <rect x="408" y="50" width="22" height="76"/>
-          </g>
-          <rect class="khung" x="224" y="152" width="408" height="68" rx="8"/><text x="236" y="174">Bảng số liệu phân tích</text>
-          <rect class="dong" x="236" y="184" width="380" height="10" rx="3"/><rect class="dong" x="236" y="200" width="300" height="10" rx="3"/>
-          <rect class="khung" x="224" y="230" width="408" height="62" rx="8"/><text x="236" y="252">Lịch sử các lần xử lý</text>
-          <rect class="dong" x="236" y="262" width="380" height="10" rx="3"/><rect class="dong" x="236" y="278" width="380" height="8" rx="3"/>
+        <rect class="khung v5" x="224" y="8" width="408" height="134" rx="8"/><text x="236" y="30">Hình xếp thực tế</text>
+        <rect class="nut-phu" x="508" y="18" width="52" height="16" rx="3"/><rect class="nut-phu" x="566" y="18" width="52" height="16" rx="3"/>
+        <rect class="vai" x="236" y="44" width="384" height="88" rx="2"/>
+        <g class="manh">
+          <rect x="242" y="50" width="34" height="36"/><rect x="242" y="90" width="34" height="36"/>
+          <rect x="280" y="50" width="22" height="76"/><rect x="306" y="50" width="34" height="36"/>
+          <rect x="306" y="90" width="34" height="36"/><rect x="344" y="50" width="22" height="76"/>
+          <rect x="370" y="50" width="34" height="36"/><rect x="370" y="90" width="34" height="36"/>
+          <rect x="408" y="50" width="22" height="76"/>
+        </g>
+        <rect class="khung v5" x="224" y="152" width="408" height="68" rx="8"/><text x="236" y="174">Bảng số liệu phân tích</text>
+        <rect class="dong" x="236" y="184" width="380" height="10" rx="3"/><rect class="dong" x="236" y="200" width="300" height="10" rx="3"/>
+        <rect class="khung v5" x="224" y="230" width="408" height="62" rx="8"/><text x="236" y="252">Lịch sử các lần xử lý</text>
+        <rect class="dong" x="236" y="262" width="380" height="10" rx="3"/><rect class="dong" x="236" y="278" width="380" height="8" rx="3"/>
 
-          <g class="so">
-            <circle cx="196" cy="24" r="10"/><text x="196" y="28">1</text>
-            <circle cx="196" cy="104" r="10"/><text x="196" y="108">2</text>
-            <circle cx="196" cy="190" r="10"/><text x="196" y="194">3</text>
-            <circle cx="196" cy="254" r="10"/><text x="196" y="258">4</text>
-            <circle cx="420" cy="26" r="10"/><text x="420" y="30">5</text>
-            <circle cx="626" cy="16" r="10"/><text x="626" y="20">6</text>
-            <circle cx="420" cy="170" r="10"/><text x="420" y="174">7</text>
-            <circle cx="420" cy="248" r="10"/><text x="420" y="252">8</text>
-          </g>
-        </svg>
-        <ol class="hd-buoc">
-          <li><b>Chọn phiên bản</b> solver.</li>
-          <li><b>Chọn đề</b> có sẵn, hoặc tải file đề của bạn.</li>
-          <li><b>Chỉnh tham số</b>: thời gian chạy, khe giữa hai mảnh.</li>
-          <li>Bấm <b>Chạy xếp</b> và chờ thanh tiến trình chạy hết.</li>
-          <li>Xem <b>hình xếp</b> trên tấm vải (bấm hình để mở cỡ lớn).</li>
-          <li><b>Tải về</b> hình PNG, file bố trí JSON hoặc SVG.</li>
-          <li>Đọc <b>bảng số liệu</b>: số bộ, cận trên, tỉ lệ dùng vải, kết quả kiểm tra.</li>
-          <li><b>Lịch sử</b>: bấm một dòng để xem lại lần chạy cũ.</li>
-        </ol>
+        <g class="so">
+          <circle cx="196" cy="24" r="11"/><text x="196" y="28">1</text>
+          <circle cx="196" cy="104" r="11"/><text x="196" y="108">2</text>
+          <circle cx="196" cy="190" r="11"/><text x="196" y="194">3</text>
+          <circle cx="196" cy="254" r="11"/><text x="196" y="258">4</text>
+          <circle cx="628" cy="12" r="11"/><text x="628" y="16">5</text>
+        </g>
+      </svg>
+      <ol class="hd-buoc">
+        <li data-v="1"><b>Chọn phiên bản</b><span>Để mặc định là bản đã nộp thi.</span></li>
+        <li data-v="2"><b>Chọn đề</b><span>Đề mẫu có sẵn, hoặc tải file <code>.json</code> của bạn.</span></li>
+        <li data-v="3"><b>Thời gian, khe</b> <i class="muted">(tùy chọn)</i><span>30 s để thử nhanh, 115 s như bài nộp. Khe để 1 mm.</span></li>
+        <li data-v="4"><b>Bấm “Chạy xếp”</b><span>Chờ thanh tiến trình chạy hết.</span></li>
+        <li data-v="5"><b>Xem kết quả</b><span>Hình xếp, bảng số liệu, nút tải file.</span></li>
+      </ol>
+    </div>
+    <p><a href="#demo" class="btn btn-primary">Thử ngay →</a></p>
+  </section>
+
+  <section class="card hd-phan" id="hd-phien-ban">
+    <h3 class="hd-tieu-de">Chọn phiên bản nào?</h3>
+    <div class="hd-pb" id="hdPhienBan"><p class="muted">Đang tải…</p></div>
+    <p class="hd-ghi"><span class="badge goc">Góc ≤ 8°</span> mảnh chỉ lệch tối đa 8° so với canh sợi vải, đúng quy tắc của xưởng may.</p>
+  </section>
+
+  <section class="card hd-phan" id="hd-ket-qua">
+    <h3 class="hd-tieu-de">Đọc kết quả <span class="muted small">ví dụ thật: đề set_000012, bản chốt</span></h3>
+    <div class="hd-o-so">
+      <div class="hd-o chinh"><span class="ten">Số bộ</span><span class="gt">24</span><span class="y">Số bộ đầy đủ xếp được. Càng nhiều càng tốt.</span></div>
+      <div class="hd-o"><span class="ten">Đạt so với cận</span><span class="gt">85,7 %</span><span class="y">So với mức tối đa có thể (28 bộ).</span></div>
+      <div class="hd-o"><span class="ten">Dùng vải</span><span class="gt">82,4 %</span><span class="y">Phần vải thành mảnh cắt. Còn lại là vải thừa.</span></div>
+      <div class="hd-o"><span class="ten">Verifier</span><span class="gt"><span class="pill tot">Hợp lệ</span></span><span class="y">Máy tự kiểm tra: không chồng, đủ khe, nằm trong vải.</span></div>
+    </div>
+    <div class="hd-hai-cot">
+      <div class="hd-khoi">
+        <h4>Hình xếp</h4>
+        <div class="hd-hinh-mau">
+          <svg viewBox="0 0 220 84" role="img" aria-label="Ví dụ hình xếp: mỗi bộ một màu, mảnh lỗi màu đỏ">
+            <rect x="1" y="1" width="218" height="82" fill="#f6f3ea" stroke="#8a8f96"/>
+            <g stroke-width="1">
+              <path d="M8 8h30l-6 32H8z" fill="hsl(137.5,55%,72%)" stroke="hsl(137.5,55%,32%)"/>
+              <path d="M8 44h24l8 32H8z" fill="hsl(137.5,55%,72%)" stroke="hsl(137.5,55%,32%)"/>
+              <path d="M42 8h18v68H46z" fill="hsl(137.5,55%,72%)" stroke="hsl(137.5,55%,32%)"/>
+              <path d="M66 8h30l-6 32H66z" fill="hsl(275,55%,72%)" stroke="hsl(275,55%,32%)"/>
+              <path d="M66 44h24l8 32H66z" fill="hsl(275,55%,72%)" stroke="hsl(275,55%,32%)"/>
+              <path d="M100 8h18v68h-14z" fill="hsl(275,55%,72%)" stroke="hsl(275,55%,32%)"/>
+              <path d="M124 8h30l-6 32h-24z" fill="hsl(52.5,55%,72%)" stroke="hsl(52.5,55%,32%)"/>
+              <path d="M124 44h24l8 32h-32z" fill="hsl(52.5,55%,72%)" stroke="hsl(52.5,55%,32%)"/>
+              <path d="M158 8h18v68h-14z" fill="#ff5a5a" stroke="#b00020" stroke-width="2"/>
+            </g>
+          </svg>
+          <ul class="hd-chu-giai">
+            <li><i class="mau" style="background:hsl(137.5,55%,72%)"></i><i class="mau" style="background:hsl(275,55%,72%)"></i>Mỗi màu là một bộ</li>
+            <li><i class="mau do"></i>Màu đỏ: mảnh lỗi</li>
+            <li class="muted">Bấm hình để mở cỡ lớn</li>
+          </ul>
+        </div>
       </div>
-      <p><a href="#demo" class="btn btn-primary">Mở tab Chạy demo →</a></p>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-phien-ban">
-      <h2>1. Chọn phiên bản</h2>
-      <p>Mỗi phiên bản là một cấu hình solver của đội. Phiên bản 1 là bản đã chốt để nộp; các bản còn lại để so sánh.
-        Cột “Đã đo” là kết quả đội đo trước trên bộ dữ liệu của ban tổ chức, máy đo và thời gian ghi trong ngoặc.</p>
-      <div class="table-scroll">
-        <table class="hd-bang">
-          <thead><tr><th>#</th><th>Phiên bản</th><th>Luồng CPU</th><th>Góc xoay</th><th>Đã đo</th></tr></thead>
-          <tbody id="hdPhienBan"><tr><td colspan="5" class="muted">Đang tải…</td></tr></tbody>
-        </table>
+      <div class="hd-khoi">
+        <h4>Tải về</h4>
+        <ul class="hd-tai">
+          <li><span class="hd-nhan">PNG</span>Ảnh để chèn slide</li>
+          <li><span class="hd-nhan">JSON</span>File kết quả đúng định dạng đề</li>
+          <li><span class="hd-nhan">SVG</span>Ảnh phóng to không vỡ nét</li>
+        </ul>
       </div>
-      <ul class="hd-y">
-        <li><b>Góc ≤ 8°</b>: mảnh chỉ được lệch tối đa 8° quanh các hướng 0°, 90°, 180°, 270°, đúng quy tắc canh
-          sợi vải của xưởng may. <b>Xoay tự do</b>: mảnh xoay góc bất kỳ, như đề cho phép.</li>
-        <li>Số bộ chạy trên web có thể lệch vài bộ so với cột “Đã đo”, vì máy chủ web khác máy đo và thời gian
-          bạn đặt có thể ngắn hơn.</li>
-      </ul>
-    </section>
+    </div>
+    <details class="hd-mo">
+      <summary>Các chỉ số khác trong bảng</summary>
+      <dl class="hd-dl">
+        <dt>Vải thừa (WA)</dt><dd>Diện tích vải không dùng. Tiêu chí phụ khi hai bài bằng số bộ.</dd>
+        <dt>Chiều dài vải đã dùng</dt><dd>Mảnh xa nhất nằm ở đâu theo chiều dài tấm vải.</dd>
+        <dt>Khe nhỏ nhất thực tế</dt><dd>Hai mảnh gần nhất cách nhau bao nhiêu. Phải ≥ khe đã chọn.</dd>
+        <dt>Số mảnh lệch &gt; 8°</dt><dd>Phiên bản góc ≤ 8° phải bằng 0.</dd>
+        <dt>Chia nhân, kết quả từng luồng</dt><dd>CPU được chia thế nào. Chỉ bản chốt in ra, bản khác để “—”.</dd>
+      </dl>
+    </details>
+  </section>
 
-    <section class="card hd-muc-lon" id="hd-de">
-      <h2>2. Chọn hoặc tải đề</h2>
-      <ul class="hd-y">
-        <li><b>Đề mẫu</b>: ô chọn có đề lấy từ bộ dữ liệu của ban tổ chức (nhóm “Đề mẫu (train)”) và các ca khó
-          đội tự sinh (nhóm “Ca khó (stress)”: chỉ có hình tròn, 30 loại mảnh, hình lõm chữ L/T/U/sao, mảnh rất lớn…).</li>
-        <li><b>Đề của bạn</b>: bấm “Tải file input mới…” và chọn file <code>.json</code> đúng định dạng đề
-          (tấm vải <code>L</code>, <code>W</code> và danh sách mảnh), tối đa 10 MB. Web kiểm tra file ngay: sai định
-          dạng thì báo lỗi, có điểm bất thường thì hiện “Lưu ý” màu vàng. File hợp lệ được thêm vào nhóm “Đã tải lên”.</li>
-        <li>Dưới ô chọn là thông tin đề (khổ vải, số loại mảnh, số mảnh mỗi bộ, cận diện tích) và hình các loại mảnh
-          vẽ cùng tỉ lệ. Bấm hình để mở cỡ lớn.</li>
-      </ul>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-tham-so">
-      <h2>3. Chỉnh tham số</h2>
-      <div class="table-scroll">
-        <table class="hd-bang">
-          <thead><tr><th>Tham số</th><th>Mặc định</th><th>Khoảng</th><th>Ý nghĩa</th></tr></thead>
-          <tbody id="hdThamSo"><tr><td colspan="4" class="muted">Đang tải…</td></tr></tbody>
-        </table>
+  <section class="card hd-phan" id="hd-meo">
+    <h3 class="hd-tieu-de">Mẹo nhanh</h3>
+    <div class="hd-meo">
+      <div class="hd-meo-o">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <b>Giống bài nộp</b><span>Đặt thời gian 115 giây.</span>
       </div>
-      <ul class="hd-y">
-        <li>Muốn kết quả giống bài nộp, đặt thời gian <b>115 giây</b>. Chạy thử nhanh thì 30 giây là đủ thấy
-          cách xếp, nhưng thường được ít bộ hơn.</li>
-        <li>Giá trị ngoài khoảng cho phép được tự kéo về giới hạn gần nhất khi bấm chạy.</li>
-      </ul>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-chay">
-      <h2>4. Chạy, hàng đợi, hủy</h2>
-      <ul class="hd-y">
-        <li>Bấm <b>Chạy xếp</b>. Thanh tiến trình hiện số giây đã chạy trên thời gian đặt. Mở “Log solver” để xem
-          solver đang làm gì.</li>
-        <li>Máy chủ chạy <b>lần lượt từng lần</b>, để các phiên bản không tranh CPU với nhau và số liệu so sánh được
-          công bằng. Khi có người chạy trước, bạn thấy “Đang chờ (N lần chạy phía trước)”. Hàng đợi có giới hạn;
-          khi đầy, web báo và bạn thử lại sau khi một lần chạy xong.</li>
-        <li><b>Hủy</b> dừng lần chạy của bạn ngay, kể cả khi đang chờ.</li>
-        <li>Có thể đóng trình duyệt trong lúc chạy: lần chạy vẫn tiếp tục và nằm trong bảng lịch sử khi bạn quay lại.</li>
-        <li>Lần chạy đầu tiên của mỗi phiên bản sau khi bật máy chủ có thể lâu thêm khoảng 10 giây để biên dịch lõi C++.</li>
-      </ul>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-ket-qua">
-      <h2>5. Đọc kết quả</h2>
-      <h3>Hình xếp thực tế</h3>
-      <ul class="hd-y">
-        <li>Hình là tấm vải theo đúng tỉ lệ (mặc định 6000 × 1500 mm). Mỗi bộ một màu, nên dễ thấy các bộ đan vào nhau.</li>
-        <li>Ba dòng chữ trên hình: <b>HỢP LỆ</b> hay không, số bộ <code>n</code>, vải thừa <code>WA</code>,
-          tỉ lệ dùng vải và khe nhỏ nhất đo được.</li>
-        <li>Nếu có lỗi: mảnh vi phạm khe tô <span class="hd-do">đỏ</span>, mảnh thuộc bộ lỗi có viền đỏ.</li>
-      </ul>
-      <h3>Tải về</h3>
-      <ul class="hd-y">
-        <li><b>Tải hình (PNG)</b>: ảnh để chèn vào slide hoặc báo cáo.</li>
-        <li><b>Tải bố trí (JSON)</b>: kết quả đúng định dạng đầu ra của đề
-          (<code>{"placements": [{"set_id", "piece_id", "vertices"}]}</code>). Có thể nạp file này vào trang kiểm tra
-          của ban tổ chức cùng file đề.</li>
-        <li><b>SVG</b>: hình vector, phóng to không vỡ nét.</li>
-        <li>Tên file có dạng <code>&lt;đề&gt;_&lt;phiên bản&gt;_n&lt;số bộ&gt;</code>, ví dụ
-          <code>set_000012_ban-chot_n24.json</code>.</li>
-      </ul>
-      <h3>Bảng số liệu phân tích</h3>
-      <div class="table-scroll">
-        <table class="hd-bang">
-          <thead><tr><th>Chỉ số</th><th>Ý nghĩa</th></tr></thead>
-          <tbody>
-            <tr><td><b>Số bộ xếp được</b></td><td>Tiêu chí chính của đề. Chỉ tính bộ đủ mọi mảnh và hợp lệ.</td></tr>
-            <tr><td>Cận trên đã chứng minh</td><td>Không cách xếp nào vượt được số bộ này với khe đã chọn.
-              “Đạt so với cận” = số bộ ÷ cận trên, càng gần 100 % càng tốt.</td></tr>
-            <tr><td>Tỉ lệ dùng vải · Vải thừa (WA)</td><td>Diện tích mảnh trên diện tích tấm vải, và phần vải còn thừa.
-              WA là tiêu chí phụ khi hai bài bằng số bộ.</td></tr>
-            <tr><td>Chiều dài vải đã dùng · Mật độ trên đoạn đã dùng</td><td>Mảnh xa nhất nằm ở đâu theo chiều dài, và
-              mức kín của đoạn vải đã dùng.</td></tr>
-            <tr><td>Verifier</td><td>Web tự kiểm tra lại bằng bộ kiểm tra độc lập của đội, ở đúng khe đã chọn: mảnh nằm
-              trọn trong vải, mọi cặp mảnh cách nhau đủ khe, đỉnh giữ đúng thứ tự gốc, không lật mảnh.
-              <span class="pill tot">Hợp lệ</span> là đạt.</td></tr>
-            <tr><td>Khe nhỏ nhất thực tế</td><td>Khoảng cách gần nhất giữa hai mảnh, phải ≥ khe đã chọn.</td></tr>
-            <tr><td>Góc lệch trục · Số mảnh lệch &gt; 8°</td><td>Kiểm tra quy tắc canh sợi. Phiên bản góc ≤ 8° phải có
-              0 mảnh lệch; phiên bản xoay tự do chỉ hiện để so sánh.</td></tr>
-            <tr><td>Chia nhân · Kết quả từng luồng</td><td>Solver chia CPU thế nào và luồng nào cho kết quả tốt nhất
-              (chỉ phiên bản ghép C++ + Python in ra; phiên bản khác để “—”).</td></tr>
-          </tbody>
-        </table>
+      <div class="hd-meo-o">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-3 6a3 3 0 0 0 6 0zM19 8l-3 6a3 3 0 0 0 6 0z"/></svg>
+        <b>So cho công bằng</b><span>Cùng đề, cùng thời gian, cùng khe.</span>
       </div>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-so-sanh">
-      <h2>6. So sánh các phiên bản</h2>
-      <ul class="hd-y">
-        <li>Mọi lần chạy được lưu trong bảng <b>Lịch sử các lần xử lý</b>, mới nhất ở trên. Bấm một dòng để xem lại
-          hình, số liệu và tải lại file.</li>
-        <li>Để so công bằng, chạy các phiên bản trên <b>cùng đề, cùng thời gian, cùng khe</b>, rồi so cột “Số bộ”
-          và “Dùng vải” trong lịch sử.</li>
-        <li>Lịch sử và file tải lên dùng chung cho mọi người mở web này. Đừng tải lên dữ liệu bạn không muốn người
-          khác thấy.</li>
-      </ul>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-thuat-toan">
-      <h2>Tab Thuật toán (trình chiếu)</h2>
-      <ul class="hd-y">
-        <li>10 trang giải thích thuật toán đã chốt, hình vẽ lấy từ lần chạy thật. Trang 1–8 có hoạt cảnh từng bước
-          kèm một câu thuyết minh; nút “Hình tĩnh” đổi sang ảnh.</li>
-        <li>Phím tắt: <kbd>←</kbd> <kbd>→</kbd> hoặc PageUp/PageDown chuyển trang, <kbd>F</kbd> toàn màn hình,
-          <kbd>K</kbd> dừng/chạy hoạt cảnh, <kbd>R</kbd> xem lại từ đầu, <kbd>Esc</kbd> thoát toàn màn hình.</li>
-        <li>Nút “Chạy thử đề …” ở cuối trang chuyển sang tab Chạy demo và chọn sẵn đúng đề đang trình bày.</li>
-      </ul>
-    </section>
-
-    <section class="card hd-muc-lon" id="hd-loi">
-      <h2>Khi gặp lỗi</h2>
-      <div class="table-scroll">
-        <table class="hd-bang">
-          <thead><tr><th>Thông báo</th><th>Cách xử lý</th></tr></thead>
-          <tbody>
-            <tr><td>Không nhận file: không phải JSON hợp lệ</td><td>File hỏng hoặc không phải JSON. Thông báo ghi dòng,
-              cột bị lỗi để bạn sửa.</td></tr>
-            <tr><td>Không nhận file: sai định dạng đề</td><td>Thông báo nói rõ chỗ sai, ví dụ thiếu <code>L</code>, <code>W</code>,
-              mảnh có ít hơn 3 đỉnh, trùng <code>id</code>, <code>quantity</code> không phải số nguyên dương.
-              So với file đề mẫu của ban tổ chức.</td></tr>
-            <tr><td>Hàng đợi đang đầy</td><td>Đợi một lần chạy xong (khoảng thời gian đặt của lần đó) rồi bấm lại.</td></tr>
-            <tr><td>Solver thoát với mã …</td><td>Mở “Log solver” xem dòng cuối, rồi báo cho đội kèm mã lần chạy
-              (góc phải bảng số liệu).</td></tr>
-            <tr><td>Trang không tải, hoặc hỏi mật khẩu</td><td>Máy chủ đang tắt, hoặc link chia sẻ cần mật khẩu: hỏi
-              người gửi link.</td></tr>
-          </tbody>
-        </table>
+      <div class="hd-meo-o">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14a5 5 0 0 1 6 5"/></svg>
+        <b>Nhiều người cùng bấm</b><span>Xếp hàng, chạy lần lượt từng lần.</span>
       </div>
-      <p class="muted small">Người bật máy chủ: lệnh chạy, cách chia sẻ và cách thêm phiên bản nằm trong
-        <code>web/README.md</code> của repo.</p>
-    </section>
-  </article>
+      <div class="hd-meo-o">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>
+        <b>Lỡ đóng trang?</b><span>Vẫn chạy tiếp. Xem lại ở bảng Lịch sử.</span>
+      </div>
+    </div>
+    <p class="hd-ghi muted">Lịch sử và file tải lên dùng chung cho mọi người mở web này.</p>
+  </section>
+
+  <section class="card hd-phan" id="hd-trinh-chieu">
+    <h3 class="hd-tieu-de">Trình chiếu ở tab Thuật toán</h3>
+    <div class="hd-phim">
+      <div><span><kbd>←</kbd><kbd>→</kbd></span>Chuyển trang</div>
+      <div><span><kbd>F</kbd></span>Toàn màn hình</div>
+      <div><span><kbd>K</kbd></span>Dừng / chạy hoạt cảnh</div>
+      <div><span><kbd>R</kbd></span>Xem lại từ đầu</div>
+    </div>
+    <p class="hd-ghi muted">Bút trình chiếu (PageUp/PageDown) cũng chuyển trang được. <kbd>Esc</kbd> thoát toàn màn hình.</p>
+  </section>
+
+  <section class="card hd-phan" id="hd-loi">
+    <h3 class="hd-tieu-de">Gặp lỗi?</h3>
+    <div class="hd-hoi">
+      <details><summary>“Không nhận file”</summary><p>File phải là JSON đúng định dạng đề. Thông báo ghi rõ chỗ sai để bạn sửa.</p></details>
+      <details><summary>“Hàng đợi đang đầy”</summary><p>Đợi một lần chạy xong rồi bấm lại.</p></details>
+      <details><summary>“Solver thoát với mã …”</summary><p>Mở “Log solver” ở cột trái, gửi đội mã lần chạy (góc phải bảng số liệu).</p></details>
+      <details><summary>Trang hỏi mật khẩu hoặc không mở được</summary><p>Hỏi người gửi link. Máy chủ có thể đang tắt.</p></details>
+    </div>
+    <p class="hd-ghi muted">Người bật máy chủ: xem <code>web/README.md</code> trong repo.</p>
+  </section>
 </main>
 
 <canvas id="canvasPng" hidden></canvas>

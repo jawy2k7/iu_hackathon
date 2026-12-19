@@ -90,7 +90,7 @@ người khác mở `http://<IP máy>:8765`.
 | `analyze.py` | Bảng số liệu phân tích + cột bảng lịch sử |
 | `inputs.py` | Danh sách đề mẫu, nhận file tải lên |
 | `chia_se.sh` | Chia sẻ qua Internet: server + đường hầm Cloudflare + mật khẩu |
-| `static/` | Giao diện (HTML/CSS/JS thuần, sinh từ `/api/config`); `thuat-toan.js` + `hoat-canh.js` + `thuat-toan/` là tab Thuật toán; chữ của tab Hướng dẫn nằm trong `index.html` (bảng phiên bản và tham số tự sinh từ `config.py`) |
+| `static/` | Giao diện (HTML/CSS/JS thuần, sinh từ `/api/config`); `thuat-toan.js` + `hoat-canh.js` + `thuat-toan/` là tab Thuật toán; chữ của tab Hướng dẫn nằm trong `index.html` (thẻ phiên bản tự sinh từ `config.py`, câu ngắn lấy từ trường `tom_tat`) |
 
 Mỗi lần chạy có một thư mục `runs/<id>/`: `input.json`, `output.json` (bố trí cuối), `layout.svg`, `log.txt`,
 `job.json` (tham số + số liệu). Xóa `runs/` để xóa lịch sử. `runs/` và `uploads/` không đưa vào git.

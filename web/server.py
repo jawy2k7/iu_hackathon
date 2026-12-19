@@ -50,7 +50,7 @@ def cau_hinh() -> dict[str, Any]:
     """Cấu hình gửi cho giao diện (sinh từ config.py, giao diện không cần biết trước)."""
     return {
         "versions": [{"id": v.id, "ten": v.ten, "mo_ta": v.mo_ta, "args": list(v.args), "luong": v.luong,
-                      "gioi_han_goc": v.gioi_han_goc, "so_lieu": v.so_lieu} for v in VERSIONS],
+                      "gioi_han_goc": v.gioi_han_goc, "so_lieu": v.so_lieu, "tom_tat": v.tom_tat} for v in VERSIONS],
         "params": [{"key": p.key, "ten": p.ten, "mac_dinh": p.mac_dinh, "min": p.min, "max": p.max,
                     "buoc": p.buoc, "don_vi": p.don_vi, "goi_y": p.goi_y} for p in PARAMS],
         "lich_su_cot": [{"key": k, "ten": t} for k, t in LICH_SU_COT],
