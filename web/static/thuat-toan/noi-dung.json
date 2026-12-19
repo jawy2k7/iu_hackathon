@@ -1,0 +1,258 @@
+{
+  "ghi_chu": "Nội dung tab Thuật toán. Mỗi phần tử của 'trang' là một trang trình chiếu. bo_cuc: 'ngang' (chữ trái, hình phải) hoặc 'doc' (chữ trên, hình dưới) khi xem hình tĩnh; bo_cuc_hoat_canh: bố cục khi xem hoạt cảnh (mặc định 'doc'). hoat_canh: tên kịch bản trong static/hoat-canh.js. thu_de: id đề trong ô chọn đề, hiện nút chạy thử đề đó. Hình và dữ liệu hoạt cảnh tạo bằng 1_ho-so-nop/thuat-toan-chinh/tao-hinh/ (ve_hinh.py DPI=330, xuat_hoat_canh.py).",
+  "tieu_de": "Thuật toán chính của bản chốt (nhánh main, commit 20d6b2f)",
+  "trang": [
+    {
+      "buoc": "Tổng quan",
+      "tieu_de": "Xếp thật chặt một khối k bộ, rồi nhân bản",
+      "y": [
+        "Quy về bài toán xếp dải: xếp được n bộ khi và chỉ khi xếp được n bộ vào một dải rộng 1500 mm, dài không quá 6000 mm. Rút ngắn dải từng milimét là có tiến bộ, nên tìm kiếm luôn có hướng đi.",
+        "Mọi bộ giống hệt nhau: chỉ cần tối ưu một khối k bộ (30–100 mảnh) rồi nhân bản, thay vì 200–400 mảnh cùng lúc.",
+        "Lõi C++ chạy 8 luồng qua 7 bước. Mọi lời giải đều qua một verifier viết riêng trước khi xuất."
+      ],
+      "so_lieu": [
+        [
+          "6000 × 1500 mm",
+          "tấm vải"
+        ],
+        [
+          "≥ 1 mm",
+          "khe giữa hai mảnh"
+        ],
+        [
+          "≤ 8°",
+          "lệch hướng sợi vải (đội tự đặt)"
+        ]
+      ],
+      "hinh": "h1_so_do_khoi.png",
+      "chu_thich": "Sơ đồ khối. Cột phải là thời gian của từng bước. Nhánh Python chỉ chạy ở nhóm đề mà nó từng thắng lõi C++.",
+      "bo_cuc": "ngang",
+      "hoat_canh": "tong-quan"
+    },
+    {
+      "buoc": "Bước 1",
+      "tieu_de": "Tiền xử lý hình",
+      "y": [
+        "Đường bao ngoài rút gọn chỉ thêm diện tích, nên luôn chứa trọn mảnh gốc. Hai đường bao cách nhau đủ khe thì hai mảnh gốc chắc chắn đủ khe.",
+        "Các đĩa nội tiếp đo nhanh hai mảnh chồng nhau sâu bao nhiêu.",
+        "Luật canh sợi vải: lệch ≤ 8° thì xoay theo hộp bao nhỏ nhất, 8°–16° thì chỉ xoay đúng 8°, trên 16° thì giữ trục. Sau đó chỉ xoay thêm 0°, 90°, 180°, 270°.",
+        "AI (LightGBM nhúng trong C++) gợi ý mảnh nên nằm dọc hay ngang. Chạy một lần lúc khởi động, không bao giờ sinh tọa độ."
+      ],
+      "so_lieu": [
+        [
+          "74 → 27 đỉnh",
+          "diện tích chỉ tăng 0,09 %"
+        ],
+        [
+          "710 → 688 cm²",
+          "hộp bao sau khi xoay 6,2°"
+        ]
+      ],
+      "hinh": "h2_tien_xu_ly.png",
+      "chu_thich": "(a) Ba lớp hình của một mảnh. (b) Xoay theo hộp bao nhỏ nhất làm hộp bao nhỏ lại.",
+      "bo_cuc": "doc",
+      "hoat_canh": "tien-xu-ly"
+    },
+    {
+      "buoc": "Bước 2",
+      "tieu_de": "Ghép sẵn các cặp mảnh lồng khít",
+      "y": [
+        "Hai thân quần đảo 180° khớp nhau, nhưng tìm kiếm cục bộ khó tự tìm ra thế này, vì phải xoay và trượt hai mảnh lớn cùng lúc.",
+        "Solver thử 8 loại mảnh lớn nhất ở 4 góc tương đối. Giữ cặp nếu cặp lấp hộp bao tốt hơn mảnh lẻ ít nhất 5 điểm %.",
+        "Cặp thành một mảnh cứng nhờ đường bao keyhole (nối hai đường bao bằng cầu rộng 0), nên dùng lại được nguyên phép thử va chạm."
+      ],
+      "so_lieu": [
+        [
+          "11 cặp",
+          "tìm được ở đề minh họa"
+        ],
+        [
+          "68,4 → 83,2 %",
+          "lấp hộp bao, cặp tốt nhất"
+        ]
+      ],
+      "hinh": "h3_ghep_cap.png",
+      "chu_thich": "Ba cặp lấp hộp bao tốt nhất của đề set_000012. Cả ba đều là hai mảnh cùng loại đặt lệch nhau 180°.",
+      "bo_cuc": "doc",
+      "hoat_canh": "ghep-cap"
+    },
+    {
+      "buoc": "Bước 2",
+      "tieu_de": "SPOON v2: xếp chồng dải cong",
+      "y": [
+        "312/1000 đề có dải cạp cong hình chữ C. Đặt riêng, một dải chỉ lấp khoảng 30 % hộp bao của nó.",
+        "Nhiều dải lồng vào nhau như một chồng thìa. Solver dựng sẵn chồng 2, 3, 4, 6, 8 và 12 dải. Mỗi chồng có một đường bao chung chỉ 20–35 đỉnh, nên tìm kiếm vẫn nhanh.",
+        "Đề không có dải cong thì bước này không tạo khối nào."
+      ],
+      "so_lieu": [
+        [
+          "+44,8 điểm %",
+          "lấp hộp bao, chồng 12 dải"
+        ],
+        [
+          "1152 → 20 đỉnh",
+          "đường bao dùng khi tìm"
+        ],
+        [
+          "29 → 30 bộ",
+          "đề set_000450, cùng máy 8 luồng"
+        ]
+      ],
+      "hinh": "h4_spoon_v2.png",
+      "chu_thich": "(a) Các chồng dải cong của đề set_000450, nét đứt là đường bao chung. (b) Lời giải cuối 30 bộ, màu là các dải cong.",
+      "bo_cuc": "doc",
+      "thu_de": "train/set_000450",
+      "hoat_canh": "spoon"
+    },
+    {
+      "buoc": "Bước 3",
+      "tieu_de": "Co dải: ép ngắn rồi tách chồng lấn bằng GLS",
+      "y": [
+        "Ép: rút ngắn khối 1 % (giảm dần tới 0,1 % khi khó). Các mảnh bị chồng lên nhau.",
+        "Tách bằng Guided Local Search: dời từng mảnh đang chồng lấn tới vị trí ít chồng nhất. Cặp nào chồng nhau lâu thì bị phạt nặng dần, nhờ vậy thoát được thế kẹt.",
+        "Tách được thì giữ chiều dài mới. Không tách được thì quay về khối hợp lệ trước đó."
+      ],
+      "so_lieu": [
+        [
+          "835,1 → 826,7 mm",
+          "một bước ép"
+        ],
+        [
+          "29 cặp",
+          "chồng lấn được gỡ hết"
+        ]
+      ],
+      "hinh": "h5_ep_tach_gls.png",
+      "chu_thich": "Một bước co dải ghi lại từ lần chạy thật. Viền đỏ là mảnh chồng nhau hoặc cách nhau dưới 1 mm.",
+      "bo_cuc": "doc",
+      "hoat_canh": "ep-tach"
+    },
+    {
+      "buoc": "Bước 3–4",
+      "tieu_de": "Giai đoạn A thử nhiều cỡ khối, giai đoạn B nhắm thêm 1 bộ",
+      "y": [
+        "Giai đoạn A (≈ 48 % thời gian): chọn 3 cỡ k có khối dài gần 800 mm. 8 luồng, mỗi luồng một hạt giống ngẫu nhiên riêng, chia giữa mảnh đơn và khối ghép.",
+        "Giai đoạn B (≈ 48 %): dồn cả 8 luồng vào các cỡ k có thể đưa lời giải lên n + 1 bộ.",
+        "Khối tuần hoàn bỏ hai vách đứng: mảnh thò qua biên và cài răng lược với bản sao bên cạnh."
+      ],
+      "so_lieu": [
+        [
+          "83,5 %",
+          "mật độ khối 3 bộ"
+        ],
+        [
+          "+2,17 điểm %",
+          "khối tuần hoàn + ghép cặp, 40 đề"
+        ]
+      ],
+      "hinh": "h6_khoi_k_bo.png",
+      "chu_thich": "Các khối tốt nhất, vẽ cùng tỉ lệ. Cột cuối là khối tuần hoàn: phần xám là bản sao dịch đi một chu kỳ P.",
+      "bo_cuc": "doc",
+      "hoat_canh": "tuan-hoan"
+    },
+    {
+      "buoc": "Bước 5–6",
+      "tieu_de": "Lắp ghép bằng bài toán cái túi",
+      "y": [
+        "Mỗi khối là một món hàng: giá trị là k bộ, kích thước là chiều dài khối. Chọn tổ hợp dài không quá 6000 mm mà được nhiều bộ nhất.",
+        "So ba phương án: chỉ khối thẳng; nhiều bản sao một khối tuần hoàn rồi nối khối thẳng; hai khối tuần hoàn khác cỡ. Khối thẳng được trượt sát theo đúng hình mảnh.",
+        "Bước 6: những giây cuối, cả 8 luồng thử nhét thêm 1 bộ vào cả tấm."
+      ],
+      "so_lieu": [
+        [
+          "24 bộ",
+          "7 chu kỳ + 1 khối thẳng"
+        ],
+        [
+          "82,4 %",
+          "hiệu suất vải"
+        ],
+        [
+          "28",
+          "cận trên đã chứng minh"
+        ]
+      ],
+      "hinh": "h7_lap_ghep_ket_qua.png",
+      "chu_thich": "Kết quả cuối của đề set_000012. Nét đứt là ranh giới chu kỳ, nét liền là chỗ nối khối thẳng, phần xám bên phải là vải thừa.",
+      "bo_cuc": "doc",
+      "thu_de": "train/set_000012",
+      "hoat_canh": "lap-ghep"
+    },
+    {
+      "buoc": "Song song",
+      "tieu_de": "8 luồng theo thời gian",
+      "y": [
+        "Giai đoạn A: 3 luồng mảnh đơn và 5 luồng ghép cặp; luồng ghép cặp vượt lên ngay từ đầu. Ở giây 40, một luồng tách khối ghép về mảnh đơn và nhảy từ 76 % lên 79,3 %.",
+        "Giai đoạn B xen kẽ k = 3 và k = 4, hai cỡ có thể đưa lời giải lên 25 bộ.",
+        "Ngân sách 115 s, thực tế khoảng 112 s, dưới giới hạn 120 s."
+      ],
+      "hinh": "h8_dong_thoi_gian.png",
+      "chu_thich": "Trên: việc của từng luồng. Dưới: mật độ khối mỗi luồng đang co; mỗi bậc là một lần co dải thành công.",
+      "bo_cuc": "doc",
+      "hoat_canh": "dong-thoi-gian"
+    },
+    {
+      "buoc": "Bước 7",
+      "tieu_de": "Kiểm chứng và kết quả",
+      "y": [
+        "Trong lúc tìm: khe tính là 1,00015 mm trên đường bao ngoài, chặt hơn yêu cầu của đề.",
+        "Trước khi ghi file: lõi C++ kiểm lại từng cặp mảnh trên đa giác gốc và chỉ ghi các bộ đủ mảnh.",
+        "solve.py chạy verifier viết riêng: khe ≥ 1,0001 mm, mảnh nằm trọn trong tấm, bộ đủ mảnh. Lỗi ở bộ nào thì bỏ bộ đó."
+      ],
+      "so_lieu": [
+        [
+          "1000/1000",
+          "lời giải hợp lệ"
+        ],
+        [
+          "0",
+          "mảnh lệch quá 8°"
+        ],
+        [
+          "85,58 %",
+          "của cận trên có tính khe (mốc 18,953)"
+        ]
+      ],
+      "bang": {
+        "cot": [
+          "Phiên bản",
+          "Máy",
+          "Số bộ / đề",
+          "Hiệu suất vải"
+        ],
+        "dong": [
+          [
+            "Lõi C++ ghép cặp, chưa có SPOON (1000 đề)",
+            "PC 8 luồng",
+            "18,953",
+            "81,82 %"
+          ],
+          [
+            "SPOON v2 (1000 đề)",
+            "Kaggle 4 CPU",
+            "18,893",
+            "81,53 %"
+          ],
+          [
+            "Bản chốt main (80 đề đầu, đợt đo đang chạy)",
+            "PC 8 luồng",
+            "8 đề hơn · 72 bằng · 0 thua so với mốc 18,953",
+            "—"
+          ]
+        ]
+      },
+      "bo_cuc": "doc"
+    },
+    {
+      "buoc": "Kết quả",
+      "tieu_de": "Tiến hóa số bộ trên toàn bộ 1000 đề",
+      "y": [
+        "Từ 17,530 bộ/đề (bản Python đầu tiên) lên 18,893 (SPOON v2, Kaggle 4 CPU) và 18,953 (lõi C++ 8 luồng, chưa có SPOON). Mọi mốc đều 0 lỗi verifier.",
+        "Bản chốt main gộp SPOON v2 vào lõi 8 luồng; đợt đo 1000 đề đang chạy."
+      ],
+      "hinh": "tien_hoa_1000_de.png",
+      "chu_thich": "Số bộ trung bình mỗi đề của từng phiên bản, kèm tỉ lệ so với cận trên có tính khe (22.147 bộ). Biểu đồ lấy từ hồ sơ vòng loại của đội.",
+      "bo_cuc": "doc"
+    }
+  ]
+}

@@ -336,6 +336,22 @@ function theoDoiCuonCotTrai() {
   khung.querySelectorAll("section").forEach((s) => ro.observe(s));
 }
 
+// ---------------------------------------------------------------- tab Hướng dẫn
+/** Điền bảng phiên bản và tham số của tab Hướng dẫn từ /api/config, để hướng dẫn luôn khớp config.py. */
+function renderHuongDan() {
+  $("hdPhienBan").replaceChildren(...S.config.versions.map((v, i) => el("tr", {},
+    el("td", {}, i + 1),
+    el("td", {}, el("b", {}, v.ten), el("div", { class: "muted small" }, v.mo_ta)),
+    el("td", {}, v.luong),
+    el("td", {}, v.gioi_han_goc === null ? "Xoay tự do" : `≤ ${v.gioi_han_goc}°`),
+    el("td", { class: "small" }, v.so_lieu || "—"))));
+  $("hdThamSo").replaceChildren(...S.config.params.map((p) => el("tr", {},
+    el("td", {}, el("b", {}, p.ten)),
+    el("td", {}, `${p.mac_dinh} ${p.don_vi}`),
+    el("td", {}, `${p.min}–${p.max} ${p.don_vi}`),
+    el("td", { class: "small" }, p.goi_y || ""))));
+}
+
 // ---------------------------------------------------------------- khởi động
 async function init() {
   theoDoiCuonCotTrai();
@@ -346,6 +362,7 @@ async function init() {
   renderVersions();
   renderInputs();
   renderParams();
+  renderHuongDan();
   $("chonDe").addEventListener("change", (e) => { S.inputId = e.target.value; showInputInfo(); });
   $("taiDe").addEventListener("change", (e) => { if (e.target.files[0]) uploadInput(e.target.files[0]); });
   $("nutChay").addEventListener("click", run);

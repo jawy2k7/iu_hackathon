@@ -1,12 +1,14 @@
 """Cấu hình web demo: muốn mở rộng thì sửa file này là chính.
 
 - Thêm phiên bản: thêm một `Version(...)` vào VERSIONS (cờ solve.py, hoặc trỏ `repo` sang nhánh khác).
+  Phiên bản có `repo` chưa có trên máy thì tự ẩn khỏi giao diện (server in cảnh báo lúc khởi động).
 - Thêm tham số: thêm một `Param(...)` vào PARAMS. Nếu tham số chỉ là một cờ của solve.py thì khai báo `cli`
   là đủ; nếu cần xử lý trước/sau khi giải (như khe) thì viết thêm ở jobs.py.
 - Thêm đề mẫu: thêm một dòng vào SAMPLES.
 """
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -17,6 +19,9 @@ DATA_DIR = ROOT.parent / "ITHackathon" / "train"  # dataset nằm ngoài repo (k
 STRESS_DIR = ROOT / "tests" / "stress"
 RUNS_DIR = WEB_DIR / "runs"                     # mỗi lần chạy một thư mục con
 UPLOAD_DIR = WEB_DIR / "uploads"                # file input người dùng tải lên
+# Bản SPOON v2 của mihu (nhánh origin/mihu) nằm ở worktree riêng, cạnh repo này:
+#   git worktree add ../mihu-spoon-v2 origin/mihu     (chạy trong thư mục repo; đổi chỗ bằng biến REPO_MIHU)
+REPO_MIHU = Path(os.environ.get("REPO_MIHU", ROOT.parent / "mihu-spoon-v2")).expanduser()
 HOST, PORT = "127.0.0.1", 8765
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
@@ -34,18 +39,19 @@ class Version:
     so_lieu: str = ""                # số liệu đã đo, hiển thị để tham khảo
     repo: Path = ROOT                # thư mục chứa solve.py; đổi để chạy nhánh khác
     lenh: tuple[str, ...] = ("uv", "run", "python", "solve.py")
+    co_log: tuple[str, ...] = ("--verbose",)  # cờ in log chi tiết (không hiện trên giao diện); () nếu solve.py không có
 
 
-VERSIONS: tuple[Version, ...] = (
+_TAT_CA: tuple[Version, ...] = (
     Version(
-        id="manh-nhat",
-        ten="Bản mạnh nhất hiện tại",
-        mo_ta="Ghép C++ + Python, 8 luồng, xoay tự do (nhánh thang-mihu-8luong). "
+        id="ban-chot",
+        ten="Bản chốt nộp (main)",
+        mo_ta="Ghép C++ + Python, 8 luồng, SPOON v2, góc ≤ 8°. Đúng cấu hình mặc định của solve.py. "
               "Tự chia nhân theo đề: phần lớn đề dồn hết cho C++.",
-        args=("--cpp", "ghep", "--luong", "8", "--goc-mbr", "tatca"),
+        args=("--cpp", "ghep", "--luong", "8", "--goc-mbr", "duoi8"),
         luong=8,
-        gioi_han_goc=None,
-        so_lieu="EVAL-20, 30 s: 392 bộ (bản ≤ 8° được 388, mihu v5 được 390)",
+        gioi_han_goc=8.0,
+        so_lieu="1000 đề (PC 8 luồng, 115 s): 19,087 bộ/đề, dùng vải 82,40 %, 0 lỗi, 0 mảnh lệch > 8°",
     ),
     Version(
         id="1luong-tudo",
@@ -65,7 +71,23 @@ VERSIONS: tuple[Version, ...] = (
         gioi_han_goc=8.0,
         so_lieu="Cùng lõi với bản 2, thêm --max-tilt 8 cho C++",
     ),
+    Version(
+        id="mihu-spoon-v2",
+        ten="SPOON v2 của mihu (chỉ C++), góc ≤ 8°",
+        mo_ta="Bản C++ riêng của mihu (nhánh mihu): xếp chồng dải cong SPOON v2, ghép khối tuần hoàn, GLS, "
+              "LightGBM chọn góc và cấu hình. Không có phần Python; web chạy 8 luồng như bản chốt.",
+        args=("--threads", "8", "--max-tilt", "8"),
+        luong=8,
+        gioi_han_goc=8.0,
+        so_lieu="1000 đề (Kaggle 4 luồng, 100 s): 18,893 bộ/đề, dùng vải 81,53 %, 0 lỗi",
+        repo=REPO_MIHU,
+        lenh=("uv", "run", "--no-project", "python", "solve.py"),  # nhánh mihu không có pyproject, chỉ cần stdlib
+        co_log=(),                                                  # solve.py của mihu tự in log, không có --verbose
+    ),
 )
+# Chỉ hiện phiên bản có solve.py trên máy này
+VERSIONS: tuple[Version, ...] = tuple(v for v in _TAT_CA if (v.repo / v.lenh[-1]).is_file())
+VERSIONS_THIEU: tuple[Version, ...] = tuple(v for v in _TAT_CA if v not in VERSIONS)
 
 
 @dataclass(frozen=True)
@@ -94,6 +116,8 @@ PARAMS: tuple[Param, ...] = (
 
 # Đề mẫu: (đường dẫn, mô tả). Mô tả None = lấy từ tests/stress/manifest.json. File không tồn tại thì bỏ qua.
 SAMPLES: tuple[tuple[Path, str | None], ...] = (
+    (DATA_DIR / "set_000012.json", "Đề minh họa ở tab Thuật toán"),
+    (DATA_DIR / "set_000450.json", "Đề có dải cạp cong (SPOON v2)"),
     (DATA_DIR / "set_000000.json", "Đề ví dụ trong README"),
     (DATA_DIR / "set_000536.json", "Đề nhỏ nhất, 37 mảnh/bộ"),
     (DATA_DIR / "set_000972.json", "Đề nhỏ, 16 loại mảnh"),

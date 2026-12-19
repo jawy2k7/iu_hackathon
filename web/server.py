@@ -36,7 +36,8 @@ sys.path.insert(1, str(WEB_DIR.parent))
 
 import inputs  # noqa: E402
 from analyze import LICH_SU_COT  # noqa: E402
-from config import HOST, MAX_UPLOAD_BYTES, PARAMS, PORT, VERSIONS, clamp_params, version_by_id  # noqa: E402
+from config import (HOST, MAX_UPLOAD_BYTES, PARAMS, PORT, VERSIONS, VERSIONS_THIEU,  # noqa: E402
+                    clamp_params, version_by_id)
 from jobs import JobManager, draw_svg  # noqa: E402
 
 STATIC_DIR = WEB_DIR / "static"
@@ -200,6 +201,9 @@ def main() -> None:
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     print(f"Web demo: http://{a.host}:{a.port}  (Ctrl+C để dừng)", flush=True)
     print(f"  mật khẩu: {'BẬT' if MAT_KHAU else 'tắt'} · hàng đợi tối đa: {HANG_DOI or 'không giới hạn'}", flush=True)
+    for v in VERSIONS_THIEU:
+        print(f"  Ẩn phiên bản “{v.ten}”: không thấy {v.repo / v.lenh[-1]} (xem web/README.md, mục Phiên bản)",
+              flush=True)
     if not MAT_KHAU and a.host not in ("127.0.0.1", "localhost", "::1"):
         print("  Cảnh báo: đang mở cho máy khác truy cập mà không có mật khẩu (thêm MAT_KHAU_DEMO=...)", flush=True)
     try:

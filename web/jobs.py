@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from analyze import phan_tich
-from config import PARAMS, ROOT, RUNS_DIR, Version
+from config import PARAMS, REPO_MIHU, ROOT, RUNS_DIR, Version
 from khe import doi_nguoc, phinh_de
 
 QUA_GIO_THEM = 90.0  # quá thời gian đặt + chừng này giây thì dừng solver
@@ -41,7 +41,8 @@ draw_svg = _nap_draw_svg()
 
 # Đường dẫn trên máy chủ bị thay bằng nhãn ngắn trước khi gửi cho trình duyệt (log.txt trên đĩa vẫn giữ nguyên).
 _TMP = tempfile.gettempdir()
-_AN = sorted({(str(RUNS_DIR), "<runs>"), (str(ROOT), "<repo>"), (str(ROOT.parent), "<thu-muc-du-an>"),
+_AN = sorted({(str(RUNS_DIR), "<runs>"), (str(ROOT), "<repo>"), (str(REPO_MIHU), "<repo-mihu>"),
+              (str(ROOT.parent), "<thu-muc-du-an>"),
               ("/private" + _TMP, "<tmp>"), (_TMP, "<tmp>"), (str(Path.home()), "~")},
              key=lambda kv: -len(kv[0]))
 
@@ -225,7 +226,7 @@ class JobManager:
         for p in PARAMS:
             if p.cli is not None and p.key in job.params:
                 cmd += p.cli(job.params[p.key])
-        cmd.append("--verbose")
+        cmd += v.get("co_log", ["--verbose"])  # job lưu trước khi có trường co_log: mặc định --verbose
         self._ghi_log(job, "[web] " + " ".join(cmd))
 
         env = {k: val for k, val in os.environ.items() if k != "VIRTUAL_ENV"}
