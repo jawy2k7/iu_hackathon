@@ -51,6 +51,7 @@ struct Args {
   double max_tilt_deg = 90.0;  // MBR grainline tilt limit in degrees (>= 45 = unrestricted)
   bool strict_tilt = false;    // true: tilt < max_tilt_deg; false: tilt <= max_tilt_deg
   int n_ub_cap = -1;       // optional tighter proven upper bound from caller
+  double gap = 0.0;        // optional exact verification gap (mm); 0 = default (kVerifyGap=1.000101, kGap=1.00015)
   std::string floor_file;  // optional two-way set-count sync file with external solver
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
@@ -165,6 +166,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--max-tilt") { const char* v = next(); if (!v) return false; a.max_tilt_deg = std::atof(v); a.strict_tilt = false; }
     else if (s == "--max-tilt-strict") { const char* v = next(); if (!v) return false; a.max_tilt_deg = std::atof(v); a.strict_tilt = true; }
     else if (s == "--n-ub") { const char* v = next(); if (!v) return false; a.n_ub_cap = std::atoi(v); }
+    else if (s == "--gap") { const char* v = next(); if (!v) return false; a.gap = std::atof(v); if (!(a.gap > 0.0)) return false; }
     else if (s == "--floor-file") { const char* v = next(); if (!v) return false; a.floor_file = v; }
     else if (s == "--config") {
       const char* v = next();
@@ -593,6 +595,10 @@ int main(int argc, char** argv) {
   if (!parse_args(argc, argv, a)) {
     usage();
     return 2;
+  }
+  if (a.gap > 0.0) {
+    kVerifyGap = a.gap + 1e-5;
+    kGap = a.gap + 5e-5;
   }
   Instance inst;
   try {

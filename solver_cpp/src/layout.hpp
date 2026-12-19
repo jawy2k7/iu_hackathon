@@ -8,7 +8,8 @@
 
 #include "shape.hpp"
 
-constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
+inline double kGap = 1.0 + 1.5e-4;        // kerf used during search (safely above SAFE_GAP = 1.0001; overridable via --gap)
+inline double kVerifyGap = 1.0 + 1.01e-4;  // exact output verification gap (overridable via --gap)
 constexpr size_t kFlatScanLimit = 256;
 
 struct Pose {

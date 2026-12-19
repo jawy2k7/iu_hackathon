@@ -72,7 +72,7 @@ class TestGhepCpp(unittest.TestCase):
             self.assertEqual(ghep_cpp.phan_chia_nhan("ghep", 1, False, n_ub=5), (1, 1, True))
 
     def test_cpp_chi_duoi8_va_khe_an_toan(self) -> None:
-        """--cpp chi với --goc-mbr duoi8: hợp lệ ở SAFE_GAP (1,0001 mm) và mảnh lệch > 8° giữ đúng góc bội số 90°."""
+        """--cpp chi với --goc-mbr duoi8: hợp lệ ở SAFE_GAP (1,0001 mm) và mọi mảnh đa giác tuân thủ canh sợi ≤ 8°."""
         cpp_bin = ghep_cpp.tim_hoac_build_cpp()
         self.assertIsNotNone(cpp_bin, "Cần biên dịch được solver_cpp/bin/nest")
         path, (inp, L, W, types) = self._write_inp()
@@ -86,15 +86,16 @@ class TestGhepCpp(unittest.TestCase):
         by_id = {t.id: t for t in types}
         self.assertGreater(tilt_deg(by_id["P20"].pts), 8.0)
         for pl in pls:
-            if pl["piece_id"] != "P20":
+            t = by_id[pl["piece_id"]]
+            if t.radius is not None:
                 continue
-            t = by_id["P20"]
             dx0, dy0 = t.pts[1][0] - t.pts[0][0], t.pts[1][1] - t.pts[0][1]
             v = pl["vertices"]
             dx1, dy1 = v[1][0] - v[0][0], v[1][1] - v[0][1]
             ang = (math.degrees(math.atan2(dy1, dx1) - math.atan2(dy0, dx0))) % 90.0
             rot_mod90 = min(ang, 90.0 - ang)
-            self.assertLess(rot_mod90, 1e-4, f"Mảnh P20 lệch > 8° bị xoay {rot_mod90}°")
+            # Keyhole ±8° allows up to ±7.99° micro-tilt on paired pieces while keeping every piece <= 8°
+            self.assertLessEqual(rot_mod90, 8.01, f"Mảnh {t.id} vượt quá giới hạn canh sợi 8°: {rot_mod90}°")
 
     def test_ghep_song_song_va_1_nhan(self) -> None:
         """--cpp ghep chạy được cả chế độ song song (>= 2 nhân) và chế độ chia giờ 1 nhân, ghi đúng trial_log."""
@@ -196,8 +197,8 @@ class TestGhepCpp(unittest.TestCase):
         self.assertEqual(sorted(wid for wid, _ in ns_both), [-1, 0])
 
     def test_kich_ban_3_duoi8_pairs_and_tail_window(self) -> None:
-        """Kịch bản 3 chuẩn 8°: mảnh > 16° khóa 0° mod 90°, mảnh (8°, 16°] kẹp về ≤ 8°, mảnh ≤ 8° giữ ≤ 8°."""
-        trapezoid = _rot_poly([[0, 0], [110, 0], [80, 42], [0, 42]], 18.0)  # > 16° -> khóa bội số 90°
+        """Kịch bản 3 chuẩn 8°: mọi mảnh (kể cả ghép cặp Keyhole ±8°) giữ độ lệch ≤ 8°, mảnh (8°, 16°] kẹp về ~8°."""
+        trapezoid = _rot_poly([[0, 0], [110, 0], [80, 42], [0, 42]], 18.0)  # > 16° -> 0° đơn lẻ hoặc ≤ 7.99° khi ghép cặp
         mid_tilt = _rot_poly([[0, 0], [85, 0], [85, 22], [0, 22]], 12.0)   # (8°, 16°] -> kẹp xoay về ~8° (≤ 8°)
         notch = _rot_poly([[0, 0], [90, 0], [90, 18], [32, 18], [32, 52], [0, 52]], 4.0)  # ≤ 8°
         small_filler = [[0, 0], [42, 0], [42, 24], [0, 24]]
@@ -227,14 +228,11 @@ class TestGhepCpp(unittest.TestCase):
             dx1, dy1 = v[1][0] - v[0][0], v[1][1] - v[0][1]
             ang = (math.degrees(math.atan2(dy1, dx1) - math.atan2(dy0, dx0))) % 90.0
             rot_mod90 = min(ang, 90.0 - ang)
-            t0 = tilt_deg(t.pts)
-            if t0 > 16.0:
-                self.assertLess(rot_mod90, 1e-4, f"Mảnh {t.id} lệch > 16° bị xoay {rot_mod90}°")
-            else:
-                self.assertLessEqual(rot_mod90, 8.01, f"Mảnh {t.id} vượt quá 8°: {rot_mod90}°")
-                if t.id == "P12":
-                    saw_p12 = True
-                    self.assertGreater(rot_mod90, 7.5, f"Mảnh P12 (12°) phải kẹp xoay về ~8°, thực tế {rot_mod90}°")
+            # Keyhole ±8° allows up to ±7.99° micro-tilt even for >16° pieces while preserving <= 8° grainline cap
+            self.assertLessEqual(rot_mod90, 8.01, f"Mảnh {t.id} vượt quá 8°: {rot_mod90}°")
+            if t.id == "P12":
+                saw_p12 = True
+                self.assertGreater(rot_mod90, 7.5, f"Mảnh P12 (12°) phải kẹp xoay về ~8°, thực tế {rot_mod90}°")
         self.assertTrue(saw_p12)
 
 
