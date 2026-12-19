@@ -53,7 +53,9 @@ chính, kèm hình vẽ từ lần chạy thật lõi C++ (đề `set_000012` v�
 
 Sửa chữ hoặc thêm trang: sửa `static/thuat-toan/noi-dung.json` (không cần sửa code; khóa `hoat_canh` chọn kịch bản
 trong `static/hoat-canh.js`). Hình nằm trong `static/thuat-toan/`, vẽ lại bằng
-`1_ho-so-nop/thuat-toan-chinh/tao-hinh/ve_hinh.py` với `DPI=330` (ngoài repo). Dữ liệu hoạt cảnh
+`1_ho-so-nop/thuat-toan-chinh/tao-hinh/ve_hinh.py` với `DPI=330` (ngoài repo); riêng `tien_hoa_1000_de.png` chép từ
+`ho-so-vong-loai/hinh/hinh_2_tien_hoa_1000_de.png`. Số liệu hoạt cảnh trang 10 nằm ở mảng `MOC` của kịch bản `tien-hoa`
+trong `static/hoat-canh.js`; thêm mốc mới thì sửa cả hai chỗ. Dữ liệu hoạt cảnh
 `static/thuat-toan/hoat-canh.json` xuất bằng `xuat_hoat_canh.py` cùng thư mục đó (xem README ở đó).
 
 Trước buổi thuyết trình nên bấm "Chạy xếp" một lần: lần chạy đầu tiên mất thêm khoảng 7 s để biên dịch lõi C++.

@@ -643,6 +643,89 @@ const HC_KICH_BAN = {
       ],
     };
   },
+
+  // Tiến hóa số bộ trên 1000 đề. Biểu đồ chấm (trục không bắt đầu từ 0 nên không dùng cột): mỗi mốc trượt từ giá trị
+  // mốc trước sang giá trị của nó. Số liệu chép từ ho-so-vong-loai/ve_hinh_png.py (make_hinh_evolution), cùng nguồn
+  // với hình tĩnh tien_hoa_1000_de.png; thêm mốc mới thì thêm một dòng vào MOC.
+  "tien-hoa"(d, svg) {
+    const NHOM = {
+      py: ["Python", "#8c96a3"], ghep: ["Ghép C++ + Python", HC_MAU[0]], cpp: ["Chỉ C++, 4 CPU", HC_MAU[6]],
+      pc8: ["8 luồng", HC_MAU[1]], chot: ["Bản chốt", HC_NHAN],
+    };
+    const MOC = [   // [mốc, tên ngắn, số bộ/đề, % cận trên có tính khe, nhóm]
+      ["M1", "v1: BLF + ghép cặp + GLS", 17.530, 79.15, "py"],
+      ["M2", "v2: rút gọn hình bao ngoài", 17.829, 80.50, "py"],
+      ["M3", "8 cấu hình BLF + MBR", 18.157, 81.98, "py"],
+      ["M4", "Khóa góc ≤ 8° + GLS 25 s", 18.250, 82.40, "py"],
+      ["M5", "Khóa góc + kiểm giờ GLS", 18.232, 82.32, "py"],
+      ["M6", "3 tiến trình Python", 18.345, 82.83, "py"],
+      ["M7", "Ghép 1 C++ + 1 Python", 18.533, 83.68, "ghep"],
+      ["M8", "Ghép 3 C++ + 1 Python", 18.743, 84.63, "ghep"],
+      ["M9", "Ghép + cặp keyhole", 18.753, 84.68, "ghep"],
+      ["M10", "Chia CPU động, góc ≤ 8°", 18.785, 84.82, "cpp"],
+      ["M11", "Lõi C++ cơ sở (mihu)", 18.823, 84.99, "cpp"],
+      ["M12", "SPOON v2 (mihu)", 18.893, 85.31, "cpp"],
+      ["M13", "8 luồng, chưa có SPOON", 18.953, 85.58, "pc8"],
+      ["M14", "Bản chốt: SPOON v2 + 8 luồng", 19.087, 86.18, "chot"],
+    ];
+    const x0 = 330, x1 = 860, v0 = 17.4, v1 = 19.2, X = (v) => x0 + ((x1 - x0) * (v - v0)) / (v1 - v0);
+    const yDau = 62, buoc = 30, chia = 12;                       // chia: chỗ trống cho vạch Kaggle | PC
+    const Y = (i) => yDau + i * buoc + (i >= 12 ? chia : 0);     // tâm hàng thứ i
+    const yCuoi = Y(MOC.length - 1) + 16, H = yCuoi + 46;
+    svg.setAttribute("viewBox", `0 0 1000 ${H}`);
+
+    // chú giải
+    let lx = x0 - 6;
+    for (const [ten, mau] of Object.values(NHOM)) {
+      sv("circle", { cx: lx + 7, cy: 21, r: 6.5, fill: mau }, svg);
+      chu(svg, lx + 19, 26, ten, { co: 14, mau: HC_MUC });
+      lx += 19 + ten.length * 7.6 + 24;
+    }
+    // lưới, trục
+    for (const v of [17.5, 18, 18.5, 19]) {
+      sv("line", { x1: X(v), x2: X(v), y1: yDau - 18, y2: yCuoi, stroke: "#e6e6e6", "stroke-width": 1 }, svg);
+      chu(svg, X(v), yCuoi + 20, so(v, 1), { co: 13, neo: "middle", mau: HC_MUC2 });
+    }
+    chu(svg, (x0 + x1) / 2, H - 4, "Số bộ trung bình mỗi đề trên 1000 đề", { co: 13, neo: "middle", mau: HC_MUC2 });
+    const yChia = (Y(11) + Y(12)) / 2;
+    sv("line", { x1: 0, x2: x1, y1: yChia, y2: yChia, stroke: HC_MUC2, "stroke-width": 1, "stroke-dasharray": "5 4" }, svg);
+    chu(svg, 4, yChia - 6, "▲ Kaggle 4 CPU", { co: 12, mau: HC_MUC2 });
+    chu(svg, 4, yChia + 16, "▼ PC 8 luồng, 115 s", { co: 12, mau: HC_MUC2 });
+
+    // từng mốc: nhãn trái, đoạn tăng từ mốc trước, chấm, số
+    const hang = MOC.map(([m, ten, v, ub, nh], i) => {
+      const y = Y(i), chot = nh === "chot", mau = NHOM[nh][1], truoc = i ? MOC[i - 1][2] : v;
+      chu(svg, x0 - 14, y + 5, `${m} · ${ten}`, { co: 14, neo: "end", dam: chot, mau: chot ? HC_NHAN : HC_MUC });
+      const doanTang = sv("line", { y1: y, y2: y, stroke: mau, "stroke-width": 4, "stroke-linecap": "round", "stroke-opacity": 0.35 }, svg);
+      const vong = chot ? sv("circle", { cy: y, r: 13, fill: "none", stroke: HC_NHAN, "stroke-width": 2 }, svg) : null;
+      const cham = sv("circle", { cy: y, r: chot ? 8.5 : 7, fill: mau, stroke: "#fff", "stroke-width": 2 }, svg);
+      const so_ = chu(svg, 0, y + 5, `${so(v, 3)} · ${so(ub, 2)} %`, { co: 14, dam: chot, mau: chot ? HC_NHAN : HC_MUC });
+      return { v, truoc, doanTang, cham, vong, so_ };
+    });
+    const datHang = (h, q) => {                 // q: 0 = chưa hiện, 1 = đã tới giá trị của mốc
+      const x = X(noi(h.truoc, h.v, em(kep(q))));
+      h.doanTang.setAttribute("x1", X(h.truoc)); h.doanTang.setAttribute("x2", x);
+      h.cham.setAttribute("cx", x);
+      nhin(h.cham, doan(q, 0, 0.15)); nhin(h.doanTang, doan(q, 0, 0.15));
+      h.so_.setAttribute("x", X(h.v) + (h.vong ? 22 : 16)); nhin(h.so_, doan(q, 0.7, 1));
+      if (h.vong) { h.vong.setAttribute("cx", X(h.v)); nhin(h.vong, doan(q, 0.85, 1)); }
+    };
+    const nhom = (a, b) => (p) => {             // các mốc a..b lần lượt trượt vào
+      const n = b - a + 1;
+      for (let i = a; i <= b; i++) { const s = ((i - a) / n) * 0.6; datHang(hang[i], doan(p, s, s + 0.4)); }
+    };
+    return {
+      dau() { hang.forEach((h) => datHang(h, 0)); },
+      canh: [
+        { chu: "Bản Python (Kaggle 4 CPU): 6 lần cải tiến đưa số bộ từ 17,530 lên 18,345 bộ/đề.", ms: 4200, ve: nhom(0, 5) },
+        { chu: "Ghép lõi C++ với Python: lên 18,753 bộ/đề.", ms: 2600, ve: nhom(6, 8) },
+        { chu: "Chỉ chạy lõi C++, giữ góc ≤ 8°: SPOON v2 của mihu đạt 18,893 bộ/đề trên 4 CPU.", ms: 2800, ve: nhom(9, 11) },
+        { chu: "Máy 8 luồng, 115 s: 18,953 khi chưa có SPOON. Gộp SPOON v2 vào thành bản chốt 19,087 bộ/đề, " +
+               "hơn 134 bộ trên 1000 đề.", ms: 3600, ve: nhom(12, 13) },
+        { chu: "Bản chốt đạt 86,18 % cận trên có tính khe. Mọi mốc đều 0 lỗi verifier.", ms: 1800, ve() {} },
+      ],
+    };
+  },
 };
 
 // ---------------------------------------------------------------- bộ chạy hoạt cảnh

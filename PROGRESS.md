@@ -151,5 +151,6 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Sửa số liệu bản chốt trên web thành 19,087 bộ/đề (benchmark 1.000 đề nhánh `thang-spoon-v2-8luong`).
   - Làm lại tab "Hướng dẫn" ít chữ, nhiều hình: 5 bước kèm sơ đồ màn hình tô sáng, thẻ phiên bản, 4 ô số kết quả mẫu, mẹo có biểu tượng, hỏi đáp gập/mở.
   - Gộp `web-thuat-toan` và `thang-spoon-v2-8luong` vào `main`.
+  - Tab Thuật toán: trang 9–10 cập nhật số liệu bản chốt 19,087 bộ/đề (86,18 % cận trên, +134 bộ so với 18,953), thêm hoạt cảnh tiến hóa 14 mốc; thay ảnh tiến hóa bằng bản mới của hồ sơ.
 - Vướng: máy khác muốn có phiên bản 4 của web demo phải chạy `git worktree add ../mihu-spoon-v2 origin/mihu`.
 - Ngày mai: chạy thử web trên máy dùng để thuyết trình, hoàn thiện Hồ sơ Vòng loại (hạn 20/12).

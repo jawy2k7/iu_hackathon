@@ -1,5 +1,5 @@
 {
-  "ghi_chu": "Nội dung tab Thuật toán. Mỗi phần tử của 'trang' là một trang trình chiếu. bo_cuc: 'ngang' (chữ trái, hình phải) hoặc 'doc' (chữ trên, hình dưới) khi xem hình tĩnh; bo_cuc_hoat_canh: bố cục khi xem hoạt cảnh (mặc định 'doc'). hoat_canh: tên kịch bản trong static/hoat-canh.js. thu_de: id đề trong ô chọn đề, hiện nút chạy thử đề đó. Hình và dữ liệu hoạt cảnh tạo bằng 1_ho-so-nop/thuat-toan-chinh/tao-hinh/ (ve_hinh.py DPI=330, xuat_hoat_canh.py).",
+  "ghi_chu": "Nội dung tab Thuật toán. Mỗi phần tử của 'trang' là một trang trình chiếu. bo_cuc: 'ngang' (chữ trái, hình phải) hoặc 'doc' (chữ trên, hình dưới) khi xem hình tĩnh; bo_cuc_hoat_canh: bố cục khi xem hoạt cảnh (mặc định 'doc'). hoat_canh: tên kịch bản trong static/hoat-canh.js. thu_de: id đề trong ô chọn đề, hiện nút chạy thử đề đó. bang.dong_nhan: số thứ tự (từ 0) dòng in đậm trong bảng. Hình và dữ liệu hoạt cảnh tạo bằng 1_ho-so-nop/thuat-toan-chinh/tao-hinh/ (ve_hinh.py DPI=330, xuat_hoat_canh.py). Riêng tien_hoa_1000_de.png chép từ ho-so-vong-loai/hinh/hinh_2_tien_hoa_1000_de.png (ve_hinh_png.py).",
   "tieu_de": "Thuật toán chính của bản chốt (nhánh main, commit 20d6b2f)",
   "trang": [
     {
@@ -209,37 +209,38 @@
           "mảnh lệch quá 8°"
         ],
         [
-          "85,58 %",
-          "của cận trên có tính khe (mốc 18,953)"
+          "86,18 %",
+          "của cận trên có tính khe (19,087 bộ/đề)"
         ]
       ],
       "bang": {
         "cot": [
-          "Phiên bản",
+          "Phiên bản (1000 đề)",
           "Máy",
           "Số bộ / đề",
           "Hiệu suất vải"
         ],
         "dong": [
           [
-            "Lõi C++ ghép cặp, chưa có SPOON (1000 đề)",
-            "PC 8 luồng",
-            "18,953",
-            "81,82 %"
-          ],
-          [
-            "SPOON v2 (1000 đề)",
-            "Kaggle 4 CPU",
+            "SPOON v2 của mihu, chỉ C++",
+            "Kaggle 4 CPU, 100 s",
             "18,893",
             "81,53 %"
           ],
           [
-            "Bản chốt main (80 đề đầu, đợt đo đang chạy)",
-            "PC 8 luồng",
-            "8 đề hơn · 72 bằng · 0 thua so với mốc 18,953",
-            "—"
+            "Lõi C++ 8 luồng, chưa có SPOON",
+            "PC 8 luồng, 115 s",
+            "18,953",
+            "81,82 %"
+          ],
+          [
+            "Bản chốt main: SPOON v2 + lõi 8 luồng",
+            "PC 8 luồng, 115 s",
+            "19,087",
+            "82,40 %"
           ]
-        ]
+        ],
+        "dong_nhan": 2
       },
       "bo_cuc": "doc"
     },
@@ -247,12 +248,12 @@
       "buoc": "Kết quả",
       "tieu_de": "Tiến hóa số bộ trên toàn bộ 1000 đề",
       "y": [
-        "Từ 17,530 bộ/đề (bản Python đầu tiên) lên 18,893 (SPOON v2, Kaggle 4 CPU) và 18,953 (lõi C++ 8 luồng, chưa có SPOON). Mọi mốc đều 0 lỗi verifier.",
-        "Bản chốt main gộp SPOON v2 vào lõi 8 luồng; đợt đo 1000 đề đang chạy."
+        "Từ 17,530 bộ/đề (bản Python đầu tiên) lên 19,087 ở bản chốt main (SPOON v2 + lõi C++ 8 luồng). Mọi mốc đều 0 lỗi verifier."
       ],
       "hinh": "tien_hoa_1000_de.png",
       "chu_thich": "Số bộ trung bình mỗi đề của từng phiên bản, kèm tỉ lệ so với cận trên có tính khe (22.147 bộ). Biểu đồ lấy từ hồ sơ vòng loại của đội.",
-      "bo_cuc": "doc"
+      "bo_cuc": "ngang",
+      "hoat_canh": "tien-hoa"
     }
   ]
 }

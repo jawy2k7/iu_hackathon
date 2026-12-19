@@ -49,7 +49,8 @@ function ttVeTrang(i) {
   if (t.bang) {
     phan.push(el("div", { class: "table-scroll" }, el("table", { class: "tt-bang" },
       el("thead", {}, el("tr", {}, t.bang.cot.map((c) => el("th", {}, c)))),
-      el("tbody", {}, t.bang.dong.map((d) => el("tr", {}, d.map((c) => el("td", {}, c))))))));
+      el("tbody", {}, t.bang.dong.map((d, k) => el("tr", { class: k === t.bang.dong_nhan ? "nhan" : null },
+        d.map((c) => el("td", {}, c))))))));
   }
   const chuyen = coHC ? el("div", { class: "tt-chuyen", role: "group", "aria-label": "Cách xem" },
     el("button", { class: hoat ? "chon" : "", "aria-pressed": String(hoat), onclick: () => ttCheDo("hoat") }, "▶ Hoạt cảnh"),
