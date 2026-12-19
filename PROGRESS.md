@@ -35,9 +35,9 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 12 | Thành phần AI (chọn thứ tự / góc / n̂) | | 18/12 | 🟡 | Đã có: LightGBM dự đoán số bộ (`--ml-oof`), LightGBM prior xoay & cấu hình trong C++ (`src/ml_trees.inc`), `gls_p`, `q_blf` (dưới ngưỡng nên chưa bật mặc định) |
 | 13 | Test dữ liệu giống đề ẩn (hình tròn, 256 đỉnh) | | 18/12 | ✅ | 14 bộ trong `tests/stress/`: 0 lỗi, chậm nhất 95,3 s (13/12, chạy trên cloud) |
 | 14 | Viết Hồ sơ Vòng loại | | 20/12 | 🟡 | Đã cập nhật số liệu đa luồng và ghép C++ + Python (`ho-so-vong-loai-nhap.md`, 16/12); chờ điền thông tin cá nhân & hình SVG |
-| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` cho `solver_cpp/` và `ghep-dong-bo` (16/12) |
-| 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | ⬜ | |
-| 17 | Web demo cho người dùng thử (`web/`) | | 18/12 | ✅ | `uv run python web/server.py`: 3 phiên bản, đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh; chia sẻ ra ngoài bằng `sh web/chia_se.sh` |
+| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` đến web demo: tab Thuật toán, tab Hướng dẫn, phiên bản mihu (19/12) |
+| 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | 🟡 | Có tab "Thuật toán" trên web demo để trình chiếu (10 trang, 8 hoạt cảnh); chưa có slide, video |
+| 17 | Web demo cho người dùng thử (`web/`) | | 19/12 | ✅ | `uv run python web/server.py`: 4 phiên bản (thêm SPOON v2 của mihu, 4 luồng), đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh, tab Thuật toán có hoạt cảnh, tab Hướng dẫn; chia sẻ ra ngoài bằng `sh web/chia_se.sh`; nhánh `web-thuat-toan` |
 
 ## Quyết định của team
 
@@ -132,5 +132,14 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Web demo `web/` (việc 17): chọn 1 trong 3 phiên bản, 11 đề mẫu hoặc tải đề mới, xuất hình xếp PNG/SVG và JSON đúng định dạng đề, bảng phân tích + lịch sử chạy, khe tùy chỉnh 1–20 mm, chia sẻ Cloudflare quick tunnel (`web/chia_se.sh`).
   - Bắt đầu chạy benchmark trọn bộ 1.000 đề (`115 s`, `8 luồng`, `JOBS=2`, `--resume`) ghi vào `results/pc_8t_spoon2_duoi8.{csv,tsv}` (80 đề đầu: `8/72/0` = `+8` bộ vs `pc_8t_duoi8`, `13/67/0` vs `mihu SPOON 4t`, `0` lỗi, `bad8 = 0`).
   - Hợp nhất `thang-spoon-v2-8luong` + `web/` demo và **chốt đẩy lên nhánh chính `main`** của dự án.
+  - Web demo thêm tab "Thuật toán" (nhánh `web-thuat-toan`): 10 trang trình chiếu thuật toán đã chốt, hình và 8 hoạt cảnh lấy từ lần chạy thật trên `set_000012`, `set_000450`.
 - Vướng: Benchmark 1.000 đề bản `main` mới đang chạy (~14 giờ nữa hoàn tất); link tunnel đổi mỗi lần chạy.
 - Ngày mai: Kiểm định 1.000 đầu ra (`bad8 = 0`, `0` lỗi), cập nhật kết quả cuối `results/pc_8t_spoon2_duoi8.{csv,tsv}` lên `main`, hoàn thiện Hồ sơ Vòng loại (hạn 20/12 23:59) và chụp hình demo.
+
+### 19/12
+- Đã làm:
+  - Web demo thêm phiên bản 4 "SPOON v2 của mihu": chạy `solve.py` nhánh `mihu` (`6dcc307`) qua worktree `../mihu-spoon-v2`, 4 luồng, góc ≤ 8°, đúng cấu hình mihu đo 1.000 đề (18,893 bộ/đề); chạy thử qua web hợp lệ ở khe 1 mm và 3 mm, 0 mảnh lệch > 8°.
+  - Tab "Hướng dẫn" sử dụng web demo: sơ đồ màn hình đánh số, từng bước chạy, ý nghĩa bảng số liệu, so sánh phiên bản, xử lý lỗi; bảng phiên bản và tham số tự sinh từ `web/config.py`.
+  - Sửa số liệu bản chốt trên web thành 19,087 bộ/đề (benchmark 1.000 đề nhánh `thang-spoon-v2-8luong`).
+- Vướng: máy khác muốn có phiên bản 4 phải chạy `git worktree add ../mihu-spoon-v2 origin/mihu`; nhánh `web-thuat-toan` chưa gộp vào `main`.
+- Ngày mai: gộp `web-thuat-toan` vào `main`, chạy thử web trên máy dùng để thuyết trình, hoàn thiện Hồ sơ Vòng loại (hạn 20/12).

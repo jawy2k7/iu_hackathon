@@ -24,7 +24,7 @@ Các lần chạy được xếp hàng và chạy lần lượt, để các phi�
 | 1 | Bản chốt nộp | `solve.py` của repo này, `--cpp ghep --luong 8 --goc-mbr duoi8` |
 | 2 | 1 luồng, không giới hạn góc | `--cpp chi --luong 1 --goc-mbr tatca` |
 | 3 | 1 luồng, góc ≤ 8° | `--cpp chi --luong 1 --goc-mbr duoi8` |
-| 4 | SPOON v2 của mihu | `solve.py` của nhánh `mihu` (chỉ C++), `--threads 8 --max-tilt 8` |
+| 4 | SPOON v2 của mihu | `solve.py` của nhánh `mihu` (chỉ C++), `--threads 4 --max-tilt 8`, đúng cấu hình mihu đo 1000 đề |
 
 Phiên bản 4 chạy code của nhánh khác, nên cần lấy nhánh đó về cạnh repo một lần (chạy trong thư mục repo):
 

@@ -75,9 +75,9 @@ _TAT_CA: tuple[Version, ...] = (
         id="mihu-spoon-v2",
         ten="SPOON v2 của mihu (chỉ C++), góc ≤ 8°",
         mo_ta="Bản C++ riêng của mihu (nhánh mihu): xếp chồng dải cong SPOON v2, ghép khối tuần hoàn, GLS, "
-              "LightGBM chọn góc và cấu hình. Không có phần Python; web chạy 8 luồng như bản chốt.",
-        args=("--threads", "8", "--max-tilt", "8"),
-        luong=8,
+              "LightGBM chọn góc và cấu hình. Không có phần Python; chạy 4 luồng như lúc mihu đo 1000 đề.",
+        args=("--threads", "4", "--max-tilt", "8"),
+        luong=4,
         gioi_han_goc=8.0,
         so_lieu="1000 đề (Kaggle 4 luồng, 100 s): 18,893 bộ/đề, dùng vải 81,53 %, 0 lỗi",
         repo=REPO_MIHU,
