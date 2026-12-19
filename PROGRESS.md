@@ -31,11 +31,11 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 8 | `timer.py` dừng ở khoảng 105 giây | | 12/12 | ✅ | Đã sửa lố giờ trong `_bl_scan` (12/12) và giữa vòng GLS (13/12): chậm nhất 96,3 s trên 1000 đề Kaggle |
 | 9 | Solver v0/v1 Bottom-Left Fill | | 13/12 | ✅ | v0 BLF; v1 thêm ghép cặp 180° + GLS co dải |
 | 10 | `benchmark.py` chạy trên các file train | | 13/12 | ✅ | Kaggle 1000 file tự đẩy qua GitHub Actions khi sửa `scripts/kaggle/queue.txt` |
-| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 17/12 | ✅ | Portfolio BLF, MBR ≤ 8°, ghép C++ + Python 8 luồng: `thang-mihu-8luong` đạt **18,953** bộ/đề (`81,82%`, `0` lỗi, `bad8=0`); nhánh `thang-spoon-v2-8luong` (+ SPOON v2 + hot-loop + `abut_offset`) thắng `+5` bộ ở A/B 24 đề × 25 s |
+| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 19/12 | ✅ | Portfolio BLF, MBR ≤ 8°, ghép C++ + Python 8 luồng: `thang-mihu-8luong` đạt **18,953** bộ/đề (`81,82%`); nhánh `thang-spoon-v2-8luong` (+ SPOON v2 + hot-loop + `abut_offset`) đạt **19,087** bộ/đề (**`82,40%`**, `86,18%` cận khe, `0` lỗi, `bad8=0`, max `112,11 s`) |
 | 12 | Thành phần AI (chọn thứ tự / góc / n̂) | | 18/12 | 🟡 | Đã có: LightGBM dự đoán số bộ (`--ml-oof`), LightGBM prior xoay & cấu hình trong C++ (`src/ml_trees.inc`), `gls_p`, `q_blf` (dưới ngưỡng nên chưa bật mặc định) |
 | 13 | Test dữ liệu giống đề ẩn (hình tròn, 256 đỉnh) | | 18/12 | ✅ | 14 bộ trong `tests/stress/`: 0 lỗi, chậm nhất 95,3 s (13/12, chạy trên cloud) |
 | 14 | Viết Hồ sơ Vòng loại | | 20/12 | 🟡 | Đã cập nhật số liệu đa luồng và ghép C++ + Python (`ho-so-vong-loai-nhap.md`, 16/12); chờ điền thông tin cá nhân & hình SVG |
-| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` cho `solver_cpp/` và `ghep-dong-bo` (16/12) |
+| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` đến benchmark 1.000 đề `thang-spoon-v2-8luong` (19/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | ⬜ | |
 
 ## Quyết định của team
@@ -76,6 +76,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 17/12/2026 | **`pc_8t_duoi8`** (`thang-mihu-8luong`, `8 luồng`, `115 s`, `--goc-mbr duoi8 --ml-oof`), PC | 1000 | **18,953** (85,58 % cận khe / 84,21 % cận DT) | **81,82%** | P90 111,94 s | 0 (`bad8 = 0`) |
 | 18/12/2026 | Tham chiếu `mihu SPOON v2` (`4 luồng C++`, `100 s`, `≤ 8°`), Kaggle | 1000 | 18,893 (85,39 % cận khe / 83,94 % cận DT) | 81,53% | max 96,6 s | 0 (`bad8 = 0`) |
 | 18/12/2026 | **`thang-spoon-v2-8luong`** (Kịch bản 2, A/B so cặp `8 luồng × 25 s`, `16` cong + `8` thường), PC | 24 | **18,92** (454 vs 449 cũ 25 s & 449 cũ 115 s) | **81,86%** (+0,82 pp) | ~23,6 s | 0 (`bad8 = 0`) |
+| 19/12/2026 | **`pc_8t_spoon2_duoi8`** (`thang-spoon-v2-8luong`, `8 luồng`, `115 s`, `--goc-mbr duoi8 --ml-oof`), PC | 1000 | **19,087** (86,18 % cận khe / 84,80 % cận DT) | **82,40%** (+0,58 pp) | P90 111,86 s (max 112,11 s) | 0 (`bad8 = 0`) |
 
 ## Nhật ký hằng ngày
 
@@ -130,3 +131,13 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Bắt đầu chạy benchmark trọn bộ 1.000 đề (`115 s`, `8 luồng`, `JOBS=2`, `--resume`) ghi vào `results/pc_8t_spoon2_duoi8.{csv,tsv}`.
 - Vướng: Chưa hoàn tất benchmark 1.000 đề của nhánh mới (~15,5 giờ).
 - Ngày mai: Kiểm định 1.000 đầu ra (`bad8 = 0`, `0` lỗi), đối chiếu với `18.953`, cập nhật Hồ sơ Vòng loại (hạn 20/12 23:59).
+
+### 19/12
+- Đã làm:
+  - Hoàn tất benchmark trọn bộ 1.000 đề nhánh `thang-spoon-v2-8luong` (`115 s`, `8 luồng`, `JOBS=2`, `--goc-mbr duoi8 --ml-oof`, `results/pc_8t_spoon2_duoi8.{csv,tsv}`): đạt **19.087 bộ** (trung bình **19,0870** bộ/đề, **86,18%** cận khe `22.147` / **84,80%** cận diện tích `22.508`), tỉ lệ dùng vải trung bình **82,40%** (P50 `82,70%`, P90 `85,71%`, `165` đề `≥ 85%`, `8` đề `< 75%`), tổng `WA = 1.583.897.788,60 mm²` (trung bình `1.583.897,79 mm²`), thời gian P90 `111,86 s`, P99 `111,97 s`, max `112,11 s` (`0` đề `> 115 s`).
+  - Kiểm định chặt toàn bộ 1.000 file đầu ra: **`0/1.000` lỗi verifier** (`100% valid=True`), **`bad8 = 0`** trên toàn bộ `450.722` vị trí mảnh đa giác (`max_tilt = 7,9900°`).
+  - So sánh đối đầu 1.000 đề:
+    - vs `pc_8t_duoi8` (`18.953`, `81,82%`): **`+134` bộ (`+0,58 pp`)**, thắng/hòa/thua **`147 / 840 / 13`** (`11,3 : 1`), giảm `WA` `-52,2 triệu mm²` (nhóm `312` đề cong: `+64` bộ, `66/244/2` = `33 : 1`; nhóm `688` đề thường: `+70` bộ, `81/596/11`).
+    - vs `mihu SPOON v2` `4t 100 s` (`18.893`, `81,53%`): **`+194` bộ (`+0,87 pp`)**, thắng/hòa/thua **`197 / 800 / 3`** (`65,7 : 1`, riêng `688` đề thường `135/553/0` không thua đề nào).
+    - vs các mốc trước: `iu-kb3` (`18.785`, `+302`), `mihu v4` (`18.781`, `+306`), `mihu v3` (`18.756`, `+331`), `iu-ghep4` (`18.743`, `+344`).
+  - Cập nhật `PROGRESS.md`, `AI_USAGE.md`, commit và push số liệu lên `origin/thang-spoon-v2-8luong` phục vụ viết Hồ sơ Vòng loại (hạn 20/12 23:59).
