@@ -34,6 +34,7 @@
 #include "search.hpp"
 #include "shape.hpp"
 #include "tiling.hpp"
+#include "win_qos.hpp"
 
 namespace {
 
@@ -746,6 +747,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
 }  // namespace
 
 int so_do_main(int argc, char** argv) {
+  if (!full_speed()) std::fprintf(stderr, "Lưu ý: Windows có thể đang giảm tốc độ tiến trình này\n");
   std::string in, out;
   Opts a;
   for (int i = 1; i < argc; ++i) {
