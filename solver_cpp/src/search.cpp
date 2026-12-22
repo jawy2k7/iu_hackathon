@@ -47,7 +47,11 @@ Searcher::Searcher(const Instance& inst, const SearchParams& p, uint64_t seed, D
 // Mostly axis-aligned (long side along the sheet), sometimes any feasible rotation.
 double Searcher::choose_angle(const PieceType& t) {
   if (t.circle) return 0;
-  if (P_.grain) return (rng_.uni() < 0.5 ? 0.0 : kPi) - t.theta0;  // world angle th + theta0 is 0 or 180
+  if (P_.grain) {  // world angle th + theta0 is 0 or 180 (one_way: 0 only), plus -tilt, 0 or +tilt
+    double a = P_.one_way ? 0.0 : (rng_.uni() < 0.5 ? 0.0 : kPi);
+    if (P_.tilt > 0) a += (static_cast<int>(rng_.below(3)) - 1) * P_.tilt;
+    return a - t.theta0;
+  }
   const bool any_axis = t.fit_axis[0] || t.fit_axis[1] || t.fit_axis[2] || t.fit_axis[3];
   if (any_axis && (rng_.uni() < 0.85 || !P_.free_rotation)) {
     const double* weight = t.rot_w;  // long side along the sheet preferred by default
@@ -134,6 +138,11 @@ void Searcher::place_lbf(Layout& L, int type, double& front) {
   if (best_obj == kInf) {  // right of everything is always free
     Pose p{choose_angle(t), 0, 0};
     transform_shape(t, p, best_g_);
+    // A long piece may fit the width at one tilt only: draw again until it does.
+    for (int k = 0; P_.tilt > 0 && k < 64 && best_g_.box.y1 - best_g_.box.y0 > inst_.W - 2 * kEdge; ++k) {
+      p.th = choose_angle(t);
+      transform_shape(t, p, best_g_);
+    }
     const double dx = front + kGap + 1e-6 - best_g_.box.x0, dy = kEdge - best_g_.box.y0;
     translate(best_g_, dx, dy);
     p.x += dx;
@@ -248,7 +257,8 @@ void Searcher::move_item(Layout& L, int i) {
     const double r = rng_.uni();
     bool rotated = true;
     if (!t.circle && P_.free_rotation && r < 0.3) p.th += rng_.normal() * 0.05;
-    else if (!t.circle && r < 0.35) p.th += kPi;
+    else if (!t.circle && r < 0.35 && P_.tilt > 0) p.th = choose_angle(t);
+    else if (!t.circle && r < 0.35 && !P_.one_way) p.th += kPi;
     else rotated = false;
     if (rotated) {
       p.x += dx;

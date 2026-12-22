@@ -46,6 +46,8 @@ struct SearchParams {
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
   bool grain = false;          // MR2: fabric grain, every piece keeps its original orientation or turns 180 degrees only
+  bool one_way = false;        // with grain: napped fabric, the 180 degree turn is forbidden too
+  double tilt = 0.0;           // with grain: > 0 also allows the grain angles turned by exactly +-tilt (radians)
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
 

@@ -87,9 +87,20 @@ void usage() {
                "  --group N  merge nesting pieces into groups of up to N pieces (default 2: pairs)\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
                "  --grain    fabric grain: pieces keep their original orientation or turn 180 degrees (MR2 mode)\n"
+               "  --one-way  napped fabric: like --grain, but pieces keep their original orientation only (no 180)\n"
+               "  --tilt DEG with --grain or --one-way: pieces may also turn by exactly -DEG or +DEG (0 < DEG <= 15)\n"
+               "  --gap G    gap in mm kept between any two written pieces (1.0001 <= G <= 100, up to 1e-7 rounding)\n"
                "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
                "  --stats    print per-worker search statistics\n");
+}
+
+// Whole argument as a finite number; false for a missing argument, "abc", "1.0x", "nan" or "inf".
+bool parse_number(const char* v, double& x) {
+  if (!v) return false;
+  char* end = nullptr;
+  x = std::strtod(v, &end);
+  return end != v && *end == '\0' && std::isfinite(x);
 }
 
 bool parse_args(int argc, char** argv, Args& a) {
@@ -114,6 +125,19 @@ bool parse_args(int argc, char** argv, Args& a) {
     }
     else if (s == "--report") { const char* v = next(); if (!v) return false; a.report = v; }
     else if (s == "--grain") { a.params.grain = true; a.pairs = false; }
+    else if (s == "--one-way") { a.params.grain = a.params.one_way = true; a.pairs = false; }
+    else if (s == "--tilt") {
+      double deg = 0;
+      if (!parse_number(next(), deg) || !(deg > 0.0 && deg <= 15.0)) return false;
+      a.params.tilt = deg * kPi / 180.0;
+    }
+    else if (s == "--gap") {
+      double g = 0;
+      // never below the default safety margin
+      if (!parse_number(next(), g) || !(g >= 1.0001 - 1e-12 && g <= 100.0)) return false;
+      kGap = g;
+      kVerifyGap = g - 1e-7;
+    }
     else if (s == "--block") { const char* v = next(); if (!v) return false; a.block = std::max(0, std::atoi(v)); }
     else if (s == "--sets") { const char* v = next(); if (!v) return false; a.sets = std::max(1, std::atoi(v)); }
     else if (s == "--stage1") { const char* v = next(); if (!v) return false; a.stage1_frac = std::clamp(std::atof(v), 0.1, 1.0); }
@@ -133,6 +157,8 @@ bool parse_args(int argc, char** argv, Args& a) {
     else pos.push_back(s);
   }
   if (pos.empty() || pos.size() > 2 || a.time <= 0) return false;
+  if (a.params.tilt > 0 && !a.params.grain) return false;  // --tilt needs --grain or --one-way
+  if (a.params.grain) a.params.free_rotation = false;      // --free would break the grain
   a.in = pos[0];
   if (pos.size() == 2) a.out = pos[1];
   return true;

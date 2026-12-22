@@ -12,7 +12,6 @@
 
 namespace {
 
-constexpr double kVerifyGap = 1.0 + 1e-7;
 constexpr double kVerifyEdge = 5e-7;  // search outlines may overhang by 1e-7; checker allows 1e-6
 
 struct Assigned {

@@ -9,7 +9,12 @@
 
 #include "shape.hpp"
 
-constexpr double kGap = 1.0 + 1e-4;  // kerf used during search (checker needs >= 1.0 - 1e-6)
+// Kerf used during search (checker needs >= 1.0 - 1e-6). A variable, not constexpr: `--gap G` sets it
+// in parse_args(), before any instance is loaded or worker started; the defaults keep the old results.
+inline double kGap = 1.0 + 1e-4;
+// Gap of the final self-check on the original outlines, before the output is written. By default the
+// checker's 1 mm plus rounding; `--gap G` sets it to G - 1e-7, so the written layout really keeps G.
+inline double kVerifyGap = 1.0 + 1e-7;
 
 struct Pose {
   double th = 0, x = 0, y = 0;  // world = Rot(th) * local + (x, y)

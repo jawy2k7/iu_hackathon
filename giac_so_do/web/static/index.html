@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giác Sơ Đồ &amp; Chia Đơn Tự Động — Xưởng May + ERP</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-mark" aria-hidden="true">GS</div>
+      <div>
+        <h1>Chia Đơn &amp; Giác Sơ Đồ Tự Động</h1>
+        <p class="subtitle">Lõi vector <code>nest</code> · Kiểm khe ≥ 1 mm độc lập · Sửa tay tức thì · Kết nối ERP JSON</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="session-badge" class="pill pill-muted">Chưa có phiên</span>
+      <button type="button" id="btn-open-erp" class="btn btn-secondary">Nhập JSON ERP</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Cột trái: cấu hình đơn hàng & quy tắc -->
+    <aside class="panel-left">
+      <form id="plan-form" autocomplete="off">
+        <!-- 1. Rập mẫu / Upload DXF -->
+        <section class="card">
+          <h2 class="card-title">1. Rập mẫu &amp; File DXF (AAMA)</h2>
+          <div class="field">
+            <label for="preset-select">Chọn rập có sẵn</label>
+            <select id="preset-select"></select>
+          </div>
+          <div class="field-row">
+            <div class="field grow">
+              <label for="dxf-file">Hoặc tải file <code>.dxf</code> từ máy</label>
+              <input type="file" id="dxf-file" accept=".dxf,.DXF" />
+              <div id="dxf-file-status" class="hint">Đang dùng rập preset đã chọn.</div>
+            </div>
+            <div class="field w-unit">
+              <label for="ti-le">Đơn vị DXF</label>
+              <select id="ti-le">
+                <option value="1">mm (×1)</option>
+                <option value="25.4">inch (×25.4)</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Đơn hàng theo size động (1-12 size) -->
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">2. Đơn hàng theo size</h2>
+            <span id="total-order-badge" class="pill pill-info">Tổng: 600 áo</span>
+          </div>
+          <div class="quick-sizes">
+            <button type="button" class="btn btn-xs btn-ghost" id="btn-preset-4">Mẫu 4 size</button>
+            <button type="button" class="btn btn-xs btn-ghost" id="btn-preset-6">Mẫu 6 size</button>
+            <button type="button" class="btn btn-xs btn-secondary" id="btn-add-size">+ Thêm size</button>
+          </div>
+          <div id="size-rows" class="size-table"></div>
+        </section>
+
+        <!-- 3. Thông số bàn cắt & chi phí -->
+        <section class="card">
+          <h2 class="card-title">3. Khổ vải, bàn cắt &amp; chi phí</h2>
+          <div class="grid-2">
+            <div class="field">
+              <label for="kho-vai">Khổ vải (mm)</label>
+              <input type="number" id="kho-vai" value="1750" min="100" step="10" required />
+            </div>
+            <div class="field">
+              <label for="dai-toi-da">Dài tối đa (mm)</label>
+              <input type="number" id="dai-toi-da" value="8000" min="200" step="100" required />
+            </div>
+            <div class="field">
+              <label for="lop-toi-da">Lớp tối đa / bàn</label>
+              <input type="number" id="lop-toi-da" value="100" min="1" step="1" required />
+            </div>
+            <div class="field">
+              <label for="buoc-lop">Bước lớp</label>
+              <input type="number" id="buoc-lop" value="10" min="1" step="1" required />
+            </div>
+            <div class="field">
+              <label for="ban-toi-da">Số bàn tối đa</label>
+              <input type="number" id="ban-toi-da" value="3" min="1" step="1" required />
+            </div>
+            <div class="field">
+              <label for="ao-toi-da">Áo tối đa / sơ đồ</label>
+              <input type="number" id="ao-toi-da" value="6" min="1" max="50" step="1" required />
+            </div>
+            <div class="field">
+              <label for="cat-du-pct">Cắt dư cho phép (%)</label>
+              <input type="number" id="cat-du-pct" value="0" min="0" max="100" step="0.5" />
+            </div>
+            <div class="field">
+              <label for="dau-ban">Hao đầu bàn (mm)</label>
+              <input type="number" id="dau-ban" value="40" min="0" step="5" />
+            </div>
+            <div class="field">
+              <label for="bien-khe">Biên khe an toàn (mm)</label>
+              <input type="number" id="bien-khe" value="1.0005" min="1.0001" max="100" step="0.0005" required />
+            </div>
+            <div class="field">
+              <label for="uu-tien">Mục tiêu ưu tiên</label>
+              <select id="uu-tien">
+                <option value="re_nhat">Rẻ nhất (vải + bàn)</option>
+                <option value="it_vai">Ít vải nhất</option>
+                <option value="it_ban">Ít bàn cắt nhất</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="gia-vai">Giá vải (đ/m)</label>
+              <input type="number" id="gia-vai" value="60000" min="0" step="1000" />
+            </div>
+            <div class="field">
+              <label for="chi-phi-ban">Chi phí bàn (đ/bàn)</label>
+              <input type="number" id="chi-phi-ban" value="500000" min="0" step="10000" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Tab Quy tắc vải (Bước 9) & Tăng tốc (Bước 10) -->
+        <section class="card">
+          <div class="tabs" role="tablist">
+            <button type="button" class="tab active" data-tab="tab-b9" role="tab">Quy tắc vải (B9)</button>
+            <button type="button" class="tab" data-tab="tab-b10" role="tab">Tăng tốc (B10)</button>
+          </div>
+
+          <div id="tab-b9" class="tab-pane active">
+            <div class="grid-2">
+              <div class="field">
+                <label for="che-do-canh-soi">Chế độ canh sợi</label>
+                <select id="che-do-canh-soi">
+                  <option value="hai_chieu">2 chiều (0° / 180°)</option>
+                  <option value="mot_chieu">1 chiều (chỉ 0°)</option>
+                  <option value="nghieng_nhe">Nghiêng nhẹ (± độ)</option>
+                  <option value="cung_chieu_ao">Cùng chiều mỗi áo</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="nghieng-toi-da">Nghiêng tối đa (°)</label>
+                <input type="number" id="nghieng-toi-da" value="0" min="0" max="15" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="do-co-x-pct">Độ co chiều dài (%)</label>
+                <input type="number" id="do-co-x-pct" value="0" min="0" max="49" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="do-co-y-pct">Độ co khổ vải (%)</label>
+                <input type="number" id="do-co-y-pct" value="0" min="0" max="49" step="0.1" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="khe-rieng">Khe riêng chi tiết (<code>TEN:mm</code>, cách bởi dấu phẩy)</label>
+              <input type="text" id="khe-rieng" placeholder="vd: VIEN_CO:3, TAY:2" />
+            </div>
+            <div class="field">
+              <label for="nhom-ep-keo">Nhóm ép keo (tên chi tiết, cách bởi dấu phẩy)</label>
+              <input type="text" id="nhom-ep-keo" placeholder="vd: VIEN_CO, TAY" />
+              <div id="piece-names-hint" class="hint">Tên chi tiết mẫu: THAN_TRUOC, THAN_SAU, TAY, TAY_LAT, VIEN_CO</div>
+            </div>
+            <div class="field-row align-center">
+              <label class="checkbox-label grow">
+                <input type="checkbox" id="chong-lech-mau" />
+                <span>Chống lệch màu theo đoạn (zoning)</span>
+              </label>
+              <div class="field w-small">
+                <label for="ao-moi-doan">Áo/đoạn</label>
+                <input type="number" id="ao-moi-doan" value="2" min="1" max="20" step="1" />
+              </div>
+            </div>
+          </div>
+
+          <div id="tab-b10" class="tab-pane">
+            <div class="grid-2">
+              <div class="field">
+                <label for="giay-moi-so-do">Giây / sơ đồ</label>
+                <input type="number" id="giay-moi-so-do" value="2" min="0.2" max="120" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="so-lan-giac">Số lần giác tối đa</label>
+                <input type="number" id="so-lan-giac" value="10" min="1" max="200" step="1" />
+              </div>
+              <div class="field">
+                <label for="song-song-so-do">Song song sơ đồ</label>
+                <input type="number" id="song-song-so-do" value="2" min="1" max="16" step="1" />
+              </div>
+              <div class="field">
+                <label for="giay-nhanh">Giây pha nhanh (trống = tắt)</label>
+                <input type="number" id="giay-nhanh" placeholder="vd: 1.0" min="0.2" max="60" step="0.2" />
+              </div>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="dung-uoc-tinh" checked />
+              <span>Ước tính thông minh (hồi quy giảm số lần giác)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="dung-colgen" checked />
+              <span>Tự động sinh cột (Column Generation) cho đơn nhiều size</span>
+            </label>
+            <div class="field">
+              <label for="thu-muc-cache">Thư mục cache SQLite (tùy chọn)</label>
+              <input type="text" id="thu-muc-cache" placeholder="vd: ket_qua/cache_web" />
+            </div>
+          </div>
+        </section>
+
+        <div id="form-error" class="alert alert-danger hidden"></div>
+
+        <button type="submit" id="btn-run" class="btn btn-primary btn-block">
+          Chạy chia đơn &amp; giác sơ đồ
+        </button>
+      </form>
+    </aside>
+
+    <!-- Cột phải: KPI, chọn sơ đồ, SVG tương tác & báo giá ERP -->
+    <section class="panel-right">
+      <!-- KPI cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng vải tiêu hao</div>
+          <div id="kpi-vai" class="kpi-value">—</div>
+          <div id="kpi-dinh-muc" class="kpi-sub">Định mức: — m/áo</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Số bàn &amp; Sản lượng</div>
+          <div id="kpi-ban" class="kpi-value">—</div>
+          <div id="kpi-ao" class="kpi-sub">Đặt / Cắt: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tổng chi phí dự toán</div>
+          <div id="kpi-chi-phi" class="kpi-value">—</div>
+          <div id="kpi-cp-ao" class="kpi-sub">Chi phí/áo: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Hiệu suất trung bình</div>
+          <div id="kpi-hieu-suat" class="kpi-value">—</div>
+          <div id="kpi-solver" class="kpi-sub">Số lần giác: —</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Kiểm định hình học</div>
+          <div id="kpi-status" class="kpi-value"><span class="badge badge-muted">Chờ chạy</span></div>
+          <div id="kpi-gap" class="kpi-sub">Khe nhỏ nhất: —</div>
+        </div>
+      </div>
+
+      <!-- Chọn sơ đồ & nút xuất -->
+      <section class="card workspace-card">
+        <div class="marker-header">
+          <div id="marker-tabs" class="marker-tabs">
+            <span class="muted">Chạy chia đơn để hiển thị các sơ đồ cắt.</span>
+          </div>
+          <div class="export-group">
+            <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="dxf" disabled>DXF</button>
+            <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="svg" disabled>SVG</button>
+            <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="plt" disabled>PLT</button>
+            <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="json" disabled>ERP JSON</button>
+          </div>
+        </div>
+
+        <!-- Thanh công cụ sửa tay Bước 12 -->
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <span id="selected-info" class="selected-info">Nhấp chọn mảnh trên sơ đồ rồi kéo chuột để dời (mũi tên: 1 mm, Shift+mũi tên: 10 mm).</span>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" id="btn-rot-180" class="btn btn-xs btn-secondary" disabled>Xoay 180°</button>
+            <button type="button" id="btn-rot-minus" class="btn btn-xs btn-secondary" disabled>Xoay −nghiêng</button>
+            <button type="button" id="btn-rot-plus" class="btn btn-xs btn-secondary" disabled>Xoay +nghiêng</button>
+            <button type="button" id="btn-reset-marker" class="btn btn-xs btn-ghost" disabled>Đặt lại gốc</button>
+            <span class="sep"></span>
+            <button type="button" id="btn-zoom-out" class="btn btn-xs btn-ghost" title="Thu nhỏ">−</button>
+            <span id="zoom-label" class="zoom-label">100%</span>
+            <button type="button" id="btn-zoom-in" class="btn btn-xs btn-ghost" title="Phóng to">+</button>
+            <button type="button" id="btn-zoom-fit" class="btn btn-xs btn-ghost" title="Vừa khung">Vừa khung</button>
+          </div>
+        </div>
+
+        <!-- Trạng thái sơ đồ đang xem -->
+        <div id="marker-meta" class="marker-meta hidden">
+          <div class="meta-items">
+            <span>Dài sơ đồ: <strong id="meta-dai">—</strong></span>
+            <span>Hiệu suất: <strong id="meta-hs">—</strong></span>
+            <span>Khổ vải: <strong id="meta-kho">—</strong></span>
+            <span>Khe nhỏ nhất: <strong id="meta-gap">—</strong></span>
+          </div>
+          <span id="meta-badge" class="badge badge-muted">—</span>
+        </div>
+
+        <!-- Vùng SVG tương tác -->
+        <div id="svg-viewport" class="svg-viewport">
+          <div id="svg-empty" class="svg-empty">
+            Chưa có sơ đồ nào được vẽ.<br />
+            Hãy cấu hình đơn hàng bên trái rồi bấm <strong>Chạy chia đơn &amp; giác sơ đồ</strong>.
+          </div>
+          <svg id="marker-svg" class="marker-svg hidden" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <!-- Chú thích màu size -->
+        <div id="size-legend" class="legend"></div>
+
+        <!-- Danh sách lỗi nếu có -->
+        <div id="recheck-errors" class="alert alert-danger hidden"></div>
+      </section>
+
+      <!-- Bảng tóm tắt theo size & Báo giá ERP JSON -->
+      <div class="bottom-grid">
+        <section class="card">
+          <h3 class="card-title">Chi tiết cắt theo size</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Size</th>
+                <th class="num">Đặt</th>
+                <th class="num">Cắt</th>
+                <th class="num">Chênh lệch</th>
+              </tr>
+            </thead>
+            <tbody id="size-summary-body">
+              <tr><td colspan="4" class="muted center">Chưa có dữ liệu</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h3 class="card-title">Báo giá &amp; Định mức ERP (JSON)</h3>
+            <button type="button" id="btn-copy-erp" class="btn btn-xs btn-ghost" disabled>Sao chép JSON</button>
+          </div>
+          <pre id="erp-json-view" class="json-box">Chưa có dữ liệu ERP.</pre>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal nhập JSON ERP -->
+  <div id="erp-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="erp-modal-title">
+    <div class="modal-backdrop" id="erp-modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="erp-modal-title">Nhập đơn hàng JSON từ ERP</h3>
+        <button type="button" id="btn-close-erp" class="btn btn-xs btn-ghost">Đóng</button>
+      </div>
+      <p class="hint">Dán payload ERP JSON (hỗ trợ 1–12 size, toàn bộ quy tắc Bước 9 &amp; tăng tốc Bước 10) để nạp vào form hoặc chạy ngay.</p>
+      <textarea id="erp-input-text" rows="12" spellcheck="false"></textarea>
+      <div id="erp-modal-error" class="alert alert-danger hidden"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-erp-sample" class="btn btn-sm btn-ghost">Dùng mẫu ERP</button>
+        <div class="grow"></div>
+        <button type="button" id="btn-erp-fill" class="btn btn-sm btn-secondary">Nạp vào form</button>
+        <button type="button" id="btn-erp-run" class="btn btn-sm btn-primary">Chạy &amp; Giác ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
