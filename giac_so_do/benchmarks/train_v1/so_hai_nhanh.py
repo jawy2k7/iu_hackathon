@@ -2,6 +2,7 @@
 
 Cả hai nhận rập đã bù co, cùng khổ vải, maxL, maxN, số lớp, hao đầu bàn, số lần cắt tối đa, không cắt dư, cùng số luồng.
 Thước đo chung: chi phí quy ra mét vải = tổng vải + 8,333 m cho mỗi lần cắt (500.000 đ / 60.000 đ mỗi mét, mặc định của `giac`).
+Tên công cụ có đuôi `@1m` là cùng cấu hình nhưng quy đổi 1 m cho mỗi lần cắt (mặc định của `ke_hoach`).
 `giac` không có chế độ xoay tự do nên đơn `free` được so ở chế độ mỗi bộ một chiều.
 
 Chạy (trong giac_so_do/, dùng .venv có ortools):
@@ -40,6 +41,11 @@ CAU_HINH_GIAC: dict[str, dict[str, Any]] = {
 COT = ["id", "split", "nhom", "che_do", "cong_cu", "giay_that", "tong_vai_m", "so_lan_cat", "chi_phi_m", "do_phu", "trang_thai", "ghi_chu"]
 
 
+def quy_doi(cong_cu: str) -> float:
+    """Số mét vải tính cho một lần cắt."""
+    return 1.0 if cong_cu.endswith("@1m") else M_MOI_LAN_CAT
+
+
 def bai_chung(don: dict[str, Any]) -> dict[str, Any]:
     """Đơn ở dạng trung gian, giống hệt nhau cho cả hai công cụ."""
     c = don["constraints"]
@@ -65,7 +71,7 @@ def _bo_tron(manh: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ra
 
 
-def chay_giac(bai: dict[str, Any], cau_hinh: dict[str, Any], luong: int) -> dict[str, Any]:
+def chay_giac(bai: dict[str, Any], cau_hinh: dict[str, Any], luong: int, quy: float) -> dict[str, Any]:
     """Chạy trong tiến trình con (xem `main`): lập kế hoạch bằng `giac`, kiểm bằng `giac.kiem_tra`."""
     from giac.cau_hinh import CauHinh
     from giac.doc_rap import ChiTiet
@@ -75,6 +81,7 @@ def chay_giac(bai: dict[str, Any], cau_hinh: dict[str, Any], luong: int) -> dict
            for s in bai["sizes"]}
     cfg = CauHinh(don_hang={s["size"]: s["sl"] for s in bai["sizes"]}, kho_vai=bai["W"], dai_toi_da=bai["maxL"] - bai["dau_ban"],
                   lop_toi_da=bai["lop"], buoc_lop=1, ban_toi_da=bai["max_cat"], ao_toi_da=bai["max_n"], dau_ban=bai["dau_ban"], luong=luong,
+                  chi_phi_ban=round(60_000 * quy), gia_vai=60_000,
                   che_do_canh_soi="mot_chieu" if bai["huong"] == "mot_chieu" else "cung_chieu_ao", **cau_hinh)
     # `giac` dừng hẳn khi sơ đồ thử đầu tiên dài quá bàn và bảo người dùng giảm ao_toi_da: làm đúng như vậy và ghi lại số lần giảm
     while True:
@@ -95,7 +102,7 @@ def chay_giac(bai: dict[str, Any], cau_hinh: dict[str, Any], luong: int) -> dict
             "so_lan_cat": sum(b for _, b in kh.values()), "trang_thai": "ok", "ghi_chu": ghi_chu}
 
 
-def chay_khc(bai: dict[str, Any], giay: int, luong: int) -> dict[str, Any]:
+def chay_khc(bai: dict[str, Any], giay: int, luong: int, quy: float) -> dict[str, Any]:
     """Chạy trong tiến trình con: `ke_hoach` trả nhiều phương án, lấy phương án có chi phí chung thấp nhất."""
     from ke_hoach.chay import lap_ke_hoach
     vao = {"rap": {"sizes": [{"size": s["size"], "pieces": s["pieces"]} for s in bai["sizes"]]},
@@ -104,7 +111,7 @@ def chay_khc(bai: dict[str, Any], giay: int, luong: int) -> dict[str, Any]:
                        "max_lan_cat": bai["max_cat"], "dau_ban_mm": bai["dau_ban"], "huong": bai["huong"], "giay": giay}}
     with tempfile.TemporaryDirectory() as tam:
         kq = lap_ke_hoach(vao, Path(tam), luong)
-    p = min((p for p in kq["phuong_an"] if p["so_lan_cat"] <= bai["max_cat"]), key=lambda p: p["tong_vai_m"] + M_MOI_LAN_CAT * p["so_lan_cat"])
+    p = min((p for p in kq["phuong_an"] if p["so_lan_cat"] <= bai["max_cat"]), key=lambda p: p["tong_vai_m"] + quy * p["so_lan_cat"])
     return {"tong_vai_m": p["tong_vai_m"], "so_lan_cat": p["so_lan_cat"], "trang_thai": "ok"}
 
 
@@ -122,7 +129,7 @@ def mot_don(don: dict[str, Any], cong_cu: str, repo: Path, giay: int, luong: int
     dong["giay_that"] = round(time.monotonic() - t0, 1)
     if kq["trang_thai"] == "ok":
         v = kq["tong_vai_m"]
-        kq.update(tong_vai_m=round(v, 3), chi_phi_m=round(v + M_MOI_LAN_CAT * kq["so_lan_cat"], 3), do_phu=round(bai["dien_tich"] / (v * 1000 * bai["W"]), 4))
+        kq.update(tong_vai_m=round(v, 3), chi_phi_m=round(v + quy_doi(cong_cu) * kq["so_lan_cat"], 3), do_phu=round(bai["dien_tich"] / (v * 1000 * bai["W"]), 4))
     return {**dong, **kq}
 
 
@@ -140,11 +147,12 @@ def main() -> None:
     a = ap.parse_args()
     if a.con:
         bai = json.load(sys.stdin)
-        if a.con == "khc":
+        ten, quy = a.con.split("@")[0], quy_doi(a.con)
+        if ten == "khc":
             sys.path.insert(0, str(a.repo_khc.resolve()))  # `src` của nhánh kia phải được nạp trước
-            kq = chay_khc(bai, a.giay, a.luong)
+            kq = chay_khc(bai, a.giay, a.luong, quy)
         else:
-            kq = chay_giac(bai, CAU_HINH_GIAC[a.con], a.luong)
+            kq = chay_giac(bai, CAU_HINH_GIAC[ten], a.luong, quy)
         print(json.dumps(kq, ensure_ascii=False))
         return
     dons = [d for d in chon_don(a.thu_muc) if d["split"] in a.tap.split(",")]
