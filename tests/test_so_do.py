@@ -4,6 +4,8 @@ from __future__ import annotations
 import copy
 import json
 import math
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -134,6 +136,18 @@ class LoiCpp(unittest.TestCase):
         for s, l in ((1, 0), (1, 1), (7, 3), (12, 5)):
             with self.subTest(f"{s}+{l}"):
                 self.chay(don("moi_bo", s, l))
+
+    def test_nfp_trung_phep_thu_truc_tiep(self) -> None:
+        """Vùng va chạm tính sẵn phải cho cùng quyết định với phép thử hình học trực tiếp, kể cả sát ngưỡng khe."""
+        for ten, huong in (("r01", "moi_bo"), ("r03", "mot_chieu"), ("r02", "manh_180")):
+            de = json.loads(next(JEAN.parent.glob(ten + "*.json")).read_text(encoding="utf-8"))
+            with tempfile.TemporaryDirectory() as tmp:
+                don = Path(tmp) / "don.json"
+                don.write_text(json.dumps(tao_don(de, {"M": 2, "L": 1}, huong)), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(don), str(Path(tmp) / "ra.json"), "--time", "10", "--thu-nfp", "100000"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stderr.count(" 0 lệch, 0 cặp"), 2, r.stderr)
 
     def test_max_l(self) -> None:
         self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])

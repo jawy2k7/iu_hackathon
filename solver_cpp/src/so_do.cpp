@@ -585,9 +585,57 @@ struct Opts {
   int win_strikes = 1;
   int win_pool = 0;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
+  int nfp = 1;            // tính sẵn vùng va chạm từng cặp mảnh (0: thử va chạm trực tiếp như cũ)
+  int check_nfp = 0;      // > 0: chỉ so phép thử NFP với phép thử trực tiếp ở chừng này vị trí ngẫu nhiên
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
+
+// So phép thử va chạm bằng NFP với phép thử trực tiếp ở n vị trí ngẫu nhiên, một nửa sát ngưỡng khe.
+int check_nfp(const Instance& inst, int n, uint64_t seed) {
+  Rng rng(seed);
+  std::vector<AxisTemplate> plain;
+  std::vector<std::pair<const PieceType*, int>> who;  // loại và góc được phép
+  for (const PieceType& t : inst.types)
+    for (int r = 0; r < 4; ++r) {
+      if (t.circle || !t.fit_axis[r]) continue;
+      who.push_back({&t, r});
+      plain.push_back(t.axis[r]);
+      plain.back().nfp.reset();
+    }
+  int bad = 0, hits = 0;
+  Placed a, b, pa, pb;
+  for (int k = 0; k < n; ++k) {
+    const size_t i = rng.below(plain.size()), j = rng.below(plain.size());
+    const Box &x = plain[i].box, &y = plain[j].box;
+    auto place = [&](double dx, double dy) {
+      transform_axis(*who[i].first, who[i].second, 0.0, 0.0, a);
+      transform_axis(*who[j].first, who[j].second, dx, dy, b);
+      pa = a;
+      pa.tmpl = &plain[i];
+      pb = b;
+      pb.tmpl = &plain[j];
+      return conflict(pa, pb, kGap);
+    };
+    double dx = x.x0 - y.x1 - 2 + rng.uni() * (x.x1 - x.x0 + y.x1 - y.x0 + 4);
+    double dy = x.y0 - y.y1 - 2 + rng.uni() * (x.y1 - x.y0 + y.y1 - y.y0 + 4);
+    if (k & 1) {  // dò theo x tới chỗ vừa hết va chạm rồi lệch đi một chút
+      double lo = dx, hi = x.x1 - y.x0 + 2;
+      if (place(lo, dy)) {
+        for (int it = 0; it < 40; ++it) (place(0.5 * (lo + hi), dy) ? lo : hi) = 0.5 * (lo + hi);
+        dx = hi + rng.normal() * std::pow(10.0, -8.0 + 8.0 * rng.uni());
+      }
+    }
+    const bool want = place(dx, dy), got = conflict(a, b, kGap);
+    hits += want;
+    if (want != got && ++bad <= 5)
+      std::fprintf(stderr, "lệch: %s, %s, dời (%.9f, %.9f): trực tiếp %d, NFP %d\n", who[i].first->id.c_str(),
+                   who[j].first->id.c_str(), dx, dy, want, got);
+  }
+  std::fprintf(stderr, "thử %d vị trí của %zu khuôn: %d va chạm, %d lệch, %d cặp không dùng được NFP\n", n, plain.size(), hits, bad,
+               plain.empty() || !who[0].first->axis[who[0].second].nfp ? -1 : who[0].first->axis[who[0].second].nfp->unusable());
+  return bad;
+}
 
 int run(const std::string& in, const std::string& out, const Opts& a) {
   const auto t0 = Clock::now();
@@ -629,9 +677,15 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
 
   // Mảnh ghép: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định.
   const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
-  const Pairing pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo,
+  Pairing pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo,
                                 std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
   log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
+
+  if (a.nfp && o.dir != Dir::TuDo) {
+    attach_nfp(inst);
+    attach_nfp(pr.inst);
+  }
+  if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
 
   // Bước 1: các luồng dựng bản vẽ ban đầu theo những cách chia đơn khác nhau.
   std::vector<Plan> plans = make_plans(o, a.target);
@@ -770,6 +824,8 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--win-pool") a.win_pool = std::atoi(val());
     else if (k == "--coop") a.coop = std::atoi(val());
     else if (k == "--ni") a.ni = std::atoi(val());
+    else if (k == "--nfp") a.nfp = std::atoi(val());
+    else if (k == "--thu-nfp") a.check_nfp = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;

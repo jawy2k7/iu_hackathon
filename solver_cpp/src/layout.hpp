@@ -100,6 +100,9 @@ bool conflict(const Placed& a, const Placed& b, double g);  // true if distance 
 double overlap_proxy(const Placed& a, const Placed& b, double g,
                      double limit = std::numeric_limits<double>::infinity());
 
+// Độ chồng của một cặp: 0 nếu cách nhau ít nhất g = kGap, ngược lại > 0. Cặp có NFP thì tra một lần được cả hai.
+double pair_cost(const Placed& a, const Placed& b, double limit = std::numeric_limits<double>::infinity());
+
 class Grid {
  public:
   void init(double max_x, double max_y, double cell);
@@ -158,6 +161,10 @@ class Layout {
   const Instance* inst_;
   Grid grid_;
   bool use_grid_ = false;
+  // Cho phép tra NFP theo lô: chỉ số khuôn (-1: thử trực tiếp) và độ dời của từng mảnh, để liền nhau.
+  const NfpTable* tab_ = nullptr;
+  std::vector<int> nid_;
+  std::vector<double> ox_, oy_;
   std::vector<float> bx0_, by0_, bx1_, by1_;  // flat AABB arrays for fast L1-cache scan when N <= kFlatScanLimit
   std::vector<std::vector<std::pair<int, double>>> coll_;
   double total_ov_ = 0;
@@ -172,7 +179,16 @@ class Layout {
 
   void invalidate_row_w() const;
   void prepare_row_w(int i) const;
-  void set_box(int i, const Box& b);
+  void set_box(int i, const Placed& g);
+  struct Hit {  // một mảnh có hộp bao chạm ứng viên, và ô NFP phải đọc
+    int j;
+    float u, v;
+    const Nfp* nfp;  // nullptr: thử trực tiếp
+    const Nfp::Cell* cell;
+  };
+  template <class F>
+  bool hits(int i, const Placed& c, F&& f) const;
+  double hit_cost(const Placed& c, const Hit& h, double limit) const;
   void enable_grid();
 
   // Calls f(c) and, when periodic, f on the images of c at -strip / +strip that can touch an item.
