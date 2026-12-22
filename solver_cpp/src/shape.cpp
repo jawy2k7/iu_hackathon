@@ -341,6 +341,10 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
     const double cap_deg = std::max(0.0, pp.max_tilt_deg - 0.01);
     t.theta0 = normal_angle(s, cap_deg, exact_mbr_angle(t.orig));
   }
+  if (t.rots) {  // khóa hướng: khung của mảnh trùng tọa độ đầu vào
+    t.theta0 = 0;
+    t.locked_tilt = true;
+  }
   const double c = std::cos(t.theta0), sn = std::sin(t.theta0);
   for (Vec& v : s) v = rotate(v, c, sn);
   for (Vec& v : exact) v = rotate(v, c, sn);
@@ -503,6 +507,15 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
   build_axis_templates(t);
 }
 
+void limit_rotations(PieceType& t) {
+  if (!t.rots || t.circle) return;
+  t.fit_axis[1] = t.fit_axis[3] = false;
+  if (t.rots == 1) t.fit_axis[2] = false;
+  t.fit_angles.clear();
+  if (t.fit_axis[0]) t.fit_angles.push_back(0.0);
+  if (t.fit_axis[2]) t.fit_angles.push_back(kPi);
+}
+
 void preprocess(Instance& inst, const PrepParams& pp) {
   inst.set_area = 0;
   inst.set_kerf_area = 0;
@@ -510,6 +523,7 @@ void preprocess(Instance& inst, const PrepParams& pp) {
   for (PieceType& t : inst.types) {
     if (t.circle) prep_circle(t, inst);
     else prep_polygon(t, inst, pp);
+    limit_rotations(t);
     inst.set_area += t.qty * t.area;
     inst.set_kerf_area += t.qty * t.kerf_area;
     inst.pieces_per_set += t.qty;

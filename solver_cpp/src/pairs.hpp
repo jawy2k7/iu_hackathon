@@ -24,9 +24,9 @@ struct Pairing {
 // Composites: spoon-stacks of deeply concave strips (when spoon=true), pairs among the largest piece
 // types, cavity-filling pairs, and (max_parts > 2) further merges, while the result fills its
 // bounding box better by at least min_gain. Stops creating composites after budget_s seconds.
-// `inst` must be preprocessed.
+// `inst` must be preprocessed. max_types: number of largest types paired with each other.
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain = 0.05, int max_parts = 2,
-                   double budget_s = 2.0, bool spoon = true);
+                   double budget_s = 2.0, bool spoon = true, int max_types = 8);
 // Item types for n_sets sets: largest groups first, then best gain, then single pieces.
 // variant == 0 uses deterministic greedy order; variant > 0 perturbs composite priorities.
 // max_stack_sz == 0 uses auto ((pr.has_spoon && variant >= 2) ? 6 : 1000); > 0 sets explicit cap.

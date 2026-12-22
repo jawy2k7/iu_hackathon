@@ -19,6 +19,7 @@
 #include "pairs.hpp"
 #include "search.hpp"
 #include "shape.hpp"
+#include "so_do.hpp"
 #include "tiling.hpp"
 
 namespace {
@@ -592,6 +593,7 @@ void worker(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, in
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc > 1 && std::strcmp(argv[1], "so-do") == 0) return so_do_main(argc - 1, argv + 1);
   const auto t0 = Clock::now();
   Args a;
   if (!parse_args(argc, argv, a)) {

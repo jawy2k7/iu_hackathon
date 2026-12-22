@@ -311,7 +311,7 @@ void Searcher::move_item(Layout& L, int i) {
       const double dev = signed_axis_offset(p.th + t.theta0);
       p.th += std::clamp(dev + rng_.normal() * 0.03, -cap, cap) - dev;
     }
-    else if (!t.circle && r < 0.35) p.th += kPi;
+    else if (!t.circle && t.rots != 1 && r < 0.35) p.th += kPi;
     else rotated = false;
     if (rotated) {
       p.x += dx;

@@ -1,0 +1,142 @@
+"""Test bản vẽ nhiều cỡ (src/so_do.py + `nest so-do`). Chạy: uv run python -m tests.test_so_do"""
+from __future__ import annotations
+
+import copy
+import math
+import unittest
+from pathlib import Path
+
+from src.ghep_cpp import tim_hoac_build_cpp
+from src.so_do import giai, kiem_tra
+
+# Hình thang + tam giác + tròn: hai hình đầu không đối xứng qua 180 độ nên hướng có ý nghĩa.
+MANH = [
+    {"id": "than", "quantity": 2, "vertices": [[0, 0], [400, 0], [400, 150], [0, 90]]},
+    {"id": "tui", "quantity": 1, "vertices": [[0, 0], [120, 0], [0, 100]]},
+    {"id": "nut", "quantity": 1, "radius": 30},
+]
+
+
+def phong(k: float) -> list[dict]:
+    """Bản phóng k lần của bộ mảnh mẫu."""
+    ra = copy.deepcopy(MANH)
+    for m in ra:
+        if "vertices" in m:
+            m["vertices"] = [[x * k, y * k] for x, y in m["vertices"]]
+        else:
+            m["radius"] *= k
+    return ra
+
+
+def don(huong: str, s: int = 3, l: int = 2, **them) -> dict:
+    """Đơn thử hai cỡ trên khổ 700 mm."""
+    return {"W": 700, "huong": huong, **them,
+            "sizes": [{"size": "S", "sets": s, "pieces": phong(1.0)}, {"size": "L", "sets": l, "pieces": phong(1.15)}]}
+
+
+def quay(p: dict) -> dict:
+    """Mảnh quay 180 độ quanh tâm hộp bao."""
+    xs, ys = [x for x, _ in p["vertices"]], [y for _, y in p["vertices"]]
+    sx, sy = min(xs) + max(xs), min(ys) + max(ys)
+    return {**p, "vertices": [[sx - x, sy - y] for x, y in p["vertices"]]}
+
+
+class KiemTra(unittest.TestCase):
+    """Bộ kiểm tra phải bắt được từng loại lỗi (không cần lõi C++)."""
+
+    def setUp(self) -> None:
+        self.don = {"W": 700, "huong": "moi_bo", "sizes": [{"size": "S", "sets": 1, "pieces": MANH}]}
+        dat = [("than", 0, 0), ("than", 0, 200), ("tui", 0, 400)]
+        v = {m["id"]: m for m in MANH}
+        self.kq = {"placements": [
+            {"size": "S", "set_id": 1, "piece_id": i, "vertices": [[x + dx, y + dy] for x, y in v[i]["vertices"]]}
+            for i, dx, dy in dat] + [{"size": "S", "set_id": 1, "piece_id": "nut", "center": [200, 450]}]}
+
+    def loi(self, kq: dict, huong: str = "moi_bo") -> str:
+        """Gộp các thông báo lỗi."""
+        return "; ".join(kiem_tra({**self.don, "huong": huong}, kq)["errors"])
+
+    def test_dung(self) -> None:
+        r = kiem_tra(self.don, self.kq)
+        self.assertEqual(r["errors"], [])
+        self.assertAlmostEqual(r["length"], 400)
+        dt = 2 * 400 * 120 + 6000 + math.pi * 900
+        self.assertAlmostEqual(r["density"], dt / (400 * 700))
+
+    def test_huong(self) -> None:
+        mot = copy.deepcopy(self.kq)
+        mot["placements"][0] = quay(mot["placements"][0])
+        self.assertIn("ngược chiều nhau", self.loi(mot))
+        self.assertEqual(self.loi(mot, "manh_180"), "")
+        self.assertIn("một chiều", self.loi(mot, "mot_chieu"))
+        ca_bo = {"placements": [quay(p) if "vertices" in p else p for p in self.kq["placements"]]}
+        self.assertEqual(self.loi(ca_bo), "")
+        self.assertIn("một chiều", self.loi(ca_bo, "mot_chieu"))
+
+    def test_nghieng(self) -> None:
+        c, s = math.cos(0.01), math.sin(0.01)
+        ng = copy.deepcopy(self.kq)
+        p = ng["placements"][1]
+        p["vertices"] = [[c * x - s * y + 10, s * x + c * y + 1] for x, y in p["vertices"]]
+        for h in ("moi_bo", "manh_180", "mot_chieu"):
+            self.assertIn("chỉ được 0 hoặc 180", self.loi(ng, h))
+        self.assertEqual(self.loi(ng, "tu_do"), "")
+
+    def test_khe_kho_so_luong_lat(self) -> None:
+        def sua(i: int, f) -> dict:
+            k = copy.deepcopy(self.kq)
+            k["placements"][i]["vertices"] = [f(x, y) for x, y in k["placements"][i]["vertices"]]
+            return k
+        self.assertIn("khe", self.loi(sua(1, lambda x, y: [x, y - 60])))
+        self.assertIn("ngoài khổ", self.loi(sua(2, lambda x, y: [x, y + 201])))
+        self.assertIn("lật", self.loi(sua(2, lambda x, y: [120 - x, y])))
+        self.assertIn("số lượng", self.loi({"placements": self.kq["placements"][1:]}))
+        self.assertIn("số lượng", self.loi({"placements": self.kq["placements"] + [
+            {"size": "S", "set_id": 2, "piece_id": "nut", "center": [600, 600]}]}))
+
+
+class LoiCpp(unittest.TestCase):
+    """Chạy thật lõi C++; `giai` tự ném lỗi nếu bản vẽ vi phạm."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.nest = tim_hoac_build_cpp()
+        if not cls.nest:
+            raise unittest.SkipTest("không có trình biên dịch C++")
+
+    def chay(self, d: dict, t: float = 2.0) -> dict:
+        """Giải nhanh với 2 luồng."""
+        return giai(d, t, 2, nest=self.nest)
+
+    def test_bon_che_do(self) -> None:
+        for h in ("mot_chieu", "moi_bo", "manh_180", "tu_do"):
+            with self.subTest(h):
+                kq = self.chay(don(h))
+                r = kiem_tra(don(h), kq)
+                self.assertEqual(r["errors"], [])
+                self.assertAlmostEqual(r["length"], kq["length"], places=6)
+                self.assertAlmostEqual(r["density"], kq["density"], places=8)
+                self.assertGreater(kq["density"], 0.5)
+
+    def test_moi_bo_so_bo_le(self) -> None:
+        for s, l in ((1, 0), (1, 1), (7, 3), (12, 5)):
+            with self.subTest(f"{s}+{l}"):
+                self.chay(don("moi_bo", s, l))
+
+    def test_max_l(self) -> None:
+        self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])
+        self.assertFalse(self.chay(don("moi_bo", max_L=100))["fits_max_L"])
+
+    def test_dau_vao_sai(self) -> None:
+        with self.assertRaises(ValueError):
+            giai(don("ngang"), 1, 1, nest=self.nest)
+        to = don("moi_bo")
+        to["W"] = 80  # mảnh cao 150 mm không vừa khổ
+        with self.assertRaisesRegex(RuntimeError, "không vừa"):
+            self.chay(to)
+        with self.assertRaisesRegex(RuntimeError, "rỗng"):
+            self.chay(don("moi_bo", 0, 0))
+
+
+if __name__ == "__main__":
+    unittest.main()
