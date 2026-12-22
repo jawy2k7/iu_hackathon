@@ -627,6 +627,101 @@ double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
   return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.cell->cost(h.u, h.v);
 }
 
+int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const {
+  prepare_row_w(i);
+  near_.clear();
+  cand_x_.clear();
+  const NfpTable::View* row = tab_->row(tm.nfp_id);
+  const float* b0 = axis == 0 ? by0_.data() : bx0_.data();
+  const float* b1 = axis == 0 ? by1_.data() : bx1_.data();
+  const std::vector<double>&op = axis == 0 ? oy_ : ox_, &ol = axis == 0 ? ox_ : oy_;
+  const double t0 = axis == 0 ? tm.box.y0 : tm.box.x0, t1 = axis == 0 ? tm.box.y1 : tm.box.x1;
+  const int n = static_cast<int>(items.size());
+  // Bản vẽ tuần hoàn: cộng cả ảnh dời ± chu kỳ. Trục x thì dời khoảng cắt, trục y thì dời vị trí đường cắt.
+  auto collect = [&](double cut) {
+    const float c0 = static_cast<float>(cut + t0 - kGap), c1 = static_cast<float>(cut + t1 + kGap);
+    constexpr int kLane = 8;
+    for (int s = 0; s < n; s += kLane) {
+      const int m = std::min(kLane, n - s);
+      int hit[kLane] = {}, any = 0;
+      if (m == kLane) {
+        for (int q = 0; q < kLane; ++q) hit[q] = -static_cast<int>((b1[s + q] >= c0) & (b0[s + q] <= c1));
+        for (int q = 0; q < kLane; ++q) any |= hit[q];
+        if (!any) continue;
+      } else {
+        for (int q = 0; q < m; ++q) hit[q] = b1[s + q] >= c0 && b0[s + q] <= c1;
+      }
+      for (int q = 0; q < m; ++q) {
+        const int j = s + q;
+        if (!hit[q] || j == i || nid_[j] < 0) continue;
+        const Nfp* f = row[nid_[j]].get();
+        if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
+        __builtin_prefetch(reinterpret_cast<const char*>(f) + 64);
+        near_.push_back({j, f, row[nid_[j]].sign, cut, 0.0});
+      }
+    }
+  };
+  if (periodic && axis == 1) {
+    for (int m = -1; m <= 1; ++m) collect(at + m * strip);
+  } else {
+    collect(at);
+  }
+  // Hàm chồng dọc đường quét là tổng các hình thang; mỗi chỗ gãy cộng (dốc, chặn) vào ô chứa nó rồi cộng dồn.
+  constexpr double kBin = 4.0;
+  const int nb = static_cast<int>((hi - lo) / kBin) + 2;
+  bin_.assign(static_cast<size_t>(nb), {0.0, 0.0});
+  const double off = 1.0 - lo / kBin;
+  auto add = [&](double x, double slope) {
+    const int b = std::max(0, static_cast<int>(x * (1.0 / kBin) + off));
+    if (b >= nb) return;
+    bin_[b][0] += slope;
+    bin_[b][1] -= slope * x;
+  };
+  const int shifts = periodic && axis == 0 ? 1 : 0;
+  for (size_t q = 0; q < near_.size(); ++q) {
+    if (q + 4 < near_.size()) near_[q + 4].f->prefetch_slice(axis, near_[q + 4].s * (op[near_[q + 4].j] - near_[q + 4].cut));
+    const Near& c = near_[q];
+    if (!c.f->ok()) continue;
+    const double w = c.f->scale() * row_w_[c.j];
+    c.f->slice(axis, c.s * (op[c.j] - c.cut), [&](double a, double b, double edge) {
+      const double d = std::min(edge, 0.5 * (b - a));  // sườn lên, đỉnh phẳng, sườn xuống
+      for (int m = -shifts; m <= shifts; ++m) {
+        const double base = ol[c.j] + m * strip, l = c.s > 0 ? base - b : base + a, r = c.s > 0 ? base - a : base + b;
+        if (r < lo || l > hi) continue;
+        add(l, w);
+        add(l + d, -w);
+        add(r - d, -w);
+        add(r, w);
+        if (l >= lo) cand_x_.push_back(l);
+        if (r <= hi) cand_x_.push_back(r);
+      }
+    });
+  }
+  double sl = 0, ic = 0;
+  for (auto& b : bin_) {
+    b[0] = sl += b[0];
+    b[1] = ic += b[1];
+  }
+  cand_x_.push_back(lo);
+  cand_x_.push_back(hi);
+  double best[8];
+  int got = 0;
+  k = std::min(k, 8);
+  for (const double x : cand_x_) {
+    const auto& b = bin_[std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1)];
+    const double val = b[0] * x + b[1];
+    if (got == k && val >= best[k - 1]) continue;
+    int p = got < k ? got++ : k - 1;
+    for (; p > 0 && best[p - 1] > val; --p) {
+      best[p] = best[p - 1];
+      out[p] = out[p - 1];
+    }
+    best[p] = val;
+    out[p] = x;
+  }
+  return got;
+}
+
 double Layout::eval(int i, const Placed& cand, double upper) const {
   prepare_row_w(i);
   double cost = 0;

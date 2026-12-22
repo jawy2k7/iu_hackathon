@@ -213,6 +213,71 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost) {
         c.c11 = corner_cost(i + 1, j + 1);
       }
     }
+  make_slices();
+}
+
+void Nfp::make_slices() {
+  constexpr double g = 1.0;
+  double lo[2] = {1e300, 1e300}, hi[2] = {-1e300, -1e300};
+  for (const Edge& e : edges_) {
+    lo[0] = std::min({lo[0], e.ax, e.bx});
+    hi[0] = std::max({hi[0], e.ax, e.bx});
+    lo[1] = std::min({lo[1], e.ay, e.by});
+    hi[1] = std::max({hi[1], e.ay, e.by});
+  }
+  double deepest = 1.0;
+  std::vector<double> cross_at;
+  std::vector<std::array<double, 2>> iv;
+  for (int axis = 0; axis < 2; ++axis) {
+    const int o = 1 - axis;
+    s0_[axis] = lo[o] - g;
+    sinv_[axis] = (kSlices - 1) / (hi[o] - lo[o] + 2 * g);
+    for (int k = 0; k < kSlices; ++k) {
+      start_.push_back(static_cast<uint16_t>(span_.size()));
+      const double at = s0_[axis] + k / sinv_[axis];
+      cross_at.clear();
+      iv.clear();
+      for (const Edge& e : edges_) {
+        const double pa = axis == 0 ? e.ax : e.ay, pb = axis == 0 ? e.bx : e.by;    // dọc đường cắt
+        const double qa = (axis == 0 ? e.ay : e.ax) - at, qb = (axis == 0 ? e.by : e.bx) - at;
+        if ((qa > 0) != (qb > 0)) cross_at.push_back(pa - qa * (pb - pa) / (qb - qa));
+        if (std::min(qa, qb) >= g || std::max(qa, qb) <= -g) continue;
+        // giao của đường cắt với dải rộng g quanh cạnh: hai hình tròn đầu mút và hình chữ nhật ở giữa
+        double a = 1e300, b = -1e300;
+        for (const auto& [p, q] : {std::pair{pa, qa}, std::pair{pb, qb}})
+          if (std::fabs(q) < g) {
+            const double r = std::sqrt(g * g - q * q);
+            a = std::min(a, p - r);
+            b = std::max(b, p + r);
+          }
+        const double dp = pb - pa, dq = qb - qa, len = std::sqrt(dp * dp + dq * dq);
+        for (double sg : {-1.0, 1.0}) {  // hai cạnh dài của hình chữ nhật
+          const double op = -sg * g * dq / len, oq = sg * g * dp / len;
+          const double ra = qa + oq, rb = qb + oq;
+          if ((ra > 0) != (rb > 0)) {
+            const double x = pa + op - ra * dp / dq;
+            a = std::min(a, x);
+            b = std::max(b, x);
+          }
+        }
+        if (a <= b) iv.push_back({a, b});
+      }
+      std::sort(cross_at.begin(), cross_at.end());
+      for (size_t c = 0; c + 1 < cross_at.size(); c += 2) iv.push_back({cross_at[c], cross_at[c + 1]});
+      std::sort(iv.begin(), iv.end());
+      const double edge = std::min(k, kSlices - 1 - k) / sinv_[axis];
+      for (size_t c = 0; c < iv.size();) {
+        double a = iv[c][0], b = iv[c][1];
+        for (++c; c < iv.size() && iv[c][0] <= b; ++c) b = std::max(b, iv[c][1]);
+        span_.push_back({static_cast<float>(a), static_cast<float>(b)});
+        deepest = std::max(deepest, std::min(edge, 0.5 * (b - a)));
+      }
+    }
+    start_.push_back(static_cast<uint16_t>(span_.size()));
+  }
+  float top = 0;
+  for (const Cell& c : cells_) top = std::max(top, c.c00);
+  scale_ = static_cast<float>(top / deepest);
 }
 
 struct NfpTable::Shapes {

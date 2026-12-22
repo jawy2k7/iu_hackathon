@@ -590,6 +590,8 @@ struct Opts {
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
   int nfp = 1;            // tính sẵn vùng va chạm từng cặp mảnh (0: thử va chạm trực tiếp như cũ)
   int check_nfp = 0;      // > 0: chỉ so phép thử NFP với phép thử trực tiếp ở chừng này vị trí ngẫu nhiên
+  int scan = -1;          // số đường quét trên NFP mỗi lần tìm chỗ (0: lấy mẫu ngẫu nhiên như cũ; < 0: tự chọn)
+  int scan_top = 2, scan_near = 0;  // xem SearchParams
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
@@ -672,6 +674,10 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   apply_config(config_index("fine"), pp, P);
   P.nen = a.nen;
   P.sep_no_improve = a.ni;
+  // Quét 3 đường: mot_chieu +0,75 +- 0,32, moi_bo +0,20 +- 0,21 điểm (8 đơn kiểm x 2 hạt giống, 40 giây, 4 luồng).
+  P.scan_lines = a.scan >= 0 ? a.scan : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 3 : 0);
+  P.scan_top = a.scan_top;
+  P.scan_focused = a.scan_near;
   if (o.dir != Dir::TuDo) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
   preprocess(inst, pp);
   if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
@@ -740,7 +746,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
-  // Mới đo ở hai chế độ khóa góc: +0,18 +- 0,08 điểm (8 đơn chưa dùng để chỉnh x 2 chế độ x 2 hạt giống).
+  // Ép 20 giây từ cùng xuất phát: +0,18 +- 0,08 điểm; chạy cả lượt 75 giây, 8 luồng: 0,00 +- 0,06 (không thấy lợi).
   const double win = a.win >= 0 ? a.win : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 0.5 : 0.0);
   if (win > 0) {
     Marker M;
@@ -832,6 +838,9 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--ni") a.ni = std::atoi(val());
     else if (k == "--nfp") a.nfp = std::atoi(val());
     else if (k == "--thu-nfp") a.check_nfp = std::atoi(val());
+    else if (k == "--quet") a.scan = std::atoi(val());
+    else if (k == "--quet-top") a.scan_top = std::atoi(val());
+    else if (k == "--quet-gan") a.scan_near = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;

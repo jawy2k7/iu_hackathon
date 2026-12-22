@@ -163,6 +163,19 @@ class LoiCpp(unittest.TestCase):
                 self.assertIn("ép từng đoạn", r.stderr)
                 self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
 
+    def test_quet_duong_thang(self) -> None:
+        """Quét đường thẳng trên NFP (mặc định) và lấy mẫu ngẫu nhiên (--quet 0) đều cho bản vẽ hợp lệ."""
+        de = json.loads(next(JEAN.parent.glob("r03*.json")).read_text(encoding="utf-8"))
+        don = tao_don(de, {"S": 1, "M": 2}, "mot_chieu")
+        for co in ([], ["--quet", "0"]):
+            with self.subTest(co), tempfile.TemporaryDirectory() as tmp:
+                vao, ra = Path(tmp) / "don.json", Path(tmp) / "ra.json"
+                vao.write_text(json.dumps(don), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(ra), "--time", "6", "--threads", "2", *co],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
+
     def test_max_l(self) -> None:
         self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])
         self.assertFalse(self.chay(don("moi_bo", max_L=100))["fits_max_L"])

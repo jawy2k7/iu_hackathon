@@ -2,7 +2,10 @@
 // Với A đứng yên và B dời một đoạn t, hai mảnh chồng nhau đúng khi t nằm trong A ⊕ (−B), và khoảng cách giữa
 // chúng bằng khoảng cách từ t tới vùng đó. Vì vậy thử va chạm chỉ còn là thử một điểm với một đa giác.
 #pragma once
+#include <algorithm>
+#include <array>
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -72,6 +75,29 @@ class Nfp {
     if (in || d2 < (g - kTol) * (g - kTol)) return 1;
     return d2 > (g + kTol) * (g + kTol) ? 0 : -1;
   }
+  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y), ở tọa độ `at` của
+  // trục kia. Gọi f(lo, hi, depth) cho từng khoảng; nội suy giữa hai lát gần nhất nên chỉ dùng để đề xuất vị trí.
+  template <class F>
+  void slice(int axis, double at, F&& f) const {
+    const double k = (at - s0_[axis]) * sinv_[axis];
+    if (!(k >= 0 && k < kSlices - 1)) return;
+    const int a = static_cast<int>(k);
+    const float w = static_cast<float>(k - a);
+    const uint16_t* st = &start_[axis * (kSlices + 1) + a];
+    const float edge = static_cast<float>(std::min(k, kSlices - 1 - k) / sinv_[axis]);  // độ sâu theo trục kia
+    if (st[1] - st[0] == st[2] - st[1]) {
+      for (int p = st[0], q = st[1]; p < st[1]; ++p, ++q)
+        f((1 - w) * span_[p][0] + w * span_[q][0], (1 - w) * span_[p][1] + w * span_[q][1], edge);
+    } else {
+      const int r = w < 0.5f ? 0 : 1;
+      for (int p = st[r]; p < st[r + 1]; ++p) f(span_[p][0], span_[p][1], edge);
+    }
+  }
+  void prefetch_slice(int axis, double at) const {
+    const double k = (at - s0_[axis]) * sinv_[axis];
+    if (k >= 0 && k < kSlices - 1) __builtin_prefetch(&start_[axis * (kSlices + 1) + static_cast<int>(k)]);
+  }
+  float scale() const { return scale_; }  // độ chồng tương ứng 1 mm chồng sâu
   int n_edges() const { return static_cast<int>(edges_.size()); }
 
  private:
@@ -85,6 +111,12 @@ class Nfp {
   std::vector<Cell> cells_;
   std::vector<uint16_t> idx_;
   std::vector<Edge> edges_;
+  static constexpr int kSlices = 64;
+  double s0_[2] = {0, 0}, sinv_[2] = {0, 0};
+  float scale_ = 1;
+  std::vector<uint16_t> start_;
+  std::vector<std::array<float, 2>> span_;
+  void make_slices();
 };
 
 // Bảng NFP của một bộ loại mảnh; mỗi cặp chỉ được tính khi cần tới lần đầu, nhiều luồng dùng chung.
