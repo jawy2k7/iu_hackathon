@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Kế hoạch cắt vải</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<p id="xem-thu" class="dai-xem-thu" hidden>Bản xem thử, dữ liệu có sẵn</p>
+<header>
+  <h1>Kế hoạch cắt vải</h1>
+  <p class="mo-ta">Nhập đơn hàng, máy tính giúp nên cắt mấy lần và tốn bao nhiêu vải.</p>
+  <dl class="tu-dien">
+    <div><dt>Một lần cắt</dt><dd>một lần trải chồng vải lên bàn rồi cắt cả chồng</dd></div>
+    <div><dt>Sơ đồ</dt><dd>cách xếp các mảnh rập trên vải</dd></div>
+    <div><dt>Bộ</dt><dd>đủ mảnh cho một sản phẩm</dd></div>
+    <div><dt>Độ phủ</dt><dd>phần vải thành sản phẩm</dd></div>
+  </dl>
+</header>
+<noscript><p class="bao loi">Trang này cần bật JavaScript.</p></noscript>
+<div id="loi-khoi-dong" class="bao loi" role="alert" hidden><span id="chu-khoi-dong"></span> <button type="button" id="thu-lai" class="nut-phu">Thử lại</button></div>
+
+<main>
+<form id="bieu-mau" novalidate hidden aria-label="Nhập đơn">
+  <section class="the">
+    <h2>1. Rập</h2>
+    <div data-truong>
+      <label for="o-mau">Mẫu có sẵn</label>
+      <select id="o-mau"></select>
+    </div>
+    <div data-truong>
+      <label for="o-file">Hoặc tải file rập (JSON)</label>
+      <input type="file" id="o-file" accept=".json,application/json">
+    </div>
+    <p id="tom-rap" class="mo-ta" aria-live="polite"></p>
+    <div id="hinh-rap" class="hinh-rap" tabindex="0" role="group" aria-label="Hình các mảnh rập"></div>
+  </section>
+
+  <section class="the">
+    <h2>2. Cỡ và số lượng</h2>
+    <div class="dau-co" aria-hidden="true"><span></span><span>Cỡ</span><span>Số bộ cần</span></div>
+    <div id="bang-co"></div>
+    <div class="hang">
+      <div id="nut-nhanh" class="hang" role="group" aria-label="Thêm nhanh cỡ">
+        <button type="button" class="nut-phu">S</button><button type="button" class="nut-phu">M</button>
+        <button type="button" class="nut-phu">L</button><button type="button" class="nut-phu">XL</button>
+      </div>
+      <button type="button" id="them-co" class="nut-phu">Thêm cỡ khác</button>
+    </div>
+    <p class="tong">Tổng: <strong id="tong-bo">0</strong> bộ</p>
+    <details id="nang-cao">
+      <summary>Nâng cao: tỉ lệ phóng từng cỡ</summary>
+      <p id="ghi-ti-le" class="mo-ta"></p>
+      <div class="dong-ti-le dau" aria-hidden="true"><span>Cỡ</span><span>Dài %</span><span>Ngang %</span></div>
+      <div id="bang-ti-le"></div>
+    </details>
+  </section>
+
+  <section class="the">
+    <h2>3. Vải và bàn</h2>
+    <div class="luoi-3">
+      <div data-truong><label for="o-kho">Khổ vải (cm)</label><input id="o-kho" inputmode="decimal" autocomplete="off"></div>
+      <div data-truong><label for="o-ban">Bàn dài (m)</label><input id="o-ban" inputmode="decimal" autocomplete="off"></div>
+      <div data-truong><label for="o-max-lop">Số lớp tối đa</label><input id="o-max-lop" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <fieldset>
+      <legend>Hướng mảnh trên vải</legend>
+      <div id="cac-huong" class="cac-huong"></div>
+    </fieldset>
+  </section>
+
+  <section class="the">
+    <h2>4. Độ co</h2>
+    <div data-truong><label for="o-wash">Mức wash (giặt)</label><select id="o-wash"></select></div>
+    <div class="luoi-2">
+      <div data-truong><label for="o-co-doc">Co dọc (%)</label><input id="o-co-doc" inputmode="decimal" autocomplete="off"></div>
+      <div data-truong><label for="o-co-ngang">Co ngang (%)</label><input id="o-co-ngang" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <p class="mo-ta">Rập đã bù co rồi thì để 0.</p>
+    <p id="ghi-co-tu-do" class="mo-ta" hidden>Đang chọn xoay tự do nên co ngang phải bằng co dọc.</p>
+  </section>
+
+  <section class="the">
+    <details id="tuy-chon">
+      <summary>Tùy chọn khác</summary>
+      <div class="luoi-2">
+        <div data-truong><label for="o-max-lan">Số lần cắt tối đa</label><input id="o-max-lan" inputmode="numeric"></div>
+        <div data-truong><label for="o-max-bo">Số bộ tối đa mỗi sơ đồ</label><input id="o-max-bo" inputmode="numeric"></div>
+        <div data-truong><label for="o-min-lop">Số lớp tối thiểu</label><input id="o-min-lop" inputmode="numeric"></div>
+        <div data-truong><label for="o-cat-du">Cho cắt dư (%)</label><input id="o-cat-du" inputmode="decimal"></div>
+        <div data-truong><label for="o-dau-ban">Thừa hai đầu (cm)</label><input id="o-dau-ban" inputmode="decimal"></div>
+        <div data-truong><label for="o-giay">Thời gian tính</label><select id="o-giay"></select></div>
+      </div>
+      <label class="o-kiem"><input type="checkbox" id="o-lop-chan"> Số lớp phải chẵn</label>
+    </details>
+    <div data-truong><label for="o-ten-don">Tên đơn (không bắt buộc)</label><input id="o-ten-don" maxlength="80" autocomplete="off"></div>
+  </section>
+
+  <p id="loi-gui" class="loi-o" role="alert"></p>
+  <button type="submit" id="nut-tinh" class="nut-chinh">Lập kế hoạch cắt</button>
+  <p id="ghi-xem-thu" class="mo-ta" hidden>Bản xem thử không có máy tính toán phía sau nên không tính đơn mới được.</p>
+</form>
+
+<div id="vung-ket-qua">
+  <p id="thong-bao" class="an" aria-live="polite"></p>
+  <p id="mat-mang" class="bao chu-y" role="status" hidden></p>
+
+  <section id="dau-don" class="dau-don" hidden>
+    <h2 id="ten-don"></h2>
+    <p id="tom-don" class="mo-ta"></p>
+  </section>
+
+  <p id="loi-don" class="bao loi" role="alert" hidden></p>
+  <ul id="canh-bao" class="bao chu-y" hidden></ul>
+
+  <section id="tien-do" class="the" hidden>
+    <p id="buoc" class="buoc" aria-live="polite"></p>
+    <div class="hang-thanh"><progress id="thanh" max="100" value="0" aria-label="Tiến độ tính"></progress><span id="phan-tram"></span></div>
+    <div class="hang giua"><span id="con-lai" class="mo-ta"></span><button type="button" id="nut-dung" class="nut-phu">Dừng</button></div>
+  </section>
+
+  <p id="dang-mo" class="the" hidden>Đang mở…</p>
+
+  <section id="trong" class="the">
+    <h2>Bắt đầu thế nào</h2>
+    <ol class="ba-buoc">
+      <li><strong>Chọn rập.</strong> Lấy mẫu có sẵn hoặc tải file của bạn.</li>
+      <li><strong>Nhập số bộ từng cỡ,</strong> khổ vải và chiều dài bàn.</li>
+      <li><strong>Bấm “Lập kế hoạch cắt”.</strong> Đợi vài phút là có kết quả.</li>
+    </ol>
+    <button type="button" id="don-mau" class="nut-phu" disabled>Dùng đơn mẫu</button>
+    <p class="mo-ta">Đơn mẫu: S 37, M 83, L 61.</p>
+  </section>
+
+  <div id="ket-qua" hidden>
+    <section class="the noi-bat">
+      <p id="tam-thoi" class="nhan tam" hidden>Tạm thời, đang cải thiện</p>
+      <p id="ket-luan" class="ket-luan" aria-live="polite"></p>
+      <p id="so-sanh"></p>
+      <p id="tien-vai" class="mo-ta"></p>
+      <button type="button" id="ve-goi-y" class="nut-phu" hidden>Quay về phương án nên chọn</button>
+    </section>
+
+    <section id="khoi-phuong-an" class="the">
+      <h3>Chọn phương án</h3>
+      <div class="uu-tien">
+        <div id="khoi-quy-doi">
+        <label for="quy-doi">Để bớt một lần cắt, tôi chấp nhận tốn thêm tối đa <strong id="chu-quy-doi">1,0 m</strong> vải <span id="tien-quy-doi"></span></label>
+        <input type="range" id="quy-doi" min="0" max="20" step="0.5" value="1">
+        <div class="hai-dau"><span>Ưu tiên ít vải</span><span>Ưu tiên ít lần cắt</span></div>
+        </div>
+        <div class="gia"><label for="o-gia">Giá vải (đồng/m, nếu muốn tính tiền)</label><input id="o-gia" inputmode="numeric" autocomplete="off" placeholder="Ví dụ 85.000"></div>
+      </div>
+      <div id="cac-the" class="cac-the" role="group" aria-label="Các phương án"></div>
+      <div id="khung-bieu-do">
+        <svg id="bieu-do" role="group" aria-label="Biểu đồ tổng vải theo số lần cắt"></svg>
+        <p id="ghi-truc" class="mo-ta"></p>
+      </div>
+    </section>
+
+    <section class="the">
+      <h3 id="ten-ke-hoach">Kế hoạch cắt</h3>
+      <table>
+        <thead><tr><th scope="col">Sơ đồ</th><th scope="col">Mỗi lớp có (số bộ, cỡ)</th><th scope="col" class="so">Số lớp</th><th scope="col" class="so">Dài sơ đồ</th><th scope="col" class="so">Độ phủ</th><th scope="col" class="so">Vải</th></tr></thead>
+        <tbody id="than-bang"></tbody>
+      </table>
+      <p id="tong-ket" class="tong"></p>
+      <ul id="du-tung-co" class="chu-giai"></ul>
+      <div class="hang tai">
+        <a id="tai-csv" class="nut-phu" download>Tải bảng (CSV)</a>
+        <a id="tai-json" class="nut-phu" download>Tải dữ liệu (JSON)</a>
+        <button type="button" id="nut-in" class="nut-phu">In</button>
+      </div>
+    </section>
+
+    <section id="khoi-so-do" class="the">
+      <h3>Xem sơ đồ</h3>
+      <div id="chon-so-do" class="hang nhom" role="group" aria-label="Chọn sơ đồ"></div>
+      <p id="mo-ta-so-do" class="mo-ta"></p>
+      <div class="hang giua">
+        <div class="hang nhom" role="group" aria-label="Tô màu">
+          <button type="button" id="to-co" aria-pressed="true">Theo cỡ</button>
+          <button type="button" id="to-huong" aria-pressed="false">Theo hướng</button>
+        </div>
+        <div class="hang">
+          <button type="button" id="thu-nho" class="nut-phu vuong" aria-label="Thu nhỏ">−</button>
+          <button type="button" id="phong-to" class="nut-phu vuong" aria-label="Phóng to">+</button>
+          <button type="button" id="vua-khung" class="nut-phu">Vừa khung</button>
+        </div>
+      </div>
+      <ul id="chu-giai" class="chu-giai"></ul>
+      <div id="khung-so-do" class="khung-so-do">
+        <canvas tabindex="0" role="img" aria-label="Hình sơ đồ. Phím mũi tên để kéo, cộng trừ để phóng, số 0 để vừa khung."></canvas>
+        <div class="nhan-manh" hidden></div>
+      </div>
+      <p id="loi-so-do" class="loi-o" role="alert"></p>
+      <p id="bo-chon" class="mo-ta" aria-live="polite"></p>
+      <p class="mo-ta">Lăn chuột hoặc chụm hai ngón để phóng. Kéo để xem chỗ khác.</p>
+      <div id="tai-so-do" class="hang tai">
+        <a id="tai-svg" class="nut-phu" download>Tải sơ đồ này (SVG)</a>
+        <a id="tai-dxf" class="nut-phu" download>Tải sơ đồ này (DXF)</a>
+      </div>
+    </section>
+
+    <div id="in-so-do" aria-hidden="true"></div>
+  </div>
+
+  <details class="the lich-su">
+    <summary>Các lần đã chạy <span id="so-cu"></span></summary>
+    <ul id="ds-cu"></ul>
+  </details>
+</div>
+</main>
+<script src="/static/goi.js"></script>
+<script src="/static/chung.js"></script>
+<script src="/static/sodo.js"></script>
+<script src="/static/nhap.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

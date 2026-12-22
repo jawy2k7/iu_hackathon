@@ -1,0 +1,399 @@
+/* Cột "Nhập đơn": rập, cỡ, vải, độ co, tùy chọn. */
+const Nhap = (() => {
+  let cauHinh = null;
+  let rap = null;          // {kieu:'mau'|'pieces'|'sizes', mau, pieces, sizes}
+  let dong = [];           // {ten, sl, dai, ngang, suaTiLe}
+  let luotRap = 0;
+  let dangGui = false;
+  let khiGui = () => {};
+
+  /* ô: khóa cài đặt, hệ số đổi từ đơn vị trên trang sang đơn vị máy chủ, số nguyên */
+  const O = {
+    kho_mm: ['o-kho', 10, false, 'cm'], dai_ban_mm: ['o-ban', 1000, false, 'm'], max_lop: ['o-max-lop', 1, true, 'lớp'],
+    co_doc: ['o-co-doc', 1, false, '%'], co_ngang: ['o-co-ngang', 1, false, '%'],
+    max_lan_cat: ['o-max-lan', 1, true, 'lần'], max_bo: ['o-max-bo', 1, true, 'bộ'], min_lop: ['o-min-lop', 1, true, 'lớp'],
+    cat_du: ['o-cat-du', 1, false, '%'], dau_ban_mm: ['o-dau-ban', 10, false, 'cm'],
+  };
+
+  const MO_TA_HUONG = {
+    mot_chieu: 'Mọi mảnh quay cùng chiều. Cho vải tuyết, vải hoa một chiều.',
+    moi_bo: 'Các mảnh của một bộ cùng chiều, bộ khác được quay ngược.',
+    manh_180: 'Mảnh nào cũng được quay ngược. Cho vải trơn.',
+    tu_do: 'Xoay mọi góc. Chỉ cho vải không có canh.',
+  };
+
+  function hinhHuong(id) {
+    const svg = el('svg:svg', { viewBox: '0 0 64 32', width: 64, height: 32, 'aria-hidden': 'true', class: 'mui-ten' });
+    const ten = (x, y, goc) => svg.append(el('svg:path', { d: 'M0-11 L6-2 H2 V11 H-2 V-2 H-6 Z', transform: `translate(${x} ${y}) rotate(${goc}) scale(.9)` }));
+    if (id === 'mot_chieu') [12, 32, 52].forEach((x) => ten(x, 16, 0));
+    else if (id === 'moi_bo') {
+      ten(10, 16, 0); ten(22, 16, 0); ten(42, 16, 180); ten(54, 16, 180);
+      svg.append(el('svg:path', { d: 'M32 3 V29', class: 'vach' }));
+    } else if (id === 'manh_180') [[10, 0], [24, 180], [40, 0], [54, 180]].forEach(([x, g]) => ten(x, 16, g));
+    else [[10, 20], [25, 115], [41, 235], [55, 310]].forEach(([x, g]) => ten(x, 16, g));
+    return svg;
+  }
+
+  const huongChon = () => (document.querySelector('input[name="huong"]:checked') || {}).value;
+
+  function datLoi(o, chu) {
+    const cho = o.closest('[data-truong]');
+    let p = cho.querySelector(':scope > .loi-o');
+    if (!chu) {
+      o.removeAttribute('aria-invalid');
+      o.removeAttribute('aria-describedby');
+      if (p) p.remove();
+      return;
+    }
+    if (!p) { p = el('p', { class: 'loi-o', id: 'loi-' + Math.random().toString(36).slice(2, 8) }); cho.append(p); }
+    p.textContent = chu;
+    o.setAttribute('aria-invalid', 'true');
+    o.setAttribute('aria-describedby', p.id);
+  }
+
+  function xoaHetLoi() {
+    $('bieu-mau').querySelectorAll('[aria-invalid]').forEach((o) => datLoi(o, null));
+    $('loi-gui').textContent = '';
+  }
+
+  /* ---------- Rập ---------- */
+  function kiemManh(ds) {
+    if (!Array.isArray(ds) || !ds.length) throw new Error('Không thấy mảnh rập nào trong file.');
+    if (ds.length > 500) throw new Error('File có quá nhiều mảnh (hơn 500).');
+    for (const p of ds) {
+      const tron = typeof p?.radius === 'number' && p.radius > 0;
+      const daGiac = Array.isArray(p?.vertices) && p.vertices.length >= 3 &&
+        p.vertices.every((v) => Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1]));
+      if (p?.id === undefined || !(Number.isInteger(p.quantity) && p.quantity > 0) || !(tron || daGiac))
+        throw new Error('Có mảnh thiếu tên, số lượng hoặc hình. Kiểm tra lại file.');
+    }
+    return ds;
+  }
+
+  function hinhManh(p) {
+    let hinh, hop;
+    if (p.radius) {
+      hop = [-p.radius, -p.radius, 2 * p.radius, 2 * p.radius];
+      hinh = el('svg:circle', { cx: 0, cy: 0, r: p.radius });
+    } else {
+      const xs = p.vertices.map((v) => v[0]), ys = p.vertices.map((v) => -v[1]);
+      hop = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs) || 1, Math.max(...ys) - Math.min(...ys) || 1];
+      hinh = el('svg:polygon', { points: p.vertices.map((v) => v[0] + ',' + (-v[1])).join(' ') });
+    }
+    return el('figure', { title: String(p.id) },
+      el('svg:svg', { viewBox: hop.join(' '), 'aria-hidden': 'true' }, hinh),
+      el('figcaption', { chu: `${p.id}${p.quantity > 1 ? ' ×' + p.quantity : ''}` }));
+  }
+
+  function hienManh() {
+    const vung = $('hinh-rap');
+    vung.textContent = '';
+    $('tom-rap').textContent = '';
+    if (!rap) return;
+    const ds = rap.kieu === 'sizes' ? rap.sizes[0].pieces : rap.pieces;
+    ds.slice(0, 60).forEach((p) => vung.append(hinhManh(p)));
+    const tong = ds.reduce((a, p) => a + p.quantity, 0);
+    let chu = `Một bộ có ${soVN(tong)} mảnh.`;
+    if (rap.kieu === 'sizes') chu = `File có rập riêng cho ${rap.sizes.length} cỡ. Hình dưới là cỡ ${rap.sizes[0].size}. ` + chu;
+    if (ds.length > 60) chu += ` Chỉ hiện 60 hình đầu.`;
+    $('tom-rap').textContent = chu;
+  }
+
+  function datRap(moi) {
+    const truoc = rap && rap.kieu;
+    rap = moi;
+    if (moi && moi.kieu === 'sizes') {
+      const cu = new Map(dong.map((d) => [d.ten, d.sl]));
+      dong = moi.sizes.map((s) => ({ ten: s.size, sl: cu.get(s.size) || '', dai: '100', ngang: '100' }));
+    } else if (truoc === 'sizes') dong = [dongMoi('S'), dongMoi('M'), dongMoi('L')];
+    hienManh();
+    veBang();
+  }
+
+  async function chonMau(id) {
+    const luot = ++luotRap;
+    rap = null;
+    hienManh();
+    $('tom-rap').textContent = 'Đang tải rập…';
+    try {
+      const dl = await goi('/api/mau/' + encodeURIComponent(id));
+      if (luot !== luotRap) return;
+      datRap({ kieu: 'mau', mau: id, pieces: dl.pieces });
+      datLoi($('o-mau'), null);
+    } catch (e) {
+      if (luot === luotRap) { $('tom-rap').textContent = ''; datLoi($('o-mau'), e.message); }
+    }
+  }
+
+  async function docFile(f) {
+    const o = $('o-file');
+    datLoi(o, null);
+    if (!f) return;
+    const luot = ++luotRap;
+    try {
+      if (f.size > 5e6) throw new Error('File lớn quá (hơn 5 MB).');
+      let dl;
+      try { dl = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); }
+      catch (e) { throw new Error('File này không đọc được. Cần file JSON.'); }
+      if (luot !== luotRap) return;
+      let moi;
+      if (Array.isArray(dl?.sizes)) {
+        if (!dl.sizes.length || dl.sizes.length > 8) throw new Error('File cần có từ 1 đến 8 cỡ.');
+        const ten = new Set();
+        const sizes = dl.sizes.map((s) => {
+          const size = String(s?.size ?? '').trim();
+          if (!size || ten.has(size)) throw new Error('Tên cỡ trong file bị trống hoặc trùng.');
+          ten.add(size);
+          return { size, pieces: kiemManh(s.pieces) };
+        });
+        moi = { kieu: 'sizes', sizes };
+      } else moi = { kieu: 'pieces', pieces: kiemManh(dl?.pieces) };
+      $('o-mau').value = '';
+      datRap(moi);
+      datLoi($('o-mau'), null);
+    } catch (e) {
+      datLoi(o, e.message);
+      o.value = '';
+    }
+  }
+
+  /* ---------- Cỡ và số lượng ---------- */
+  function tiLeSan(ten) {
+    const t = (cauHinh?.ti_le_co || {})[String(ten).trim().toUpperCase()] || [1, 1];
+    return t.map((x) => String(Math.round(x * 1000) / 10).replace('.', ','));
+  }
+
+  function dongMoi(ten, sl = '') {
+    const [dai, ngang] = tiLeSan(ten);
+    return { ten, sl: String(sl), dai, ngang };
+  }
+
+  const khoaCo = () => rap && rap.kieu === 'sizes';
+
+  function veBang() {
+    const bang = $('bang-co'), tl = $('bang-ti-le');
+    bang.textContent = ''; tl.textContent = '';
+    const khoa = khoaCo();
+    dong.forEach((d, i) => {
+      const ten = el('input', { type: 'text', value: d.ten, maxlength: 40, readonly: khoa, 'aria-label': `Tên cỡ, dòng ${i + 1}`, class: 'o-ten', autocomplete: 'off' });
+      const sl = el('input', { type: 'text', inputmode: 'numeric', value: d.sl, 'aria-label': `Số lượng cỡ ${d.ten || i + 1}`, class: 'o-sl', autocomplete: 'off', placeholder: khoa ? 'Bỏ qua' : 'Số bộ' });
+      const nhanTl = el('span', { class: 'ten-co', chu: d.ten || `Dòng ${i + 1}` });
+      const oDai = el('input', { type: 'text', inputmode: 'decimal', value: d.dai, disabled: khoa, 'aria-label': `Phóng chiều dài (%) cỡ ${d.ten}` });
+      const oNgang = el('input', { type: 'text', inputmode: 'decimal', value: d.ngang, disabled: khoa, 'aria-label': `Phóng chiều ngang (%) cỡ ${d.ten}` });
+      ten.addEventListener('input', () => {
+        d.ten = ten.value;
+        if (!d.suaTiLe) { [d.dai, d.ngang] = tiLeSan(d.ten); oDai.value = d.dai; oNgang.value = d.ngang; }
+        nhanTl.textContent = d.ten || `Dòng ${i + 1}`;
+        sl.setAttribute('aria-label', `Số lượng cỡ ${d.ten || i + 1}`);
+        datLoi(ten, null);
+      });
+      sl.addEventListener('input', () => { d.sl = sl.value; datLoi(sl, null); tinhTong(); });
+      oDai.addEventListener('input', () => { d.dai = oDai.value; d.suaTiLe = true; datLoi(oDai, null); });
+      oNgang.addEventListener('input', () => { d.ngang = oNgang.value; d.suaTiLe = true; datLoi(oNgang, null); });
+      const xoa = el('button', {
+        type: 'button', class: 'nut-xoa', 'aria-label': `Xóa cỡ ${d.ten || i + 1}`, chu: '×', hidden: khoa,
+        onclick: () => { dong.splice(i, 1); veBang(); $('them-co').focus(); },
+      });
+      bang.append(el('div', { class: 'dong-co', 'data-truong': true },
+        el('span', { class: 'o-mau-co', style: `background:${MAU_CO[i % 8]}`, 'aria-hidden': 'true' }), ten, sl, xoa));
+      tl.append(el('div', { class: 'dong-ti-le', 'data-truong': true }, nhanTl, oDai, oNgang));
+    });
+    const day = dong.length >= (cauHinh?.gioi_han?.so_co?.[1] || 8);
+    $('them-co').disabled = day;
+    $('nut-nhanh').hidden = khoa;
+    $('them-co').hidden = khoa;
+    $('ghi-ti-le').textContent = khoa
+      ? 'File có rập thật cho từng cỡ nên không cần phóng.'
+      : 'Chỉ là ước lượng khi không có rập từng cỡ. Cỡ M là 100%.';
+    tinhTong();
+  }
+
+  function tinhTong() {
+    const tong = dong.reduce((a, d) => a + (docSo(d.sl, true) || 0), 0);
+    $('tong-bo').textContent = soVN(tong);
+  }
+
+  function themCo(ten) {
+    if (khoaCo()) return;
+    if (ten && dong.some((d) => d.ten.trim().toUpperCase() === ten)) {
+      const i = dong.findIndex((d) => d.ten.trim().toUpperCase() === ten);
+      $('bang-co').children[i].querySelector('.o-sl').focus();
+      return;
+    }
+    if (dong.length >= 8) return;
+    dong.push(dongMoi(ten || ''));
+    veBang();
+    $('bang-co').lastElementChild.querySelector(ten ? '.o-sl' : '.o-ten').focus();
+  }
+
+  /* ---------- Hướng và độ co ---------- */
+  function dongBoCo() {
+    const td = huongChon() === 'tu_do';
+    const ngang = $('o-co-ngang');
+    ngang.readOnly = td;
+    if (td) { ngang.value = $('o-co-doc').value; datLoi(ngang, null); }
+    $('ghi-co-tu-do').hidden = !td;
+  }
+
+  const chuSo = (x) => String(Math.round(x * 1000) / 1000).replace('.', ',');
+
+  /* ---------- Gửi ---------- */
+  function docDon() {
+    xoaHetLoi();
+    let dau = null;
+    const loi = (o, chu) => { datLoi(o, chu); dau = dau || o; };
+    const gh = cauHinh.gioi_han;
+
+    if (!rap) loi($('o-mau'), 'Chọn một mẫu rập hoặc tải file lên.');
+
+    const co = [], tenDaCo = new Set();
+    const cacDong = $('bang-co').children, cacTl = $('bang-ti-le').children;
+    dong.forEach((d, i) => {
+      const oTen = cacDong[i].querySelector('.o-ten'), oSl = cacDong[i].querySelector('.o-sl');
+      const ten = d.ten.trim(), sl = docSo(d.sl, true);
+      if (khoaCo() && (sl === null || sl === 0)) return;
+      if (!ten) return loi(oTen, 'Nhập tên cỡ, hoặc xóa dòng này.');
+      if (tenDaCo.has(ten)) return loi(oTen, 'Cỡ này đã có ở dòng trên.');
+      tenDaCo.add(ten);
+      if (sl === null) return loi(oSl, 'Nhập số lượng, hoặc xóa dòng này.');
+      if (!(sl >= gh.so_luong[0] && sl <= gh.so_luong[1])) return loi(oSl, `Số lượng là số nguyên từ ${soVN(gh.so_luong[0])} đến ${soVN(gh.so_luong[1])}.`);
+      const muc = { ten, so_luong: sl };
+      if (!khoaCo()) {
+        const tl = [...cacTl[i].querySelectorAll('input')].map((o) => {
+          const v = docSo(o.value);
+          if (!(v >= 50 && v <= 200)) { loi(o, 'Tỉ lệ từ 50 đến 200%.'); $('nang-cao').open = true; }
+          return Math.round(v * 100) / 10000;
+        });
+        muc.ti_le = tl;
+      }
+      co.push(muc);
+    });
+    if (!co.length && !dau) {
+      const o = cacDong[0]?.querySelector('.o-sl');
+      if (o) loi(o, 'Nhập số lượng cho ít nhất một cỡ.');
+      else { $('loi-gui').textContent = 'Thêm ít nhất một cỡ.'; dau = $('them-co'); }
+    }
+
+    const caiDat = { ...cauHinh.mac_dinh };
+    for (const [khoa, [id, he, nguyen, donVi]] of Object.entries(O)) {
+      const o = $(id), v = docSo(o.value, nguyen);
+      const [a, b] = gh[khoa];
+      if (v === null || !(v * he >= a - 1e-9 && v * he <= b + 1e-9)) {
+        loi(o, `Nhập số từ ${chuSo(a / he)} đến ${chuSo(b / he)} ${donVi}${nguyen ? ' (số nguyên)' : ''}.`);
+        const d = o.closest('details'); if (d) d.open = true;
+      } else caiDat[khoa] = Math.round(v * he * 1000) / 1000;
+    }
+    if (caiDat.min_lop > caiDat.max_lop) { loi($('o-min-lop'), 'Số lớp tối thiểu phải nhỏ hơn số lớp tối đa.'); $('tuy-chon').open = true; }
+    caiDat.huong = huongChon();
+    caiDat.lop_chan = $('o-lop-chan').checked;
+    caiDat.giay = Number($('o-giay').value);
+
+    if (dau) { dau.focus(); return null; }
+    const thanRap = rap.kieu === 'mau' ? { mau: rap.mau }
+      : rap.kieu === 'pieces' ? { pieces: rap.pieces }
+      : { sizes: rap.sizes.filter((s) => tenDaCo.has(s.size)) };
+    const ngay = new Date().toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return { ten: $('o-ten-don').value.trim() || 'Đơn ' + ngay, rap: thanRap, co, cai_dat: caiDat };
+  }
+
+  async function gui(e) {
+    e.preventDefault();
+    if (window.XEM_THU || dangGui || !cauHinh) return;
+    const don = docDon();
+    if (!don) return;
+    dangGui = true;
+    $('nut-tinh').disabled = true;
+    $('nut-tinh').textContent = 'Đang gửi…';
+    try {
+      await khiGui(don);
+    } catch (err) {
+      $('loi-gui').textContent = err.message;
+    } finally {
+      dangGui = false;
+      $('nut-tinh').disabled = false;
+      $('nut-tinh').textContent = 'Lập kế hoạch cắt';
+    }
+  }
+
+  function donMau() {
+    xoaHetLoi();
+    const ganSl = { S: '37', M: '83', L: '61' };
+    if (khoaCo() || !rap) {
+      const id = cauHinh.mau[0]?.id;
+      rap = null;
+      dong = Object.entries(ganSl).map(([t, s]) => dongMoi(t, s));
+      if (id) { $('o-mau').value = id; chonMau(id); }
+    } else dong = Object.entries(ganSl).map(([t, s]) => dongMoi(t, s));
+    veBang();
+    $('o-ten-don').value = 'Đơn mẫu';
+    if (window.XEM_THU) return;
+    $('nut-tinh').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    $('nut-tinh').focus({ preventScroll: true });
+  }
+
+  function khoiTao(ch, baoGui) {
+    cauHinh = ch; khiGui = baoGui;
+    const md = ch.mac_dinh;
+
+    const chon = $('o-mau');
+    chon.textContent = '';
+    chon.append(el('option', { value: '', chu: 'Dùng file tải lên / chưa chọn' }));
+    ch.mau.forEach((m) => chon.append(el('option', { value: m.id, chu: `${m.ten} (${m.so_manh} mảnh)` })));
+    chon.addEventListener('change', () => {
+      $('o-file').value = '';
+      datLoi($('o-file'), null);
+      if (chon.value) chonMau(chon.value);
+      else { luotRap++; datRap(null); }
+    });
+    $('o-file').addEventListener('change', (e) => docFile(e.target.files[0]));
+
+    const vung = $('cac-huong');
+    ch.huong.forEach((h) => {
+      vung.append(el('label', { class: 'the-huong' },
+        el('input', { type: 'radio', name: 'huong', value: h.id, checked: h.id === md.huong, onchange: dongBoCo }),
+        hinhHuong(h.id),
+        el('span', { class: 'ten-huong', chu: h.ten || TEN_HUONG[h.id] || h.id }),
+        el('span', { class: 'mo-ta', chu: h.mo_ta && h.mo_ta !== '...' ? h.mo_ta : MO_TA_HUONG[h.id] || '' })));
+    });
+
+    const wash = $('o-wash');
+    ch.wash.forEach((w) => wash.append(el('option', { value: w.id, chu: w.ten })));
+    wash.append(el('option', { value: '', chu: 'Tự nhập' }));
+    wash.addEventListener('change', () => {
+      const w = ch.wash.find((x) => x.id === wash.value);
+      if (!w) return;
+      $('o-co-doc').value = chuSo(w.co_doc);
+      $('o-co-ngang').value = chuSo(w.co_ngang);
+      datLoi($('o-co-doc'), null); datLoi($('o-co-ngang'), null);
+      dongBoCo();
+    });
+
+    for (const [khoa, [id, he]] of Object.entries(O)) {
+      $(id).value = chuSo(md[khoa] / he);
+      $(id).addEventListener('input', () => datLoi($(id), null));
+    }
+    const khopWash = ch.wash.find((w) => w.co_doc === md.co_doc && w.co_ngang === md.co_ngang);
+    wash.value = khopWash ? khopWash.id : '';
+    $('o-co-doc').addEventListener('input', () => { wash.value = ''; dongBoCo(); });
+    $('o-co-ngang').addEventListener('input', () => { wash.value = ''; });
+    $('o-lop-chan').checked = md.lop_chan;
+
+    const giay = $('o-giay');
+    const [g0, g1] = ch.gioi_han.giay;
+    [60, 120, 300].filter((g) => g >= g0 && g <= g1).forEach((g) => giay.append(el('option', { value: g, chu: g / 60 + ' phút' })));
+    giay.value = String(md.giay);
+    if (!giay.value) giay.selectedIndex = giay.options.length - 1;
+
+    dong = [dongMoi('S'), dongMoi('M'), dongMoi('L')];
+    veBang();
+    dongBoCo();
+    $('them-co').addEventListener('click', () => themCo(''));
+    $('nut-nhanh').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => themCo(b.textContent)));
+    $('bieu-mau').addEventListener('submit', gui);
+    $('nut-tinh').disabled = !!window.XEM_THU;
+    $('ghi-xem-thu').hidden = !window.XEM_THU;
+    if (ch.mau[0]) { chon.value = ch.mau[0].id; chonMau(chon.value); }
+  }
+
+  return { khoiTao, donMau };
+})();

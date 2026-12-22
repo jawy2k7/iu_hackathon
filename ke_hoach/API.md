@@ -1,0 +1,63 @@
+# Hợp đồng giữa máy chủ và giao diện (kế hoạch cắt)
+
+Mọi chiều dài hình học là mm, tổng vải là mét. Lỗi trả `{"loi": "câu tiếng Việt"}` với mã 4xx.
+Trục x là chiều dài vải (canh dọc), trục y là khổ vải.
+
+## GET /api/cau-hinh
+```json
+{"mac_dinh": {"kho_mm": 1500, "dai_ban_mm": 10000, "max_lop": 80, "min_lop": 1, "max_bo": 60, "max_lan_cat": 6,
+              "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": false, "cat_du": 0, "giay": 300},
+ "gioi_han": {"kho_mm": [300, 4000], "dai_ban_mm": [500, 30000], "max_lop": [1, 500], "min_lop": [1, 500], "max_bo": [1, 200],
+              "max_lan_cat": [1, 20], "dau_ban_mm": [0, 1000], "co_doc": [0, 20], "co_ngang": [0, 20], "cat_du": [0, 20],
+              "giay": [15, 300], "so_luong": [1, 100000], "so_co": [1, 8]},
+ "huong": [{"id": "mot_chieu", "ten": "Tất cả một chiều", "mo_ta": "..."}, {"id": "moi_bo", ...}, {"id": "manh_180", ...}, {"id": "tu_do", ...}],
+ "ti_le_co": {"XS": [0.94, 0.90], "S": [0.97, 0.95], "M": [1, 1], "L": [1.03, 1.05], "XL": [1.06, 1.10]},
+ "wash": [{"id": "khong", "ten": "Không bù", "co_doc": 0, "co_ngang": 0}, {"id": "nhe", "ten": "Wash nhẹ (ví dụ)", ...}, ...],
+ "mau": [{"id": "r01_quan_jean", "ten": "Quần jean", "so_manh": 14}]}
+```
+## GET /api/mau/<id>  → `{"ten", "pieces": [{"id", "quantity", "vertices": [[x,y],…]} | {"id","quantity","radius"}]}`
+
+## POST /api/jobs
+```json
+{"ten": "Đơn thử", "rap": {"mau": "r01_quan_jean"},
+ "co": [{"ten": "S", "so_luong": 37, "ti_le": [0.97, 0.95]}, {"ten": "M", "so_luong": 83, "ti_le": [1, 1]}],
+ "cai_dat": {…các khóa trong mac_dinh, thiếu khóa nào thì lấy mặc định…}}
+```
+`rap` là một trong: `{"mau": id}`; `{"pieces": […]}` (một rập, các cỡ phóng theo `ti_le`);
+`{"sizes": [{"size": "S", "pieces": […]}, …]}` (rập thật từng cỡ: `co[].ten` phải trùng `size`, bỏ qua `ti_le`).
+Trả 200 `{"id": "20261222-191500-ab12"}`.
+
+## GET /api/jobs → `[{"id","ten","tao_luc","trang_thai","tong_bo","so_co","tom_tat": null | {"tong_vai_m","so_lan_cat","do_phu"}}]` mới nhất trước
+
+## GET /api/jobs/<id>
+```json
+{"id", "ten", "tao_luc": "2026-12-22T19:15:00+07:00", "trang_thai": "cho|chay|xong|loi|huy", "vi_tri_cho": 0,
+ "tien_do": 0.42, "giay_da_chay": 126, "giay_toi_da": 300, "buoc": "Đang xếp liền sơ đồ 5 S, 12 M", "loi": null,
+ "canh_bao": ["…"], "don": {…đúng như thân POST, rap chỉ còn tên…}, "ket_qua": null | KET_QUA}
+```
+`ket_qua` có thể xuất hiện khi còn đang chạy (phương án tạm, hợp lệ) và tốt dần lên.
+
+### KET_QUA
+```json
+{"phuong_an": [
+   {"id": "k2", "so_lan_cat": 2, "tong_vai_m": 62.58, "do_phu": 0.822, "nhan": ["it_lan_cat"],
+    "cat_du": {"S": 0, "M": 0, "L": 0},
+    "so_do": [{"id": "s1", "bo": {"S": 5, "M": 15, "L": 5}, "so_bo": 25, "tong_lop": 5, "lop_tung_lan": [5],
+               "dai_mm": 8500.2, "do_phu": 0.827, "vai_m": 42.7}]}],
+ "cat_rieng": "rieng", "ban_tam": false}
+```
+- `phuong_an` xếp theo `so_lan_cat` tăng dần và `tong_vai_m` giảm dần: phương án sau tốn thêm lần cắt nhưng ít vải hơn.
+- `nhan`: `it_lan_cat` (đầu danh sách), `it_vai` (cuối danh sách). Danh sách có thể chỉ có một phương án mang cả hai nhãn.
+- Phương án `id = "rieng"` (nhãn `cat_rieng`) là cách thường: mỗi cỡ một sơ đồ riêng, chỉ để so sánh, luôn nằm cuối mảng
+  và không theo thứ tự trên. Có thể vắng mặt.
+- `tong_vai_m` đã gồm phần thừa hai đầu mỗi lớp. `do_phu` của phương án tính trên toàn bộ vải đó.
+- Giao diện tự tính phương án **nên chọn** = nhỏ nhất của `tong_vai_m + so_lan_cat × quy_doi`, `quy_doi` là số mét vải đổi lấy
+  một lần cắt (người dùng kéo, mặc định 1), không phải chạy lại.
+
+## GET /api/jobs/<id>/so-do/<sơ đồ>.json
+`{"id", "W": 1500, "dai_mm": 8500.2, "bo": {…}, "manh": [{"co": "S", "bo": 1, "id": "ThanTruoc", "nguoc": false, "dinh": [[x,y],…]} | {…, "tam": [x,y], "r": 30}]}`
+
+## Tải file
+`/api/jobs/<id>/so-do/<sơ đồ>.svg`, `/api/jobs/<id>/so-do/<sơ đồ>.dxf`, `/api/jobs/<id>/<phương án>.csv`, `/api/jobs/<id>/ket-qua.json`
+
+## POST /api/jobs/<id>/huy, POST /api/jobs/<id>/xoa → `{"ok": true}`
