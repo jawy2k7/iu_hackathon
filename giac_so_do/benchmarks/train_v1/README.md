@@ -12,7 +12,7 @@ Các con số "82–83% khi khóa góc, ≥ 90% khi xoay tự do" của PPJ nằ
 ## 2. Nội dung (sinh bằng `sinh_train.py`, seed 2026, n = 1000)
 | Họ | Số đơn | Nguồn rập |
 |---|---:|---|
-| jeans5, chinos, shorts, somi, thun_polo, hoodie, ao_khoac, vay_dam | 757 | hình sinh bằng công thức (`mau_rap.py`), giấy phép sạch |
+| jeans5, chinos, shorts, somi, thun_polo, hoodie, ao_khoac, vay_dam | 756 | hình sinh bằng công thức (`mau_rap.py`), giấy phép sạch |
 | jeans_that | 144 | rập quần thật của đề train, phóng 4–7 size không đồng dạng (cần `--train-dir`, **không commit**) |
 | bien | 100 | 10 kiểu x 10: tròn, tròn hỗn hợp, nhiều loại (22–30), 256 đỉnh, một mảnh, lõm, bộ to, không vừa khổ, mảnh siêu nhỏ, nhỏ lẻ |
 
@@ -24,7 +24,7 @@ nhu cầu mỗi size theo dạng chuông, lệch, một size chiếm đa số, h
 ```jsonc
 { "schema": "order_v1", "id": "ord_000123", "family": "jeans5", "split": "train", "seed": "2026-123",
   "fabric": { "type": "denim", "group": "chinh|tui|phoi|keo", "width_W_mm": 1500, "gap_mm": 1.0,
-              "wash": "khong|nhe|vua|nang", "shrink_pct": {"x": 3.0, "y": 2.0},
+              "wash": "khong|nhe|vua|nang|rat_nang"  // denim co tới 8% chiều dài, "shrink_pct": {"x": 3.0, "y": 2.0},   // x = chiều dài vải (trục L), y = chiều khổ (trục W)
               "pattern_includes_shrink": false,   // true: rập đã bù co, solver KHÔNG phóng thêm
               "shade_grouping": false },
   "constraints": { "rotation_mode": "per_set_one_way|all_one_way|free", "allowed_angles_deg": [0,180] /*free: null*/,

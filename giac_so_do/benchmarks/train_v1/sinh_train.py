@@ -114,8 +114,8 @@ SAN_PHAM: dict[str, dict[str, Any]] = {
 
 # nhóm vải (một đơn chỉ cắt các mảnh của MỘT nhóm): ít loại mảnh, đúng như ràng buộc màu/loại vải
 NHOM_VAI = {"chinh": ("than", "tui", "vien"), "tui": ("tui",), "phoi": ("vien", "tui"), "keo": ("keo",)}
-VAI = {  # loại vải: khổ có thể, số lớp tối đa, độ co (x_min,x_max,y_min,y_max) theo %, mức wash
-    "denim": {"kho": (1480, 1500, 1520, 1500), "lop": (40, 50, 80), "co": {"khong": (0, 0), "nhe": (1.5, 1.0), "vua": (3.0, 2.0), "nang": (5.0, 3.0)}},
+VAI = {  # loại vải: khổ có thể, số lớp tối đa, mức wash -> độ co (x, y) theo %. x = chiều DÀI vải (trục L), y = chiều KHỔ (trục W)
+    "denim": {"kho": (1480, 1500, 1520, 1500), "lop": (40, 50, 80), "co": {"khong": (0, 0), "nhe": (3.0, 1.5), "vua": (5.0, 2.5), "nang": (6.5, 3.0), "rat_nang": (8.0, 4.0)}},
     "woven": {"kho": (1440, 1480, 1500, 1520), "lop": (60, 70, 80), "co": {"khong": (0, 0), "nhe": (1.0, 0.5), "vua": (2.0, 1.0)}},
     "knit": {"kho": (1650, 1750, 1800), "lop": (80, 100, 110), "co": {"vua": (3.0, 4.0), "nang": (4.0, 5.0), "nhe": (2.0, 2.5)}},
     "suit": {"kho": (1400, 1480, 1500, 1520), "lop": (20, 25, 30), "co": {"khong": (0, 0), "nhe": (0.5, 0.5)}},
