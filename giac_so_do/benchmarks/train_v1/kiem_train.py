@@ -23,6 +23,7 @@ for p in (GOC, GOC.parent):
         sys.path.insert(0, str(p))
 
 from benchmarks.train_v1.mau_rap import be_rong_nho_nhat  # noqa: E402
+from benchmarks.train_v1.sinh_train import KIEU_BIEN, rap_cat  # noqa: E402
 from src.verifier import check_input  # noqa: E402
 
 KHOA_BAT_BUOC = ("schema", "id", "family", "fabric", "constraints", "targets", "sizes", "split")
@@ -52,21 +53,47 @@ def kiem_don(don: dict) -> list[str]:
         loi.append("đơn không có size")
     tong = 0
     ten_size = set()
+    vo_nghiem = don.get("meta", {}).get("du_kien_khong_giai_duoc")
     for s in don["sizes"]:
+        ten = f"size {s['name']}"
         tong += s["demand"]
         if s["name"] in ten_size:
-            loi.append(f"trùng tên size {s['name']}")
+            loi.append(f"trùng tên {ten}")
         ten_size.add(s["name"])
-        if s["demand"] < 1:
-            loi.append(f"size {s['name']}: demand < 1")
-        for v in check_input(de_cuoc_thi(don, s)):
-            loi.append(f"size {s['name']}: {v}")
-        if not don.get("meta", {}).get("du_kien_khong_giai_duoc"):
-            for p in s["pieces"]:
-                if "vertices" in p and be_rong_nho_nhat([tuple(q) for q in p["vertices"]]) > W - 1:
-                    loi.append(f"size {s['name']} mảnh {p['id']} rộng hơn khổ vải {W}")
+        if s["demand"] < 1 or s["demand"] % c["layer_step"]:
+            loi.append(f"{ten}: demand phải >= 1 và là bội của layer_step")
+        cat = rap_cat(don, s)
+        for loai, manh in (("rập gốc", s["pieces"]), ("rập đã bù co", cat)):
+            loi += [f"{ten} ({loai}): {v}" for v in check_input({**de_cuoc_thi(don, s), "pieces": manh})]
+        for p in [] if vo_nghiem else cat:
+            v = p.get("vertices") or [[-p["radius"]] * 2, [p["radius"]] * 2]
+            dai, rong = (max(q[i] for q in v) - min(q[i] for q in v) for i in (0, 1))
+            if c["rotation_mode"] == "free":
+                rong = be_rong_nho_nhat([tuple(q) for q in v]) if "vertices" in p else rong
+            elif dai > c["max_length_mm"] - c["end_loss_mm"]:
+                loi.append(f"{ten} mảnh {p['id']} dài {dai:.0f} mm, quá maxL")
+            if rong > W - 1:
+                loi.append(f"{ten} mảnh {p['id']} rộng {rong:.0f} mm, không lọt khổ {W}")
     if tong != don["targets"]["total_sets"]:
         loi.append("targets.total_sets không khớp tổng demand")
+    return loi
+
+
+def kiem_chia_tap(dons: list[dict]) -> list[str]:
+    """Không rập thật nào nằm ở hai đơn; đề đội giữ riêng chỉ ở holdout; mỗi kiểu biên có ở cả ba tập (khi bộ đủ lớn)."""
+    loi: list[str] = []
+    rap = Counter(d["meta"]["nguon_train"] for d in dons if "nguon_train" in d["meta"])
+    loi += [f"rập {f} dùng ở {n} đơn" for f, n in rap.items() if n > 1]
+    chia = json.loads((GOC.parent / "solver_cpp" / "tools" / "mr2_split.json").read_text(encoding="utf-8"))
+    giu = {f"set_{i:06d}.json" for i in chia["giu_rieng"]}
+    loi += [f"{d['id']}: đề giữ riêng {d['meta']['nguon_train']} nằm ở {d['split']}" for d in dons
+            if d["meta"].get("nguon_train") in giu and d["split"] != "holdout"]
+    bien = defaultdict(set)
+    for d in dons:
+        if "kieu_bien" in d["meta"]:
+            bien[d["meta"]["kieu_bien"]].add(d["split"])
+    if len(dons) >= 1000:
+        loi += [f"kiểu biên {k} chỉ có ở {sorted(bien[k])}" for k in KIEU_BIEN if len(bien[k]) < 3]
     return loi
 
 
@@ -78,6 +105,7 @@ def chay(thu_muc: Path, thong_ke: Path | None) -> int:
     so_size, so_loai, so_manh, so_dinh, tong_bo = [], [], [], [], []
     che_do: Counter = Counter()
     theo_ho: dict[str, list[float]] = defaultdict(list)
+    dons = []
     for m in man["files"]:
         f = thu_muc / "orders" / f"{m['id']}.json"
         raw = f.read_bytes()
@@ -85,6 +113,7 @@ def chay(thu_muc: Path, thong_ke: Path | None) -> int:
             print(f"{m['id']}: SHA-256 không khớp MANIFEST")
             tong_loi += 1
         don = json.loads(raw)
+        dons.append(don)
         loi = kiem_don(don)
         if loi:
             tong_loi += len(loi)
@@ -99,6 +128,9 @@ def chay(thu_muc: Path, thong_ke: Path | None) -> int:
             so_manh.append(s["n_pieces"])
             so_dinh += [len(p["vertices"]) for p in s["pieces"] if "vertices" in p]
             theo_ho[don["family"]].append(s["n_types"])
+    for e in kiem_chia_tap(dons):
+        tong_loi += 1
+        print("chia tập: " + e)
     n = len(man["files"])
     print(f"{n} đơn, {tong_loi} lỗi")
     if thong_ke:

@@ -8,17 +8,24 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+GOC = Path(__file__).resolve().parents[2]
+if str(GOC) not in sys.path:
+    sys.path.insert(0, str(GOC))
+
+from benchmarks.train_v1.sinh_train import rap_cat  # noqa: E402
 
 
 def tach(don: dict, k: int | None = None, L: int = 6000) -> list[tuple[str, dict]]:
-    """[(tên file, đề)] cho mọi size của đơn. `k`: số bộ cần xếp (None = không ghi demands, đề cuộc thi gốc)."""
+    """[(tên file, đề)] cho mọi size của đơn, dùng rập đã bù co. `k`: số bộ cần xếp (None = không ghi demands, đề cuộc thi gốc)."""
     out = []
     for s in don["sizes"]:
-        de: dict = {"L": L, "W": don["fabric"]["width_W_mm"], "pieces": s["pieces"]}
+        de: dict = {"L": L, "W": don["fabric"]["width_W_mm"], "pieces": rap_cat(don, s)}
         if k:
             de.update({"objective": "min_length", "demands": {"sets": min(k, s["demand"])}, "L": max(L, 20000)})
-        out.append((f"{don['id']}_{s['name']}.json", de))
+        out.append((f"{don['id']}_{s['name'].replace('|', '-')}.json", de))
     return out
 
 

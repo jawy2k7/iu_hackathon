@@ -131,19 +131,25 @@ def hinh_hinh_thang(r: random.Random, **_) -> list[Diem]:
     return [(0, 0), (1, 0), (1 - o, 1), (o, 1)]
 
 
-def hinh_ong_quan(r: random.Random, truoc: bool = True, **_) -> list[Diem]:
-    """Thân quần (ống), đường may sườn ở x=0, đũng ở x=1; `truoc`: đũng nông, `False`: đũng sau sâu và nghiêng."""
-    hem = r.uniform(0.55, 0.85) if truoc else r.uniform(0.6, 0.9)
-    x0 = r.uniform(0.0, 0.07)
-    hong = r.uniform(0.0, 0.05)
-    cy = r.uniform(0.60, 0.68)  # độ cao đũng
-    if truoc:
-        return duong((x0, 0), ("l", (x0 + hem, 0)), ("c", (1 - 0.02, 0.2), (1.0, cy - 0.15), (1.0, cy)),
-                      ("c", (1.0, cy + 0.12), (0.95, 0.9), (0.80, 0.985)),
-                      ("l", (0.0, 1.0)), ("c", (-hong, 0.75), (x0 - 0.01, 0.4), (x0, 0)), n=6)
-    return duong((x0, 0), ("l", (x0 + hem, 0)), ("c", (1 - 0.02, 0.18), (1.0, cy - 0.20), (1.0, cy)),
-                  ("c", (1.0, cy + 0.14), (0.98, 0.8), (0.88, 0.93)),
-                  ("l", (0.0, 1.0)), ("c", (-hong, 0.75), (x0 - 0.01, 0.4), (x0, 0)), n=6)
+def hinh_ong_quan(r: random.Random, truoc: bool = True, dung: float = 0.72, lai: float = 0.52, **_) -> list[Diem]:
+    """Thân quần đứng: lai ở y=0, cạp ở y=1, sườn bên trái, mũi đũng nhô ra bên phải.
+
+    `dung`: độ cao đũng so với cả chiều dài (quần dài ~0,72; quần short ~0,42). `lai`: bề rộng lai.
+    Thân sau có mũi đũng dài hơn và cạp nghiêng hơn thân trước.
+    """
+    cy = dung + r.uniform(-0.02, 0.02)
+    lw = lai * r.uniform(0.92, 1.08)
+    x0 = r.uniform(0.16, 0.22) * (1 - max(0.0, lai - 0.52) * 1.6)
+    eo = r.uniform(0.76, 0.81) if truoc else r.uniform(0.62, 0.68)     # đầu đường đũng ở cạp
+    mui = r.uniform(0.82, 0.86) if truoc else r.uniform(0.74, 0.79)    # điểm lõm nhất của đường đũng
+    y_eo = 0.975 if truoc else 1.0
+    cao = 1 - cy
+    return duong((x0, 0), ("l", (x0 + lw, 0)),
+                 ("c", (x0 + lw + 0.02, cy * 0.4), (0.90, cy * 0.8), (1.0, cy)),
+                 ("c", (mui + 0.04, cy + 0.02 * cao), (mui - 0.03, cy + 0.25 * cao), (eo, y_eo)),
+                 ("l", (0.09, 1.0 if truoc else 0.955)),
+                 ("c", (0.02, cy + 0.6 * cao), (0.0, cy + 0.3 * cao), (0.02, cy * 0.92)),
+                 ("c", (0.06, cy * 0.6), (x0 - 0.02, cy * 0.3), (x0, 0)), n=8)
 
 
 def hinh_yoke(r: random.Random, **_) -> list[Diem]:

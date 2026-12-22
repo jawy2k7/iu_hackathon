@@ -1,62 +1,59 @@
-# Train-v1: 1.000 đơn hàng đa size để huấn luyện / hiệu chỉnh bài giác sơ đồ PPJ
+# Train-v1.1: 1.040 đơn hàng nhiều size để hiệu chỉnh công cụ giác sơ đồ và kế hoạch cắt
 
 ## 1. "Train" ở đây nghĩa là gì
-Nhánh `giac-so-do` không có mô hình học sâu cần dữ liệu; thứ nó "học" từ dữ liệu là **tham số và quyết định của solver**
-(Ridge ước tính hiệu suất, chọn chế độ/ngân sách thời gian, ngưỡng chia đơn, `maxN`...). Bộ này phục vụ ba việc:
-1. **Hiệu chỉnh tham số** trên tập `train`, kiểm trên `val`, chấm cuối trên `holdout` (không đụng tới khi chỉnh).
-2. **Học bộ dự đoán** (ví dụ L theo số bộ, mức sụt độ phủ khi khóa góc xoay) từ đặc trưng của đơn + nhãn `labels.csv`.
-3. **Kiểm độ bền**: họ `bien` cố ý có hình tròn, mảnh lõm, 256 đỉnh, 30 loại mảnh, mảnh quá to, đơn không giải được.
+Công cụ của đội không có mạng học sâu cần dữ liệu. Thứ được chỉnh từ dữ liệu là **tham số và quyết định của công cụ**: thời gian xếp mỗi
+sơ đồ, cách ước tính hiệu suất, chọn nhánh nào làm nền. Cách dùng ba tập:
+- `train` (628 đơn): thử và chỉnh thoải mái.
+- `val` (209): xác nhận lựa chọn đã chỉnh trên `train`.
+- `holdout` (203): chỉ chấm một lần ở cuối. Đã xem kết quả holdout rồi mà còn chỉnh tiếp thì tập này mất giá trị.
 
-Các con số "82–83% khi khóa góc, ≥ 90% khi xoay tự do" của PPJ nằm trong `targets.efficiency_target` của từng đơn.
-
-## 2. Nội dung (sinh bằng `sinh_train.py`, seed 2026, n = 1000)
-| Họ | Số đơn | Nguồn rập |
+## 2. Nội dung (seed 2026)
+| Nhóm | Số đơn | Nguồn rập |
 |---|---:|---|
-| jeans5, chinos, shorts, somi, thun_polo, hoodie, ao_khoac, vay_dam | 756 | hình sinh bằng công thức (`mau_rap.py`), giấy phép sạch |
-| jeans_that | 144 | rập quần thật của đề train, phóng 4–7 size không đồng dạng (cần `--train-dir`, **không commit**) |
-| bien | 100 | 10 kiểu x 10: tròn, tròn hỗn hợp, nhiều loại (22–30), 256 đỉnh, một mảnh, lõm, bộ to, không vừa khổ, mảnh siêu nhỏ, nhỏ lẻ |
+| 8 họ sản phẩm (jeans, chinos, short, sơ mi, thun/polo, hoodie, áo khoác, váy) | 756 | sinh bằng công thức (`mau_rap.py`) |
+| Bổ sung: khổ hẹp 1.300–1.400 mm | 20 | như trên |
+| Bổ sung: cắt chung hai mức wash (`"32|nhe"`, `"32|nang"`) | 20 | như trên |
+| `jeans_that` | 144 | rập đề train, nhảy size không đồng dạng; cần `--train-dir`, **không commit** |
+| `bien` (10 kiểu x 10) | 100 | hình tròn, lõm, 256 đỉnh, 30 loại mảnh, mảnh rất to, đơn không giải được... |
 
-Chia tập (theo họ, xoay vòng 3 train : 1 val : 1 holdout): **604 train / 201 val / 195 holdout**.
-Một đơn = một nhóm vải (loại vải + màu): chỉ có ít loại mảnh (TB 7,4; thân chính, túi lót, vải phối hoặc mếch/keo), 3–7 size,
-nhu cầu mỗi size theo dạng chuông, lệch, một size chiếm đa số, hoặc đơn rất nhỏ.
+Một đơn là một nhóm vải: vải chính, túi lót, vải phối hoặc keo. Nhu cầu từng size có dạng chuông, lệch, dồn một size, hoặc rất nhỏ.
 
-## 3. Định dạng một đơn (`orders/ord_NNNNNN.json`)
+**Không rò rỉ giữa các tập** (`kiem_train.py` kiểm): mỗi rập thật chỉ dùng cho một đơn, 200 đề `giu_rieng` trong
+`solver_cpp/tools/mr2_split.json` chỉ có thể nằm ở holdout, và mỗi kiểu `bien` có mặt ở cả ba tập (6/2/2).
+
+## 3. Định dạng `orders/ord_NNNNNN.json`
 ```jsonc
-{ "schema": "order_v1", "id": "ord_000123", "family": "jeans5", "split": "train", "seed": "2026-123",
-  "fabric": { "type": "denim", "group": "chinh|tui|phoi|keo", "width_W_mm": 1500, "gap_mm": 1.0,
-              "wash": "khong|nhe|vua|nang|rat_nang"  // denim co tới 8% chiều dài, "shrink_pct": {"x": 3.0, "y": 2.0},   // x = chiều dài vải (trục L), y = chiều khổ (trục W)
-              "pattern_includes_shrink": false,   // true: rập đã bù co, solver KHÔNG phóng thêm
-              "shade_grouping": false },
-  "constraints": { "rotation_mode": "per_set_one_way|all_one_way|free", "allowed_angles_deg": [0,180] /*free: null*/,
-                   "max_length_mm": 8000, "max_sets_per_marker": 6 /*null = không giới hạn*/, "max_layers": 50,
-                   "layer_step": 1, "end_loss_mm": 40, "time_limit_s": 300 },
-  "targets": { "efficiency_target": 0.82, "total_sets": 640,
-               "area_lower_bound_length_mm": 123456.7, "fabric_length_at_target_mm": 150556.0 },
-  "sizes": [ { "name": "32", "demand": 120, "area_per_set_mm2": 1.2e6, "n_types": 8, "n_pieces": 19,
-               "pieces": [ {"id": "truoc_L", "quantity": 1, "vertices": [[x, y], ...]}, {"id": "nut", "quantity": 4, "radius": 12} ] } ] }
+{ "id": "ord_000123", "family": "jeans5", "split": "train",
+  "fabric": { "type": "denim", "group": "chinh|tui|phoi|keo", "width_W_mm": 1500, "gap_mm": 1.0, "wash": "nang",
+              "shrink_pct": {"x": 6.5, "y": 3.0},        // đơn trộn wash: null, xem từng size
+              "pattern_includes_shrink": false },        // true: rập đã bù co, không phóng thêm
+  "constraints": { "rotation_mode": "per_set_one_way|all_one_way|free", "allowed_angles_deg": [0, 180],
+                   "max_length_mm": 8000, "max_sets_per_marker": 6,   // null = không giới hạn
+                   "max_layers": 50, "layer_step": 1, "end_loss_mm": 40, "time_limit_s": 300 },
+  "targets": { "efficiency_target": 0.82, "total_sets": 640, "area_lower_bound_length_mm": 0, "fabric_length_at_target_mm": 0 },
+  "sizes": [ { "name": "32", "demand": 120, "wash": "nang", "shrink_pct": {"x": 6.5, "y": 3.0},
+               "pieces": [ {"id": "truoc_L", "quantity": 1, "vertices": [[0, 0]]}, {"id": "nut", "quantity": 4, "radius": 12} ] } ] }
 ```
-- `pieces` đúng định dạng đề thi (đa giác ngược chiều kim đồng hồ, tối đa 6 chữ số thập phân, hình tròn dùng `radius`), nên mỗi size là một
-  đề hợp lệ sau `xuat_de_thi.py`. Mảnh trái/phải là hai loại riêng (`truoc_L`, `truoc_R`), đúng quy ước "không bao giờ phải lật".
-- `rotation_mode` tương ứng 3 chế độ của phần mềm công ty: *mỗi bộ một chiều* (hai bộ đối chiều nhau), *tất cả một chiều*, *xoay tự do*.
-  Theo trao đổi 22/12, hai chế độ đầu chỉ cho góc 0°/180°.
-- Co vải: `rập thành phẩm x 1/(1 − co)` theo từng trục, chỉ áp khi `pattern_includes_shrink = false`.
-- Cận dưới theo diện tích: `Σ demand x diện tích bộ / W`. `fabric_length_at_target_mm` là chiều dài vải nếu đạt đúng mục tiêu phủ.
-- Đơn họ `bien` kiểu `khong_vua` có `meta.du_kien_khong_giai_duoc = true` (solver phải báo n = 0 chứ không được treo).
+- **Trục x là chiều dài vải và là canh sợi**, y là chiều khổ. Thân, ống, tay nằm dọc theo x.
+- `pieces` là rập thành phẩm. Rập để cắt lấy bằng `sinh_train.rap_cat(don, size)`: phóng `1/(1 − co)` theo từng trục, đúng một lần.
+- `area_lower_bound_length_mm` tính trên rập đã bù co. Độ phủ thật không bao giờ đạt 100% nên đây chỉ là cận dưới.
+- `demand` luôn là bội của `layer_step`.
 
-## 4. Công cụ
-| Lệnh (trong `giac_so_do/`) | Việc |
+## 4. Lệnh (trong `giac_so_do/`)
+| Lệnh | Việc |
 |---|---|
-| `python -m benchmarks.train_v1.sinh_train --ra ket_qua/train_v1 --n 1000 --seed 2026 [--train-dir .../train]` | sinh lại đúng từng byte (SHA-256 trong `MANIFEST.json`) |
-| `python -m benchmarks.train_v1.kiem_train ket_qua/train_v1 --thong-ke ket_qua/train_v1/THONG_KE.md` | kiểm mọi size bằng `src.verifier.check_input` + schema + SHA-256 |
-| `python -m benchmarks.train_v1.xuat_de_thi ket_qua/train_v1 --ra de_thi --tap train --k 4` | tách thành đề cuộc thi một size để chạy `nest`/`solve.py` |
-| `python -m benchmarks.train_v1.nhan_nest ket_qua/train_v1 --ra .../labels.csv --giay 6 --so-don 300` | chạy `nest` lấy nhãn: L và độ phủ đúng chế độ xoay và xoay tự do |
-| `python -m unittest tests.test_train_v1` | kiểm thử bộ sinh |
+| `python -m benchmarks.train_v1.sinh_train --ra DU_LIEU [--train-dir .../train]` | sinh lại đúng từng byte |
+| `python -m benchmarks.train_v1.kiem_train DU_LIEU` | kiểm mọi size, rập gốc lẫn rập đã bù co, và cách chia tập |
+| `python -m benchmarks.train_v1.xuat_de_thi DU_LIEU --ra de_thi --tap train --k 4` | tách thành đề một size cho `nest` / `solve.py` |
+| `python -m benchmarks.train_v1.do_chuan DU_LIEU --repo-khc ... --ra sodo.csv` | bộ đo chuẩn 60 đơn, sơ đồ nhiều size, 3 chế độ xoay |
+| `python -m benchmarks.train_v1.so_hai_nhanh DU_LIEU --repo-khc ... --ra kehoach.csv` | so `giac` với `ke_hoach` trên cả đơn |
+| `python -m unittest tests.test_train_v1` | kiểm thử |
 
-## 5. Giới hạn đã biết (đọc trước khi tin số liệu)
-- Rập **không phải rập thật của PPJ**: hình sinh bằng công thức nên độ khít của chúng khác rập công ty. Số độ phủ trên bộ này dùng để
-  *so sánh các cấu hình solver với nhau*, không phải để dự đoán con số 82%/90% ngoài thực tế. Khi có rập mẫu của PPJ, thêm họ mới vào cùng schema.
-- Kích thước size, mức co, số lớp, khổ vải là giá trị hợp lý tham khảo công khai (xem `plan/YEU_CAU_PPJ_...md`), chưa được PPJ xác nhận.
-- `nest` chưa có chế độ "mỗi bộ một chiều" thật (cả bộ cùng 0° hoặc cùng 180°); nhãn `per_set_one_way` trong `labels.csv` dùng `--grain`
-  (từng mảnh 0/180) nên là cận trên lạc quan. Cột `co_nest` ghi cờ đã dùng.
-- Nhãn mới chỉ chạy 6 giây một ca, k ≤ 4 bộ: đủ để so sánh, chưa phải kết quả tốt nhất có thể.
-- `jeans_that` bắt nguồn từ dữ liệu đề train của BTC: giữ ngoài repo công khai.
+Kết quả đo nằm ở [KET_QUA.md](KET_QUA.md).
+
+## 5. Giới hạn
+- Rập sinh bằng công thức **không phải rập của một doanh nghiệp nào**. Số độ phủ dùng để so các công cụ với nhau, không dùng để hứa con số
+  ngoài xưởng. Có rập thật thì thêm vào cùng định dạng.
+- Mức co, số lớp, khổ vải và mục tiêu 82% / 90% là giá trị giả định của đội.
+- Ở chế độ `free`, mảnh xoay góc bất kỳ mà vải co khác nhau hai chiều thì bù co trước khi xoay chỉ là gần đúng.
+- v1.1 thay hẳn v1.0: bản cũ đặt thân và ống vuông góc với canh sợi, và để lọt rập giữa các tập. Đừng dùng số đo của bản cũ.

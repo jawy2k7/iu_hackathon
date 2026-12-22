@@ -3,13 +3,15 @@
 Mỗi file `orders/ord_NNNNNN.json` mô tả MỘT đơn cắt cho MỘT nhóm vải (một loại vải + một màu), gồm:
   - nhiều size, mỗi size có số bộ cần cắt (`demand`) và danh sách mảnh theo ĐÚNG định dạng đề thi
     (`id`, `quantity`, `vertices` hoặc `radius`) nên cắt riêng một size là ra ngay một đề cuộc thi hợp lệ;
-  - ràng buộc phần mềm công ty: chế độ xoay (3 chế độ), maxL, maxN, số lớp tối đa, hao đầu bàn;
+  - ràng buộc sản xuất: chế độ xoay (3 chế độ), maxL, maxN, số lớp tối đa, hao đầu bàn;
   - vải: loại, khổ W, mức wash và độ co (X/Y), rập đã bù co hay chưa;
   - mục tiêu độ phủ (82% có ràng buộc góc, 90% xoay tự do), cận dưới chiều dài vải theo diện tích.
 
 Chạy (trong giac_so_do/):
     python -m benchmarks.train_v1.sinh_train --ra ket_qua/train_v1 --n 1000 --seed 2026
     python -m benchmarks.train_v1.sinh_train --ra ket_qua/train_v1 --n 1000 --train-dir /duong/dan/train   # thêm họ jeans thật
+Trục x là chiều DÀI vải và cũng là canh sợi: thân, ống, tay... nằm dọc theo x. `pieces` là rập thành phẩm; muốn rập để cắt thì gọi
+`rap_cat(don, size)` (tự bù co đúng một lần, theo mức wash riêng của từng size).
 Cùng (seed, n, train-dir) cho ra đúng từng byte như nhau (kiểm bằng SHA-256 trong MANIFEST.json).
 """
 from __future__ import annotations
@@ -31,7 +33,7 @@ if str(GOC) not in sys.path:
 
 from benchmarks.train_v1.mau_rap import be_rong_nho_nhat, dien_tich_co_dau, dung_hinh, la_da_giac_don  # noqa: E402
 
-PHIEN_BAN = "train_v1.0"
+PHIEN_BAN = "train_v1.1"
 GAP_MM = 1.0
 GIOI_HAN_LOAI, GIOI_HAN_MANH, GIOI_HAN_DINH = 30, 40, 256
 DT_BO_TOI_THIEU = 25000.0  # mm², cỡ 0,025 m²: nhỏ hơn thì bỏ (trừ họ biên)
@@ -50,7 +52,6 @@ class Manh:
     gh: float = 0.015
     nhom: str = "than"      # than | tui | keo | vien
     guong: bool = False
-    xoay: bool = False      # mảnh nằm ngang
     tham_so: tuple = ()     # ((khóa, giá trị), ...)
 
 
@@ -78,7 +79,8 @@ SAN_PHAM: dict[str, dict[str, Any]] = {
         Manh("vien_tui", 2, "chu_nhat", 160, 35, gw=0.01, gh=0.0), Manh("passant", 6, "chu_nhat", 14, 90, gw=0.0, gh=0.0),
         Manh("keo_cap", 2, "dai", 900, 58, gw=0.035, gh=0.0, nhom="keo")]},
     "shorts": {"sizes": QUAN_SIZE, "goc": 2, "vai": ("woven", "denim"), "manh": [
-        *_lr("truoc", "ong_truoc", 360, 560, gw=0.035, gh=0.01), *_lr("sau", "ong_sau", 380, 560, gw=0.035, gh=0.01),
+        *_lr("truoc", "ong_truoc", 360, 560, gw=0.035, gh=0.01, tham_so=(("dung", 0.42), ("lai", 0.80))),
+        *_lr("sau", "ong_sau", 380, 560, gw=0.035, gh=0.01, tham_so=(("dung", 0.42), ("lai", 0.80))),
         Manh("cap", 2, "dai", 900, 60, gw=0.035, gh=0.0), Manh("tui_lot", 2, "tui_d", 190, 230, nhom="tui"),
         Manh("tui_dap", 2, "nap_tui", 150, 170, gw=0.01, gh=0.01), Manh("keo_cap", 2, "dai", 900, 55, gw=0.035, gh=0.0, nhom="keo")]},
     "somi": {"sizes": AO_SIZE, "goc": 2, "vai": ("woven", "suit"), "manh": [
@@ -104,7 +106,7 @@ SAN_PHAM: dict[str, dict[str, Any]] = {
         *_lr("hong", "vay", 150, 420, gw=0.04, gh=0.02), *_lr("tay_ngoai", "tay", 300, 650, gw=0.035, gh=0.02),
         *_lr("tay_trong", "tay", 220, 650, gw=0.035, gh=0.02, tham_so=(("x", 1),)), Manh("co", 2, "co_ao", 260, 110, gw=0.03, gh=0.0),
         Manh("bo_tay", 2, "chu_nhat", 270, 85, gw=0.03, gh=0.0, nhom="vien"), *_lr("nap_tui", "nap_tui", 150, 80, nhom="tui", gw=0.0, gh=0.0),
-        *_lr("tui_ngực", "tui_nhon", 130, 140, nhom="tui", gw=0.01, gh=0.01), Manh("keo_co", 2, "co_ao", 250, 98, gw=0.03, gh=0.0, nhom="keo"),
+        *_lr("tui_nguc", "tui_nhon", 130, 140, nhom="tui", gw=0.01, gh=0.01), Manh("keo_co", 2, "co_ao", 250, 98, gw=0.03, gh=0.0, nhom="keo"),
         *_lr("keo_truoc", "than_truoc_nua", 90, 700, gw=0.0, gh=0.02, nhom="keo")]},
     "vay_dam": {"sizes": VAY_SIZE, "goc": 2, "vai": ("woven", "knit", "suit"), "manh": [
         Manh("muivay", 6, "vay", 300, 640, gw=0.03, gh=0.01), Manh("cap", 1, "dai", 780, 70, gw=0.04, gh=0.0),
@@ -132,11 +134,38 @@ def _lam_tron(x: float) -> float:
     return round(x, 3)
 
 
+def ten_doi(m: Manh) -> str:
+    """Tên chung của cặp mảnh trái/phải: "truoc_L" và "truoc_R" -> "truoc"."""
+    return m.id[:-2] if m.id.endswith(("_L", "_R")) else m.id
+
+
+def nam_ngang(m: Manh) -> bool:
+    """True nếu cạnh `w` đã nằm dọc canh sợi (cạp, nẹp, cổ, bo...). Các mảnh khác có chiều cao `h` theo canh sợi nên phải xoay 90°."""
+    return m.hinh in ("dai", "co_ao", "chan_co", "nep_cong") or (m.hinh == "chu_nhat" and m.w > m.h)
+
+
+def rap_cat(don: dict[str, Any], size: dict[str, Any]) -> list[dict[str, Any]]:
+    """Rập để cắt của một size: phóng 1/(1 - co) theo x và y, trừ khi rập đã bù co. Hình tròn co lệch thành đa giác bao ngoài."""
+    co = size["shrink_pct"]
+    if don["fabric"]["pattern_includes_shrink"] or not (co["x"] or co["y"]):
+        return size["pieces"]
+    kx, ky = 1 / (1 - co["x"] / 100), 1 / (1 - co["y"] / 100)
+    ra = []
+    for p in size["pieces"]:
+        if "radius" in p:
+            rn = p["radius"] / math.cos(math.pi / 48)
+            v = [(rn * math.cos(math.pi * i / 24), rn * math.sin(math.pi * i / 24)) for i in range(48)]
+        else:
+            v = p["vertices"]
+        ra.append({"id": p["id"], "quantity": p["quantity"], "vertices": [[round(x * kx, 6), round(y * ky, 6)] for x, y in v]})
+    return ra
+
+
 def dung_manh(m: Manh, k: int, he_so: float, r: random.Random, jit: dict[str, float]) -> dict[str, Any] | None:
     """Mảnh `m` ở bậc size `k` (so với size gốc). `jit`: sai khác ngẫu nhiên cố định cho cả đơn (mỗi loại mảnh một số)."""
     w = m.w * he_so * jit["w"] * max(0.3, 1 + m.gw * k)
     h = m.h * he_so * jit["h"] * max(0.3, 1 + m.gh * k)
-    v = dung_hinh(m.hinh, max(w, 6.0), max(h, 6.0), random.Random(jit["seed"]), guong=m.guong, xoay_90=m.xoay, **dict(m.tham_so))
+    v = dung_hinh(m.hinh, max(w, 6.0), max(h, 6.0), random.Random(jit["seed"]), guong=m.guong, xoay_90=not nam_ngang(m), **dict(m.tham_so))
     return {"id": m.id, "quantity": m.sl, "vertices": [[a, b] for a, b in v]}
 
 
@@ -173,13 +202,15 @@ def chia_nhu_cau(r: random.Random, so_size: int, kieu: str) -> list[int]:
 
 
 # ============================================================ ràng buộc / mục tiêu của đơn
-def rang_buoc(r: random.Random, kho: int, vai: str, a_bo_max: float, min_len_bo: float, chi_mot_chieu_ok: bool = True) -> dict[str, Any]:
+def rang_buoc(r: random.Random, kho: int, vai: str, a_bo_max: float, min_len_bo: float, vua_0_do: bool = True, du: float = 1.25) -> dict[str, Any]:
     mode = r.choices(CHE_DO_XOAY, weights=(1, 1, 1))[0]
+    if not vua_0_do:
+        mode = "free"  # có mảnh chỉ lọt khổ vải khi xoay nghiêng
     lop = r.choice(VAI[vai]["lop"])
     # chiều dài một bộ tối thiểu theo diện tích (hiệu suất 0.7), mọi maxL phải chứa được ít nhất 1 bộ
     can_1_bo = max(a_bo_max / (kho * 0.70), min_len_bo)
     max_l = r.choice((3000, 4500, 6000, 8000, 10300, 12000, 15000))
-    max_l = max(max_l, int(math.ceil(can_1_bo * 1.25 / 100.0) * 100))
+    max_l = max(max_l, int(math.ceil(can_1_bo * du / 100.0) * 100))
     max_n = r.choice((None, None, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20))
     return {
         "rotation_mode": mode,
@@ -194,7 +225,7 @@ def rang_buoc(r: random.Random, kho: int, vai: str, a_bo_max: float, min_len_bo:
 
 
 def muc_tieu(mode: str) -> float:
-    """82% khi có ràng buộc góc xoay; 90% khi xoay tự do (theo trao đổi 22/12 với PPJ)."""
+    """82% khi có ràng buộc góc xoay; 90% khi xoay tự do (mục tiêu đội tự đặt)."""
     return 0.90 if mode == "free" else 0.82
 
 
@@ -218,7 +249,9 @@ def don_tu_san_pham(idx: int, ho: str, seed: str, r: random.Random) -> dict[str,
     i0 = r.randint(0, len(sizes_all) - n_size)
     sizes = sizes_all[i0:i0 + n_size]
     goc = sp["goc"] if sp["goc"] < len(sizes_all) else len(sizes_all) // 2
-    jit = {m.id: {"w": r.uniform(0.9, 1.1), "h": r.uniform(0.9, 1.1), "seed": r.randrange(1 << 30)} for m in ds}
+    # mảnh trái và phải dùng chung một bộ số để thật sự đối gương nhau
+    jit = {k: {"w": r.uniform(0.9, 1.1), "h": r.uniform(0.9, 1.1), "seed": r.randrange(1 << 30)}
+           for k in dict.fromkeys(ten_doi(m) for m in ds)}
     # co: rập hiện có của PPJ là rập thành phẩm hay đã bù co (chưa rõ), đánh dấu ngẫu nhiên
     wash = r.choice(list(v_info["co"]))
     cx, cy = v_info["co"][wash]
@@ -227,15 +260,14 @@ def don_tu_san_pham(idx: int, ho: str, seed: str, r: random.Random) -> dict[str,
     ds_size: list[dict] = []
     for s, d in zip(sizes, dem):
         k = sizes_all.index(s) - goc
-        manh = [dung_manh(m, k, lop_kich, r, jit[m.id]) for m in ds]
+        manh = [dung_manh(m, k, lop_kich, r, jit[ten_doi(m)]) for m in ds]
         ds_size.append({"name": s, "demand": d, "pieces": manh})
     return {"family": ho, "fabric_type": vai, "kho": kho, "fabric_group": nhom_vai, "scale_class": lop_kich,
             "wash": wash, "co": (cx, cy), "sizes": ds_size}
 
 
-def don_tu_train_that(idx: int, files: list[Path], r: random.Random) -> dict[str, Any]:
+def don_tu_train_that(f: Path, r: random.Random) -> dict[str, Any]:
     """Họ `jeans_that`: lấy rập quần thật của đề train, phóng thành nhiều size (không đồng dạng: rộng nhanh hơn dài)."""
-    f = r.choice(files)
     base = json.loads(f.read_text(encoding="utf-8"))["pieces"]
     n_size = r.choices((4, 5, 6, 7), weights=(25, 35, 25, 15))[0]
     c = n_size // 2
@@ -247,7 +279,7 @@ def don_tu_train_that(idx: int, files: list[Path], r: random.Random) -> dict[str
     ds: list[dict] = []
     for i in range(n_size):
         k = i - c
-        sx, sy = 1 + ax * k, 1 + ay * k
+        sx, sy = 1 + ay * k, 1 + ax * k  # rập đề train nằm dọc theo x: y là bề rộng, tăng nhanh hơn
         manh = []
         for p in base:
             v = [[round(x * sx, 3), round(y * sy, 3)] for x, y in p["vertices"]]
@@ -326,49 +358,119 @@ def don_bien(idx: int, r: random.Random) -> dict[str, Any]:
             "sizes": sizes, "kieu_bien": kieu, "du_kien_khong_giai_duoc": kieu == "khong_vua"}
 
 
+# ============================================================ đơn bổ sung: khổ hẹp, trộn hai mức wash
+def don_kho_hep(idx: int, r: random.Random) -> dict[str, Any]:
+    """Khổ 1.300-1.400 mm, chỉ cắt nhóm vải chính (mảnh to) để khổ hẹp thật sự gây khó."""
+    ho = ("jeans5", "chinos", "somi", "ao_khoac")[idx % 4]
+    while True:
+        tho = don_tu_san_pham(idx, ho, "", r)
+        if tho["fabric_group"] == "chinh" and tho["scale_class"] == 1.0:
+            break
+    tho["kho"] = (1300, 1320, 1350, 1380, 1400)[(idx // 4) % 5]
+    return {**tho, "bo_sung": "kho_hep"}
+
+
+def don_tron_wash(idx: int, r: random.Random) -> dict[str, Any]:
+    """Một loại denim, hai mức wash cắt chung: "32|nhe" và "32|nang" là hai size có độ co khác nhau."""
+    ho = ("jeans5", "ao_khoac", "shorts")[idx % 3]
+    while True:
+        tho = don_tu_san_pham(idx, ho, "", r)
+        if tho["fabric_type"] == "denim" and tho["fabric_group"] == "chinh":
+            break
+    muc = r.sample([w for w in VAI["denim"]["co"]], 2)
+    giua = len(tho["sizes"]) // 2
+    goc = tho["sizes"][max(0, giua - 1):giua + 2]  # 3 size giữa x 2 mức wash = 6 size
+    tho["sizes"] = [{"name": f"{s['name']}|{w}", "demand": max(1, round(s["demand"] * t)), "pieces": s["pieces"], "wash": w,
+                     "co": VAI["denim"]["co"][w]} for w, t in zip(muc, (0.6, 0.4)) for s in goc]
+    return {**tho, "wash": "tron_2_muc", "co": None, "bo_sung": "tron_wash"}
+
+
 # ============================================================ gói thành file đơn
+def _hop(p: dict[str, Any]) -> tuple[float, float]:
+    """(dài theo x, rộng theo y) của mảnh ở 0°."""
+    if "radius" in p:
+        return 2.0 * p["radius"], 2.0 * p["radius"]
+    xs, ys = zip(*p["vertices"])
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
 def hoan_thien(idx: int, seed: str, tho: dict[str, Any], r: random.Random) -> dict[str, Any]:
+    """Thêm ràng buộc, mục tiêu và số liệu vào đơn thô; mọi ràng buộc kích thước tính trên rập ĐÃ bù co."""
     kho = tho["kho"]
-    a_bo = [dien_tich_bo(s["pieces"]) for s in tho["sizes"]]
-    # chiều dài tối thiểu của một bộ: bề rộng nhỏ nhất của mảnh là hạn chế dọc khổ; dùng bao hộp lớn nhất làm cận trên đơn giản
-    min_len = max((be_rong_nho_nhat(p["vertices"]) if "vertices" in p else 2.0 * p["radius"]
-                   for s in tho["sizes"] for p in s["pieces"]), default=0.0)
-    rb = rang_buoc(r, kho, tho["fabric_type"], max(a_bo), min_len)
-    mode = rb["rotation_mode"]
-    co_x, co_y = tho["co"]
-    bu_co = r.random() < 0.5 and (co_x or co_y)
-    d_tot = sum(s["demand"] for s in tho["sizes"])
-    lb_mm = sum(s["demand"] * a for s, a in zip(tho["sizes"], a_bo)) / kho
-    muc = muc_tieu(mode)
-    sizes_out = []
-    for s, a in zip(tho["sizes"], a_bo):
-        ps = s["pieces"]
-        sizes_out.append({"name": s["name"], "demand": s["demand"], "area_per_set_mm2": round(a, 1),
-                          "n_types": len(ps), "n_pieces": sum(p["quantity"] for p in ps), "pieces": ps})
-    return {
+    cac_co = [s.get("co") or tho["co"] for s in tho["sizes"]]
+    bu_co = tho["co"] is not None and any(tho["co"]) and r.random() < 0.5
+    co = tho["co"] or (None, None)
+    don: dict[str, Any] = {
         "schema": "order_v1", "generator": PHIEN_BAN, "id": f"ord_{idx:06d}", "seed": seed,
         "family": tho["family"], "scale_class": tho["scale_class"],
         "fabric": {"type": tho["fabric_type"], "group": tho["fabric_group"], "width_W_mm": kho, "gap_mm": GAP_MM,
-                   "wash": tho["wash"], "shrink_pct": {"x": co_x, "y": co_y},
-                   "pattern_includes_shrink": bool(bu_co), "shade_grouping": r.random() < 0.25},
-        "constraints": rb,
-        "targets": {"efficiency_target": muc, "total_sets": d_tot,
-                    "area_lower_bound_length_mm": round(lb_mm, 1),
-                    "fabric_length_at_target_mm": round(lb_mm / muc, 1)},
-        "meta": {k: v for k, v in tho.items() if k in ("nguon_train", "kieu_bien", "du_kien_khong_giai_duoc")},
-        "sizes": sizes_out,
+                   "wash": tho["wash"], "shrink_pct": {"x": co[0], "y": co[1]},
+                   "pattern_includes_shrink": bu_co, "shade_grouping": r.random() < 0.25},
+        "meta": {k: v for k, v in tho.items() if k in ("nguon_train", "kieu_bien", "du_kien_khong_giai_duoc", "bo_sung")},
+        "sizes": [{"name": s["name"], "demand": s["demand"], "wash": s.get("wash") or tho["wash"], "shrink_pct": {"x": c[0], "y": c[1]},
+                   "area_per_set_mm2": round(dien_tich_bo(s["pieces"]), 1), "n_types": len(s["pieces"]),
+                   "n_pieces": sum(p["quantity"] for p in s["pieces"]), "pieces": s["pieces"]} for s, c in zip(tho["sizes"], cac_co)],
     }
+    cat = [rap_cat(don, s) for s in don["sizes"]]
+    if not tho.get("du_kien_khong_giai_duoc") and not all(_vua_kho(m, kho) for m in cat):
+        raise ValueError("có mảnh không lọt khổ vải sau khi bù co")
+    dt = [dien_tich_bo(m) for m in cat]
+    hop = [_hop(p) for m in cat for p in m]
+    vua_0 = max(h for _, h in hop) <= kho - 2 or bool(tho.get("du_kien_khong_giai_duoc"))
+    rb = rang_buoc(r, kho, tho["fabric_type"], max(dt), max(d for d, _ in hop) + 60, vua_0, 2.0 if tho["family"] == "bien" else 1.25)
+    buoc = rb["layer_step"]
+    for s in don["sizes"]:  # số lớp là bội của `buoc` và không cắt dư thì số bộ cũng phải là bội của `buoc`
+        s["demand"] = -(-s["demand"] // buoc) * buoc
+    lb_mm = sum(s["demand"] * a for s, a in zip(don["sizes"], dt)) / kho
+    muc = muc_tieu(rb["rotation_mode"])
+    don["constraints"] = rb
+    don["targets"] = {"efficiency_target": muc, "total_sets": sum(s["demand"] for s in don["sizes"]),
+                      "area_lower_bound_length_mm": round(lb_mm, 1), "fabric_length_at_target_mm": round(lb_mm / muc, 1)}
+    return don
 
 
-def chia_tap(ho: str, thu_tu_trong_ho: int, tong_trong_ho: int) -> str:
-    """Chia train/val/holdout 60/20/20, đều theo từng họ (xoay vòng 5 phần: 3 train, 1 val, 1 holdout)."""
-    return ("train", "train", "val", "train", "holdout")[thu_tu_trong_ho % 5]
+def chia_tap(thu_tu: int) -> str:
+    """Chia 60/20/20, xoay vòng trong từng nhóm (họ sản phẩm, hoặc kiểu biên)."""
+    return ("train", "train", "val", "train", "holdout")[thu_tu % 5]
 
 
-def sinh(n: int, seed: int, train_dir: Path | None) -> list[dict[str, Any]]:
-    files = sorted(train_dir.glob("set_*.json")) if train_dir and train_dir.is_dir() else []
+def kho_rap_that(train_dir: Path | None) -> dict[str, list[Path]]:
+    """Rập đề train theo tập, đúng cách chia của đội trong mr2_split.json: đề `giu_rieng` chỉ vào holdout. Rỗng nếu không có dữ liệu."""
+    if not train_dir or not train_dir.is_dir():
+        return {}
+    chia = json.loads((GOC.parent / "solver_cpp" / "tools" / "mr2_split.json").read_text(encoding="utf-8"))
+    return {tap: [train_dir / f"set_{i:06d}.json" for i in chia[k]]
+            for tap, k in (("train", "huan_luyen"), ("val", "phat_trien"), ("holdout", "giu_rieng"))}
+
+
+def _dung_don(idx: int, ho: str, seed: str, tap: str, thu_tu: int, that: dict[str, list[Path]]) -> dict[str, Any]:
+    """Một đơn hoàn chỉnh; thử lại với cùng dòng số ngẫu nhiên nếu bộ quá nhỏ, không lọt khổ, hoặc hình hỏng."""
+    r = random.Random(seed)
+    for _ in range(40):
+        try:
+            if ho == "jeans_that":
+                tho = don_tu_train_that(that[tap].pop(r.randrange(len(that[tap]))), r)  # mỗi rập thật chỉ dùng một lần
+            elif ho == "bien":
+                tho = don_bien(thu_tu, r)
+            elif ho == "kho_hep":
+                tho = don_kho_hep(thu_tu, r)
+            elif ho == "tron_wash":
+                tho = don_tron_wash(thu_tu, r)
+            else:
+                tho = don_tu_san_pham(idx, ho, seed, r)
+            if ho != "bien" and min(dien_tich_bo(s["pieces"]) for s in tho["sizes"]) < DT_BO_TOI_THIEU:
+                continue  # bộ quá nhỏ (vài chục cm²) thì không còn là bài giác sơ đồ thực tế
+            return hoan_thien(idx, seed, tho, r)
+        except ValueError:
+            continue
+    raise RuntimeError(f"không dựng được đơn {idx} ({ho})")
+
+
+def sinh(n: int, seed: int, train_dir: Path | None, them: int = 0) -> list[dict[str, Any]]:
+    """`n` đơn chính và `them` đơn bổ sung (nửa khổ hẹp, nửa trộn hai mức wash)."""
+    that = kho_rap_that(train_dir)
     ty = dict(TY_LE_HO)
-    if not files:
+    if not that:
         ty["jeans5"] += ty.pop("jeans_that")
     tong = sum(ty.values())
     sl = {h: int(round(n * v / tong)) for h, v in ty.items()}
@@ -377,32 +479,16 @@ def sinh(n: int, seed: int, train_dir: Path | None) -> list[dict[str, Any]]:
     for h, c in sl.items():
         lich += [h] * c
     random.Random(f"{seed}-lich").shuffle(lich)
+    lich += ["kho_hep"] * (them // 2) + ["tron_wash"] * (them - them // 2)
     dem_ho: dict[str, int] = {}
     out = []
     for idx, ho in enumerate(lich):
-        s = f"{seed}-{idx}"
-        r = random.Random(s)
-        for lan in range(20):  # thử lại nếu không vừa khổ vải hoặc hình hỏng
-            try:
-                if ho == "jeans_that":
-                    tho = don_tu_train_that(idx, files, r)
-                elif ho == "bien":
-                    tho = don_bien(dem_ho.get("bien", 0), r)
-                else:
-                    tho = don_tu_san_pham(idx, ho, s, r)
-                if ho != "bien" and min(dien_tich_bo(sz["pieces"]) for sz in tho["sizes"]) < DT_BO_TOI_THIEU:
-                    continue  # bộ quá nhỏ (vài chục cm²) thì không còn là bài giác sơ đồ thực tế
-                if not tho.get("du_kien_khong_giai_duoc") and not all(_vua_kho(sz["pieces"], tho["kho"]) for sz in tho["sizes"]):
-                    continue
-                break
-            except ValueError:
-                continue
-        else:
-            raise RuntimeError(f"không dựng được đơn {idx} ({ho})")
-        don = hoan_thien(idx, s, tho, r)
         k = dem_ho.get(ho, 0)
         dem_ho[ho] = k + 1
-        don["split"] = chia_tap(ho, k, sl[ho])
+        # họ biên có 10 kiểu xoay vòng theo k: chia tập theo từng kiểu để kiểu nào cũng có mặt ở cả ba tập
+        tap = chia_tap(k // len(KIEU_BIEN) if ho == "bien" else k)
+        don = _dung_don(idx, ho, f"{seed}-{idx}", tap, k, that)
+        don["split"] = tap
         out.append(don)
     return out
 
@@ -412,8 +498,7 @@ def ghi(dons: list[dict], ra: Path, seed: int, n: int, train_dir: Path | None) -
     man = []
     for d in dons:
         txt = json.dumps(d, separators=(",", ":"), ensure_ascii=False)
-        f = ra / "orders" / f"{d['id']}.json"
-        f.write_text(txt, encoding="utf-8")
+        (ra / "orders" / f"{d['id']}.json").write_text(txt, encoding="utf-8")
         man.append({"id": d["id"], "family": d["family"], "split": d["split"], "sha256": hashlib.sha256(txt.encode()).hexdigest(),
                     "bytes": len(txt.encode())})
     (ra / "MANIFEST.json").write_text(json.dumps({"generator": PHIEN_BAN, "seed": seed, "n": n, "with_real_jeans": bool(train_dir),
@@ -428,10 +513,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ra", type=Path, default=GOC / "ket_qua" / "train_v1")
     ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--them", type=int, default=40, help="số đơn bổ sung: nửa khổ hẹp, nửa trộn hai mức wash")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--train-dir", type=Path, default=None, help="thư mục set_*.json của đề train (không commit); bỏ trống = chỉ rập sinh công thức")
     a = ap.parse_args()
-    dons = sinh(a.n, a.seed, a.train_dir)
+    dons = sinh(a.n, a.seed, a.train_dir, a.them)
     ghi(dons, a.ra, a.seed, a.n, a.train_dir)
     dem: dict[str, int] = {}
     for d in dons:
