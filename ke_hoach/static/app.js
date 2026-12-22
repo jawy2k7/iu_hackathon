@@ -4,16 +4,35 @@
   let viec = null;         // dữ liệu GET /api/jobs/<id>
   let chuKy = '';          // để biết kết quả có đổi không
   let chonTay = null;      // phương án người dùng tự bấm
-  let soDoChon = null;
+  let paDaVe = null;        // phương án đang hiện ở bảng và sơ đồ
+  let soDoChon = null, khoaChon = null;   // id và thành phần bộ của sơ đồ đang xem
+  let donMauSan = null;     // mã đơn mẫu đã có kết quả
   let hen = null, luot = 0, dangHoi = false;
   const nhoSoDo = new Map();
 
   const url = (duoi) => `/api/jobs/${encodeURIComponent(ma)}${duoi}`;
   const quyDoi = () => Number($('quy-doi').value);
-  const giaVai = () => { const g = docSo($('o-gia').value, true); return g > 0 ? g : 0; };
+  const giaVai = () => { const g = docGia($('o-gia').value); return g >= 1000 ? g : 0; };
   const tien = (m) => giaVai() ? soVN(Math.round(m * giaVai())) + ' đ' : '';
   const dsPhuongAn = () => viec?.ket_qua?.phuong_an || [];
   const dangChay = () => viec && (viec.trang_thai === 'cho' || viec.trang_thai === 'chay');
+  const laTam = () => !!(dangChay() || viec?.ket_qua?.ban_tam);
+  const hep = () => matchMedia('(max-width: 59.99em)').matches;
+  const thuongPA = () => dsPhuongAn().find((x) => x.id === 'rieng');
+  const stt = (s, i) => s.stt ?? i + 1;
+  const khoaBo = (s) => JSON.stringify(Object.entries(s.bo).filter((x) => x[1]).sort());
+  const tongBoLop = (bo) => Object.values(bo).reduce((a, b) => a + b, 0);
+  const catCo = (p, co) => p.so_do.reduce((a, s) => a + (s.bo[co] || 0) * s.tong_lop, 0);
+  function duBo(p) {
+    let du = 0, thieu = 0;
+    (viec.don?.co || []).forEach((c) => { const d = catCo(p, c.ten) - c.so_luong; if (d > 0) du += d; else thieu -= d; });
+    return { du, thieu };
+  }
+  /* Cách thường ít vải hơn mọi phương án thì "Ít vải nhất" chỉ đúng trong giới hạn số lần cắt */
+  function thuongItVaiHon() {
+    const r = thuongPA(), khac = dsPhuongAn().filter((p) => p.id !== 'rieng');
+    return !!r && khac.length > 0 && khac.every((p) => r.tong_vai_m < p.tong_vai_m - 1e-9);
+  }
 
   function nenChon() {
     const ds = dsPhuongAn();
@@ -31,9 +50,10 @@
   function nhanCua(p) {
     const ra = [];
     if (p === nenChon()) ra.push('Nên chọn');
-    if (p.nhan?.includes('it_vai')) ra.push('Ít vải nhất');
+    if (p.nhan?.includes('it_vai')) ra.push(thuongItVaiHon() ? 'Ít vải nhất trong giới hạn' : 'Ít vải nhất');
     if (p.nhan?.includes('it_lan_cat')) ra.push('Ít lần cắt nhất');
     if (p.id === 'rieng') ra.push('Cách thường');
+    if (p.vuot_lan_cat) ra.push('Vượt số lần cắt tối đa');
     return ra;
   }
 
@@ -41,17 +61,21 @@
   function moDon(id) {
     luot++;
     clearTimeout(hen);
-    ma = id; viec = null; chuKy = ''; chonTay = null; soDoChon = null;
+    ma = id; viec = null; chuKy = ''; chonTay = null; soDoChon = null; khoaChon = null;
     nhoSoDo.clear();
     dangHoi = false;
     SoDo.hien(null, []);
-    $('in-so-do').textContent = '';
+    Phieu.xoa();
+    hienBieuMau(false);
+    document.body.classList.toggle('co-don', !!id);
+    $('loi-sua').textContent = '';
     $('mat-mang').hidden = true;
     $('loi-don').hidden = true;
     ['dau-don', 'tien-do', 'ket-qua'].forEach((k) => { $(k).hidden = true; });
     $('trong').hidden = !!id;
     $('dang-mo').hidden = !id;
     veLichSuChon();
+    if (id && hep()) scrollTo(0, 0);
     if (id) hoi();
   }
 
@@ -82,6 +106,7 @@
         $('loi-don').textContent = e.message;
         $('loi-don').hidden = false;
         $('trong').hidden = false;
+        document.body.classList.remove('co-don');
       } else {
         $('mat-mang').textContent = 'Mất kết nối với máy chủ. Trang sẽ tự thử lại.';
         $('mat-mang').hidden = false;
@@ -160,27 +185,46 @@
   }
 
   /* ---------- Kết quả ---------- */
+  const THUONG_LA = 'Cách thường (mỗi cỡ một sơ đồ riêng, trải và cắt riêng từng cỡ)';
+
   function cauSoSanh(p) {
-    const r = dsPhuongAn().find((x) => x.id === 'rieng');
-    if (!r) return '';
-    if (p === r) return 'Đây là cách thường: mỗi cỡ một sơ đồ riêng.';
+    const r = thuongPA();
+    if (!r) return (viec.don?.co || []).length === 1 ? 'Đơn chỉ có một cỡ nên không cần so với cách cắt riêng từng cỡ.' : '';
+    const vuot = r.vuot_lan_cat ? `, vượt số lần cắt tối đa (${viec.don?.cai_dat?.max_lan_cat ?? '?'} lần) nên chỉ để so sánh` : '';
+    if (p === r) return `Đây là cách thường: mỗi cỡ một sơ đồ riêng, trải và cắt riêng từng cỡ.${r.vuot_lan_cat ? ` Cách này vượt số lần cắt tối đa (${viec.don?.cai_dat?.max_lan_cat ?? '?'} lần).` : ''}`;
     const dm = Math.round((p.tong_vai_m - r.tong_vai_m) * 10) / 10, dl = p.so_lan_cat - r.so_lan_cat;
-    let chu = `Cách thường (mỗi cỡ cắt riêng): ${r.so_lan_cat} lần cắt, ${met(r.tong_vai_m)}. So với cách đó: `;
-    const lan = dl < 0 ? `bớt ${-dl} lần cắt` : dl > 0 ? `thêm ${dl} lần cắt` : 'bằng số lần cắt';
-    const vai = dm < 0 ? `đỡ ${met(-dm)} vải` : dm > 0 ? `tốn thêm ${met(dm)} vải` : 'vải bằng nhau';
-    chu += `${lan}, ${vai}${dm && giaVai() ? ` (khoảng ${tien(Math.abs(dm))})` : ''}.`;
+    let chu = `${THUONG_LA}: ${r.so_lan_cat} lần cắt, ${met(r.tong_vai_m)}${vuot}.`;
     if (dl >= 0 && dm >= 0 && (dl || dm)) chu += ' Với đơn này, cách thường tốt hơn.';
     return chu;
   }
 
+  /* Ba ô so với cách thường. hon: số dương là bớt được, âm là tốn thêm */
+  function veLoiIch(p) {
+    const ul = $('loi-ich'), r = thuongPA();
+    ul.textContent = '';
+    ul.hidden = !r || p === r;
+    if (ul.hidden) return;
+    const o = (ten, hon, so, phu) => ul.append(el('li', { class: hon > 0 ? 'duoc' : hon < 0 ? 'mat' : '' },
+      el('span', { class: 'o-ten-loi', chu: ten }),
+      el('strong', { chu: hon > 0 ? `bớt ${so}` : hon < 0 ? `tốn thêm ${so}` : 'bằng nhau' }),
+      el('span', { class: 'o-phu', chu: phu })));
+    const lan = r.so_lan_cat - p.so_lan_cat;
+    o('Lần cắt', lan, soVN(Math.abs(lan)), `${p.so_lan_cat} so với ${r.so_lan_cat}`);
+    const vai = Math.round((r.tong_vai_m - p.tong_vai_m) * 10) / 10;
+    o('Vải', vai, met(Math.abs(vai)), vai ? `${phanTram(Math.abs(vai) / r.tong_vai_m)} so với cách thường` : `${met(p.tong_vai_m)}`);
+    if (giaVai()) o('Tiền vải', vai, tien(Math.abs(vai)), `giá ${soVN(giaVai())} đ/m`);
+    else ul.append(el('li', {}, el('span', { class: 'o-ten-loi', chu: 'Tiền vải' }),
+      el('button', { type: 'button', class: 'nut-chu', chu: 'Nhập giá vải', onclick: () => { $('o-gia').scrollIntoView({ block: 'center' }); $('o-gia').focus({ preventScroll: true }); } })));
+  }
+
   function veKetLuan() {
     const p = dangXem(), goiY = nenChon();
-    $('ket-luan').textContent = p === goiY && p.id !== 'rieng'
-      ? `Nên dùng ${p.so_lan_cat} lần cắt, hết ${met(p.tong_vai_m)} vải.`
-      : p.id === 'rieng'
-        ? `Cách thường: ${p.so_lan_cat} lần cắt, hết ${met(p.tong_vai_m)} vải.`
-        : `Đang xem: ${p.so_lan_cat} lần cắt, hết ${met(p.tong_vai_m)} vải.`;
+    const { du, thieu } = duBo(p);
+    const them = (du ? `, cắt dư ${soVN(du)} bộ` : '') + (thieu ? `, còn thiếu ${soVN(thieu)} bộ` : '');
+    const than = `${p.so_lan_cat} lần cắt, hết ${met(p.tong_vai_m)} vải${them}.`;
+    $('ket-luan').textContent = (p === goiY && p.id !== 'rieng' ? 'Nên dùng ' : p.id === 'rieng' ? 'Cách thường: ' : 'Đang xem: ') + than;
     $('tien-vai').textContent = giaVai() ? `Tiền vải khoảng ${tien(p.tong_vai_m)}.` : '';
+    veLoiIch(p);
     $('so-sanh').textContent = cauSoSanh(p);
     $('ve-goi-y').hidden = p === goiY;
     const q = quyDoi();
@@ -195,11 +239,12 @@
     vung.textContent = '';
     dsPhuongAn().forEach((p) => {
       const nut = el('button', { type: 'button', class: 'the-pa', 'data-ma': p.id, 'aria-pressed': String(p === xem), onclick: () => chonPhuongAn(p.id) },
-        el('span', { class: 'the-nhan' }, nhanCua(p).map((n) => el('span', { class: n === 'Nên chọn' ? 'nhan chinh' : 'nhan', chu: n }))),
+        el('span', { class: 'the-nhan' }, nhanCua(p).map((n) => el('span', { class: n === 'Nên chọn' ? 'nhan chinh' : n.startsWith('Vượt') ? 'nhan canh' : 'nhan', chu: n }))),
         el('strong', { chu: `${p.so_lan_cat} lần cắt` }),
         el('span', { class: 'the-vai', chu: met(p.tong_vai_m) }),
         el('span', { class: 'mo-ta', chu: `Độ phủ ${phanTram(p.do_phu)}` }),
-        giaVai() ? el('span', { class: 'mo-ta', chu: tien(p.tong_vai_m) }) : null);
+        giaVai() ? el('span', { class: 'mo-ta', chu: tien(p.tong_vai_m) }) : null,
+        p.id === 'rieng' ? el('span', { class: 'mo-ta', chu: 'Mỗi cỡ cắt riêng' }) : null);
       vung.append(nut);
       if (dangFocus === p.id) nut.focus({ preventScroll: true });
     });
@@ -208,30 +253,38 @@
     $('khoi-quy-doi').hidden = dsPhuongAn().filter((p) => p.id !== 'rieng').length < 2;
   }
 
+  /* Bước chia tròn: 1, 2, 5 × 10^n */
+  function buocTron(khoang) {
+    const tho = khoang / 4, mu = 10 ** Math.floor(Math.log10(tho)), h = tho / mu;
+    return (h <= 1 ? 1 : h <= 2 ? 2 : h <= 5 ? 5 : 10) * mu;
+  }
+
   function veBieuDo() {
     const ds = dsPhuongAn(), khung = $('khung-bieu-do'), svg = $('bieu-do');
     khung.hidden = ds.length < 2;
     svg.textContent = '';
     if (ds.length < 2 || !khung.clientWidth) return;
-    const W = Math.min(khung.clientWidth, 620), H = 210, l = 52, r = 20, t = 12, b = 42;
+    const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75;
+    const xs = ds.map((p) => p.so_lan_cat), ys = ds.map((p) => p.tong_vai_m);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const thap = Math.min(...ys), cao = Math.max(...ys);
+    const dem = Math.max((cao - thap) * 0.1, cao * 0.003, 0.2);
+    const buoc = buocTron(cao - thap + 2 * dem);
+    const y0 = Math.max(0, Math.floor((thap - dem) / buoc) * buoc), y1 = Math.ceil((cao + dem) / buoc) * buoc;
+    const le = buoc < 1 ? Math.ceil(-Math.log10(buoc) - 1e-9) : 0;
+    const vach = [];
+    for (let i = 0; y0 + i * buoc <= y1 + buoc / 2; i++) vach.push(y0 + i * buoc);
+    const l = Math.ceil(Math.max(...vach.map((v) => (soVN(v, le) + ' m').length)) * fs * 0.6) + 12;
+    const W = Math.min(khung.clientWidth, 620), H = 210 + Math.max(0, fs - 12) * 6, r = 20, t = 12, b = fs * 3.5;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('width', W);
     svg.setAttribute('height', H);
-    const xs = ds.map((p) => p.so_lan_cat), ys = ds.map((p) => p.tong_vai_m);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs);
-    let y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const dem = Math.max((y1 - y0) * 0.15, y1 * 0.005, 0.2);
-    y0 = Math.max(0, y0 - dem); y1 += dem;
     const X = (v) => x1 === x0 ? (l + W - r) / 2 : l + 16 + (v - x0) / (x1 - x0) * (W - l - r - 32);
     const Y = (v) => t + (y1 - v) / (y1 - y0) * (H - t - b);
-    const le = y1 - y0 < 4 ? 1 : 0;
-    for (let i = 0; i <= 3; i++) {
-      const v = y0 + (y1 - y0) * i / 3;
-      svg.append(el('svg:line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), class: 'luoi' }),
-        el('svg:text', { x: l - 8, y: Y(v) + 4, 'text-anchor': 'end', chu: soVN(v, le) + ' m' }));
-    }
+    vach.forEach((v) => svg.append(el('svg:line', { x1: l, x2: W - r, y1: Y(v), y2: Y(v), class: 'luoi' }),
+      el('svg:text', { x: l - 8, y: Y(v) + 4, 'text-anchor': 'end', chu: soVN(v, le) + ' m' })));
     const moiX = Math.max(1, Math.ceil((x1 - x0) / 10));
-    for (let v = x0; v <= x1; v += moiX) svg.append(el('svg:text', { x: X(v), y: H - b + 18, 'text-anchor': 'middle', chu: v }));
+    for (let v = x0; v <= x1; v += moiX) svg.append(el('svg:text', { x: X(v), y: H - b + fs * 1.5, 'text-anchor': 'middle', chu: v }));
     svg.append(el('svg:text', { x: (l + W - r) / 2, y: H - 6, 'text-anchor': 'middle', chu: 'Số lần cắt' }));
     const chinh = ds.filter((p) => p.id !== 'rieng');
     svg.append(el('svg:polyline', { class: 'noi', points: chinh.map((p) => X(p.so_lan_cat) + ',' + Y(p.tong_vai_m)).join(' ') }));
@@ -269,24 +322,25 @@
     p.so_do.forEach((s, i) => {
       const lop = s.lop_tung_lan || [s.tong_lop];
       than.append(el('tr', { class: s.id === soDoChon ? 'chon' : '' },
-        el('th', { scope: 'row' }, el('button', { type: 'button', class: 'nut-chu', chu: `Sơ đồ ${i + 1}`, onclick: () => { chonSoDo(s.id); $('khoi-so-do').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } })),
+        el('th', { scope: 'row' }, el('button', { type: 'button', class: 'nut-chu', chu: `Sơ đồ ${stt(s, i)}`, onclick: () => { chonSoDo(s.id); $('khoi-so-do').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } })),
         el('td', { 'data-ten': 'Mỗi lớp có' }, el('span', { class: 'gia-tri' }, chuBo(s.bo))),
         el('td', { 'data-ten': 'Số lớp', class: 'so' }, el('span', { class: 'gia-tri' },
           el('span', { chu: soVN(s.tong_lop) }),
-          lop.length > 1 ? el('small', { chu: ` (${lop.length} lần trải: ${lop.join(' + ')})` }) : null)),
+          lop.length > 1 ? el('small', { chu: ` (${lop.join(' + ')})` }) : null)),
+        el('td', { 'data-ten': 'Lần cắt', class: 'so', chu: soVN(lop.length) }),
         el('td', { 'data-ten': 'Dài sơ đồ', class: 'so', chu: soVN(s.dai_mm / 1000, 2) + ' m' }),
         el('td', { 'data-ten': 'Độ phủ', class: 'so', chu: phanTram(s.do_phu) }),
         el('td', { 'data-ten': 'Vải', class: 'so', chu: met(s.vai_m) })));
     });
     const dong = (viec.don?.co || []).map((c) => {
-      const cat = p.so_do.reduce((a, s) => a + (s.bo[c.ten] || 0) * s.tong_lop, 0);
+      const cat = catCo(p, c.ten);
       const du = cat - c.so_luong;
       return el('li', {}, chamCo(c.ten), el('span', {
         chu: `Cỡ ${c.ten}: cắt ${soVN(cat)} / đặt ${soVN(c.so_luong)}` + (du > 0 ? `, dư ${soVN(du)}` : du < 0 ? `, thiếu ${soVN(-du)}` : ', đủ'),
       }));
     });
     const tongDat = (viec.don?.co || []).reduce((a, c) => a + c.so_luong, 0);
-    const tongCat = p.so_do.reduce((a, s) => a + Object.values(s.bo).reduce((x, y) => x + y, 0) * s.tong_lop, 0);
+    const tongCat = p.so_do.reduce((a, s) => a + tongBoLop(s.bo) * s.tong_lop, 0);
     $('tong-ket').textContent = `Tổng: cắt ${soVN(tongCat)} bộ / đặt ${soVN(tongDat)} bộ · ${p.so_lan_cat} lần cắt · ${met(p.tong_vai_m)} vải · độ phủ ${phanTram(p.do_phu)}`;
     const ds = $('du-tung-co');
     ds.textContent = '';
@@ -305,22 +359,25 @@
   }
 
   async function chonSoDo(id) {
-    soDoChon = id;
     const p = dangXem(), l = luot, i = p.so_do.findIndex((s) => s.id === id), s = p.so_do[i];
+    soDoChon = id;
+    khoaChon = khoaBo(s);
+    const khoaXem = `${ma}|${p.id}|${khoaChon}`;
     $('than-bang').querySelectorAll('tr').forEach((tr, k) => tr.classList.toggle('chon', k === i));
-    const tabs = $('chon-so-do');
-    tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-    $('mo-ta-so-do').textContent = `Sơ đồ ${i + 1}: dài ${soVN(s.dai_mm / 1000, 2)} m, trải ${soVN(s.tong_lop)} lớp.`;
-    const tai = $('tai-so-do');
-    tai.hidden = !!window.XEM_THU;
-    $('tai-svg').href = url(`/so-do/${encodeURIComponent(id)}.svg`);
-    $('tai-dxf').href = url(`/so-do/${encodeURIComponent(id)}.dxf`);
+    $('chon-so-do').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    $('mo-ta-so-do').textContent = `Sơ đồ ${stt(s, i)}: dài ${soVN(s.dai_mm / 1000, 2)} m, trải ${soVN(s.tong_lop)} lớp.`;
+    const goc = url(`/${encodeURIComponent(p.id)}/${stt(s, i)}`);
+    $('tai-so-do').hidden = !!window.XEM_THU;
+    $('tai-svg').href = goc + '.svg';
+    $('tai-dxf').href = goc + '.dxf';
+    $('tai-svg').textContent = `Tải sơ đồ ${stt(s, i)} (SVG${laTam() ? ', tạm' : ''})`;
+    $('tai-dxf').textContent = `Tải sơ đồ ${stt(s, i)} (DXF${laTam() ? ', tạm' : ''})`;
     $('loi-so-do').textContent = '';
     try {
       const dl = await taiSoDo(id);
       if (l !== luot || soDoChon !== id) return;
       veChuGiai(dl);
-      SoDo.hien(dl, cacCo());
+      SoDo.hien(dl, cacCo(), khoaXem);
     } catch (e) {
       if (l !== luot || soDoChon !== id) return;
       SoDo.hien(null, []);
@@ -338,35 +395,37 @@
     } else cacCo().filter((c) => dl.manh.some((m) => m.co === c)).forEach((c) => muc(MAU_CO[cacCo().indexOf(c) % 8], 'Cỡ ' + c));
   }
 
-  async function veHinhIn() {
-    const p = dangXem(), l = luot, vung = $('in-so-do');
+  async function vePhieu() {
+    const p = dangXem(), l = luot, luc = chuKy;
     try {
-      const ds = await Promise.all(p.so_do.map((s) => taiSoDo(s.id)));
-      if (l !== luot || dangXem() !== p) return;
-      vung.textContent = '';
-      ds.forEach((dl, i) => {
-        const s = p.so_do[i];
-        vung.append(el('figure', {},
-          el('figcaption', { chu: `Sơ đồ ${i + 1}: ${cacCo().filter((c) => s.bo[c]).map((c) => `${s.bo[c]} ${c}`).join(', ')} · ${s.tong_lop} lớp · dài ${soVN(s.dai_mm / 1000, 2)} m` }),
-          SoDo.hinhIn(dl, cacCo())));
-      });
-    } catch (e) { vung.textContent = 'Không tải được hình sơ đồ để in.'; }
+      const hinh = await Promise.all(p.so_do.map((s) => taiSoDo(s.id)));
+      /* kết quả đổi trong lúc tải thì lần vẽ sau lo */
+      if (l !== luot || chuKy !== luc || dangXem()?.id !== p.id) return;
+      Phieu.ve({ viec, p, hinh, tam: laTam(), ketLuan: $('ket-luan').textContent.replace(/^Đang xem: /, 'Đã chọn: ') });
+    } catch (e) { if (l === luot) Phieu.loi('Không tải được hình sơ đồ để in. Thử mở lại đơn rồi in.'); }
   }
 
   function veChiTiet() {
     const p = dangXem();
+    paDaVe = p.id;
+    /* Kết quả vừa đổi: tìm lại sơ đồ đang xem theo thành phần bộ, không theo mã */
+    const giu = p.so_do.find((s) => s.id === soDoChon && khoaBo(s) === khoaChon) || p.so_do.find((s) => khoaBo(s) === khoaChon) || p.so_do[0];
+    soDoChon = giu?.id ?? null;
     veBang();
     const tabs = $('chon-so-do');
     tabs.textContent = '';
-    p.so_do.forEach((s, i) => tabs.append(el('button', { type: 'button', chu: `Sơ đồ ${i + 1}`, onclick: () => chonSoDo(s.id) })));
+    p.so_do.forEach((s, i) => tabs.append(el('button', { type: 'button', chu: `Sơ đồ ${stt(s, i)}`, onclick: () => chonSoDo(s.id) })));
     tabs.hidden = p.so_do.length < 2;
-    if (!p.so_do.some((s) => s.id === soDoChon)) soDoChon = p.so_do[0]?.id;
     if (soDoChon) chonSoDo(soDoChon);
+    const tam = laTam();
     $('tai-csv').hidden = $('tai-json').hidden = !!window.XEM_THU;
+    $('ghi-tai').hidden = !window.XEM_THU;
     $('tai-csv').href = url(`/${encodeURIComponent(p.id)}.csv`);
     $('tai-json').href = url('/ket-qua.json');
-    if (!dangChay()) veHinhIn(); else $('in-so-do').textContent = '';
-    $('nut-in').disabled = dangChay();
+    $('tai-csv').textContent = tam ? 'Tải bảng tạm (CSV)' : 'Tải bảng (CSV)';
+    $('tai-json').textContent = tam ? 'Tải dữ liệu tạm (JSON)' : 'Tải dữ liệu (JSON)';
+    $('nut-in').textContent = tam ? 'In phiếu cắt tạm' : 'In phiếu cắt';
+    vePhieu();
   }
 
   function veKetQua() {
@@ -375,15 +434,56 @@
 
   function chonPhuongAn(id) {
     chonTay = id;
-    soDoChon = null;
+    soDoChon = null; khoaChon = null;
     veKetQua();
   }
 
   function doiUuTien() {
-    const truoc = dangXem()?.id;
     chonTay = null;
     veKetLuan(); veThe(); veBieuDo();
-    if (dangXem()?.id !== truoc) { soDoChon = null; veChiTiet(); }
+    /* so với phương án đang vẽ ở bảng: thanh kéo đã đổi giá trị trước khi hàm này chạy */
+    if (dangXem()?.id !== paDaVe) { soDoChon = null; khoaChon = null; veChiTiet(); }
+  }
+
+  /* ---------- Giá vải ---------- */
+  let henGia = null;
+  function loiGia(chu) {
+    $('loi-gia').textContent = chu;
+    if (chu) $('o-gia').setAttribute('aria-invalid', 'true'); else $('o-gia').removeAttribute('aria-invalid');
+  }
+  function kiemGia() {
+    clearTimeout(henGia);
+    const g = docGia($('o-gia').value);
+    if (g === null || g >= 1000) return loiGia('');
+    loiGia(Number.isNaN(g) ? 'Không hiểu giá này. Gõ như 85.000 hoặc 85k.' : `Giá ${soVN(g)} đ/m thấp quá. Ý bạn là ${soVN(g)}k?`);
+  }
+
+  /* ---------- Sửa đơn, đơn mới ---------- */
+  function hienBieuMau(mo) {
+    document.body.classList.toggle('mo-form', mo);
+    $('mo-bieu-mau').setAttribute('aria-expanded', String(mo));
+    $('mo-bieu-mau').textContent = mo ? 'Ẩn phần nhập đơn' : 'Sửa hoặc nhập đơn';
+    $('ghi-nap').hidden = true;
+  }
+
+  async function suaDon() {
+    const nut = $('sua-don'), l = luot;
+    nut.disabled = true;
+    $('loi-sua').textContent = '';
+    try {
+      const don = await goi(url('/don.json'));
+      if (l !== luot) return;
+      await Nhap.nap(don);
+      if (l !== luot) return;
+      hienBieuMau(true);
+      $('ghi-nap').textContent = `Đã nạp đơn “${don.ten || viec.ten}” vào biểu mẫu. ` +
+        (window.XEM_THU ? 'Bản xem thử chỉ xem được, không tính lại được.' : 'Đổi số cần đổi rồi bấm “Lập kế hoạch cắt”.');
+      $('ghi-nap').hidden = false;
+      $('bieu-mau').scrollIntoView({ behavior: 'smooth' });
+      $('bang-co').querySelector('.o-sl')?.focus({ preventScroll: true });
+    } catch (e) {
+      if (l === luot) $('loi-sua').textContent = 'Không mở lại được đơn này: ' + e.message;
+    } finally { nut.disabled = false; }
   }
 
   /* ---------- Lịch sử ---------- */
@@ -397,6 +497,9 @@
       $('so-cu').textContent = `(${ds.length})`;
       if (!ds.length) vung.append(el('li', { class: 'mo-ta', chu: 'Chưa có lần chạy nào.' }));
       ds.forEach((d) => vung.append(dongLichSu(d)));
+      donMauSan = ds.find((d) => d.mau)?.id ?? null;
+      $('xem-mau').hidden = !donMauSan;
+      $('don-mau').classList.toggle('chinh-phu', !donMauSan);
       veLichSuChon();
       return ds;
     } catch (e) {
@@ -413,8 +516,8 @@
     const nutBen = el('div', { class: 'nut-ben' });
     const thuong = () => {
       nutBen.textContent = '';
-      nutBen.append(el('button', { type: 'button', class: 'nut-phu', chu: 'Mở', 'aria-label': `Mở ${d.ten}`, onclick: () => { location.hash = 'don/' + encodeURIComponent(d.id); $('vung-ket-qua').scrollIntoView({ behavior: 'smooth' }); } }));
-      if (!window.XEM_THU) nutBen.append(el('button', { type: 'button', class: 'nut-phu', chu: 'Xóa', 'aria-label': `Xóa ${d.ten}`, onclick: hoiXoa }));
+      nutBen.append(el('button', { type: 'button', class: 'nut-phu', chu: 'Mở', 'aria-label': `Mở ${d.ten}`, onclick: () => moTrang(d.id) }));
+      if (!window.XEM_THU && !d.mau) nutBen.append(el('button', { type: 'button', class: 'nut-phu', chu: 'Xóa', 'aria-label': `Xóa ${d.ten}`, onclick: hoiXoa }));
     };
     function hoiXoa() {
       nutBen.textContent = '';
@@ -435,13 +538,24 @@
     thuong();
     li.append(el('div', { class: 'tt-cu' },
       el('strong', { chu: d.ten }),
-      el('span', { class: 'mo-ta', chu: [luc, TRANG_THAI[d.trang_thai] || d.trang_thai, `${soVN(d.tong_bo)} bộ`, t ? `${t.so_lan_cat} lần cắt, ${met(t.tong_vai_m)}` : ''].filter(Boolean).join(' · ') })),
+      el('span', { class: 'mo-ta', chu: [d.mau ? 'Đơn mẫu có sẵn' : luc, TRANG_THAI[d.trang_thai] || d.trang_thai, `${soVN(d.tong_bo)} bộ`, t ? `${t.so_lan_cat} lần cắt, ${met(t.tong_vai_m)}` : ''].filter(Boolean).join(' · ') })),
       nutBen);
     return li;
   }
 
   function veLichSuChon() {
     $('ds-cu').querySelectorAll('li[data-ma]').forEach((li) => li.classList.toggle('chon', li.dataset.ma === ma));
+  }
+
+  function cuonToiKetQua() {
+    if (hep()) scrollTo(0, 0);
+    else $('vung-ket-qua').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function moTrang(id) {
+    location.hash = 'don/' + encodeURIComponent(id);
+    /* chờ trang mở đơn (hashchange) rồi mới cuộn */
+    setTimeout(cuonToiKetQua, 0);
   }
 
   function maTrenDiaChi() {
@@ -459,17 +573,16 @@
       return;
     }
     Nhap.khoiTao(ch, async (don) => {
-      const { id } = await goi('/api/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(don) });
-      location.hash = 'don/' + encodeURIComponent(id);
+      const { id } = await goi('/api/jobs', { method: 'POST', body: JSON.stringify(don) });
+      moTrang(id);
       taiLichSu();
-      $('vung-ket-qua').scrollIntoView({ behavior: 'smooth' });
     });
     $('bieu-mau').hidden = false;
     $('don-mau').disabled = false;
     addEventListener('hashchange', () => { if (maTrenDiaChi() !== ma) moDon(maTrenDiaChi()); });
     const ds = await taiLichSu();
     if (maTrenDiaChi()) moDon(maTrenDiaChi());
-    else if (window.XEM_THU && ds.length) location.hash = 'don/' + encodeURIComponent(ds[0].id);
+    else if (window.XEM_THU && ds.length) location.hash = 'don/' + encodeURIComponent(donMauSan || ds[0].id);
   }
 
   $('xem-thu').hidden = !window.XEM_THU;
@@ -486,9 +599,19 @@
     if (soDoChon) taiSoDo(soDoChon).then(veChuGiai, () => {});
   }));
   $('quy-doi').addEventListener('input', () => { if (dsPhuongAn().length) doiUuTien(); });
-  $('o-gia').addEventListener('input', () => { if (dsPhuongAn().length) { veKetLuan(); veThe(); } });
-  $('ve-goi-y').addEventListener('click', () => { chonTay = null; soDoChon = null; veKetQua(); });
-  $('nut-in').addEventListener('click', async () => { await veHinhIn(); print(); });
+  $('o-gia').addEventListener('input', () => {
+    clearTimeout(henGia);
+    loiGia('');
+    henGia = setTimeout(kiemGia, 900);
+    if (dsPhuongAn().length) { veKetLuan(); veThe(); }
+  });
+  $('o-gia').addEventListener('change', kiemGia);
+  $('ve-goi-y').addEventListener('click', () => { chonTay = null; soDoChon = null; khoaChon = null; veKetQua(); });
+  $('nut-in').addEventListener('click', async () => { await vePhieu(); print(); });
+  $('sua-don').addEventListener('click', suaDon);
+  $('don-moi').addEventListener('click', () => { location.hash = ''; scrollTo(0, 0); });
+  $('mo-bieu-mau').addEventListener('click', () => hienBieuMau(!document.body.classList.contains('mo-form')));
+  $('xem-mau').addEventListener('click', () => { if (donMauSan) moTrang(donMauSan); });
   $('nut-dung').addEventListener('click', async () => {
     $('nut-dung').disabled = true;
     try { await goi(url('/huy'), { method: 'POST' }); clearTimeout(hen); hoi(); }

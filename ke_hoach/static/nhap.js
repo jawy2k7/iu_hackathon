@@ -5,6 +5,7 @@ const Nhap = (() => {
   let dong = [];           // {ten, sl, dai, ngang, suaTiLe}
   let luotRap = 0;
   let dangGui = false;
+  let docDan = null, daoDan = false;
   let khiGui = () => {};
 
   /* ô: khóa cài đặt, hệ số đổi từ đơn vị trên trang sang đơn vị máy chủ, số nguyên */
@@ -70,19 +71,26 @@ const Nhap = (() => {
     return ds;
   }
 
+  const cm = (mm) => soVN(mm / 10, mm < 100 ? 1 : 0);
+
   function hinhManh(p) {
-    let hinh, hop;
+    let hinh, hop, kt;
     if (p.radius) {
       hop = [-p.radius, -p.radius, 2 * p.radius, 2 * p.radius];
       hinh = el('svg:circle', { cx: 0, cy: 0, r: p.radius });
+      kt = `ø ${cm(2 * p.radius)} cm`;
     } else {
       const xs = p.vertices.map((v) => v[0]), ys = p.vertices.map((v) => -v[1]);
       hop = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs) || 1, Math.max(...ys) - Math.min(...ys) || 1];
       hinh = el('svg:polygon', { points: p.vertices.map((v) => v[0] + ',' + (-v[1])).join(' ') });
+      kt = `${cm(hop[2])} × ${cm(hop[3])} cm`;
     }
-    return el('figure', { title: String(p.id) },
-      el('svg:svg', { viewBox: hop.join(' '), 'aria-hidden': 'true' }, hinh),
-      el('figcaption', { chu: `${p.id}${p.quantity > 1 ? ' ×' + p.quantity : ''}` }));
+    /* Chừa lề chừng 2 điểm ảnh quanh hình để nét vẽ không bị cắt */
+    const le = 2 / Math.min(70 / hop[2], 40 / hop[3]);
+    return el('figure', { title: `${p.id}: ${kt}` },
+      el('svg:svg', { viewBox: [hop[0] - le, hop[1] - le, hop[2] + 2 * le, hop[3] + 2 * le].join(' '), 'aria-hidden': 'true' }, hinh),
+      el('figcaption', { chu: `${p.id}${p.quantity > 1 ? ' ×' + p.quantity : ''}` }),
+      el('small', { chu: kt }));
   }
 
   function hienManh() {
@@ -105,15 +113,25 @@ const Nhap = (() => {
     if (moi && moi.kieu === 'sizes') {
       const cu = new Map(dong.map((d) => [d.ten, d.sl]));
       dong = moi.sizes.map((s) => ({ ten: s.size, sl: cu.get(s.size) || '', dai: '100', ngang: '100' }));
-    } else if (truoc === 'sizes') dong = [dongMoi('S'), dongMoi('M'), dongMoi('L')];
+    } else if (truoc === 'sizes') {
+      const cu = new Map(dong.map((d) => [d.ten, d.sl]));
+      dong = ['S', 'M', 'L'].map((t) => dongMoi(t, cu.get(t) || ''));
+    }
     hienManh();
     veBang();
+    capNhatNut();
+  }
+
+  function capNhatNut() {
+    $('nut-tinh').disabled = !!window.XEM_THU || dangGui || !rap;
+    $('ghi-thieu-rap').hidden = !!rap || !!window.XEM_THU;
   }
 
   async function chonMau(id) {
     const luot = ++luotRap;
     rap = null;
     hienManh();
+    capNhatNut();
     $('tom-rap').textContent = 'Đang tải rập…';
     try {
       const dl = await goi('/api/mau/' + encodeURIComponent(id));
@@ -149,9 +167,14 @@ const Nhap = (() => {
         moi = { kieu: 'sizes', sizes };
       } else moi = { kieu: 'pieces', pieces: kiemManh(dl?.pieces) };
       $('o-mau').value = '';
+      moi.tenRap = f.name.slice(0, 80);
       datRap(moi);
       datLoi($('o-mau'), null);
     } catch (e) {
+      if (luot !== luotRap) return;
+      /* File hỏng: bỏ luôn rập đang chọn để không tính nhầm rập cũ */
+      $('o-mau').value = '';
+      datRap(null);
       datLoi(o, e.message);
       o.value = '';
     }
@@ -169,6 +192,16 @@ const Nhap = (() => {
   }
 
   const khoaCo = () => rap && rap.kieu === 'sizes';
+  const coLa = (ten) => !!ten.trim() && !(cauHinh?.ti_le_co || {})[ten.trim().toUpperCase()];
+
+  /* Cỡ không có tỉ lệ sẵn mà file chỉ có một rập: mở phần tỉ lệ và nhắc nhập */
+  function nhacTiLe() {
+    const la = khoaCo() ? [] : dong.filter((d) => coLa(d.ten) && !d.suaTiLe).map((d) => d.ten.trim());
+    const p = $('nhac-ti-le');
+    p.hidden = !la.length;
+    p.textContent = la.length ? `Cỡ ${la.join(', ')} chưa có tỉ lệ sẵn, đang để 100% (bằng cỡ M). Nhập tỉ lệ dài, ngang ở phần dưới.` : '';
+    if (la.length) $('nang-cao').open = true;
+  }
 
   function veBang() {
     const bang = $('bang-co'), tl = $('bang-ti-le');
@@ -187,9 +220,12 @@ const Nhap = (() => {
         sl.setAttribute('aria-label', `Số lượng cỡ ${d.ten || i + 1}`);
         datLoi(ten, null);
       });
+      ten.addEventListener('change', nhacTiLe);
       sl.addEventListener('input', () => { d.sl = sl.value; datLoi(sl, null); tinhTong(); });
       oDai.addEventListener('input', () => { d.dai = oDai.value; d.suaTiLe = true; datLoi(oDai, null); });
       oNgang.addEventListener('input', () => { d.ngang = oNgang.value; d.suaTiLe = true; datLoi(oNgang, null); });
+      oDai.addEventListener('change', nhacTiLe);
+      oNgang.addEventListener('change', nhacTiLe);
       const xoa = el('button', {
         type: 'button', class: 'nut-xoa', 'aria-label': `Xóa cỡ ${d.ten || i + 1}`, chu: '×', hidden: khoa,
         onclick: () => { dong.splice(i, 1); veBang(); $('them-co').focus(); },
@@ -206,6 +242,7 @@ const Nhap = (() => {
       ? 'File có rập thật cho từng cỡ nên không cần phóng.'
       : 'Chỉ là ước lượng khi không có rập từng cỡ. Cỡ M là 100%.';
     tinhTong();
+    nhacTiLe();
   }
 
   function tinhTong() {
@@ -246,16 +283,17 @@ const Nhap = (() => {
 
     if (!rap) loi($('o-mau'), 'Chọn một mẫu rập hoặc tải file lên.');
 
+    if (!rap) { dau.focus(); return null; }
+
     const co = [], tenDaCo = new Set();
     const cacDong = $('bang-co').children, cacTl = $('bang-ti-le').children;
     dong.forEach((d, i) => {
       const oTen = cacDong[i].querySelector('.o-ten'), oSl = cacDong[i].querySelector('.o-sl');
       const ten = d.ten.trim(), sl = docSo(d.sl, true);
-      if (khoaCo() && (sl === null || sl === 0)) return;
-      if (!ten) return loi(oTen, 'Nhập tên cỡ, hoặc xóa dòng này.');
+      if (sl === null || sl === 0) return;
+      if (!ten) return loi(oTen, 'Nhập tên cỡ, hoặc xóa số lượng.');
       if (tenDaCo.has(ten)) return loi(oTen, 'Cỡ này đã có ở dòng trên.');
       tenDaCo.add(ten);
-      if (sl === null) return loi(oSl, 'Nhập số lượng, hoặc xóa dòng này.');
       if (!(sl >= gh.so_luong[0] && sl <= gh.so_luong[1])) return loi(oSl, `Số lượng là số nguyên từ ${soVN(gh.so_luong[0])} đến ${soVN(gh.so_luong[1])}.`);
       const muc = { ten, so_luong: sl };
       if (!khoaCo()) {
@@ -293,7 +331,9 @@ const Nhap = (() => {
       : rap.kieu === 'pieces' ? { pieces: rap.pieces }
       : { sizes: rap.sizes.filter((s) => tenDaCo.has(s.size)) };
     const ngay = new Date().toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    return { ten: $('o-ten-don').value.trim() || 'Đơn ' + ngay, rap: thanRap, co, cai_dat: caiDat };
+    const don = { ten: $('o-ten-don').value.trim() || 'Đơn ' + ngay, rap: thanRap, co, cai_dat: caiDat };
+    if (rap.kieu !== 'mau' && rap.tenRap) don.ten_rap = rap.tenRap;
+    return don;
   }
 
   async function gui(e) {
@@ -302,7 +342,8 @@ const Nhap = (() => {
     const don = docDon();
     if (!don) return;
     dangGui = true;
-    $('nut-tinh').disabled = true;
+    $('ghi-nap').hidden = true;
+    capNhatNut();
     $('nut-tinh').textContent = 'Đang gửi…';
     try {
       await khiGui(don);
@@ -310,7 +351,7 @@ const Nhap = (() => {
       $('loi-gui').textContent = err.message;
     } finally {
       dangGui = false;
-      $('nut-tinh').disabled = false;
+      capNhatNut();
       $('nut-tinh').textContent = 'Lập kế hoạch cắt';
     }
   }
@@ -327,9 +368,148 @@ const Nhap = (() => {
     veBang();
     $('o-ten-don').value = 'Đơn mẫu';
     if (window.XEM_THU) return;
+    $('nut-tinh').disabled = !rap || dangGui;
     $('nut-tinh').scrollIntoView({ block: 'center', behavior: 'smooth' });
     $('nut-tinh').focus({ preventScroll: true });
   }
+
+  /* ---------- Dán từ Excel ---------- */
+  const soDan = (s) => {
+    const t = String(s).trim();
+    return /^\d{1,3}(,\d{3})+$/.test(t) ? Number(t.replace(/,/g, '')) : docSo(t, true);
+  };
+  const laSo = (s) => Number.isInteger(soDan(s));
+  const boChuCo = (s) => String(s).trim().replace(/^(cỡ|size)[\s:]+/i, '').replace(/[:=]$/, '').trim();
+
+  /* Trả {cach: [các cách đọc được, mỗi cách là danh sách [cỡ, số]]} */
+  function phanTichDan(chu) {
+    const hang = chu.split(/\r?\n/).filter((h) => h.trim()).map((h) => {
+      const o = h.includes('\t') ? h.split('\t') : h.trim().split(/[\s;]+/);
+      return o.map((x) => x.trim());
+    });
+    const dong2 = (ds) => ds.filter((c) => c[0] && !/^(tổng|tong|total|cỡ|size)$/i.test(c[0]) && c[1] !== null && c[1] !== 0);
+    const cach = [];
+    /* hai hàng ngang: hàng tên cỡ, hàng số lượng */
+    if (hang.length === 2 && hang[0].length >= 2) {
+      let [ten, sl] = hang;
+      if (/^(cỡ|co|size)$/i.test(ten[0])) {
+        ten = ten.slice(1);
+        /* "Số lượng" không có tab bị tách thành hai chữ */
+        let bo = 0;
+        while (bo < sl.length && sl[bo] !== '' && !laSo(sl[bo])) bo++;
+        sl = sl.slice(bo);
+      }
+      if (ten.length === sl.length && sl.every((x) => x === '' || laSo(x)) && sl.some(laSo))
+        cach.push(dong2(ten.map((t, i) => [boChuCo(t), soDan(sl[i])])));
+    }
+    /* mỗi dòng: cỡ rồi số lượng */
+    let doc = [], hong = null;
+    hang.forEach((h, i) => {
+      const o = h.filter((x) => x !== '');
+      const cuoi = o[o.length - 1];
+      if (o.length >= 2 && laSo(cuoi)) doc.push([boChuCo(o.slice(0, -1).join(' ')), soDan(cuoi)]);
+      else if ((i > 0 || hang.length === 1) && !hong) hong = h.join(' ');   /* dòng đầu có thể là tiêu đề */
+    });
+    if (!hong && doc.length) {
+      /* "S M L" + "37 83 61" đã rõ là hàng ngang */
+      if (!cach.length) cach.push(dong2(doc));
+      /* bảng 2 × 2 toàn số đọc được cả hai cách: ưu tiên mỗi dòng một cỡ */
+      else if (hang[0].length === 2 && doc.length === hang.length) cach.unshift(dong2(doc));
+    }
+    return { cach: cach.filter((c) => c.length), hong };
+  }
+
+  function xemDan() {
+    const chu = $('o-dan').value, p = $('xem-dan');
+    const { cach, hong } = phanTichDan(chu);
+    if (daoDan && cach.length < 2) daoDan = false;
+    let ds = cach[daoDan ? 1 : 0] || null, loi = '';
+    if (ds) {
+      const ten = ds.map((d) => d[0].toUpperCase());
+      if (ds.length > 8) loi = 'Nhiều hơn 8 cỡ, mỗi đơn chỉ tính được tối đa 8 cỡ.';
+      else if (new Set(ten).size < ten.length) loi = 'Có cỡ bị lặp lại.';
+      else if (ds.some((d) => d[0].length > 20)) loi = 'Tên cỡ dài quá 20 ký tự.';
+      else if (khoaCo()) {
+        const la = ds.filter((d) => !rap.sizes.some((s) => s.size.toUpperCase() === d[0].toUpperCase()));
+        if (la.length) loi = `File rập không có cỡ ${la.map((d) => d[0]).join(', ')}.`;
+      }
+    } else if (chu.trim()) loi = hong ? `Không hiểu dòng “${hong.slice(0, 40)}”.` : 'Chưa đọc được cỡ và số lượng nào.';
+    if (loi) ds = null;
+    docDan = ds;
+    p.className = loi ? 'loi-o' : 'mo-ta';
+    p.textContent = loi || (ds ? `Sẽ điền: ${ds.map(([t, s]) => `cỡ ${t}: ${soVN(s)}`).join(' · ')} (tổng ${soVN(ds.reduce((a, d) => a + d[1], 0))} bộ)` : '');
+    $('dien-dan').disabled = !ds;
+    $('dao-dan').hidden = cach.length < 2;
+  }
+
+  function dienDan() {
+    if (!docDan) return;
+    if (khoaCo()) {
+      dong.forEach((d) => {
+        const m = docDan.find((x) => x[0].toUpperCase() === d.ten.toUpperCase());
+        d.sl = m ? String(m[1]) : '';
+      });
+    } else {
+      const cu = new Map(dong.map((d) => [d.ten.trim().toUpperCase(), d]));
+      dong = docDan.map(([t, s]) => {
+        const d = cu.get(t.toUpperCase());
+        return d ? { ...d, ten: t, sl: String(s) } : dongMoi(t, s);
+      });
+    }
+    $('o-dan').value = '';
+    xemDan();
+    $('dan-excel').open = false;
+    veBang();
+  }
+
+  /* ---------- Mở lại đơn cũ (don.json) ---------- */
+  async function nap(don) {
+    xoaHetLoi();
+    const r = don.rap || {}, md = cauHinh.mac_dinh, cd = { ...md, ...(don.cai_dat || {}) };
+    const co = don.co || [];
+    const du = (ds) => ds.map((p) => ({ ...p, quantity: p.quantity ?? 1 }));
+    $('o-file').value = '';
+    if (r.mau) {
+      $('o-mau').value = r.mau;
+      await chonMau(r.mau);
+    } else {
+      luotRap++;
+      $('o-mau').value = '';
+      if (r.sizes) datRap({ kieu: 'sizes', sizes: r.sizes.map((s) => ({ size: String(s.size), pieces: du(s.pieces) })), tenRap: don.ten_rap });
+      else datRap(r.pieces ? { kieu: 'pieces', pieces: du(r.pieces), tenRap: don.ten_rap } : null);
+    }
+    const phanTramChu = (x) => chuSo(x * 100);
+    let tiLeRieng = false;
+    if (khoaCo()) {
+      /* File gửi đi chỉ kèm các cỡ đã đặt */
+      dong.forEach((d) => { const c = co.find((x) => String(x.ten) === d.ten); d.sl = c ? String(c.so_luong) : ''; });
+    } else {
+      dong = co.map((c) => {
+        const d = dongMoi(String(c.ten), c.so_luong);
+        if (c.ti_le) {
+          const [dai, ngang] = c.ti_le.map(phanTramChu);
+          if (dai !== d.dai || ngang !== d.ngang) { Object.assign(d, { dai, ngang, suaTiLe: true }); tiLeRieng = true; }
+        }
+        return d;
+      });
+    }
+    for (const [khoa, [id, he]] of Object.entries(O)) $(id).value = chuSo(cd[khoa] / he);
+    const huong = document.querySelector(`input[name="huong"][value="${CSS.escape(cd.huong)}"]`);
+    if (huong) huong.checked = true;
+    $('o-lop-chan').checked = !!cd.lop_chan;
+    const giay = $('o-giay');
+    if (![...giay.options].some((o) => Number(o.value) === cd.giay)) giay.append(el('option', { value: cd.giay, chu: phutChu(cd.giay) }));
+    giay.value = String(cd.giay);
+    const khop = cauHinh.wash.find((w) => w.co_doc === cd.co_doc && w.co_ngang === cd.co_ngang);
+    $('o-wash').value = khop ? khop.id : '';
+    $('o-ten-don').value = don.ten || '';
+    veBang();
+    dongBoCo();
+    if (tiLeRieng) $('nang-cao').open = true;
+    if (['max_lan_cat', 'max_bo', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
+  }
+
+  const phutChu = (g) => g % 60 ? `${g} giây` : `${g / 60} phút`;
 
   function khoiTao(ch, baoGui) {
     cauHinh = ch; khiGui = baoGui;
@@ -380,7 +560,7 @@ const Nhap = (() => {
 
     const giay = $('o-giay');
     const [g0, g1] = ch.gioi_han.giay;
-    [60, 120, 300].filter((g) => g >= g0 && g <= g1).forEach((g) => giay.append(el('option', { value: g, chu: g / 60 + ' phút' })));
+    [60, 120, 300].filter((g) => g >= g0 && g <= g1).forEach((g) => giay.append(el('option', { value: g, chu: phutChu(g) })));
     giay.value = String(md.giay);
     if (!giay.value) giay.selectedIndex = giay.options.length - 1;
 
@@ -390,10 +570,13 @@ const Nhap = (() => {
     $('them-co').addEventListener('click', () => themCo(''));
     $('nut-nhanh').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => themCo(b.textContent)));
     $('bieu-mau').addEventListener('submit', gui);
-    $('nut-tinh').disabled = !!window.XEM_THU;
+    $('o-dan').addEventListener('input', () => { daoDan = false; xemDan(); });
+    $('dao-dan').addEventListener('click', () => { daoDan = !daoDan; xemDan(); });
+    $('dien-dan').addEventListener('click', dienDan);
+    capNhatNut();
     $('ghi-xem-thu').hidden = !window.XEM_THU;
     if (ch.mau[0]) { chon.value = ch.mau[0].id; chonMau(chon.value); }
   }
 
-  return { khoiTao, donMau };
+  return { khoiTao, donMau, nap };
 })();

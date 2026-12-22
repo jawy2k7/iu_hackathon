@@ -32,6 +32,16 @@ function docSo(chu, nguyen) {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
 }
 
+/* Giá vải: 85.000 · 85,000 · 85000 · 85k. null = để trống, NaN = không hiểu */
+function docGia(chu) {
+  let s = String(chu).toLowerCase().replace(/\s/g, '').replace(/(đồng|vnđ|vnd|đ)?(\/m(ét)?)?$/, '');
+  if (s === '') return String(chu).trim() ? NaN : null;
+  const k = s.match(/^(\d+(?:[.,]\d{1,2})?)(k|nghìn|ngàn)$/);
+  if (k) return Math.round(Number(k[1].replace(',', '.')) * 1000);
+  if (/^\d{1,3}([.,])\d{3}(\1\d{3})*$/.test(s)) s = s.replace(/[.,]/g, '');
+  return /^\d+$/.test(s) ? Number(s) : NaN;
+}
+
 /* Màu cỡ: bảng Okabe–Ito, phân biệt được với người mù màu */
 const MAU_CO = ['#56b4e9', '#e69f00', '#009e73', '#f0e442', '#cc79a7', '#0072b2', '#d55e00', '#999999'];
 const CHU_TREN_MAU = ['#111', '#111', '#111', '#111', '#111', '#fff', '#111', '#111'];

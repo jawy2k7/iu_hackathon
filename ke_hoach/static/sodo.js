@@ -3,6 +3,7 @@ const SoDo = (() => {
   let khung, cv, ctx, nhan, duLieu = null, hinh = [], cacCo = [];
   let ti = 1, ox = 0, oy = 0, tiNho = 1, tiCao = 1, toTheo = 'co', boChon = null;
   let rong = 0, cao = 0, khiChon = () => {};
+  let khoaXem = null, daChinh = false;
   const ngon = new Map();
   let keo = null;
 
@@ -61,7 +62,7 @@ const SoDo = (() => {
     /* Chữ cỡ (hoặc mũi tên hướng) trên mảnh đủ lớn, để không chỉ dựa vào màu */
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.font = `600 ${parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.7}px system-ui, sans-serif`;
     for (const h of hinh) {
       const w = (h.hop[2] - h.hop[0]) * ti, c = (h.hop[3] - h.hop[1]) * ti;
       const chu = toTheo === 'co' ? String(h.m.co).slice(0, 6) : (h.m.nguoc ? '←' : '→');
@@ -105,6 +106,7 @@ const SoDo = (() => {
   function phong(he, x = rong / 2, y = cao / 2) {
     if (!duLieu) return;
     const moi = Math.min(Math.max(ti * he, tiNho), tiNho * 60);
+    daChinh = true;
     ox = x - (x - ox) * moi / ti;
     oy = y - (y - oy) * moi / ti;
     ti = moi;
@@ -133,7 +135,7 @@ const SoDo = (() => {
       /* Đã thu hết cỡ thì để trang cuộn bình thường */
       if (e.deltaY > 0 && ti <= tiNho * 1.001) return;
       e.preventDefault();
-      if (e.shiftKey) { ox -= e.deltaY || e.deltaX; ghim(); ve(); return; }
+      if (e.shiftKey) { daChinh = true; ox -= e.deltaY || e.deltaX; ghim(); ve(); return; }
       const [x, y] = toaDo(e);
       phong(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)), x, y);
     }, { passive: false });
@@ -164,6 +166,7 @@ const SoDo = (() => {
         ox += (p[0] - cu[0]) / 2; oy += (p[1] - cu[1]) / 2;
         if (truoc > 0) phong(sau / truoc, (p[0] + khac[0]) / 2, (p[1] + khac[1]) / 2);
       } else {
+        daChinh = true;
         ox += p[0] - cu[0]; oy += p[1] - cu[1];
         if (keo && keo.dau && Math.hypot(p[0] - keo.dau[0], p[1] - keo.dau[1]) > 6) keo.xa = true;
         ghim(); ve(); anNhan();
@@ -184,7 +187,7 @@ const SoDo = (() => {
     cv.addEventListener('pointerleave', anNhan);
     cv.addEventListener('keydown', (e) => {
       const buoc = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key];
-      if (buoc) { ox += buoc[0]; oy += buoc[1]; ghim(); ve(); }
+      if (buoc) { daChinh = true; ox += buoc[0]; oy += buoc[1]; ghim(); ve(); }
       else if (e.key === '+' || e.key === '=') phong(1.3);
       else if (e.key === '-') phong(1 / 1.3);
       else if (e.key === '0') vuaKhung();
@@ -195,40 +198,27 @@ const SoDo = (() => {
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ve);
   }
 
-  function hien(dl, thuTuCo) {
-    duLieu = dl; cacCo = thuTuCo; boChon = null;
+  /* khoa: cùng một sơ đồ (kết quả tạm vừa tốt lên) thì giữ mức phóng, vị trí và bộ đang chọn */
+  function hien(dl, thuTuCo, khoaMoi) {
+    const cungCho = dl && duLieu && khoaMoi !== undefined && khoaMoi === khoaXem;
+    const cu = cungCho && daChinh && rong ? { he: ti / tiNho, x: (rong / 2 - ox) / ti, y: (cao / 2 - oy) / ti } : null;
+    if (!cungCho) { boChon = null; daChinh = false; khiChon(null); }
+    duLieu = dl; cacCo = thuTuCo; khoaXem = dl ? khoaMoi : null;
     hinh = dl ? dl.manh.map(taoDuong) : [];
+    if (boChon && !hinh.some((h) => khoa(h.m) === boChon)) { boChon = null; khiChon(null); }
     anNhan();
-    khiChon(null);
     if (!dl) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); return; }
     doKhung(true);
-  }
-
-  function vuaKhung() { if (!duLieu) return; ti = tiNho; ghim(); ve(); anNhan(); }
-  function doiToMau(kieu) { toTheo = kieu; ve(); }
-
-  /* Hình tĩnh để in */
-  function hinhIn(dl, thuTuCo) {
-    const svg = el('svg:svg', { viewBox: `-10 -10 ${dl.dai_mm + 20} ${dl.W + 20}`, class: 'so-do-in', role: 'img', 'aria-label': 'Hình sơ đồ' });
-    const co = Math.max(40, dl.W / 28);
-    svg.append(el('svg:rect', { x: 0, y: 0, width: dl.dai_mm, height: dl.W, fill: '#fff', stroke: '#000', 'stroke-width': 6 }));
-    for (const m of dl.manh) {
-      const i = Math.max(0, thuTuCo.indexOf(m.co)) % MAU_CO.length;
-      const chung = { fill: MAU_CO[i], stroke: '#000', 'stroke-width': 3 };
-      let cx, cy;
-      if (m.tam) {
-        cx = m.tam[0]; cy = dl.W - m.tam[1];
-        svg.append(el('svg:circle', { ...chung, cx, cy, r: m.r }));
-      } else {
-        const xs = m.dinh.map((d) => d[0]), ys = m.dinh.map((d) => dl.W - d[1]);
-        cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-        svg.append(el('svg:polygon', { ...chung, points: m.dinh.map(([x, y]) => x + ',' + (dl.W - y)).join(' ') }));
-        if (Math.max(...xs) - Math.min(...xs) < co * 2 || Math.max(...ys) - Math.min(...ys) < co) continue;
-      }
-      svg.append(el('svg:text', { x: cx, y: cy, 'font-size': co, fill: CHU_TREN_MAU[i], 'text-anchor': 'middle', 'dominant-baseline': 'central', chu: String(m.co).slice(0, 6) }));
+    if (cu) {
+      ti = Math.min(Math.max(cu.he * tiNho, tiNho), tiNho * 60);
+      ox = rong / 2 - cu.x * ti; oy = cao / 2 - cu.y * ti;
+      ghim(); ve();
     }
-    return svg;
   }
 
-  return { khoiTao, hien, vuaKhung, phong, doiToMau, hinhIn };
+  function vuaKhung() { if (!duLieu) return; ti = tiNho; daChinh = false; ghim(); ve(); anNhan(); }
+  function doiToMau(kieu) { toTheo = kieu; ve(); }
+  const xemHienTai = () => ({ ti, ox, oy });
+
+  return { khoiTao, hien, vuaKhung, phong, doiToMau, xemHienTai };
 })();

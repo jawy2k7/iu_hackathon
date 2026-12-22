@@ -159,8 +159,12 @@ def chon(F: list[dict[int, float]], Q: list[int], tren: list[int], dai_ban: floa
     lop = [len(chia_lop(p, max_lop, min_lop, chan) or ()) for p in range(max(tren) + 1)]
     mlc = max_lop // 2 * 2 if chan else max_lop
     nhom = sorted(range(1, 1 << S), key=lambda m: (m.bit_count(), m))
+    # chia giờ: từng cỡ 25%, nhóm đủ mọi cỡ 40%, các nhóm ở giữa phần còn lại. Quá 5 cỡ thì chỉ dò các nhóm cỡ liền
+    # nhau và các cặp, những nhóm khác chỉ ghép từ nhóm nhỏ hơn
+    lien = {((1 << n) - 1) << i for n in range(2, S) for i in range(S - n + 1)}
+    do_giua = {m for m in nhom if 1 < m.bit_count() < S and (S <= 5 or m in lien or m.bit_count() == 2)}
     bang: dict[int, list[tuple[float, KeHoach | None]]] = {}
-    for i, m in enumerate(nhom):
+    for m in nhom:
         co = [s for s in range(S) if m >> s & 1]
         tot: list[tuple[float, KeHoach | None]] = [(VO_CUNG, None)] * (K + 1)
         thap = m & -m
@@ -168,18 +172,27 @@ def chon(F: list[dict[int, float]], Q: list[int], tren: list[int], dai_ban: floa
         while a:  # ghép hai nhóm rời nhau; `thap` luôn ở phía a để không xét trùng
             if a & thap:
                 x, y = bang[a], bang[m ^ a]
-                for k in range(2, K + 1):
-                    for j in range(1, k):
-                        v = x[j][0] + y[k - j][0]
-                        if v < tot[k][0]:
-                            tot[k] = (v, _ghep_nhom(a, x[j][1], m ^ a, y[k - j][1], co))
+                for i in range(1, K):
+                    if x[i][0] >= x[i - 1][0]:  # không bớt vải so với ít lần cắt hơn (kể cả vô cùng)
+                        continue
+                    for j in range(1, K - i + 1):
+                        if y[j][0] < y[j - 1][0] and x[i][0] + y[j][0] < tot[i + j][0]:
+                            tot[i + j] = (x[i][0] + y[j][0], _ghep_nhom(a, x[i][1], m ^ a, y[j][1], co))
             a = (a - 1) & m
         for k in range(1, K + 1):
             if tot[k - 1][0] <= tot[k][0]:
                 tot[k] = tot[k - 1]
         gio = time.monotonic()
-        # nhóm đủ mọi cỡ quan trọng nhất nên được giữ riêng 40% thời gian
-        con = het_chung - gio if m == nhom[-1] else max(0.0, (het_chung - 0.4 * han - gio) / (len(nhom) - i))
+        if m == nhom[-1]:
+            con = max(0.4 * han, het_chung - gio)
+        elif len(co) == 1:
+            con = 0.25 * han / S
+        elif m in do_giua:
+            con = max(0.0, (het_chung - 0.4 * han - gio) / len(do_giua))
+            do_giua.remove(m)
+        else:
+            bang[m] = tot
+            continue
         try:
             for ds_loai, phan in (((1, 2), 0.7), ((3,), 1.0)):  # 1–2 sơ đồ trước: nhanh, và làm cận tốt cho lượt 3 sơ đồ
                 if ds_loai != (3,) or K >= 3:

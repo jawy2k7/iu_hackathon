@@ -35,6 +35,7 @@ GOC = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).resolve().parent / "static"
 MAX_THAN = 8 * 1024 * 1024
 XONG = {"xong", "loi", "huy"}
+DON_MAU = Path(__file__).resolve().parent / "mau"  # đơn đã tính sẵn, chỉ đọc
 
 
 def doc_json(f: Path) -> Any:
@@ -45,12 +46,17 @@ def doc_json(f: Path) -> Any:
         return None
 
 
+class DangDung(RuntimeError):
+    """Thư mục dữ liệu đang có máy chủ khác dùng."""
+
+
 class QuanLy:
     """Hàng đợi các đơn; trạng thái nằm trên đĩa để mở lại được."""
 
     def __init__(self, thu_muc: Path, luong: int = 0, hang_doi: int = 20) -> None:
         self.goc, self.luong, self.hang_doi = thu_muc, luong, hang_doi
         self.goc.mkdir(parents=True, exist_ok=True)
+        self.khoa_file = self._giu_thu_muc()
         self.khoa = threading.RLock()
         self.co_viec = threading.Condition(self.khoa)
         self.jobs: dict[str, dict[str, Any]] = {}
@@ -62,17 +68,42 @@ class QuanLy:
                 if j["trang_thai"] not in XONG:
                     j["trang_thai"] = "cho"  # lần trước tắt giữa chừng: tính lại
                 self.jobs[j["id"]] = j
+        self.mau: dict[str, dict[str, Any]] = {}
+        for f in sorted(DON_MAU.glob("*/job.json")):
+            j = doc_json(f)
+            if isinstance(j, dict):
+                self.mau[j["id"]] = j
         self.luong_chay = threading.Thread(target=self._vong, daemon=True)
         self.luong_chay.start()
 
+    def _giu_thu_muc(self) -> Any:
+        """Mỗi thư mục dữ liệu chỉ một máy chủ dùng; hệ điều hành tự nhả khóa khi tiến trình chết."""
+        f = open(self.goc / "khoa", "a+", encoding="utf-8")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            f.close()
+            raise DangDung(f"Đã có một máy chủ khác đang dùng thư mục {self.goc}. Hãy dùng máy chủ đó, hoặc đổi --du-lieu.") from None
+        return f
+
     def thu_muc(self, ma: str) -> Path:
-        return self.goc / ma
+        return (DON_MAU if ma in self.mau else self.goc) / ma
+
+    def co(self, ma: str) -> bool:
+        return ma in self.jobs or ma in self.mau
 
     def _luu(self, j: dict[str, Any]) -> None:
         ghi_json(self.thu_muc(j["id"]) / "job.json", j)
 
     def tao(self, vao: dict[str, Any]) -> str:
         don = D.doc_don(vao)
+        json.dumps(vao, ensure_ascii=False).encode("utf-8")  # chữ hỏng thì báo lỗi trước khi tạo thư mục
         with self.khoa:
             if sum(j["trang_thai"] not in XONG for j in self.jobs.values()) >= self.hang_doi:
                 raise D.LoiDon(f"Đang có {self.hang_doi} đơn chờ tính, hãy đợi bớt rồi thử lại")
@@ -80,7 +111,7 @@ class QuanLy:
             self.thu_muc(ma).mkdir(parents=True)
             ghi_json(self.thu_muc(ma) / "don.json", vao)
             rap = vao["rap"]
-            ten_rap = D.MAU.get(str(rap.get("mau")), "") if "mau" in rap else str(vao.get("ten_rap") or "Rập tải lên")[:80]
+            ten_rap = str(vao.get("ten_rap") or "Rập tải lên")[:80] if "pieces" in rap or "sizes" in rap else D.MAU[str(rap["mau"])]
             j = {"id": ma, "ten": don["ten"], "tao_luc": datetime.now().astimezone().isoformat(timespec="seconds"),
                  "trang_thai": "cho", "loi": None, "canh_bao": don["canh_bao"], "giay_toi_da": don["cai_dat"]["giay"],
                  "tong_bo": sum(s["sets"] for s in don["sizes"]), "so_co": len(don["sizes"]), "bat_dau": None, "ket_thuc": None,
@@ -92,6 +123,22 @@ class QuanLy:
             return ma
 
     def _vong(self) -> None:
+        while not self.dung:
+            try:
+                self._mot_vong()
+            except Exception as e:  # đĩa đầy, file bị khóa…: hàng đợi vẫn phải sống
+                sys.stderr.write(f"lỗi hàng đợi: {e!r}\n")
+                with self.khoa:
+                    if self.tien_trinh:
+                        ma, p = self.tien_trinh
+                        self._giet(p)
+                        self.tien_trinh = None
+                    for j in self.jobs.values():
+                        if j["trang_thai"] == "chay":
+                            j.update(trang_thai="loi", ket_thuc=time.time(), loi="Máy chủ gặp lỗi khi đọc ghi file của đơn này.")
+                time.sleep(0.5)
+
+    def _mot_vong(self) -> None:
         while True:
             with self.khoa:
                 j = None
@@ -110,8 +157,8 @@ class QuanLy:
                 nhat_ky = open(tm / "log.txt", "w", encoding="utf-8")
                 them = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
                 try:
-                    p = subprocess.Popen([sys.executable, "-m", "ke_hoach.chay", str(tm / "don.json"), str(tm), "--luong", str(self.luong)],
-                                         cwd=GOC, stdin=subprocess.DEVNULL, stdout=nhat_ky, stderr=subprocess.STDOUT,
+                    p = subprocess.Popen([sys.executable, "-m", "ke_hoach.chay", str(tm / "don.json"), str(tm), "--luong", str(self.luong), "--theo-cha"],
+                                         cwd=GOC, stdin=subprocess.PIPE, stdout=nhat_ky, stderr=subprocess.STDOUT,
                                          env={**os.environ, "PYTHONIOENCODING": "utf-8"}, **them)
                 except OSError as e:
                     nhat_ky.close()
@@ -126,6 +173,7 @@ class QuanLy:
                 qua_gio = True
                 self._giet(p)
             nhat_ky.close()
+            p.stdin.close()
             with self.khoa:
                 self.tien_trinh = None
                 if self.dung or ma not in self.jobs or j["trang_thai"] != "chay":
@@ -182,6 +230,8 @@ class QuanLy:
             self.co_viec.notify_all()
         if p:
             self._giet(p)
+        self.luong_chay.join(timeout=5)
+        self.khoa_file.close()
 
     def ket_qua(self, ma: str) -> dict[str, Any] | None:
         kq = doc_json(self.thu_muc(ma) / "ket_qua.json")
@@ -189,7 +239,7 @@ class QuanLy:
 
     def danh_sach(self) -> list[dict[str, Any]]:
         with self.khoa:
-            ds = [dict(j) for j in sorted(self.jobs.values(), key=lambda x: x["id"], reverse=True)]
+            ds = [dict(j) for j in [*sorted(self.jobs.values(), key=lambda x: x["id"], reverse=True), *self.mau.values()]]
         ra = []
         for j in ds:
             kq = self.ket_qua(j["id"]) if j["trang_thai"] != "cho" else None
@@ -197,14 +247,15 @@ class QuanLy:
             if kq:
                 t = min((p for p in kq["phuong_an"] if p["id"] != "rieng"), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"])
                 tt = {k: t[k] for k in ("tong_vai_m", "so_lan_cat", "do_phu")}
-            ra.append({**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "tong_bo", "so_co")}, "tom_tat": tt})
+            ra.append({**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "tong_bo", "so_co")}, "mau": j["id"] in self.mau, "tom_tat": tt})
         return ra
 
     def chi_tiet(self, ma: str) -> dict[str, Any] | None:
         with self.khoa:
-            if ma not in self.jobs:
+            goc = self.jobs.get(ma) or self.mau.get(ma)
+            if goc is None:
                 return None
-            j = dict(self.jobs[ma])
+            j = dict(goc)
             cho = sorted(x["id"] for x in self.jobs.values() if x["trang_thai"] == "cho")
             vi_tri = cho.index(ma) + (1 if self.tien_trinh else 0) if ma in cho else 0
         td = doc_json(self.thu_muc(ma) / "tien_do.json") or {}
@@ -212,7 +263,7 @@ class QuanLy:
         tien_do = {"cho": 0.0, "xong": 1.0}.get(j["trang_thai"], min(0.99, da / j["giay_toi_da"]))
         kq = self.ket_qua(ma) if j["trang_thai"] != "cho" else None
         return {**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "loi", "canh_bao", "don", "giay_toi_da")},
-                "vi_tri_cho": vi_tri, "tien_do": round(tien_do, 4), "giay_da_chay": round(da, 1),
+                "mau": ma in self.mau, "vi_tri_cho": vi_tri, "tien_do": round(tien_do, 4), "giay_da_chay": round(da, 1),
                 "buoc": td.get("buoc", "Đang chuẩn bị") if j["trang_thai"] == "chay" else "", "ket_qua": kq}
 
 
@@ -257,6 +308,11 @@ class XuLy(BaseHTTPRequestHandler):
 
     def _duoc_vao(self) -> bool:
         if not self.mat_khau:
+            # không mật khẩu thì chỉ nhận đúng tên máy này, để trang web lạ không trỏ tên miền của họ vào đây
+            may = (urlparse("//" + self.headers.get("Host", "")).hostname or "").lower()
+            if self.server.server_address[0] in ("127.0.0.1", "::1") and may not in ("127.0.0.1", "localhost", "::1"):
+                self._loi(403, "Hãy mở bằng địa chỉ 127.0.0.1")
+                return False
             return True
         h = self.headers.get("Authorization", "")
         if h.startswith("Basic "):
@@ -275,6 +331,17 @@ class XuLy(BaseHTTPRequestHandler):
                 self._get(unquote(urlparse(self.path).path))
         except (BrokenPipeError, ConnectionResetError):
             pass
+        except Exception as e:
+            self._hong(e)
+
+    def _hong(self, e: Exception) -> None:
+        """Lỗi ngoài dự tính: ghi ra cửa sổ máy chủ, người dùng chỉ thấy câu chung."""
+        sys.stderr.write(f"lỗi khi xử lý {self.path[:200]!r}: {e!r}\n")
+        self.close_connection = True
+        try:
+            self._loi(500, "Máy chủ gặp lỗi khi xử lý yêu cầu này.")
+        except OSError:
+            pass
 
     do_HEAD = do_GET
 
@@ -283,6 +350,8 @@ class XuLy(BaseHTTPRequestHandler):
         if d == "/":
             d = "/static/index.html"
         if d.startswith("/static/"):
+            if "\0" in d:
+                return self._loi(404, "Không có file này")
             f = (STATIC / d[8:]).resolve()
             if STATIC not in f.parents or not f.is_file():
                 return self._loi(404, "Không có file này")
@@ -298,30 +367,35 @@ class XuLy(BaseHTTPRequestHandler):
         if d == "/api/jobs":
             return self._json(q.danh_sach())
         m = re.fullmatch(r"/api/jobs/([\w-]+)(?:/(.+))?", d)
-        if not m or m[1] not in q.jobs:
+        if not m or not q.co(m[1]):
             return self._loi(404, "Không có đơn này")
         ma, duoi = m[1], m[2]
         if duoi is None:
             j = q.chi_tiet(ma)
             return self._json(j) if j else self._loi(404, "Không có đơn này")
-        if n := re.fullmatch(r"so-do/(s\d+)\.(json|svg|dxf)", duoi):
+        if n := re.fullmatch(r"so-do/(s\d+)\.json", duoi):
             sd = doc_json(q.thu_muc(ma) / "so-do" / f"{n[1]}.json")
             if sd is None:
                 return self._loi(404, "Không có sơ đồ này")
-            if n[2] == "json":
-                return self._json(sd)
-            if n[2] == "svg":
-                return self._tai(svg_so_do(sd).encode("utf-8"), "image/svg+xml; charset=utf-8", f"{ma}-{n[1]}.svg")
-            return self._tai(dxf_so_do(sd), "application/dxf", f"{ma}-{n[1]}.dxf")
+            return self._json(sd)
+        if duoi == "don.json":
+            vao = doc_json(q.thu_muc(ma) / "don.json")
+            return self._json(vao) if vao is not None else self._loi(404, "Không còn dữ liệu nhập của đơn này")
         kq = q.ket_qua(ma)
         if kq is None:
             return self._loi(404, "Đơn này chưa có kết quả")
         if duoi == "ket-qua.json":
             return self._tai(json.dumps(kq, ensure_ascii=False, indent=1).encode("utf-8"), "application/json; charset=utf-8", f"{ma}.json")
-        if n := re.fullmatch(r"(k\d+|rieng)\.csv", duoi):
+        if n := re.fullmatch(r"(k\d+|rieng)(?:\.csv|/(\d{1,3})\.(svg|dxf))", duoi):
             pa = next((p for p in kq["phuong_an"] if p["id"] == n[1]), None)
-            if pa:
-                return self._tai(csv_ke_hoach(pa, [c["ten"] for c in q.jobs[ma]["don"]["co"]]), "text/csv; charset=utf-8", f"{ma}-{n[1]}.csv")
+            if pa and n[2] is None:
+                return self._tai(csv_ke_hoach(pa, [c["ten"] for c in (q.jobs.get(ma) or q.mau[ma])["don"]["co"]]), "text/csv; charset=utf-8", f"{ma}-{n[1]}.csv")
+            s = next((s for s in pa["so_do"] if str(s["stt"]) == n[2]), None) if pa else None
+            sd = doc_json(q.thu_muc(ma) / "so-do" / f"{s['id']}.json") if s else None
+            if sd:
+                ten = f"{ma}-{n[1]}-so-do-{n[2]}.{n[3]}"
+                return (self._tai(svg_so_do(sd).encode("utf-8"), "image/svg+xml; charset=utf-8", ten) if n[3] == "svg"
+                        else self._tai(dxf_so_do(sd), "application/dxf", ten))
         return self._loi(404, "Không có đường dẫn này")
 
     def do_POST(self) -> None:
@@ -330,6 +404,8 @@ class XuLy(BaseHTTPRequestHandler):
                 self._post(unquote(urlparse(self.path).path))
         except (BrokenPipeError, ConnectionResetError):
             pass
+        except Exception as e:
+            self._hong(e)
 
     def _post(self, d: str) -> None:
         try:
@@ -361,13 +437,15 @@ class XuLy(BaseHTTPRequestHandler):
 
 def tao_may_chu(host: str, cong: int, thu_muc: Path, mat_khau: str = "", luong: int = 0) -> ThreadingHTTPServer:
     """Máy chủ sẵn sàng `serve_forever()`; test dùng cổng 0."""
-    ql = QuanLy(thu_muc, luong)
-    lop = type("XuLyCuThe", (XuLy,), {"quan_ly": ql, "mat_khau": mat_khau})
+    lop = type("XuLyCuThe", (XuLy,), {"mat_khau": mat_khau})
+    may = type("MayChu", (ThreadingHTTPServer,), {"allow_reuse_address": os.name != "nt", "daemon_threads": True})
+    sv = may((host, cong), lop)  # giữ cổng trước: cổng bận thì chưa đụng gì tới các đơn
     try:
-        return ThreadingHTTPServer((host, cong), lop)
-    except OSError:
-        ql.tat()
+        lop.quan_ly = QuanLy(thu_muc, luong)
+    except BaseException:
+        sv.server_close()
         raise
+    return sv
 
 
 def main() -> None:
@@ -381,7 +459,12 @@ def main() -> None:
     mk = os.environ.get("MAT_KHAU_DEMO", "")
     if a.host not in ("127.0.0.1", "localhost", "::1") and not mk:
         print("Cảnh báo: máy khác vào được mà không cần mật khẩu. Đặt biến môi trường MAT_KHAU_DEMO để hỏi mật khẩu.", flush=True)
-    sv = tao_may_chu(a.host, a.port, Path(a.du_lieu), mk, a.luong)
+    try:
+        sv = tao_may_chu(a.host, a.port, Path(a.du_lieu), mk, a.luong)
+    except DangDung as e:
+        raise SystemExit(str(e))
+    except OSError as e:
+        raise SystemExit(f"Không mở được cổng {a.port}: {e.strerror}. Có thể công cụ đang chạy sẵn, thử mở http://{a.host}:{a.port}")
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     print(f"Kế hoạch cắt: http://{a.host}:{a.port}   (Ctrl+C để dừng)", flush=True)
     try:

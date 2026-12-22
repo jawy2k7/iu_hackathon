@@ -8,8 +8,8 @@ Trục x là chiều dài vải (canh dọc), trục y là khổ vải.
 {"mac_dinh": {"kho_mm": 1500, "dai_ban_mm": 10000, "max_lop": 80, "min_lop": 1, "max_bo": 60, "max_lan_cat": 6,
               "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": false, "cat_du": 0, "giay": 300},
  "gioi_han": {"kho_mm": [300, 4000], "dai_ban_mm": [500, 30000], "max_lop": [1, 500], "min_lop": [1, 500], "max_bo": [1, 200],
-              "max_lan_cat": [1, 20], "dau_ban_mm": [0, 1000], "co_doc": [0, 20], "co_ngang": [0, 20], "cat_du": [0, 20],
-              "giay": [15, 300], "so_luong": [1, 100000], "so_co": [1, 8]},
+              "max_lan_cat": [1, 60], "dau_ban_mm": [0, 1000], "co_doc": [0, 20], "co_ngang": [0, 20], "cat_du": [0, 20],
+              "giay": [15, 300], "so_luong": [1, 20000], "so_co": [1, 8]},
  "huong": [{"id": "mot_chieu", "ten": "Tất cả một chiều", "mo_ta": "..."}, {"id": "moi_bo", ...}, {"id": "manh_180", ...}, {"id": "tu_do", ...}],
  "ti_le_co": {"XS": [0.94, 0.90], "S": [0.97, 0.95], "M": [1, 1], "L": [1.03, 1.05], "XL": [1.06, 1.10]},
  "wash": [{"id": "khong", "ten": "Không bù", "co_doc": 0, "co_ngang": 0}, {"id": "nhe", "ten": "Wash nhẹ (ví dụ)", ...}, ...],
@@ -25,9 +25,9 @@ Trục x là chiều dài vải (canh dọc), trục y là khổ vải.
 ```
 `rap` là một trong: `{"mau": id}`; `{"pieces": […]}` (một rập, các cỡ phóng theo `ti_le`);
 `{"sizes": [{"size": "S", "pieces": […]}, …]}` (rập thật từng cỡ: `co[].ten` phải trùng `size`, bỏ qua `ti_le`).
-Trả 200 `{"id": "20261222-191500-ab12"}`.
+Rập tải lên có thể kèm `"ten_rap": "tên file"`. Trả 200 `{"id": "20261222-191500-ab12"}`.
 
-## GET /api/jobs → `[{"id","ten","tao_luc","trang_thai","tong_bo","so_co","tom_tat": null | {"tong_vai_m","so_lan_cat","do_phu"}}]` mới nhất trước
+## GET /api/jobs → `[{"id","ten","tao_luc","trang_thai","tong_bo","so_co","mau": false, "tom_tat": null | {"tong_vai_m","so_lan_cat","do_phu"}}]` mới nhất trước
 
 ## GET /api/jobs/<id>
 ```json
@@ -42,7 +42,7 @@ Trả 200 `{"id": "20261222-191500-ab12"}`.
 {"phuong_an": [
    {"id": "k2", "so_lan_cat": 2, "tong_vai_m": 62.58, "do_phu": 0.822, "nhan": ["it_lan_cat"],
     "cat_du": {"S": 0, "M": 0, "L": 0},
-    "so_do": [{"id": "s1", "bo": {"S": 5, "M": 15, "L": 5}, "so_bo": 25, "tong_lop": 5, "lop_tung_lan": [5],
+    "so_do": [{"id": "s1", "bo": {"S": 5, "M": 15, "L": 5}, "so_bo": 25, "tong_lop": 5, "lop_tung_lan": [5], "stt": 1,
                "dai_mm": 8500.2, "do_phu": 0.827, "vai_m": 42.7}]}],
  "cat_rieng": "rieng", "ban_tam": false}
 ```
@@ -54,10 +54,22 @@ Trả 200 `{"id": "20261222-191500-ab12"}`.
 - Giao diện tự tính phương án **nên chọn** = nhỏ nhất của `tong_vai_m + so_lan_cat × quy_doi`, `quy_doi` là số mét vải đổi lấy
   một lần cắt (người dùng kéo, mặc định 1), không phải chạy lại.
 
+- `stt` là số thứ tự sơ đồ trong phương án (1, 2, …). Màn hình, bảng CSV, tên file tải và bản in đều gọi "Sơ đồ <stt>"; `id`
+  chỉ dùng để tải hình, là duy nhất trong cả đơn.
+- Cách thường được phép vượt số lần cắt tối đa; khi đó phương án `rieng` có `"vuot_lan_cat": true` và phải ghi rõ trên trang.
+- `dai_mm + dau_ban_mm ≤ dai_ban_mm`: phần thừa hai đầu cũng nằm trên bàn.
+
+## Đơn mẫu có sẵn kết quả
+Trong GET /api/jobs, đơn có `"mau": true` là đơn mẫu đã tính sẵn (đi kèm phần mềm): luôn nằm cuối danh sách, mở được ngay,
+không xóa được. Dùng cho nút "Xem kết quả mẫu".
+
+## GET /api/jobs/<id>/don.json → đúng thân POST đã gửi, để nạp lại vào biểu mẫu ("Sửa đơn này")
+
 ## GET /api/jobs/<id>/so-do/<sơ đồ>.json
 `{"id", "W": 1500, "dai_mm": 8500.2, "bo": {…}, "manh": [{"co": "S", "bo": 1, "id": "ThanTruoc", "nguoc": false, "dinh": [[x,y],…]} | {…, "tam": [x,y], "r": 30}]}`
 
 ## Tải file
-`/api/jobs/<id>/so-do/<sơ đồ>.svg`, `/api/jobs/<id>/so-do/<sơ đồ>.dxf`, `/api/jobs/<id>/<phương án>.csv`, `/api/jobs/<id>/ket-qua.json`
+`/api/jobs/<id>/<phương án>/<stt>.svg`, `/api/jobs/<id>/<phương án>/<stt>.dxf`, `/api/jobs/<id>/<phương án>.csv` (cả `rieng`), `/api/jobs/<id>/ket-qua.json`
 
 ## POST /api/jobs/<id>/huy, POST /api/jobs/<id>/xoa → `{"ok": true}`
+Mọi POST phải có `Content-Type: application/json` và thân JSON (`{}` nếu không có gì). Xóa đơn đang chạy được: máy chủ tự dừng rồi xóa.

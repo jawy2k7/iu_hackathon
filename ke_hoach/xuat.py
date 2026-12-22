@@ -23,7 +23,7 @@ def csv_ke_hoach(pa: dict[str, Any], co: list[str]) -> bytes:
     w.writerow(["Sơ đồ", *(_chu(f"Bộ cỡ {t}") for t in co), "Tổng bộ mỗi lớp", "Tổng lớp", "Lớp từng lần trải", "Dài sơ đồ (m)",
                 "Độ phủ (%)", "Vải (m)"])
     for s in pa["so_do"]:
-        w.writerow([s["id"], *(s["bo"].get(t, 0) for t in co), s["so_bo"], s["tong_lop"], " + ".join(map(str, s["lop_tung_lan"])),
+        w.writerow([f"Sơ đồ {s['stt']}", *(s["bo"].get(t, 0) for t in co), s["so_bo"], s["tong_lop"], " + ".join(map(str, s["lop_tung_lan"])),
                     so(s["dai_mm"] / 1000, 3), so(100 * s["do_phu"], 1), so(s["vai_m"], 2)])
     w.writerow(["Tổng cắt", *(sum(s["bo"].get(t, 0) * s["tong_lop"] for s in pa["so_do"]) for t in co), "",
                 sum(s["tong_lop"] for s in pa["so_do"]), f"{pa['so_lan_cat']} lần cắt", "", so(100 * pa["do_phu"], 1),

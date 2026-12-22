@@ -16,7 +16,10 @@ import argparse
 import json
 import math
 import os
+import signal
+import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -58,14 +61,15 @@ class Lap:
         self.xep, self.Q, self.A, self.cd, self.quy = xep, Q, A, cd, quy
         self.bao, self.tam, self.dong_ho = bao, tam, dong_ho
         self.t0 = dong_ho()
-        self.S, self.K, self.D = len(Q), cd["max_lan_cat"], cd["dai_ban_mm"]
+        self.S, self.K, self.D = len(Q), cd["max_lan_cat"], cd["dai_ban_mm"] - cd["dau_ban_mm"]
         self.tren = [tran_cat(q, cd) for q in Q]
         self.tran = [min(cd["max_bo"], t) for t in self.tren]
         self.so_do: dict[Vec, dict[str, Any]] = {}
         self.noi: list[dict[int, tuple[float, list[int]]]] = [{} for _ in Q]
         self.kho: list[C.KeHoach] = []       # mọi kế hoạch từng được chọn
         self.kho_rieng: list[C.KeHoach] = []
-        self.han = max(0.3, min(2.0, 0.012 * quy))
+        self.luot_rieng = True
+        self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
@@ -159,14 +163,32 @@ class Lap:
             n0, n1, n2 = (max(1, round(m * 0.78 * W / self.A[s])) for m in (700, 1300, 2000))
             # n0 và n0 + 1 để ghép được mọi số bộ đủ lớn; khối 1 bộ (xếp thưa) để số nào cũng ghép được
             viec += [self.vec(s, n) for n in sorted({min(self.tran[s], n) for n in (1, n0, n0 + 1, n1, n2)})]
+        nho = [v for v in viec if sum(v) <= 1 + max(1, round(700 * 0.78 * W / min(self.A)))]
+        if self.quy >= 100:  # lượt nhanh để có ngay một phương án tạm cho người dùng xem
+            self._xep_nhieu(nho, 0.05 * self.quy, "Đang tìm nhanh một phương án đầu tiên", 1)
+            self._chon_va_ghi()
+            self._xep_nhieu(viec, 0.33 * self.quy, f"Đang xếp kỹ {len(viec)} khối nhỏ của từng cỡ", 2)
+        else:
+            if 0.8 * self.quy / len(viec) < 1.0:  # ít giờ, nhiều cỡ: chỉ giữ các khối bắt buộc
+                viec = nho
+            self._xep_nhieu(viec, 0.4 * self.quy, f"Đang xếp thử {len(viec)} khối nhỏ của từng cỡ", 1)
+        self.da_thu = set(viec)
+
+    def _xep_nhieu(self, viec: list[Vec], giay: float, chu: str, seed: int) -> None:
+        """Xếp nhiều khối, hai khối một lúc, tổng cộng khoảng `giay` giây."""
+        self.bao(chu)
         nang = [sum(v) + 2 for v in viec]
-        self.bao(f"Đang xếp thử {len(viec)} khối nhỏ của từng cỡ")
         with ThreadPoolExecutor(2) as ex:
-            kq = ex.map(lambda x: self.xep(x[0], 0.8 * self.quy * x[1] / sum(nang), 0.5, 1), list(zip(viec, nang)))
+            kq = ex.map(lambda x: self.xep(x[0], 2 * giay * x[1] / sum(nang), 0.5, seed), list(zip(viec, nang)))
             for v, k in zip(viec, kq):
                 self.nhan(v, k)
-        self.da_thu = set(viec)
         self.tinh_noi()
+
+    def _chon_va_ghi(self) -> None:
+        if all(self.noi):
+            self.chon_lai()
+            if self.phuong_an():
+                self.tam(self)
 
     def _them_khoi(self) -> bool:
         """Xếp thêm khối chưa có mà kế hoạch theo ước lượng muốn dùng. False nếu không còn khối nào đáng thử."""
@@ -200,15 +222,20 @@ class Lap:
         """Một lần xếp thêm: ưu tiên xếp liền sơ đồ đang dùng, hết thì xếp lại khối tốn vải nhất."""
         rieng = self.rieng()
         ds = self.phuong_an() + ([rieng] if rieng else [])
-        lien: dict[Vec, float] = {}
+        lien_chinh: dict[Vec, float] = {}
+        lien_rieng: dict[Vec, float] = {}
         dung: dict[Vec, float] = {}
         for kh in ds:
             for v, p in kh:
                 if v not in self.da_thu:
+                    lien = lien_rieng if kh is rieng else lien_chinh
                     lien[v] = lien.get(v, 0.0) + p * self._A(v)
                 for k in self.khoi(v):
                     dung[k] = dung.get(k, 0.0) + p * self.so_do[k]["length"]
         con = self.con()
+        # xen kẽ hai bên để cách cắt riêng cũng được xếp kỹ như phương án của mình, so sánh mới công bằng
+        self.luot_rieng = not self.luot_rieng
+        lien = (lien_rieng or lien_chinh) if self.luot_rieng else (lien_chinh or lien_rieng)
         if lien:
             v = max(lien, key=lien.get)
             self.da_thu.add(v)
@@ -230,14 +257,13 @@ class Lap:
         self._khoi_dau()
         if not all(self.noi):
             return False
-        self.chon_lai()
-        if self.kho:
-            self.tam(self)
+        self._chon_va_ghi()
         while self.con() > 0.5 * self.quy and self._them_khoi():
-            self.chon_lai()
-            if self.kho:
-                self.tam(self)
-        if not self.kho:
+            self._chon_va_ghi()
+        if not self.phuong_an():  # giờ còn nhiều thì cho bộ chọn nghĩ lâu hơn một lần
+            self.han = max(self.han, min(20.0, 0.5 * self.con()))
+            self._chon_va_ghi()
+        if not self.phuong_an():
             return False
         lan: dict[Vec, int] = {}
         while self.con() >= TOI_THIEU:
@@ -281,7 +307,7 @@ class Xuat:
         dat = ghep(khoi, lap.so_do, self.ten)
         b = kiem_tra({"W": cd["kho_mm"], "huong": cd["huong"],
                       "sizes": [{**s, "sets": n} for s, n in zip(self.don["sizes"], v) if n]}, {"placements": dat})
-        if not b["valid"] or b["length"] > cd["dai_ban_mm"] + 1e-6:
+        if not b["valid"] or b["length"] > cd["dai_ban_mm"] - cd["dau_ban_mm"] + 1e-6:
             print(f"bỏ sơ đồ {v}: {b['errors'][:3]}", file=sys.stderr, flush=True)
             self.so_do[khoa] = None
             return None
@@ -307,7 +333,7 @@ class Xuat:
             s = self.mot_so_do(lap, v)
             if s is None:
                 return None
-            ds.append({**s, "dai_mm": round(s["dai_mm"], 1), "do_phu": round(s["do_phu"], 4), "tong_lop": p,
+            ds.append({**s, "stt": len(ds) + 1, "dai_mm": round(s["dai_mm"], 1), "do_phu": round(s["do_phu"], 4), "tong_lop": p,
                        "lop_tung_lan": lap.lan_cat(p), "vai_m": round(p * (s["dai_mm"] + cd["dau_ban_mm"]) / 1000, 3)})
         cat = [sum(v[s] * p for v, p in kh) for s in range(lap.S)]
         if any(not q <= c <= t for q, c, t in zip(lap.Q, cat, lap.tren)):
@@ -327,6 +353,7 @@ class Xuat:
         rieng = lap.rieng()
         r = self.phuong_an(lap, rieng, "rieng", ["cat_rieng"]) if rieng and lap.S > 1 else None
         if r:
+            r["vuot_lan_cat"] = r["so_lan_cat"] > lap.K
             pa.append(r)
             kq["cat_rieng"] = "rieng"
         ghi_json(self.ra / "ket_qua.json", kq)
@@ -347,17 +374,13 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
         raise LoiDon("Chưa có lõi xếp rập. Chạy: sh solver_cpp/build.sh")
     Q = [s["sets"] for s in don["sizes"]]
     A = [dien_tich_bo(s["pieces"]) for s in don["sizes"]]
-    W, D = cd["kho_mm"], cd["dai_ban_mm"]
-    can_it_nhat = math.ceil(sum(q * a for q, a in zip(Q, A)) / (0.92 * W * D * cd["max_lop"]))
-    if can_it_nhat > cd["max_lan_cat"]:
-        raise LoiDon(f"Đơn này cần ít nhất khoảng {can_it_nhat} lần cắt với bàn và số lớp hiện tại. "
-                     "Hãy tăng số lần cắt tối đa, chiều dài bàn hoặc số lớp tối đa.")
+    W = cd["kho_mm"]
     hong: list[str] = []
 
     def xep(v: Vec, giay: float, phan: float, seed: int) -> dict[str, Any] | None:
         d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         try:
-            return giai(d, max(1.0, giay), max(1, int(luong * phan)), seed, nest=nest)
+            return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, nest=nest)
         except Exception as e:  # một khối hỏng thì bỏ khối đó, các khối khác vẫn dùng được
             hong.append(str(e))
             print(f"khối {v} hỏng: {e}", file=sys.stderr, flush=True)
@@ -379,13 +402,26 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     return kq
 
 
+def _theo_cha() -> None:
+    """Máy chủ giữ đầu kia của stdin; nó tắt (kể cả bị giết) thì tự dừng cùng lõi xếp rập, không để tiến trình mồ côi."""
+    while os.read(0, 4096):  # đọc thẳng: sys.stdin.buffer giữ khóa, làm Python hỏng lúc thoát
+        pass
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(os.getpid())], capture_output=True)
+    else:
+        os.killpg(0, signal.SIGKILL)
+
+
 def main() -> int:
     """Dòng lệnh; mã thoát 2 khi đơn sai hoặc không có kế hoạch."""
     ap = argparse.ArgumentParser(description="Lập kế hoạch cắt cho đơn nhiều cỡ")
     ap.add_argument("don")
     ap.add_argument("ra")
     ap.add_argument("--luong", type=int, default=0, help="số luồng, 0 = mọi nhân")
+    ap.add_argument("--theo-cha", action="store_true", help="dừng khi stdin đóng (máy chủ dùng)")
     a = ap.parse_args()
+    if a.theo_cha:
+        threading.Thread(target=_theo_cha, daemon=True).start()
     for f in (sys.stdout, sys.stderr):
         f.reconfigure(encoding="utf-8")
     ra = Path(a.ra)

@@ -14,8 +14,8 @@ from pathlib import Path
 
 from ke_hoach import chon as C
 from ke_hoach import don as D
-from ke_hoach.chay import Lap, Xuat, lap_ke_hoach
-from ke_hoach.server import tao_may_chu
+from ke_hoach.chay import Lap
+from ke_hoach.server import DangDung, tao_may_chu
 from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, svg_so_do
 from src.ghep_cpp import tim_hoac_build_cpp
 
@@ -125,13 +125,32 @@ class LapKeHoach(unittest.TestCase):
                     truoc = lap.vai(kh)
                     for v, _ in kh:
                         self.assertEqual(tuple(map(sum, zip(*lap.khoi(v)))), v)
-                        self.assertLessEqual(lap.dai(v), 10000)
+                        self.assertLessEqual(lap.dai(v) + 40, 10000)
 
     def test_xep_lien_hon_hoac_kem_noi_khoi(self):
         lap, _, _ = self.chay(lambda v: 60 + 160 * sum(v))
         self.assertTrue(any(len(lap.khoi(v)) == 1 for kh in lap.phuong_an() for v, _ in kh))
         lap, _, _ = self.chay(lambda v: 20 + 160 * sum(v) + 90 * max(0, sum(v) - 9) + 300 * (sum(n > 0 for n in v) > 1))
         self.assertTrue(all(len(lap.khoi(v)) > 1 for kh in lap.phuong_an() for v, _ in kh if sum(v) > 12))
+
+    def test_tam_co_som_va_rieng_duoc_xep_ky(self):
+        """Đơn 5 phút: có phương án tạm trong nửa phút đầu; cách riêng được xếp liền như phương án của mình."""
+        som, gio = [], [0.0]
+
+        def xep(v, giay, phan, seed):
+            gio[0] += giay * phan
+            return {"length": 60 + 160 * sum(v), "placements": []}
+
+        lap = Lap(xep, [37, 83, 61], [160 * 1500 * 0.8] * 3, dict(D.MAC_DINH), 285, tam=lambda x: som.append(gio[0]), dong_ho=lambda: gio[0])
+        lap.han = 0.2
+        self.assertTrue(lap.chay())
+        self.assertLess(som[0], 30)
+        self.assertTrue(all(len(lap.khoi(v)) == 1 for v, _ in lap.rieng()))
+
+    def test_tam_co_ba_nghin_bo(self):
+        lap, ok, _ = self.chay(lambda v: 60 + 160 * sum(v), (3000,) * 8, 60.0, max_lan_cat=20)
+        self.assertTrue(ok)
+        self.assertTrue(lap.phuong_an())
 
     def test_khong_lam_duoc(self):
         self.assertFalse(self.chay(lambda v: None)[1])
@@ -168,6 +187,8 @@ class DocDon(unittest.TestCase):
             {**VAO, "rap": {"pieces": [{"id": "a", "vertices": [[0, 0], [100, 100], [100, 0], [0, 100]]}]}},
             {**VAO, "rap": {"pieces": [{"id": "a", "vertices": [[0, 0], [10, 0], [10, 1600], [0, 1600]]}]}},
             {**VAO, "rap": {"pieces": [{"id": "a", "vertices": vuong}, {"id": "a", "vertices": vuong}]}},
+            {**VAO, "co": [{"ten": "S", "so_luong": 10 ** 400}]}, {**VAO, "cai_dat": {"huong": {}}}, {**VAO, "cai_dat": [1]},
+            {**VAO, "rap": {"pieces": [{"id": "a", "radius": 10 ** 400}]}}, {**VAO, "cai_dat": {"dai_ban_mm": 500, "dau_ban_mm": 450}},
             {**VAO, "rap": {"sizes": [{"size": "XL", "pieces": [{"id": "a", "vertices": vuong}]}]}},
         ]
         for x in sai:
@@ -179,8 +200,19 @@ class DocDon(unittest.TestCase):
         self.assertGreater(D._dien_tich_dau(d["sizes"][0]["pieces"][0]["vertices"]), 0)
 
     def test_don_qua_lon(self):
-        with tempfile.TemporaryDirectory() as t, self.assertRaisesRegex(D.LoiDon, "lần cắt"):
-            lap_ke_hoach({**VAO, "co": [{"ten": "M", "so_luong": 20000}], "cai_dat": {"max_lan_cat": 1}}, Path(t))
+        with self.assertRaisesRegex(D.LoiDon, "lần cắt"):
+            D.doc_don({**VAO, "co": [{"ten": "M", "so_luong": 20000}], "cai_dat": {"max_lan_cat": 1}})
+
+    def test_phu_99_phan_tram_khong_bi_chan(self):
+        o = {"pieces": [{"id": "a", "vertices": [[0, 0], [495, 0], [495, 900], [0, 900]]}]}
+        D.doc_don({"rap": o, "co": [{"ten": "M", "so_luong": 100}],
+                   "cai_dat": {"kho_mm": 900, "dai_ban_mm": 5040, "max_lop": 10, "max_lan_cat": 1}})
+
+    def test_canh_bao_don_vi_va_co_la(self):
+        nho = {"pieces": [{"id": "a", "vertices": [[0, 0], [50, 0], [50, 30], [0, 30]]}]}
+        cb = " ".join(D.doc_don({**VAO, "rap": nho, "co": [{"ten": "28", "so_luong": 1}, {"ten": "M", "so_luong": 1}]})["canh_bao"])
+        self.assertIn("đơn vị", cb)
+        self.assertIn("28", cb)
 
 
 class XuatFile(unittest.TestCase):
@@ -201,9 +233,9 @@ class XuatFile(unittest.TestCase):
 
     def test_csv(self):
         pa = {"so_lan_cat": 1, "tong_vai_m": 1.5, "do_phu": 0.8, "so_do": [
-            {"id": "s1", "bo": {"=1+1": 2}, "so_bo": 2, "tong_lop": 5, "lop_tung_lan": [5], "dai_mm": 260.0, "do_phu": .8, "vai_m": 1.5}]}
+            {"id": "s7", "stt": 1, "bo": {"=1+1": 2}, "so_bo": 2, "tong_lop": 5, "lop_tung_lan": [5], "dai_mm": 260.0, "do_phu": .8, "vai_m": 1.5}]}
         c = csv_ke_hoach(pa, ["=1+1"]).decode("utf-8-sig").splitlines()
-        self.assertIn("s1;2;2;5;5;0,260;80,0;1,50", c)
+        self.assertIn("Sơ đồ 1;2;2;5;5;0,260;80,0;1,50", c)
         self.assertTrue(c[-1].startswith("Tổng cắt;10;"))
 
 
@@ -259,10 +291,33 @@ class ChayThat(unittest.TestCase):
                 sd = self.goi("GET", f"/api/jobs/{ma}/so-do/{s['id']}.json")[1]
                 self.assertEqual(sd["bo"], s["bo"])
                 self.assertEqual(len(sd["manh"]), 16 * s["so_bo"])
-                self.assertEqual(self.goi("GET", f"/api/jobs/{ma}/so-do/{s['id']}.dxf")[0], 200)
+                self.assertEqual(self.goi("GET", f"/api/jobs/{ma}/{pa['id']}/{s['stt']}.dxf")[0], 200)
             self.assertEqual(self.goi("GET", f"/api/jobs/{ma}/{pa['id']}.csv")[0], 200)
         self.assertEqual(self.goi("POST", f"/api/jobs/{hai}/xoa", {})[0], 200)
         self.assertNotIn(hai, [x["id"] for x in self.goi("GET", "/api/jobs")[1]])
+
+    def test_don_mau_va_nap_lai(self):
+        ma = self.goi("POST", "/api/jobs", VAO)[1]["id"]
+        self.assertEqual(self.goi("GET", f"/api/jobs/{ma}/don.json")[1], VAO)
+        self.assertEqual(self.goi("POST", f"/api/jobs/{ma}/xoa", {})[0], 200)
+        for j in [x for x in self.goi("GET", "/api/jobs")[1] if x["mau"]]:
+            d = self.goi("GET", f"/api/jobs/{j['id']}")[1]
+            self.assertEqual(d["trang_thai"], "xong")
+            for pa in d["ket_qua"]["phuong_an"]:
+                for s in pa["so_do"]:
+                    self.assertEqual(self.goi("GET", f"/api/jobs/{j['id']}/so-do/{s['id']}.json")[0], 200)
+                    self.assertEqual(self.goi("GET", f"/api/jobs/{j['id']}/{pa['id']}/{s['stt']}.svg")[0], 200)
+            self.assertEqual(self.goi("POST", f"/api/jobs/{j['id']}/xoa", {})[0], 404)
+
+    def test_may_chu_thu_hai_khong_pha_don(self):
+        ma = self.goi("POST", "/api/jobs", VAO)[1]["id"]
+        self.cho(ma, ("chay",))
+        with self.assertRaises(OSError):
+            tao_may_chu("127.0.0.1", self.sv.server_address[1], Path(self.tam.name))
+        with self.assertRaises(DangDung):
+            tao_may_chu("127.0.0.1", 0, Path(self.tam.name))
+        self.assertEqual(self.goi("GET", f"/api/jobs/{ma}")[1]["trang_thai"], "chay")
+        self.goi("POST", f"/api/jobs/{ma}/xoa", {})
 
     def test_dung_giua_chung(self):
         ma = self.goi("POST", "/api/jobs", {**VAO, "cai_dat": {"giay": 60}})[1]["id"]
@@ -276,8 +331,10 @@ class ChayThat(unittest.TestCase):
     def test_chan_yeu_cau_la(self):
         self.assertEqual(self.goi("POST", "/api/jobs", VAO, {"Origin": "http://ke-xau.vn"})[0], 403)
         self.assertEqual(self.goi("POST", "/api/jobs", VAO, {"Content-Type": "text/plain"})[0], 415)
+        self.assertEqual(self.goi("GET", "/api/jobs", None, {"Host": "ke-xau.vn"})[0], 403)
         self.assertEqual(self.goi("POST", "/api/jobs", {"co": []})[0], 400)
-        for d in ("/static/../server.py", "/static/%2e%2e/server.py", "/api/jobs/..", "/api/jobs/x/so-do/s1.json", "/api/mau/x"):
+        self.assertEqual(self.goi("POST", "/api/jobs", {**VAO, "ten": "\ud800"})[0], 400)
+        for d in ("/static/../server.py", "/static/%2e%2e/server.py", "/api/jobs/..", "/api/jobs/x/so-do/s1.json", "/api/mau/x", "/static/%00"):
             self.assertEqual(self.goi("GET", d)[0], 404, d)
 
 

@@ -29,7 +29,8 @@ HUONG = [
     {"id": "manh_180", "ten": "Từng mảnh 0° hoặc 180°", "mo_ta": "Mỗi mảnh tự chọn xuôi hoặc ngược."},
     {"id": "tu_do", "ten": "Tự do", "mo_ta": "Xoay góc bất kỳ. Ít vải nhất, chỉ hợp vải không kén chiều."}]
 # (dài, ngang) so với cỡ M, dùng khi chỉ có rập một cỡ: ước lượng, không thay được rập nhảy cỡ thật
-TI_LE_CO = {"XS": (0.94, 0.90), "S": (0.97, 0.95), "M": (1.0, 1.0), "L": (1.03, 1.05), "XL": (1.06, 1.10)}
+TI_LE_CO = {"XS": (0.94, 0.90), "S": (0.97, 0.95), "M": (1.0, 1.0), "L": (1.03, 1.05), "XL": (1.06, 1.10), "XXL": (1.09, 1.15)}
+BO_NHO_NHAT = 5e4  # mm²: rập cả bộ nhỏ hơn 5 dm² thì nhiều khả năng nhập nhầm đơn vị
 # Số ví dụ để điền nhanh, KHÔNG phải số đo; mỗi loại vải phải thử co thật
 WASH = [{"id": "khong", "ten": "Không bù", "co_doc": 0, "co_ngang": 0},
         {"id": "nhe", "ten": "Wash nhẹ (số ví dụ)", "co_doc": 2, "co_ngang": 1},
@@ -42,8 +43,8 @@ class LoiDon(ValueError):
 
 
 def _so(v: Any, ten: str, nguyen: bool = False) -> float:
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-        raise LoiDon(f"{ten} phải là một số")
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not abs(v) < 1e15:  # NaN cũng rơi vào đây
+        raise LoiDon(f"{ten} phải là một số hợp lệ")
     if nguyen and v != int(v):
         raise LoiDon(f"{ten} phải là số nguyên")
     return int(v) if nguyen else float(v)
@@ -62,7 +63,7 @@ def doc_cai_dat(vao: Any) -> dict[str, Any]:
         a, b = GIOI_HAN[k]
         if not a <= cd[k] <= b:
             raise LoiDon(f"{ten} phải từ {a:g} đến {b:g}")
-    if cd["huong"] not in {h["id"] for h in HUONG}:
+    if not isinstance(cd["huong"], str) or cd["huong"] not in {h["id"] for h in HUONG}:
         raise LoiDon("Hướng mảnh không hợp lệ")
     if not isinstance(cd["lop_chan"], bool):
         raise LoiDon("Ô số lớp chẵn phải là có hoặc không")
@@ -70,6 +71,8 @@ def doc_cai_dat(vao: Any) -> dict[str, Any]:
         raise LoiDon("Số lớp tối thiểu đang lớn hơn số lớp tối đa")
     if cd["lop_chan"] and cd["max_lop"] < 2:
         raise LoiDon("Muốn số lớp chẵn thì số lớp tối đa phải từ 2")
+    if cd["dai_ban_mm"] - cd["dau_ban_mm"] < 100:
+        raise LoiDon("Bàn quá ngắn so với phần thừa hai đầu")
     if cd["huong"] == "tu_do" and cd["co_doc"] != cd["co_ngang"]:
         raise LoiDon("Hướng tự do chỉ bù được khi co dọc bằng co ngang, vì mảnh đã xoay thì không còn đúng canh vải")
     return cd
@@ -114,9 +117,8 @@ def _manh(ds: Any, noi: str) -> list[dict[str, Any]]:
             if _dien_tich_dau(v) < 0:
                 v.reverse()
             if _dien_tich_dau(v) < 1:
-                raise LoiDon(f"{noi}, mảnh {ten}: diện tích gần bằng 0")
-            loi = [x for x in check_input({"L": 6000, "W": 1500, "pieces": [{"id": "m", "quantity": 1, "vertices": v}]})]
-            if loi:
+                raise LoiDon(f"{noi}, mảnh {ten}: đường viền tự cắt, hoặc diện tích gần bằng 0")
+            if check_input({"L": 6000, "W": 1500, "pieces": [{"id": "m", "quantity": 1, "vertices": v}]}):
                 raise LoiDon(f"{noi}, mảnh {ten}: đường viền tự cắt hoặc gập lại")
             ra.append({"id": ten, "quantity": sl, "vertices": v})
         elif "radius" in p:
@@ -173,7 +175,7 @@ def doc_don(vao: Any) -> dict[str, Any]:
     if "sizes" in rap:
         if not isinstance(rap["sizes"], list) or not all(isinstance(s, dict) for s in rap["sizes"]):
             raise LoiDon("File rập nhiều cỡ không đúng dạng")
-        tung_co = {str(s.get("size", "")).strip(): _manh(s.get("pieces"), f"Cỡ {s.get('size')}") for s in rap["sizes"]}
+        tung_co = {str(s.get("size", "")).strip()[:20]: _manh(s.get("pieces"), f"Cỡ {str(s.get('size'))[:20]}") for s in rap["sizes"][:50]}
     elif "pieces" in rap:
         goc = _manh(rap["pieces"], "Rập")
     elif "mau" in rap:
@@ -181,7 +183,7 @@ def doc_don(vao: Any) -> dict[str, Any]:
     else:
         raise LoiDon("Chưa chọn rập")
     k_doc, k_ngang = 1 / (1 - cd["co_doc"] / 100), 1 / (1 - cd["co_ngang"] / 100)
-    sizes, canh_bao = [], []
+    sizes, canh_bao, co_la = [], [], []
     for c in co:
         if not isinstance(c, dict) or not str(c.get("ten", "")).strip():
             raise LoiDon("Có cỡ chưa đặt tên")
@@ -197,7 +199,10 @@ def doc_don(vao: Any) -> dict[str, Any]:
                 raise LoiDon(f"File rập không có cỡ {ten}")
             manh = tung_co[ten]
         else:
-            tl = c.get("ti_le") or TI_LE_CO.get(ten.upper(), (1.0, 1.0))
+            tl = c.get("ti_le") or TI_LE_CO.get(ten.upper())
+            if tl is None:
+                tl = (1.0, 1.0)
+                co_la.append(ten)
             if not isinstance(tl, (list, tuple)) or len(tl) != 2:
                 raise LoiDon(f"Tỉ lệ cỡ {ten} phải gồm hai số")
             tl = [_so(x, f"Tỉ lệ cỡ {ten}") for x in tl]
@@ -210,17 +215,36 @@ def doc_don(vao: Any) -> dict[str, Any]:
                 ys = [y for _, y in p["vertices"]]
                 xs = [x for x, _ in p["vertices"]]
                 if max(ys) - min(ys) > cd["kho_mm"]:
-                    raise LoiDon(f"Cỡ {ten}, mảnh {p['id']} rộng {max(ys) - min(ys):.0f} mm, không lọt khổ vải {cd['kho_mm']:g} mm")
-                if max(xs) - min(xs) > cd["dai_ban_mm"]:
-                    raise LoiDon(f"Cỡ {ten}, mảnh {p['id']} dài hơn bàn cắt")
+                    raise LoiDon(f"Cỡ {ten}, mảnh {p['id']} rộng {(max(ys) - min(ys)) / 10:.4g} cm, không lọt khổ vải {cd['kho_mm'] / 10:g} cm")
+                if max(xs) - min(xs) > cd["dai_ban_mm"] - cd["dau_ban_mm"]:
+                    raise LoiDon(f"Cỡ {ten}, mảnh {p['id']} dài {(max(xs) - min(xs)) / 1000:.4g} m, không vừa bàn {cd['dai_ban_mm'] / 1000:g} m "
+                                 f"sau khi trừ {cd['dau_ban_mm'] / 10:g} cm thừa hai đầu")
             if "radius" in p and 2 * p["radius"] > min(cd["kho_mm"], cd["dai_ban_mm"]):
                 raise LoiDon(f"Cỡ {ten}, mảnh {p['id']} không lọt khổ vải")
         sizes.append({"size": ten, "sets": sl, "pieces": manh})
     if cd["lop_chan"] and any(s["sets"] % 2 and math.floor(s["sets"] * (1 + cd["cat_du"] / 100) + 1e-9) == s["sets"] for s in sizes):
         canh_bao.append("Số lớp chẵn không cắt ra đúng số lượng lẻ, nên các cỡ có số lượng lẻ được cắt dư 1 bộ.")
+    if min(dien_tich_bo(s["pieces"]) for s in sizes) < BO_NHO_NHAT:
+        canh_bao.append("Rập của cả bộ rất nhỏ. Hãy kiểm lại đơn vị: tọa độ trong file phải là mm, không phải cm hay inch.")
+    if co_la and len(sizes) > 1:
+        canh_bao.append(f"Chưa có tỉ lệ cho cỡ {', '.join(co_la)} nên đang dùng y nguyên rập gốc. Hãy nhập tỉ lệ hoặc tải rập từng cỡ.")
+    can = lan_cat_it_nhat(sizes, cd)
+    if can > cd["max_lan_cat"]:
+        them = "số lần cắt tối đa, " if can <= GIOI_HAN["max_lan_cat"][1] else ""
+        raise LoiDon(f"Đơn này cần ít nhất {can} lần cắt với bàn và số lớp hiện tại, trong khi đang cho tối đa {cd['max_lan_cat']}. "
+                     f"Hãy tăng {them}chiều dài bàn hoặc số lớp tối đa.")
     if tung_co is None and len(sizes) > 1:
         canh_bao.append("Các cỡ đang được phóng từ một rập, chỉ là ước lượng. Muốn số chắc thì tải rập thật của từng cỡ.")
     return {"ten": (str(vao.get("ten") or "").strip() or "Đơn cắt")[:80], "sizes": sizes, "cai_dat": cd, "canh_bao": canh_bao}
+
+
+def lan_cat_it_nhat(sizes: list[dict[str, Any]], cd: dict[str, Any]) -> int:
+    """Cận dưới chắc chắn của số lần cắt: coi như phủ kín 100% mặt bàn."""
+    lop = cd["max_lop"] // 2 * 2 if cd["lop_chan"] else cd["max_lop"]
+    mot_lan = min(cd["kho_mm"] * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) / min(dien_tich_bo(s["pieces"]) for s in sizes), cd["max_bo"]) * lop
+    dt = sum(s["sets"] * dien_tich_bo(s["pieces"]) for s in sizes)
+    return max(1, math.ceil(dt / (cd["kho_mm"] * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) * lop) - 1e-9),
+               math.ceil(sum(s["sets"] for s in sizes) / max(mot_lan, 1e-9) - 1e-9))
 
 
 def tran_cat(sl: int, cd: dict[str, Any]) -> int:
