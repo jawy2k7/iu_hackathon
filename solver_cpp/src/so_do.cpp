@@ -583,6 +583,7 @@ struct Opts {
   int win_ni = 30;        // số vòng GLS không cải thiện trước khi bỏ một lần ép trong đoạn
   int win_strikes = 1;
   int win_pool = 0;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
+  int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
@@ -618,6 +619,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   SearchParams P;
   apply_config(config_index("fine"), pp, P);
   P.nen = a.nen;
+  P.sep_no_improve = a.ni;
   if (o.dir != Dir::TuDo) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
   preprocess(inst, pp);
   if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
@@ -765,6 +767,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--win-strikes") a.win_strikes = std::atoi(val());
     else if (k == "--win-pool") a.win_pool = std::atoi(val());
     else if (k == "--coop") a.coop = std::atoi(val());
+    else if (k == "--ni") a.ni = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;
