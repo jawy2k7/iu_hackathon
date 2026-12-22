@@ -527,6 +527,60 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
   return T.strip <= goal && T.n_pairs() == 0;
 }
 
+double Searcher::shrink_window(Layout& T, const std::vector<char>& fix, double step, double min_step, int max_fails) {
+  double gained = 0;
+  int fails = 0;
+  const double max_step = 2.0 * step;
+  fixed_.assign(fix.begin(), fix.end());
+  Placed g;
+  auto blocked = [&](double d) {  // mảnh trái và mảnh phải sẽ chạm nhau nếu dồn thêm d
+    for (size_t r = 0; r < fix.size(); ++r) {
+      if (fix[r] != 2) continue;
+      translated(T.geo[r], -d, 0.0, g);
+      for (size_t l = 0; l < fix.size(); ++l)
+        if (fix[l] == 1 && conflict(T.geo[l], g, kGap)) return true;
+    }
+    return false;
+  };
+  while (!dl_.expired() && fails < max_fails) {
+    const std::vector<Item> saved = T.items;
+    const double strip = T.strip;
+    if (blocked(step)) {
+      if (step <= min_step) break;
+      step = std::max(0.5 * step, min_step);
+      continue;
+    }
+    double lo = kEdge, hi = strip;  // cắt ở x ngẫu nhiên: mảnh trong đoạn bên phải vết cắt cũng dồn sang trái
+    const double xs = lo + rng_.uni() * (hi - lo);
+    std::vector<Item> its = saved;
+    for (size_t i = 0; i < its.size(); ++i) {
+      const Box& b = T.geo[i].box;
+      if (fix[i] == 2) {
+        its[i].pose.x -= step;
+      } else if (fix[i] == 0) {
+        double dx = 0.5 * (b.x0 + b.x1) > xs ? -step : 0.0;
+        if (b.x1 + dx > strip - step - kEdge) dx = strip - step - kEdge - b.x1;
+        if (b.x0 + dx < kEdge) dx = kEdge - b.x0;
+        its[i].pose.x += dx;
+      }
+    }
+    T.rebuild(its, strip - step);
+    bool ok = separate(T);
+    if (!ok && step <= min_step && P_.pool_tries > 0) ok = persist(T);
+    if (ok) {
+      gained += step;
+      step = std::min(max_step, 1.5 * step);
+      fails = 0;
+      continue;
+    }
+    T.rebuild(saved, strip);
+    if (step <= min_step) ++fails;
+    step = std::max(0.5 * step, min_step);
+  }
+  fixed_.clear();
+  return gained;
+}
+
 // Escapes a stuck feasible layout: swaps two large items (or perturbs a hotspot) and re-separates;
 // keeps the old layout if that fails.
 void Searcher::disrupt(Layout& T) {

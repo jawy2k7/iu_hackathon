@@ -40,7 +40,7 @@ def danh_sach() -> list[dict[str, Any]]:
     for path, mo_ta in SAMPLES:
         if not path.is_file():
             continue
-        nhom = "Ca khó (stress)" if path.parent == STRESS_DIR else "Đề mẫu (train)"
+        nhom = "Quần denim và ca giới hạn" if path.parent == STRESS_DIR else "Đề mẫu (train)"
         pref = "stress" if path.parent == STRESS_DIR else "train"
         items.append({"id": f"{pref}/{path.stem}", "ten": path.stem, "nhom": nhom,
                       "mo_ta": mo_ta if mo_ta is not None else man.get(path.name, ""), "_path": path})

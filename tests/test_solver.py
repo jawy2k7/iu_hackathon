@@ -63,7 +63,7 @@ class TestOverlap(unittest.TestCase):
         from src import placer as P
         from src.gls import pair_overlap
         from src.verifier import Shape as VS, shape_distance
-        with open(os.path.join(HERE, "stress", "s10_concave_LTU_star.json"), encoding="utf-8") as f:
+        with open(os.path.join(HERE, "stress", "r02_quan_jean_nho.json"), encoding="utf-8") as f:
             L, W, types = load_problem(json.load(f))
         types = list(types.values())
         shapes = [s for g in P.build_shapes(types, 1.001, 0.2, L, W) for s in g]
@@ -92,9 +92,9 @@ class TestOverlap(unittest.TestCase):
 
 class TestTile(unittest.TestCase):
     def test_tile_phase_valid(self) -> None:
-        """Lặp khối (có hình tròn và mảnh lõm) cho cách xếp hợp lệ với khe 1,0005 mm."""
+        """Lặp khối (rập quần jean) cho cách xếp hợp lệ với khe 1,0005 mm."""
         from src import placer as P
-        with open(os.path.join(HERE, "stress", "s10_concave_LTU_star.json"), encoding="utf-8") as f:
+        with open(os.path.join(HERE, "stress", "r02_quan_jean_nho.json"), encoding="utf-8") as f:
             inp = json.load(f)
         L, W, types = load_problem(inp)
         types = list(types.values())

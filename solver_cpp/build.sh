@@ -8,6 +8,11 @@ mkdir -p "$(dirname "$OUT_BIN")"
 CXX_BIN="${CXX:-g++}"
 BASE_FLAGS="-std=c++17 -O3 -fno-math-errno -fno-trapping-math -ffp-contract=off -Wall -Wextra"
 PROXY_FLAGS="-std=c++17 -O3 -ffast-math -fno-finite-math-only -fno-math-errno -fno-trapping-math -Wall -Wextra"
+# NATIVE=1: dùng AVX2/FMA (CPU từ 2013 trở lại đây), nhanh hơn khoảng 10%; chỉ chạy được trên máy có AVX2
+if [ "$NATIVE" = "1" ]; then
+  BASE_FLAGS="$BASE_FLAGS -mavx2 -mfma"
+  PROXY_FLAGS="$PROXY_FLAGS -mavx2 -mfma"
+fi
 PROXY_OBJ="$(dirname "$OUT_BIN")/proxy.o"
 $CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o "$PROXY_OBJ"
 SRCS="src/geom.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/main.cpp"

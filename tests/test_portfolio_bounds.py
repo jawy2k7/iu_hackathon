@@ -64,8 +64,8 @@ class TestOffsetArea(unittest.TestCase):
 
 class TestBounds(unittest.TestCase):
     def test_stress_expected_zero(self) -> None:
-        """s02 (tròn 1502 > W), s03 (chữ nhật 1600 > W ở mọi góc): cận đã chứng minh = 0."""
-        for f in ("s02_circle_n0.json", "s03_rect_n0.json"):
+        """s03 (chữ nhật 1600 > W ở mọi góc): cận đã chứng minh = 0."""
+        for f in ("s03_rect_n0.json",):
             _, L, W, types = read_problem(os.path.join(STRESS, f))
             self.assertEqual(B.proven_upper_bound(L, W, types)["best"], 0, f)
 

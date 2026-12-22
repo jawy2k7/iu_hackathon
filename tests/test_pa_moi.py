@@ -170,8 +170,8 @@ class TestGlsChongLap(unittest.TestCase):
         self.assertLessEqual(ov.sum() / 2, OV_TOL)
 
     def test_solve_cac_che_do(self) -> None:
-        """Giải trọn đề stress lõm (L, T, U, sao) với mọi cờ mới: nghiệm hợp lệ."""
-        path = os.path.join(STRESS, "s10_concave_LTU_star.json")
+        """Giải trọn đề quần jean với mọi cờ mới: nghiệm hợp lệ."""
+        path = os.path.join(STRESS, "r02_quan_jean_nho.json")
         inp, L, W, types = read_problem(path)
         pf = tuple(P.replace(c, angles="mbr5") if c.angles == "mbr" else c for c in P.PORTFOLIO)
         for mode in ("chonglap", "tat"):
@@ -239,8 +239,8 @@ class TestGlsSuytDuoc(unittest.TestCase):
         self.assertTrue(info["skipped"])
 
     def test_solve_hop_le(self) -> None:
-        """Đề stress lõm, nền mbr-moi (không GLS, thử lại moi) + GLS suýt được: nghiệm hợp lệ, có ghi stats."""
-        inp, L, W, types = read_problem(os.path.join(STRESS, "s10_concave_LTU_star.json"))
+        """Đề quần jean, nền mbr-moi (không GLS, thử lại moi) + GLS suýt được: nghiệm hợp lệ, có ghi stats."""
+        inp, L, W, types = read_problem(os.path.join(STRESS, "r02_quan_jean_nho.json"))
         for nguon, du in (("ban_sua", 0.02), ("ban_sua", 1.0), ("bo_moi", 0.02), ("bo_moi", 1.0)):
             stats: dict = {}
             pf = tuple(P.replace(c, angles=P.cap_mbr(c.angles)) for c in P.portfolio_from_names("=xk_mbr"))
@@ -295,7 +295,7 @@ class TestPhuongAnA(unittest.TestCase):
         self.assertTrue(info["skipped"])
 
     def test_solve_hop_le(self) -> None:
-        inp, L, W, types = read_problem(os.path.join(STRESS, "s10_concave_LTU_star.json"))
+        inp, L, W, types = read_problem(os.path.join(STRESS, "r02_quan_jean_nho.json"))
         pf = tuple(P.replace(c, angles=P.cap_mbr(c.angles)) for c in P.portfolio_from_names("=xk_mbr"))
         for co, du in (("nhieu", 0.05), ("ai", 0.02)):
             stats: dict = {}
@@ -321,7 +321,7 @@ class TestBuoc3(unittest.TestCase):
 
     def _chay(self, **patch) -> tuple[dict, int]:
         from unittest import mock
-        inp, L, W, types = read_problem(os.path.join(STRESS, "s10_concave_LTU_star.json"))
+        inp, L, W, types = read_problem(os.path.join(STRESS, "r02_quan_jean_nho.json"))
         pf = tuple(P.replace(c, angles=P.cap_mbr(c.angles)) for c in P.portfolio_from_names("=xk_mbr"))
         stats: dict = {}
         with mock.patch.multiple(P, **patch):

@@ -129,11 +129,9 @@ SAMPLES: tuple[tuple[Path, str | None], ...] = (
     (DATA_DIR / "set_000219.json", "Đề trung bình"),
     (DATA_DIR / "set_000054.json", "Đề khá lớn"),
     (DATA_DIR / "set_000966.json", "Đề lớn nhất, mảnh thon dài"),
-    (STRESS_DIR / "s01_circles_only.json", None),
-    (STRESS_DIR / "s06_diagonal_only.json", None),
-    (STRESS_DIR / "s09_max_types.json", None),
-    (STRESS_DIR / "s10_concave_LTU_star.json", None),
-    (STRESS_DIR / "s14_huge_plus_sand.json", None),
+    (STRESS_DIR / "r01_quan_jean.json", None),
+    (STRESS_DIR / "r02_quan_jean_nho.json", None),
+    (STRESS_DIR / "r03_quan_short.json", None),
 )
 
 

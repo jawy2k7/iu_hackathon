@@ -27,7 +27,7 @@ Mọi lệnh đều chạy qua `uv run` để dùng đúng Python 3.13 và thư 
 uv run python solve.py input.json output.json                          # giải một bộ
 uv run python -m src.verifier input.json output.json --gap 1.0005      # kiểm tra lời giải
 uv run python scripts/draw_svg.py input.json output.json --labels      # vẽ sơ đồ ra results/
-uv run python scripts/gen_stress.py                                    # sinh bộ test khó vào tests/stress/
+uv run python scripts/gen_stress.py                                    # sinh rập quần jean và ca giới hạn vào tests/stress/
 uv run python scripts/benchmark.py --files 20 --time 40 --jobs 5       # benchmark trên dataset train
 uv run python -m unittest discover -s tests                            # chạy test
 ```
@@ -61,7 +61,7 @@ Chi tiết: `results/lgbm_report.md`.
 | `solve.py` | Điểm vào: đọc input, chạy solver, ghi output |
 | `src/` | Đọc/ghi JSON, hình học, thuật toán xếp, hẹn giờ, verifier |
 | `scripts/` | Vẽ SVG, benchmark, sinh bộ test khó |
-| `tests/` | Test và bộ test khó (`tests/stress/`) |
+| `tests/` | Test, rập quần jean mẫu và ca giới hạn (`tests/stress/`) |
 | `spikes/` | Code thử nghiệm để team chốt quyết định (ví dụ S2: Numba so với Rust) |
 | `results/` | Kết quả benchmark và ảnh SVG |
 

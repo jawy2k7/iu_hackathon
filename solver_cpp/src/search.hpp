@@ -103,6 +103,9 @@ class Searcher {
   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout
   bool shrink_to(Layout& T, double goal, TileShared* coop = nullptr);
   bool separate(Layout& L);
+  // Ép một đoạn của bản vẽ thẳng: `fix[i]` = 0 mảnh trong đoạn (được dời), 1 mảnh cố định bên trái, 2 mảnh bên
+  // phải (dồn sang trái nguyên khối). T là bản vẽ con hợp lệ; trả về số mm rút được, T giữ bố cục mới.
+  double shrink_window(Layout& T, const std::vector<char>& fix, double step, double min_step, int max_fails);
   const SearchStats& stats() const { return st_; }
 
  private:

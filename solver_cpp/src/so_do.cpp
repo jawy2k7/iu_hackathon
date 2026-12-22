@@ -297,6 +297,91 @@ Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint
   return st;
 }
 
+// Lặp khối `b` (chu kỳ per; straight: xếp thẳng dài per) `copies` lần, nối phần dư r dài rl.
+Start assemble(const Instance& inst, const std::vector<Item>& b, double per, int copies, const std::vector<Item>& r,
+               double rl) {
+  Start st;
+  st.copies = copies;
+  std::vector<Item> w = b;
+  double x0 = 0;
+  const double ext = copies > 1 ? rewrap_min_extent(inst, w, per) : per;
+  if (copies > 1) extent(inst, w, &x0);
+  for (int k = 0; k < copies; ++k)
+    for (Item it : w) {
+      it.pose.x += k * per - x0;
+      st.items.push_back(it);
+    }
+  st.len = ext + (copies - 1) * per;
+  if (!r.empty()) {
+    for (Item it : r) {
+      it.pose.x += st.len + kGap + 1e-6;
+      st.items.push_back(it);
+    }
+    st.len += kGap + 1e-6 + rl;
+  }
+  return st;
+}
+
+// Dựng bản vẽ ban đầu, các luồng hợp tác: (a) mỗi luồng xếp thẳng một khối; (b) vài khối hứa hẹn nhất được
+// nhiều luồng cùng ép tuần hoàn; (c) nhiều luồng xếp phần dư, giữ bản ngắn nhất.
+template <class Par>
+std::vector<Start> coop_starts(const Order& o, const Pairing& pr, const SearchParams& P, uint64_t seed,
+                               const std::vector<Plan>& jobs, Deadline dl, Par&& parallel) {
+  const Instance& inst = o.inst;
+  const int T = static_cast<int>(jobs.size());
+  struct Block {
+    const Plan* pl = nullptr;
+    std::vector<Item> items;
+    double len = std::numeric_limits<double>::infinity(), est = std::numeric_limits<double>::infinity();
+  };
+  std::vector<Block> bl(jobs.size());
+  const double span = left_s(dl);
+  const Deadline da = after(0.45 * span), db = after(0.88 * span);
+  parallel([&](int k) {
+    const bool use_pairs = k % 4 != 3 && !pr.parts.empty();
+    Block b;
+    b.pl = &jobs[k];
+    b.items = pack_straight(inst, use_pairs ? &pr : nullptr, P, seed * 1000003ULL + 17ULL * k,
+                            counts_of(o, jobs[k].block), da, (seed + k) % 3, &b.len);
+    b.est = b.pl->copies * (b.len + kGap) + area_of(o, b.pl->rest) / (0.77 * inst.W);
+    bl[k] = std::move(b);
+  });
+  std::sort(bl.begin(), bl.end(), [](const Block& x, const Block& y) { return x.est < y.est; });
+  while (!bl.empty() && bl.back().items.empty()) bl.pop_back();
+  const int G = std::min(static_cast<int>(bl.size()), std::max(1, (T + 2) / 4 + (T >= 4 ? 1 : 0)));
+  if (G == 0) return {};
+  std::vector<TileShared> sh(static_cast<size_t>(G));
+  parallel([&](int k) {
+    const Block& b = bl[k % G];
+    Layout Q(inst, inst.L);
+    Q.periodic = b.pl->copies > 1;
+    Q.rebuild(b.items, Q.periodic ? b.len + kGap + 1e-6 : b.len);
+    SearchParams R = P;
+    R.ruin_lns = (k / G) % 2 == 1;
+    Searcher S(inst, R, seed * 7919ULL + 104729ULL + k, db);
+    S.continue_strip(Q, &sh[k % G]);
+  });
+  std::vector<std::vector<Item>> rest(static_cast<size_t>(G));
+  std::vector<double> rl(static_cast<size_t>(G), std::numeric_limits<double>::infinity());
+  std::mutex m;
+  parallel([&](int k) {
+    const int g = k % G;
+    if (area_of(o, bl[g].pl->rest) <= 0) return;
+    double len = 0;
+    std::vector<Item> r = pack_straight(inst, k / G % 2 == 0 && !pr.parts.empty() ? &pr : nullptr, P, seed + 31 * k,
+                                        counts_of(o, bl[g].pl->rest, true), dl, k % 3, &len);
+    std::lock_guard<std::mutex> lk(m);
+    if (len < rl[g]) {
+      rl[g] = len;
+      rest[g] = std::move(r);
+    }
+  });
+  std::vector<Start> out;
+  for (int g = 0; g < G; ++g)
+    out.push_back(assemble(inst, sh[g].best_items, sh[g].best_strip, bl[g].pl->copies, rest[g], rl[g]));
+  return out;
+}
+
 void write_order(const std::string& path, const Order& o, const std::vector<Item>& items, double len, double area,
                  double secs) {
   // Chia mảnh về bộ: loại xuôi cho các bộ 1..u, loại ngược cho các bộ còn lại của cỡ đó.
@@ -363,6 +448,126 @@ double settle(Instance& inst, std::vector<Item>& items) {
   return layout_ok(inst, items) ? hi - lo : -1.0;
 }
 
+// Bản vẽ chung cho bước "mỗi luồng ép một đoạn". Các đoạn ở xa nhau không ảnh hưởng nhau, nên phần rút được
+// của các luồng cộng dồn. Khi ghi kết quả: nếu mảnh liên quan đã bị luồng khác đổi thì bỏ kết quả đó.
+struct Marker {
+  std::mutex m;
+  std::vector<Item> items;
+  std::vector<int> ver;        // tăng khi mảnh bị xếp lại (không tính dồn nguyên khối)
+  std::vector<char> busy;      // mảnh đang được một luồng dùng
+  double strip = 0;
+  int tries = 0, wins = 0, stale = 0;
+  double gain = 0;
+};
+
+void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, Deadline dl, double w_lo, double w_hi,
+                   double min_step, Marker& M) {
+  Rng rng(seed * 0x9E3779B97F4A7C15ULL + 11);
+  SearchParams Q = P;
+  Q.nen = 0;
+  Placed g;
+  uint64_t round = 0;
+  while (!dl.expired()) {
+    std::vector<int> id;    // mảnh của bản vẽ con
+    std::vector<char> fix, side(1);
+    std::vector<Item> sub, snap;
+    std::vector<int> ver;
+    double x_lo = 0, x_hi = 0;
+    {  // chọn đoạn, tránh đoạn luồng khác đang giữ nếu được
+      std::lock_guard<std::mutex> lk(M.m);
+      const size_t n = M.items.size();
+      std::vector<Box> box(n);
+      for (size_t i = 0; i < n; ++i) {
+        transform_shape(inst.types[M.items[i].type], M.items[i].pose, g);
+        box[i] = g.box;
+      }
+      for (int t = 0; t < 30; ++t) {
+        const double w = std::min(M.strip, w_lo + rng.uni() * (w_hi - w_lo));
+        const double a = std::clamp(rng.uni() * (M.strip + w) - w, 0.0, M.strip - w), b = a + w;
+        side.assign(n, 0);
+        double w0 = 1e300, w1 = -1e300;
+        for (size_t i = 0; i < n; ++i) {
+          const double c = 0.5 * (box[i].x0 + box[i].x1);
+          // sát mép bản vẽ thì lấy hết tới mép, để đoạn chạm được vào mép vải
+          side[i] = c < a && a > 1.0 ? 1 : (c > b && b < M.strip - 1.0 ? 2 : 0);
+          if (side[i] == 0) {
+            w0 = std::min(w0, box[i].x0);
+            w1 = std::max(w1, box[i].x1);
+          }
+        }
+        if (w1 <= w0) continue;
+        const double pad = 0.15 * w_lo;
+        x_lo = a > 1.0 ? std::max(0.0, w0 - pad) : 0.0;
+        x_hi = b < M.strip - 1.0 ? std::min(M.strip, w1 + pad) : M.strip;
+        double r0 = 1e300, l1 = -1e300;  // mảnh trái/phải có thể chạm nhau trực tiếp cũng phải có mặt
+        for (size_t i = 0; i < n; ++i) {
+          if (side[i] == 2) r0 = std::min(r0, box[i].x0);
+          if (side[i] == 1) l1 = std::max(l1, box[i].x1);
+        }
+        const double slack = 0.1 * w_lo;
+        id.clear();
+        bool taken = false;
+        for (size_t i = 0; i < n; ++i) {
+          const bool in = side[i] == 0 || (side[i] == 1 && box[i].x1 > std::min(x_lo, r0 - slack)) ||
+                          (side[i] == 2 && box[i].x0 < std::max(x_hi, l1 + slack));
+          if (!in) continue;
+          id.push_back(static_cast<int>(i));
+          taken = taken || M.busy[i];
+        }
+        if (!taken) break;
+      }
+      for (int i : id) {
+        Item it = M.items[i];
+        snap.push_back(it);
+        it.pose.x -= x_lo;
+        sub.push_back(it);
+        fix.push_back(side[i]);
+        ver.push_back(M.ver[i]);
+        ++M.busy[i];
+      }
+      ++M.tries;
+    }
+    Searcher S(inst, Q, seed + 7919ULL * ++round, dl);
+    Layout T(inst, x_hi - x_lo);
+    T.rebuild(sub, x_hi - x_lo);
+    const double gain = T.n_pairs() == 0 ? S.shrink_window(T, fix, 4.0 * min_step, min_step, 1) : 0.0;
+    {
+      std::lock_guard<std::mutex> lk(M.m);
+      for (int i : id) --M.busy[i];
+      if (gain <= 0) continue;
+      // các mảnh liên quan phải còn nguyên bố cục, chỉ được dồn cùng một đoạn dx
+      const double dx = M.items[id[0]].pose.x - snap[0].pose.x;
+      bool fresh = true;
+      for (size_t k = 0; k < id.size() && fresh; ++k)
+        fresh = M.ver[id[k]] == ver[k] && std::fabs(M.items[id[k]].pose.x - snap[k].pose.x - dx) < 1e-9;
+      if (!fresh) {
+        ++M.stale;
+        continue;
+      }
+      std::vector<Item> next = M.items;
+      for (size_t i = 0; i < next.size(); ++i)
+        if (side[i] == 2) next[i].pose.x -= gain;
+      for (size_t k = 0; k < id.size(); ++k)
+        if (fix[k] == 0) {
+          next[id[k]].pose = T.items[k].pose;
+          next[id[k]].pose.x += x_lo + dx;
+        }
+      Layout C(inst, M.strip - gain);
+      C.rebuild(next, M.strip - gain);
+      if (C.n_pairs() > 0) {
+        ++M.stale;
+        continue;
+      }
+      M.items = std::move(next);
+      M.strip -= gain;
+      M.gain += gain;
+      ++M.wins;
+      for (size_t k = 0; k < id.size(); ++k)
+        if (fix[k] == 0) ++M.ver[id[k]];
+    }
+  }
+}
+
 struct Opts {
   double time = 290;
   int threads = 0;
@@ -372,6 +577,13 @@ struct Opts {
   double target = 1200;   // chiều dài khối nhắm tới (mm)
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
+  std::string save_start, load_start;  // ghi / đọc bản vẽ ban đầu, để so các cách ép trên cùng một xuất phát
+  double win = 0.0;       // phần thời gian của bước ép dành cho "mỗi luồng ép một đoạn" (0: tắt)
+  double win_lo = 1.2, win_hi = 3.0;  // bề rộng đoạn, tính theo mảnh dài nhất
+  int win_ni = 30;        // số vòng GLS không cải thiện trước khi bỏ một lần ép trong đoạn
+  int win_strikes = 1;
+  int win_pool = 0;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
+  int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
 
@@ -445,15 +657,56 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       });
     for (auto& th : pool) th.join();
   };
-  parallel([&](int k) {
+  if (!a.load_start.empty()) {
+    std::ifstream fi(a.load_start);
+    Start s;
+    Item it;
+    fi >> s.copies >> s.len;
+    while (fi >> it.type >> it.pose.th >> it.pose.x >> it.pose.y) s.items.push_back(it);
+    starts.assign(1, s);
+  } else if (a.coop) starts = coop_starts(o, pr, P, a.seed, jobs, dl1, parallel);
+  else parallel([&](int k) {
     const bool use_pairs = k % 4 != 3 && !pr.parts.empty();
     starts[k] = build_start(o, use_pairs ? &pr : nullptr, P, a.seed * 1000003ULL + 17ULL * k, jobs[k], dl1);
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
   for (const Start& s : starts) log("khối x%d: dài %.1f, độ phủ %.2f%%", s.copies, s.len, 100 * total / inst.W / s.len);
+  if (!a.save_start.empty() && !starts.empty()) {
+    std::ofstream fo(a.save_start);
+    fo.precision(17);
+    fo << starts[0].copies << ' ' << starts[0].len << '\n';
+    for (const Item& it : starts[0].items) fo << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+  }
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
+  if (a.win > 0) {
+    Marker M;
+    M.items = starts[0].items;
+    M.strip = starts[0].len + 1e-6;
+    M.ver.assign(M.items.size(), 0);
+    M.busy.assign(M.items.size(), 0);
+    double longest = 0;
+    Placed g;
+    for (const Item& it : M.items) {
+      transform_shape(inst.types[it.type], it.pose, g);
+      longest = std::max(longest, g.box.x1 - g.box.x0);
+    }
+    SearchParams Q = P;
+    Q.pool_tries = a.win_pool;
+    Q.sep_no_improve = a.win_ni;
+    Q.sep_strikes = a.win_strikes;
+    const Deadline dw = after(a.win * left_s(dl));
+    parallel([&](int k) {
+      window_worker(inst, Q, a.seed * 6151ULL + 97ULL * k, dw, a.win_lo * longest, a.win_hi * longest, a.step_mm, M);
+    });
+    log("ép từng đoạn: %d lượt, %d thành công, %d bỏ vì trùng, rút %.1f mm, còn %.1f (%.2f%%)", M.tries, M.wins, M.stale,
+        M.gain, M.strip, 100 * total / inst.W / M.strip);
+    Start s;
+    s.items = M.items;
+    s.len = M.strip;
+    starts.insert(starts.begin(), std::move(s));
+  }
   TileShared sh;
   parallel([&](int k) {
     const Start& s = starts[0];
@@ -466,6 +719,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     Searcher S(inst, Q, a.seed * 7919ULL + 31ULL * k + 5, dl);
     if (L.n_pairs() > 0 && !S.separate(L)) return;
     S.continue_strip(L, &sh);
+    log("luồng %d: %lld phép thử, %lld lần gỡ chồng (%lld được)", k, S.stats().evals, S.stats().seps, S.stats().sep_ok);
   });
 
   std::vector<std::vector<Item>> cands;
@@ -502,6 +756,15 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--target") a.target = std::atof(val());
     else if (k == "--step") a.step_mm = std::atof(val());
     else if (k == "--nen") a.nen = std::atoi(val());
+    else if (k == "--save-start") a.save_start = val();
+    else if (k == "--load-start") a.load_start = val();
+    else if (k == "--win") a.win = std::atof(val());
+    else if (k == "--win-lo") a.win_lo = std::atof(val());
+    else if (k == "--win-hi") a.win_hi = std::atof(val());
+    else if (k == "--win-ni") a.win_ni = std::atoi(val());
+    else if (k == "--win-strikes") a.win_strikes = std::atoi(val());
+    else if (k == "--win-pool") a.win_pool = std::atoi(val());
+    else if (k == "--coop") a.coop = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;

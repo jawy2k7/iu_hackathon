@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
 import unittest
 from pathlib import Path
 
+from scripts.tao_don import tao_don
 from src.ghep_cpp import tim_hoac_build_cpp
 from src.so_do import giai, kiem_tra
 
-# Hình thang + tam giác + tròn: hai hình đầu không đối xứng qua 180 độ nên hướng có ý nghĩa.
+JEAN = Path(__file__).resolve().parent / "stress" / "r02_quan_jean_nho.json"
+
+# Bộ nhỏ để dựng tay lời giải: thân, túi (không đối xứng qua 180 độ nên hướng có ý nghĩa) và nút.
 MANH = [
     {"id": "than", "quantity": 2, "vertices": [[0, 0], [400, 0], [400, 150], [0, 90]]},
     {"id": "tui", "quantity": 1, "vertices": [[0, 0], [120, 0], [0, 100]]},
@@ -117,6 +121,14 @@ class LoiCpp(unittest.TestCase):
                 self.assertAlmostEqual(r["length"], kq["length"], places=6)
                 self.assertAlmostEqual(r["density"], kq["density"], places=8)
                 self.assertGreater(kq["density"], 0.5)
+
+    def test_quan_jean_nhieu_co(self) -> None:
+        """Rập jean 13 loại mảnh, 3 cỡ, hai chế độ của đề: hợp lệ và không quá thưa."""
+        de = json.loads(JEAN.read_text(encoding="utf-8"))
+        for h in ("mot_chieu", "moi_bo"):
+            with self.subTest(h):
+                kq = self.chay(tao_don(de, {"S": 1, "M": 2, "L": 1}, h), 6.0)
+                self.assertGreater(kq["density"], 0.65)
 
     def test_moi_bo_so_bo_le(self) -> None:
         for s, l in ((1, 0), (1, 1), (7, 3), (12, 5)):

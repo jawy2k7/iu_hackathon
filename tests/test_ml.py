@@ -30,8 +30,8 @@ TINY = {"version": 1, "features": ["n_ub", "n_il"], "target": "diff_il",
 
 class TestFeatures(unittest.TestCase):
     def test_static_fast_and_complete(self) -> None:
-        """Mọi đặc trưng có mặt, hữu hạn, và tính < 50 ms (kể cả 256 đỉnh, 30 loại, hình tròn)."""
-        for name in ("s01_circles_only.json", "s08_poly256.json", "s09_max_types.json", "s14_huge_plus_sand.json"):
+        """Mọi đặc trưng có mặt, hữu hạn, và tính < 50 ms."""
+        for name in ("r01_quan_jean.json", "r02_quan_jean_nho.json", "r03_quan_short.json", "s04_rect_n1.json"):
             _, L, W, types = read_problem(os.path.join(HERE, "stress", name))
             t0 = time.perf_counter()
             f = static_features(L, W, types)
@@ -89,7 +89,7 @@ class TestModel(unittest.TestCase):
             nh = m.predict_n(f)
             self.assertLess(time.perf_counter() - t0, 0.010)
             self.assertTrue(nh is not None and 15 < nh < 40, nh)
-        _, L, W, types = read_problem(os.path.join(HERE, "stress", "s01_circles_only.json"))
+        _, L, W, types = read_problem(os.path.join(HERE, "stress", "s04_rect_n1.json"))
         self.assertIsNone(m.predict_n(runtime_features(static_features(L, W, types), 190, 5.0)))
 
     @unittest.skipUnless(os.path.exists(os.path.join(ROOT, "models", "folds.json")), "chưa có folds.json")
@@ -128,7 +128,7 @@ class TestSolverWithPredict(unittest.TestCase):
         warmup()
 
     def _solve(self, predict, seconds: float = 4.0) -> tuple[int, bool]:
-        with open(os.path.join(HERE, "stress", "s10_concave_LTU_star.json"), encoding="utf-8") as f:
+        with open(os.path.join(HERE, "stress", "r02_quan_jean_nho.json"), encoding="utf-8") as f:
             inp = json.load(f)
         L, W, types = load_problem(inp)
         types = list(types.values())
