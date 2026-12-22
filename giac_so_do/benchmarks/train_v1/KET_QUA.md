@@ -1,6 +1,6 @@
 # Kết quả đo trên Train-v1.1 (đêm 22/12/2026)
 
-Máy 4 nhân, mỗi ca một lần chạy, một seed. Số liệu từng dòng ở `ket_qua/`. 60 đơn chuẩn: 24 train, 16 val, 20 holdout
+Máy 4 nhân, mỗi ca một lần chạy, một seed. Số liệu từng dòng ở `so_lieu/`. 60 đơn chuẩn: 24 train, 16 val, 20 holdout
 (`do_chuan.chon_don`). Holdout đã chấm **một lần** sau khi chốt cấu hình; từ nay không chỉnh gì dựa trên tập này nữa.
 
 ## 1. Độ phủ một sơ đồ nhiều size, 60 giây, 1 luồng
