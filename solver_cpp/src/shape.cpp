@@ -238,48 +238,52 @@ std::vector<double> fit_angles(const Poly& outline, double theta0, double L, dou
   return out;
 }
 
+}  // namespace
+
+void fill_template(const PieceType& t, double c, double s, AxisTemplate& a) {
+  a.poles.resize(t.poles.size());
+  a.n_poles = t.poles.size() <= AxisTemplate::kFastPoles ? static_cast<int>(t.poles.size()) : 0;
+  for (size_t k = 0; k < t.poles.size(); ++k) {
+    const Vec pc = rotate(t.poles[k].c, c, s);
+    a.poles[k] = {pc, t.poles[k].r};
+    if (a.n_poles > 0) {
+      a.px[k] = static_cast<float>(pc.x);
+      a.py[k] = static_cast<float>(pc.y);
+      a.pr[k] = static_cast<float>(t.poles[k].r);
+    }
+  }
+  if (t.circle) {
+    a.pts.clear();
+    a.edge_boxes.clear();
+    a.box = {-t.radius, -t.radius, t.radius, t.radius};
+    return;
+  }
+  const size_t nv = t.search.size();
+  a.pts.resize(nv);
+  Box b{kInf, kInf, -kInf, -kInf};
+  for (size_t k = 0; k < nv; ++k) {
+    const Vec v = rotate(t.search[k], c, s);
+    a.pts[k] = v;
+    b.x0 = std::min(b.x0, v.x);
+    b.y0 = std::min(b.y0, v.y);
+    b.x1 = std::max(b.x1, v.x);
+    b.y1 = std::max(b.y1, v.y);
+  }
+  a.edge_boxes.resize(nv);
+  for (size_t k = 0; k < nv; ++k) {
+    const Vec& p0 = a.pts[k];
+    const Vec& p1 = a.pts[k + 1 == nv ? 0 : k + 1];
+    a.edge_boxes[k] = {std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::max(p0.x, p1.x), std::max(p0.y, p1.y)};
+  }
+  a.box = b;
+}
+
+namespace {
+
 void build_axis_templates(PieceType& t) {
   static constexpr double kCos[4] = {1.0, 0.0, -1.0, 0.0};
   static constexpr double kSin[4] = {0.0, 1.0, 0.0, -1.0};
-  for (int r = 0; r < 4; ++r) {
-    AxisTemplate& a = t.axis[r];
-    const double c = kCos[r], s = kSin[r];
-    a.poles.resize(t.poles.size());
-    a.n_poles = t.poles.size() <= AxisTemplate::kFastPoles ? static_cast<int>(t.poles.size()) : 0;
-    for (size_t k = 0; k < t.poles.size(); ++k) {
-      const Vec pc = rotate(t.poles[k].c, c, s);
-      a.poles[k] = {pc, t.poles[k].r};
-      if (a.n_poles > 0) {
-        a.px[k] = static_cast<float>(pc.x);
-        a.py[k] = static_cast<float>(pc.y);
-        a.pr[k] = static_cast<float>(t.poles[k].r);
-      }
-    }
-    if (t.circle) {
-      a.pts.clear();
-      a.edge_boxes.clear();
-      a.box = {-t.radius, -t.radius, t.radius, t.radius};
-      continue;
-    }
-    const size_t nv = t.search.size();
-    a.pts.resize(nv);
-    Box b{kInf, kInf, -kInf, -kInf};
-    for (size_t k = 0; k < nv; ++k) {
-      const Vec v = rotate(t.search[k], c, s);
-      a.pts[k] = v;
-      b.x0 = std::min(b.x0, v.x);
-      b.y0 = std::min(b.y0, v.y);
-      b.x1 = std::max(b.x1, v.x);
-      b.y1 = std::max(b.y1, v.y);
-    }
-    a.edge_boxes.resize(nv);
-    for (size_t k = 0; k < nv; ++k) {
-      const Vec& p0 = a.pts[k];
-      const Vec& p1 = a.pts[k + 1 == nv ? 0 : k + 1];
-      a.edge_boxes[k] = {std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::max(p0.x, p1.x), std::max(p0.y, p1.y)};
-    }
-    a.box = b;
-  }
+  for (int r = 0; r < 4; ++r) fill_template(t, kCos[r], kSin[r], t.axis[r]);
 }
 
 void prep_circle(PieceType& t, const Instance& inst) {

@@ -87,7 +87,7 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
           m6: bool = True, policy=None, gls_sua_co: str = "mot",
           gls_chuyen: str = "co_dinh", luong: int = 1,
           cpp: str = "tat", goc_mbr: str = GOC_MBR_DEFAULT, input_path: str = "",
-          luong_dat_tay: bool = True, py_min_ub: int = PY_MIN_UB_DEFAULT) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+          luong_dat_tay: bool = True, py_min_ub: int = PY_MIN_UB_DEFAULT, nen: int = 0) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Xếp rồi tự kiểm tra; bỏ các bộ lỗi (nếu có) cho tới khi sạch. Trả về (placements, báo cáo).
 
     cpp = "tat": thuần Python (luong > 1 dùng src/song_song.py).
@@ -125,7 +125,7 @@ def solve(inp: dict[str, Any], L: float, W: float, types: list, deadline: Deadli
                                     chung=chung_obj, **kw)
 
             cands = chay_ghep_cpp(inp, input_path, cpp_bin, cpp_th, py_pr, goc_mbr, proven_ub, deadline,
-                                  _chay_py_1, log=log, chia_gio=chia_gio)
+                                  _chay_py_1, log=log, chia_gio=chia_gio, nen=nen)
         elif not luong_dat_tay:
             from src.song_song import so_luong
             luong = so_luong(0)
@@ -250,6 +250,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cpp", choices=("ghep", "tat", "chi"), default=CPP_DEFAULT,
                     help="chế độ ghép solver C++ (solver_cpp/bin/nest): ghep = (N-1) luồng C++ + 1 tiến trình Python (mặc định); "
                          "tat = thuần Python; chi = chỉ C++ (lỗi tự lùi về Python)")
+    ap.add_argument("--nen", type=int, choices=(0, 1, 2, 3), default=0,
+                    help="C++: nén khối bằng dịch + xoay nhẹ cùng lúc mọi mảnh, vẫn trong giới hạn --goc-mbr (0 = tắt, mặc định; "
+                         "1 = chỉ ở cuối mỗi khối; 2 = thêm gỡ chồng các lần co thất bại; 3 = thêm lấy mẫu góc nghiêng)")
     ap.add_argument("--py-min-ub", type=int, default=PY_MIN_UB_DEFAULT,
                     help="ngưỡng n_ub tối thiểu để chạy thêm Python trong chế độ --cpp ghep "
                          "(n_ub < ngưỡng và ≥ 2 nhân sẽ dồn hết sang C++; 0 = luôn chạy Python)")
@@ -317,7 +320,7 @@ def main(argv: list[str] | None = None) -> int:
                                 gls_gan_du=a.gls_gan_du, gls_gan_nguon=a.gls_gan_nguon, m6=not a.no_m6, policy=policy,
                                 gls_sua_co=a.gls_sua_co, gls_chuyen=a.gls_chuyen, luong=luong,
                                 cpp=a.cpp, goc_mbr=a.goc_mbr, input_path=a.input, luong_dat_tay=luong_dat_tay,
-                                py_min_ub=a.py_min_ub)
+                                py_min_ub=a.py_min_ub, nen=a.nen)
     finally:
         if fh is not None:
             fh.close()

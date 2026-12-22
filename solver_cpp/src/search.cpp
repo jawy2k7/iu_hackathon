@@ -1,4 +1,5 @@
 #include "search.hpp"
+#include "nen_xoay.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -305,6 +306,11 @@ void Searcher::move_item(Layout& L, int i) {
     const double r = rng_.uni();
     bool rotated = true;
     if (!t.circle && P_.free_rotation && r < 0.3) p.th += rng_.normal() * 0.05;
+    else if (!t.circle && P_.nen == 3 && r < 0.2) {  // nghiêng nhẹ, vẫn trong giới hạn canh sợi
+      const double cap = P_.nen_cap_deg < 45.0 ? std::max(0.0, P_.nen_cap_deg - 0.01) * kPi / 180.0 : kPi / 4;
+      const double dev = signed_axis_offset(p.th + t.theta0);
+      p.th += std::clamp(dev + rng_.normal() * 0.03, -cap, cap) - dev;
+    }
     else if (!t.circle && r < 0.35) p.th += kPi;
     else rotated = false;
     if (rotated) {
@@ -367,6 +373,16 @@ bool Searcher::separate(Layout& L) {
   std::vector<Item> best_items = L.items;
   double best_ov = L.total_overlap();
   std::vector<int> order;
+  double tried_ov = -1;  // bố cục đã thử gỡ chồng bằng QP
+  auto repair = [&]() {  // thử gỡ chồng bố cục tốt nhất hiện có; thành công thì L ngắn hơn nen_limit_
+    if (nen_limit_ <= 0 || best_ov == tried_ov) return false;
+    tried_ov = best_ov;
+    Layout R = L;
+    R.rebuild(best_items, L.strip);
+    if (!nen(R, dl_, nen_limit_)) return false;
+    L.rebuild(R.items, R.strip);
+    return L.n_pairs() == 0;
+  };
   for (int strike = 0; strike < P_.sep_strikes && !dl_.expired(); ++strike) {
     int no_imp = 0;
     while (no_imp < P_.sep_no_improve && !dl_.expired()) {
@@ -389,12 +405,13 @@ bool Searcher::separate(Layout& L) {
         no_imp = 0;
       } else {
         ++no_imp;
+        if (no_imp == P_.nen_wait && repair()) return true;
       }
       L.update_weights(P_.w_low, P_.w_high, P_.w_decay);
     }
     L.rebuild(best_items, L.strip);
   }
-  return L.n_pairs() == 0;
+  return L.n_pairs() == 0 || repair();
 }
 
 // Removes `old - new` mm of strip, either as a vertical slice biased toward sparse columns or proportionally.
@@ -443,6 +460,21 @@ void Searcher::squeeze(Layout& L, double new_strip) {
   L.rebuild(its, new_strip);
 }
 
+// Nén cả khối bằng dịch + xoay nhẹ; không làm gì khi cờ tắt hoặc đang có mảnh bị khóa.
+// limit > 0: T là lần co thất bại còn chồng nhẹ, gỡ chồng rồi nhận nếu ngắn hơn limit.
+bool Searcher::nen(Layout& T, Deadline dl, double limit) {
+  if (P_.nen == 0 || !fixed_.empty()) return false;
+  NenParams np;
+  np.cap_deg = P_.nen_cap_deg;
+  np.limit = limit;
+  if (limit <= 0) return nen_xoay(T, np, dl);
+  if (T.n_pairs() > P_.nen_pairs) return false;
+  ++st_.nen_try;
+  const bool ok = nen_xoay(T, np, dl);
+  st_.nen_ok += ok;
+  return ok;
+}
+
 // Shrinks the (feasible) strip of T toward `goal` by squeeze + separate (+ compaction).
 // Returns true when T.strip <= goal; T is always left feasible.
 bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
@@ -468,8 +500,10 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
     const double saved_strip = T.strip;
     squeeze(T, target);
     const auto t_sep = std::chrono::steady_clock::now();
+    nen_limit_ = P_.nen >= 2 && fixed_.empty() && goal <= 0 ? saved_strip - 0.02 : 0.0;
     bool ok = separate(T);
     if (!ok && P_.pool_tries > 0 && step <= min_step) ok = persist(T);
+    nen_limit_ = 0;
     if (ok && P_.compaction && !T.periodic) {
       compact(T);
       T.strip = std::max(goal, std::min(T.strip, T.max_x() + kEdge));
@@ -794,5 +828,14 @@ void Searcher::minimize_periodic_pool(Layout& L, std::vector<int> pool) {
 }
 
 void Searcher::continue_strip(Layout& L, TileShared* coop) {
+  const Deadline full = dl_;
+  if (P_.nen) {
+    L.pin_tilt = true;
+    // chừa tối đa 0,6 s cuối cho lượt nén chốt
+    const auto left = dl_.t - std::chrono::steady_clock::now();
+    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600), left / 10);
+  }
   while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
+  dl_ = full;
+  if (nen(L, dl_) && coop) coop->offer(L.strip, L.items);
 }

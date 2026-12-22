@@ -102,6 +102,25 @@ void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& o
   out.r = t.radius;
   out.circle = t.circle;
   out.poles_inside = t.poles_inside;
+  out.own.reset();
+}
+
+void pin_template(const PieceType& t, const Pose& p, Placed& out) {
+  const double q = p.th * (2.0 / kPi);
+  if (t.circle || std::fabs(q - std::round(q)) < 1e-12) {
+    transform_shape(t, p, out);
+    return;
+  }
+  auto a = std::make_shared<AxisTemplate>();
+  fill_template(t, std::cos(p.th), std::sin(p.th), *a);
+  out.box = {a->box.x0 + p.x, a->box.y0 + p.y, a->box.x1 + p.x, a->box.y1 + p.y};
+  out.tmpl = a.get();
+  out.ox = p.x;
+  out.oy = p.y;
+  out.r = t.radius;
+  out.circle = false;
+  out.poles_inside = t.poles_inside;
+  out.own = std::move(a);
 }
 
 void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
@@ -115,6 +134,7 @@ void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
   const double c = std::cos(p.th), s = std::sin(p.th);
   const Vec off{p.x, p.y};
   out.tmpl = nullptr;
+  out.own.reset();
   out.ox = 0.0;
   out.oy = 0.0;
   out.circle = t.circle;
@@ -165,6 +185,7 @@ void translated(const Placed& src, double dx, double dy, Placed& out) {
   out.r = src.r;
   out.circle = src.circle;
   out.poles_inside = src.poles_inside;
+  out.own = src.own;
   if (src.tmpl) {
     out.ox = src.ox + dx;
     out.oy = src.oy + dy;
@@ -384,6 +405,8 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   const size_t n = its.size();
   if (w_adj_.size() != n) w_adj_.assign(n, {});
   if (row_w_.size() < n) row_w_.resize(n, 1.0);
+  std::vector<Item> old = items;
+  old.resize(n, Item{-1, {}});
   items = its;
   geo.resize(n);
   bx0_.resize(n);
@@ -396,7 +419,17 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   npairs_ = 0;
   overhang_ = 0;
   for (size_t i = 0; i < n; ++i) {
-    transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
+    if (pin_tilt && geo[i].own && old[i].type == items[i].type && old[i].pose.th == items[i].pose.th) {
+      const Pose& p = items[i].pose;  // cùng góc nghiêng: dùng lại khuôn, chỉ dời
+      const Box& b = geo[i].tmpl->box;
+      geo[i].ox = p.x;
+      geo[i].oy = p.y;
+      geo[i].box = {b.x0 + p.x, b.y0 + p.y, b.x1 + p.x, b.y1 + p.y};
+    } else if (!pin_tilt) {
+      transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
+    } else {
+      pin_template(inst_->types[items[i].type], items[i].pose, geo[i]);
+    }
     set_box(static_cast<int>(i), geo[i].box);
     overhang_ = std::max(overhang_, geo[i].box.x1 - strip);
   }

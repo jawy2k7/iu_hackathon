@@ -265,6 +265,7 @@ def chay_ghep_cpp(
     seed: int = 1,
     chia_gio: bool = False,
     log=None,
+    nen: int = 0,
 ) -> list[tuple[int, int, str, list]]:
     """Chạy C++ (luồng id = -1, kind = 'pls') kết hợp hoặc riêng lẻ với Python (luồng id = 0, kind = 'py').
 
@@ -289,6 +290,8 @@ def chay_ghep_cpp(
         def _make_cmd(t_sec: float, n_th: int, use_floor: bool = False) -> list[str]:
             cmd = [cpp_bin, in_file, out_file, "--time", f"{t_sec:.2f}", "--threads", str(n_th), "--seed", str(seed)]
             cmd += _co_goc_cpp(goc_mbr)
+            if nen > 0:  # nén khối có xoay nhẹ (solver_cpp/src/nen_xoay.hpp)
+                cmd += ["--nen", str(nen)]
             if proven_ub is not None:
                 cmd += ["--n-ub", str(proven_ub)]
             if use_floor:

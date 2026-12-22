@@ -71,10 +71,15 @@ struct SearchParams {
   bool ruin_lns = false;       // true: alternate vertical-band ruin-and-recreate inside persist() (enabled on portfolio slots)
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
+  int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại
+  int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
+  int nen_pairs = 12;          // chỉ gỡ chồng khi còn tối đa bấy nhiêu cặp
+  double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
 
 struct SearchStats {
+  long long nen_try = 0, nen_ok = 0;  // số lần gỡ chồng bố cục co thất bại
   long long evals = 0, moves = 0, seps = 0, sep_ok = 0, attempts = 0, attempt_ok = 0;
 };
 
@@ -108,6 +113,7 @@ class Searcher {
   Deadline dl_;
   Placed tmp_, best_g_, cand_;
   std::vector<char> fixed_;  // non-empty in tail-window mode: 1 = frozen obstacle, 0 = movable
+  double nen_limit_ = 0.0;   // > 0: separate() được gỡ chồng bằng QP, nhận chiều dài < nen_limit_
   double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode
 
   bool is_fixed(int i) const { return i >= 0 && static_cast<size_t>(i) < fixed_.size() && fixed_[i] != 0; }
@@ -123,6 +129,7 @@ class Searcher {
   bool disrupt_hotspot(Layout& T);
   bool ruin_band(Layout& T);
   bool persist(Layout& T);
+  bool nen(Layout& T, Deadline dl, double limit = 0);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);

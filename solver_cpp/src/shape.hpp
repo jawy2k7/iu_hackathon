@@ -47,6 +47,9 @@ struct PieceType {
   AxisTemplate axis[4];             // pre-rotated search outline + poles + edge boxes at 0, 90, 180, 270 deg
 };
 
+// Khuôn hình (đỉnh, hộp cạnh, cực) của mảnh đã xoay với cos = c, sin = s.
+void fill_template(const PieceType& t, double c, double s, AxisTemplate& a);
+
 struct Instance {
   double L = 0, W = 0;
   std::vector<PieceType> types;
