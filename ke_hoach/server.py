@@ -29,7 +29,8 @@ from urllib.parse import unquote, urlparse
 
 from ke_hoach import don as D
 from ke_hoach.chay import ghi_json
-from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, svg_so_do
+from ke_hoach.dxf import doc_dxf
+from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, plt_so_do, svg_so_do, them_phu
 
 GOC = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).resolve().parent / "static"
@@ -386,7 +387,7 @@ class XuLy(BaseHTTPRequestHandler):
             return self._loi(404, "Đơn này chưa có kết quả")
         if duoi == "ket-qua.json":
             return self._tai(json.dumps(kq, ensure_ascii=False, indent=1).encode("utf-8"), "application/json; charset=utf-8", f"{ma}.json")
-        if n := re.fullmatch(r"(k\d+|rieng)(?:\.csv|/(\d{1,3})\.(svg|dxf))", duoi):
+        if n := re.fullmatch(r"(k\d+|rieng)(?:\.csv|/(\d{1,3})\.(svg|dxf|plt))", duoi):
             pa = next((p for p in kq["phuong_an"] if p["id"] == n[1]), None)
             if pa and n[2] is None:
                 return self._tai(csv_ke_hoach(pa, [c["ten"] for c in (q.jobs.get(ma) or q.mau[ma])["don"]["co"]]), "text/csv; charset=utf-8", f"{ma}-{n[1]}.csv")
@@ -394,8 +395,15 @@ class XuLy(BaseHTTPRequestHandler):
             sd = doc_json(q.thu_muc(ma) / "so-do" / f"{s['id']}.json") if s else None
             if sd:
                 ten = f"{ma}-{n[1]}-so-do-{n[2]}.{n[3]}"
-                return (self._tai(svg_so_do(sd).encode("utf-8"), "image/svg+xml; charset=utf-8", ten) if n[3] == "svg"
-                        else self._tai(dxf_so_do(sd), "application/dxf", ten))
+                try:
+                    sd = them_phu(sd, D.doc_don(doc_json(q.thu_muc(ma) / "don.json"))["sizes"])
+                except D.LoiDon:
+                    pass  # đơn cũ không còn dữ liệu nhập: xuất như trước, không có dấu
+                if n[3] == "svg":
+                    return self._tai(svg_so_do(sd).encode("utf-8"), "image/svg+xml; charset=utf-8", ten)
+                if n[3] == "plt":
+                    return self._tai(plt_so_do(sd), "application/vnd.hp-hpgl", ten)
+                return self._tai(dxf_so_do(sd), "application/dxf", ten)
         return self._loi(404, "Không có đường dẫn này")
 
     def do_POST(self) -> None:
@@ -429,6 +437,14 @@ class XuLy(BaseHTTPRequestHandler):
             except D.LoiDon as e:
                 return self._loi(400, str(e))
             except (ValueError, RecursionError):
+                return self._loi(400, "Dữ liệu gửi lên không đọc được")
+        if d == "/api/doc-dxf":
+            try:
+                vao = json.loads(than.decode("utf-8"))
+                return self._json(doc_dxf(base64.b64decode(vao["b64"], validate=True), str(vao.get("don_vi", "tu_dong"))))
+            except D.LoiDon as e:
+                return self._loi(400, str(e))
+            except (ValueError, KeyError, TypeError, RecursionError):
                 return self._loi(400, "Dữ liệu gửi lên không đọc được")
         if m := re.fullmatch(r"/api/jobs/([\w-]+)/(huy|xoa)", d):
             return self._json({"ok": True}) if getattr(q, m[2])(m[1]) else self._loi(404, "Không có đơn này hoặc đơn đã xong")

@@ -33,10 +33,17 @@
       <select id="o-mau"></select>
     </div>
     <div data-truong>
-      <label for="o-file">Hoặc tải file rập (JSON)</label>
-      <input type="file" id="o-file" accept=".json,application/json">
+      <label for="o-file">Hoặc tải file rập (DXF hoặc JSON)</label>
+      <input type="file" id="o-file" accept=".dxf,.json,application/json">
+    </div>
+    <div id="khung-don-vi" data-truong hidden>
+      <label for="o-don-vi">Đơn vị trong file DXF</label>
+      <select id="o-don-vi">
+        <option value="tu_dong">Tự nhận</option><option value="mm">mm</option><option value="cm">cm</option><option value="inch">inch</option>
+      </select>
     </div>
     <p id="tom-rap" class="mo-ta" aria-live="polite"></p>
+    <ul id="nhac-dxf" class="mo-ta" aria-live="polite" hidden></ul>
     <div id="hinh-rap" class="hinh-rap" tabindex="0" role="group" aria-label="Hình các mảnh rập"></div>
   </section>
 
@@ -225,6 +232,7 @@
       <div id="tai-so-do" class="hang tai">
         <a id="tai-svg" class="nut-phu" download>Tải sơ đồ này (SVG)</a>
         <a id="tai-dxf" class="nut-phu" download>Tải sơ đồ này (DXF)</a>
+        <a id="tai-plt" class="nut-phu" download>Tải sơ đồ này (PLT)</a>
       </div>
     </section>
   </div>

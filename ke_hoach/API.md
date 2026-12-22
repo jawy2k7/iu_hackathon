@@ -25,7 +25,13 @@ Trục x là chiều dài vải (canh dọc), trục y là khổ vải.
 ```
 `rap` là một trong: `{"mau": id}`; `{"pieces": […]}` (một rập, các cỡ phóng theo `ti_le`);
 `{"sizes": [{"size": "S", "pieces": […]}, …]}` (rập thật từng cỡ: `co[].ten` phải trùng `size`, bỏ qua `ti_le`).
+Mảnh có thể kèm `"phu": {"bam": [[x,y]], "dui": [[x,y]], "noi_bo": [[[x,y],…]], "may": [[[x,y],…]]}` (dấu bấm, dấu dùi, đường bên trong,
+đường may): không dùng khi xếp, chỉ đi theo file SVG, DXF, PLT tải về.
 Rập tải lên có thể kèm `"ten_rap": "tên file"`. Trả 200 `{"id": "20261222-191500-ab12"}`.
+
+## POST /api/doc-dxf
+`{"b64": "nội dung file DXF, base64", "don_vi": "tu_dong|mm|cm|inch"}` → `{"sizes": [{"size", "pieces"}], "don_vi": "mm", "canh_bao": ["…"]}`.
+`sizes` dùng thẳng cho `rap` của POST /api/jobs. Lỗi 400 kèm câu nói rõ mảnh nào sai.
 
 ## GET /api/jobs → `[{"id","ten","tao_luc","trang_thai","tong_bo","so_co","mau": false, "tom_tat": null | {"tong_vai_m","so_lan_cat","do_phu"}}]` mới nhất trước
 
@@ -69,7 +75,7 @@ không xóa được. Dùng cho nút "Xem kết quả mẫu".
 `{"id", "W": 1500, "dai_mm": 8500.2, "bo": {…}, "manh": [{"co": "S", "bo": 1, "id": "ThanTruoc", "nguoc": false, "dinh": [[x,y],…]} | {…, "tam": [x,y], "r": 30}]}`
 
 ## Tải file
-`/api/jobs/<id>/<phương án>/<stt>.svg`, `/api/jobs/<id>/<phương án>/<stt>.dxf`, `/api/jobs/<id>/<phương án>.csv` (cả `rieng`), `/api/jobs/<id>/ket-qua.json`
+`/api/jobs/<id>/<phương án>/<stt>.svg`, `/api/jobs/<id>/<phương án>/<stt>.dxf`, `/api/jobs/<id>/<phương án>/<stt>.plt`, `/api/jobs/<id>/<phương án>.csv` (cả `rieng`), `/api/jobs/<id>/ket-qua.json`
 
 ## POST /api/jobs/<id>/huy, POST /api/jobs/<id>/xoa → `{"ok": true}`
 Mọi POST phải có `Content-Type: application/json` và thân JSON (`{}` nếu không có gì). Xóa đơn đang chạy được: máy chủ tự dừng rồi xóa.

@@ -372,8 +372,10 @@
     $('tai-so-do').hidden = !!window.XEM_THU;
     $('tai-svg').href = goc + '.svg';
     $('tai-dxf').href = goc + '.dxf';
+    $('tai-plt').href = goc + '.plt';
     $('tai-svg').textContent = `Tải sơ đồ ${stt(s, i)} (SVG${laTam() ? ', tạm' : ''})`;
     $('tai-dxf').textContent = `Tải sơ đồ ${stt(s, i)} (DXF${laTam() ? ', tạm' : ''})`;
+    $('tai-plt').textContent = `Tải sơ đồ ${stt(s, i)} (PLT${laTam() ? ', tạm' : ''})`;
     $('loi-so-do').textContent = '';
     try {
       const dl = await taiSoDo(id);

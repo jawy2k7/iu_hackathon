@@ -8,7 +8,7 @@ sh solver_cpp/build.sh                  # một lần, cần g++ hoặc clang++
 uv run python -m ke_hoach.server        # rồi mở http://127.0.0.1:8770
 ```
 
-Chỉ dùng thư viện chuẩn của Python. Đóng trình duyệt vẫn tính tiếp; tắt máy chủ giữa chừng thì lần mở sau tự tính lại đơn dở.
+Ngoài thư viện chuẩn chỉ cần `ezdxf` (MIT) để đọc rập DXF; `uv run` tự cài. Đóng trình duyệt vẫn tính tiếp; tắt máy chủ giữa chừng thì lần mở sau tự tính lại đơn dở.
 Mở cho máy khác: đặt `MAT_KHAU_DEMO=...` rồi thêm `--host 0.0.0.0`.
 Dòng lệnh, không cần web: `uv run python -m ke_hoach.chay don.json thu_muc_ra` (dạng đơn: thân POST trong `API.md`).
 
@@ -35,13 +35,14 @@ riêng), được xếp kỹ ngang phương án của công cụ, để so sánh
 | `don.py` | Đọc và kiểm đơn, phóng cỡ, bù co: kích thước cắt = kích thước xong / (1 − độ co), riêng dọc và ngang |
 | `chon.py` | Chọn kế hoạch, không gọi bộ xếp rập |
 | `chay.py` | Chia thời gian, gọi lõi, kiểm và ghi kết quả |
-| `xuat.py` | CSV, SVG, DXF |
+| `dxf.py` | Đọc rập DXF kiểu AAMA: mọi cỡ trong file, mảnh lật gương, dấu bấm, dấu dùi, đường bên trong, đường may |
+| `xuat.py` | CSV, SVG, DXF, PLT (HPGL, 40 đơn vị = 1 mm) |
 | `server.py`, `API.md` | Máy chủ và hợp đồng với giao diện |
 | `static/` | Giao diện, không cần internet |
 | `mau/` | Đơn mẫu đã tính sẵn |
 | `dong_goi.py` | Đóng giao diện và đơn mẫu thành một file HTML chỉ xem |
 
-Test: `uv run python -m unittest tests.test_ke_hoach`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
+Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
 
 ## Kết quả đo
 8 đơn (đề 440, 447, 453, 485; 3 cỡ và 5 cỡ), mỗi đơn 60 giây, 2 luồng, mỗi bộ một chiều, bàn 10 m, tối đa 80 lớp. So với cách
@@ -58,13 +59,18 @@ thường được xếp trong cùng lần chạy:
 ![Số lần cắt từng đơn](../results/ke_hoach_60s_8don.png)
 
 ## Giới hạn cần nói thật
-- Cỡ phóng từ một rập chỉ là ước lượng. Có rập từng cỡ thì tải file `{"sizes": [{"size", "pieces"}]}`.
+- Cỡ phóng từ một rập chỉ là ước lượng. Có rập từng cỡ thì tải file DXF, hoặc JSON `{"sizes": [{"size", "pieces"}]}`.
 - Các mức wash trong danh sách là **số ví dụ**. Phải thử co thật từng loại vải; rập đã bù co thì để 0.
 - "1 m vải cho một lần cắt" là mặc định tạm, chưa có số thật từ xưởng.
-- Chưa có: gom tông màu, chiều dài từng cuộn vải, sơ đồ ngắn cho vải cuối cuộn, nhập DXF.
-- DXF xuất ra là DXF R12 đơn giản, chưa thử trên máy cắt thật.
+- Chưa có: gom tông màu, chiều dài từng cuộn vải, sơ đồ ngắn cho vải cuối cuộn.
+- Đọc DXF mới thử với file do đội tự tạo, chưa có file xuất từ phần mềm rập của xưởng. Mỗi mảnh phải là một block có đường cắt ở lớp 1,
+  canh sợi ở lớp 7 và dòng chữ `Size:`. File chỉ có một cỡ kèm bảng nhảy cỡ riêng (.rul) thì chỉ dùng được cỡ đó.
+- Trong DXF, canh sợi không cho biết đầu nào là đầu trên. Công cụ giữ chiều các mảnh như hình vẽ trong file.
+- DXF (R12) và PLT xuất ra chưa thử trên máy cắt thật. Tọa độ PLT làm tròn 0,025 mm.
+- Dấu bấm và đường may chỉ đi theo file tải về, chưa vẽ trên trang web.
 
 ## Nguồn ý tưởng
+Đọc DXF và ghi PLT viết lại từ `giac_so_do/giac/doc_rap.py` và `xuat.py` của jawy2k7 (nhánh `giac-so-do`, 664ec41).
 Cách nghĩ "chọn kế hoạch cắt chứ không chỉ xếp khít một sơ đồ", nhiều mục tiêu và số lớp chẵn lấy từ tài liệu và bài nói công khai của
 Shapeshifter ([Platform](https://www.shapeshifter.com/platform), [Hamish Dean](https://www.youtube.com/watch?v=8s8rZhQY51U)). Không
 dùng mã hay dữ liệu của họ. Lõi xếp rập là `solver_cpp` của repo này.

@@ -87,6 +87,24 @@ def dien_tich_bo(pieces: list[dict[str, Any]]) -> float:
     return sum(p["quantity"] * (math.pi * p["radius"] ** 2 if "radius" in p else abs(_dien_tich_dau(p["vertices"]))) for p in pieces)
 
 
+def _phu(vao: Any, noi: str) -> dict[str, list[Any]]:
+    """Dấu và đường đi kèm mảnh (từ DXF): bam, dui là các điểm; noi_bo, may là các đường. Không dùng khi xếp, chỉ để xuất."""
+    if not isinstance(vao, dict) or set(vao) - {"bam", "dui", "noi_bo", "may"}:
+        raise LoiDon(f"{noi}: phần dấu và đường phụ không đúng dạng")
+
+    def diem(ds: Any) -> list[list[float]]:
+        if not isinstance(ds, list) or not all(isinstance(q, (list, tuple)) and len(q) == 2 for q in ds) or len(ds) > 5000:
+            raise LoiDon(f"{noi}: dấu hoặc đường phụ không đúng dạng")
+        return [[round(_so(x, f"{noi}: tọa độ dấu"), 6) for x in q] for q in ds]
+
+    ra: dict[str, list[Any]] = {k: diem(vao.get(k, [])) for k in ("bam", "dui")}
+    for k in ("noi_bo", "may"):
+        if not isinstance(vao.get(k, []), list) or len(vao.get(k, [])) > 200:
+            raise LoiDon(f"{noi}: đường phụ không đúng dạng")
+        ra[k] = [diem(d) for d in vao.get(k, [])]
+    return ra
+
+
 def _manh(ds: Any, noi: str) -> list[dict[str, Any]]:
     """Kiểm một bộ rập và đưa về dạng chuẩn (đỉnh ngược chiều kim đồng hồ, bỏ đỉnh trùng liền nhau)."""
     if not isinstance(ds, list) or not ds:
@@ -120,7 +138,8 @@ def _manh(ds: Any, noi: str) -> list[dict[str, Any]]:
                 raise LoiDon(f"{noi}, mảnh {ten}: đường viền tự cắt, hoặc diện tích gần bằng 0")
             if check_input({"L": 6000, "W": 1500, "pieces": [{"id": "m", "quantity": 1, "vertices": v}]}):
                 raise LoiDon(f"{noi}, mảnh {ten}: đường viền tự cắt hoặc gập lại")
-            ra.append({"id": ten, "quantity": sl, "vertices": v})
+            ra.append({"id": ten, "quantity": sl, "vertices": v,
+                       **({"phu": _phu(p["phu"], f"{noi}, mảnh {ten}")} if p.get("phu") else {})})
         elif "radius" in p:
             r = _so(p["radius"], f"{noi}, mảnh {ten}: bán kính")
             if not 0.5 <= r <= 5000:
@@ -139,7 +158,10 @@ def phong(pieces: list[dict[str, Any]], a: float, b: float) -> list[dict[str, An
     for p in pieces:
         q = {"id": p["id"], "quantity": p["quantity"]}
         if "vertices" in p:
-            q["vertices"] = [[round(x * a, 6), round(y * b, 6)] for x, y in p["vertices"]]
+            keo = lambda ds: [[round(x * a, 6), round(y * b, 6)] for x, y in ds]
+            q["vertices"] = keo(p["vertices"])
+            if "phu" in p:
+                q["phu"] = {k: keo(v) if k in ("bam", "dui") else [keo(d) for d in v] for k, v in p["phu"].items()}
         elif abs(a - b) < 1e-12:
             q["radius"] = p["radius"] * a
         else:

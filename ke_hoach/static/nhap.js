@@ -4,6 +4,7 @@ const Nhap = (() => {
   let rap = null;          // {kieu:'mau'|'pieces'|'sizes', mau, pieces, sizes}
   let dong = [];           // {ten, sl, dai, ngang, suaTiLe}
   let luotRap = 0;
+  let fileDxf = null;     // file DXF đang chọn, để đọc lại khi đổi đơn vị
   let dangGui = false;
   let docDan = null, daoDan = false;
   let khiGui = () => {};
@@ -107,6 +108,13 @@ const Nhap = (() => {
     $('tom-rap').textContent = chu;
   }
 
+  function hienNhacDxf(ds) {
+    const o = $('nhac-dxf');
+    o.textContent = '';
+    o.hidden = !ds?.length;
+    (ds || []).forEach((c) => o.append(el('li', { chu: c })));
+  }
+
   function datRap(moi) {
     const truoc = rap && rap.kieu;
     rap = moi;
@@ -117,9 +125,18 @@ const Nhap = (() => {
       const cu = new Map(dong.map((d) => [d.ten, d.sl]));
       dong = ['S', 'M', 'L'].map((t) => dongMoi(t, cu.get(t) || ''));
     }
+    hienNhacDxf(moi && moi.nhac);
     hienManh();
     veBang();
     capNhatNut();
+  }
+
+  /* DXF do máy chủ đọc; trả về cùng dạng với file JSON nhiều cỡ */
+  async function docDxf(f) {
+    const byte = new Uint8Array(await f.arrayBuffer());
+    let chu = '';
+    for (let i = 0; i < byte.length; i += 32768) chu += String.fromCharCode(...byte.subarray(i, i + 32768));
+    return goi('/api/doc-dxf', { method: 'POST', body: JSON.stringify({ b64: btoa(chu), don_vi: $('o-don-vi').value }) });
   }
 
   function capNhatNut() {
@@ -130,6 +147,9 @@ const Nhap = (() => {
   async function chonMau(id) {
     const luot = ++luotRap;
     rap = null;
+    fileDxf = null;
+    $('khung-don-vi').hidden = true;
+    hienNhacDxf(null);
     hienManh();
     capNhatNut();
     $('tom-rap').textContent = 'Đang tải rập…';
@@ -148,15 +168,23 @@ const Nhap = (() => {
     datLoi(o, null);
     if (!f) return;
     const luot = ++luotRap;
+    const laDxf = /\.dxf$/i.test(f.name);
+    if (f !== fileDxf) $('o-don-vi').value = 'tu_dong';
+    fileDxf = laDxf ? f : null;
+    $('khung-don-vi').hidden = !laDxf;
     try {
       if (f.size > 5e6) throw new Error('File lớn quá (hơn 5 MB).');
       let dl;
-      try { dl = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); }
-      catch (e) { throw new Error('File này không đọc được. Cần file JSON.'); }
+      if (laDxf) dl = await docDxf(f);
+      else {
+        try { dl = JSON.parse((await f.text()).replace(/^\uFEFF/, '')); }
+        catch (e) { throw new Error('File này không đọc được. Cần file DXF hoặc JSON.'); }
+      }
       if (luot !== luotRap) return;
       let moi;
       if (Array.isArray(dl?.sizes)) {
-        if (!dl.sizes.length || dl.sizes.length > 8) throw new Error('File cần có từ 1 đến 8 cỡ.');
+        const toiDa = laDxf ? 50 : 8;  // file DXF thường có cả dải cỡ, đơn chỉ dùng những cỡ có số lượng
+        if (!dl.sizes.length || dl.sizes.length > toiDa) throw new Error(`File cần có từ 1 đến ${toiDa} cỡ.`);
         const ten = new Set();
         const sizes = dl.sizes.map((s) => {
           const size = String(s?.size ?? '').trim();
@@ -168,6 +196,7 @@ const Nhap = (() => {
       } else moi = { kieu: 'pieces', pieces: kiemManh(dl?.pieces) };
       $('o-mau').value = '';
       moi.tenRap = f.name.slice(0, 80);
+      if (laDxf) moi.nhac = dl.canh_bao;
       datRap(moi);
       datLoi($('o-mau'), null);
     } catch (e) {
@@ -469,6 +498,8 @@ const Nhap = (() => {
     const co = don.co || [];
     const du = (ds) => ds.map((p) => ({ ...p, quantity: p.quantity ?? 1 }));
     $('o-file').value = '';
+    fileDxf = null;
+    $('khung-don-vi').hidden = true;
     if (r.mau) {
       $('o-mau').value = r.mau;
       await chonMau(r.mau);
@@ -523,9 +554,10 @@ const Nhap = (() => {
       $('o-file').value = '';
       datLoi($('o-file'), null);
       if (chon.value) chonMau(chon.value);
-      else { luotRap++; datRap(null); }
+      else { luotRap++; fileDxf = null; $('khung-don-vi').hidden = true; datRap(null); }
     });
     $('o-file').addEventListener('change', (e) => docFile(e.target.files[0]));
+    $('o-don-vi').addEventListener('change', () => { if (fileDxf) docFile(fileDxf); });
 
     const vung = $('cac-huong');
     ch.huong.forEach((h) => {
