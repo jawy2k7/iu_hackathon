@@ -206,12 +206,14 @@
     if (ul.hidden) return;
     const o = (ten, hon, so, phu) => ul.append(el('li', { class: hon > 0 ? 'duoc' : hon < 0 ? 'mat' : '' },
       el('span', { class: 'o-ten-loi', chu: ten }),
-      el('strong', { chu: hon > 0 ? `bớt ${so}` : hon < 0 ? `tốn thêm ${so}` : 'bằng nhau' }),
+      el('strong', { chu: hon > 0 ? `bớt ${so}` : hon < 0 ? `tốn thêm ${so}` : 'ngang nhau' }),
       el('span', { class: 'o-phu', chu: phu })));
     const lan = r.so_lan_cat - p.so_lan_cat;
     o('Lần cắt', lan, soVN(Math.abs(lan)), `${p.so_lan_cat} so với ${r.so_lan_cat}`);
-    const vai = Math.round((r.tong_vai_m - p.tong_vai_m) * 10) / 10;
-    o('Vải', vai, met(Math.abs(vai)), vai ? `${phanTram(Math.abs(vai) / r.tong_vai_m)} so với cách thường` : `${met(p.tong_vai_m)}`);
+    // Chênh dưới 0,2% nhỏ hơn sai khác giữa hai lần chạy, không gọi là bớt hay tốn thêm
+    const chenh = Math.round((r.tong_vai_m - p.tong_vai_m) * 10) / 10;
+    const vai = Math.abs(chenh) < 0.002 * r.tong_vai_m ? 0 : chenh;
+    o('Vải', vai, met(Math.abs(vai)), vai ? `${phanTram(Math.abs(vai) / r.tong_vai_m)} so với cách thường` : `${met(p.tong_vai_m)} so với ${met(r.tong_vai_m)}`);
     if (giaVai()) o('Tiền vải', vai, tien(Math.abs(vai)), `giá ${soVN(giaVai())} đ/m`);
     else ul.append(el('li', {}, el('span', { class: 'o-ten-loi', chu: 'Tiền vải' }),
       el('button', { type: 'button', class: 'nut-chu', chu: 'Nhập giá vải', onclick: () => { $('o-gia').scrollIntoView({ block: 'center' }); $('o-gia').focus({ preventScroll: true }); } })));
@@ -418,7 +420,7 @@
     tabs.hidden = p.so_do.length < 2;
     if (soDoChon) chonSoDo(soDoChon);
     const tam = laTam();
-    $('tai-csv').hidden = $('tai-json').hidden = !!window.XEM_THU;
+    $('tai-csv').hidden = $('tai-json').hidden = $('nut-in').hidden = !!window.XEM_THU;
     $('ghi-tai').hidden = !window.XEM_THU;
     $('tai-csv').href = url(`/${encodeURIComponent(p.id)}.csv`);
     $('tai-json').href = url('/ket-qua.json');
