@@ -21,6 +21,9 @@ Một đơn là một nhóm vải: vải chính, túi lót, vải phối hoặc 
 **Không rò rỉ giữa các tập** (`kiem_train.py` kiểm): mỗi rập thật chỉ dùng cho một đơn, 200 đề `giu_rieng` trong
 `solver_cpp/tools/mr2_split.json` chỉ có thể nằm ở holdout, và mỗi kiểu `bien` có mặt ở cả ba tập (6/2/2).
 
+**Có sẵn trong repo:** thư mục `don/` chứa 896 đơn dùng được ngay (`don/orders/*.json`, `don/splits.csv`, `don/MANIFEST.json`), thay cho 30 đơn
+mẫu trước đây. 144 đơn `jeans_that` không nằm trong repo vì dựng từ đề train; muốn có đủ 1.040 đơn thì chạy lệnh sinh ở mục 4.
+
 ## 3. Định dạng `orders/ord_NNNNNN.json`
 ```jsonc
 { "id": "ord_000123", "family": "jeans5", "split": "train",

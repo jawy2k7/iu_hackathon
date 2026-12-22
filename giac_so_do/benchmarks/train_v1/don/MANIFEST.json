@@ -1,0 +1,6281 @@
+{
+ "generator": "train_v1.1",
+ "seed": 2026,
+ "n": 1000,
+ "with_real_jeans": true,
+ "files": [
+  {
+   "id": "ord_000001",
+   "family": "bien",
+   "split": "train",
+   "sha256": "f034d29945d4fe623518994f7af7b1d510bbd07f6411c2f29ca2aa0fba5b907a",
+   "bytes": 3726
+  },
+  {
+   "id": "ord_000002",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "531a59ac84d44b82d2bcd00e6b666bd64926d1bbec16b4f37e86bfe1d0cbf1fc",
+   "bytes": 8211
+  },
+  {
+   "id": "ord_000003",
+   "family": "somi",
+   "split": "train",
+   "sha256": "4cf33b6c732af1a04dfce00ef6ecbe11a3d6357d5dd679e658d414cc522b400e",
+   "bytes": 12967
+  },
+  {
+   "id": "ord_000004",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "5b9387f434230fe0a9b76583d5c6a0e54d800616aa53d807fc8efe3a6a260ce8",
+   "bytes": 23295
+  },
+  {
+   "id": "ord_000005",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "7f4e64a0606d0a0ddfd19117eb1f107da80e22f591a786dbe05f13326a5df6df",
+   "bytes": 13622
+  },
+  {
+   "id": "ord_000006",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "753c15a4a01646a309887d97ab8f211cfe421badf517898b9565367c4d94a463",
+   "bytes": 15194
+  },
+  {
+   "id": "ord_000007",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "de373694f3695bc21167d84c981486b3823b601f75a4859d2323b6f35da95932",
+   "bytes": 2370
+  },
+  {
+   "id": "ord_000008",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "cc71f51f4cd14ffae502201ec39fccb72838a7846505a1e2cef96546ba91a62d",
+   "bytes": 15167
+  },
+  {
+   "id": "ord_000009",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "210ca9a4f2c96e3dcfda6f1d0658dbff71f05f9327ed409605ed75b93fa252ec",
+   "bytes": 2801
+  },
+  {
+   "id": "ord_000010",
+   "family": "bien",
+   "split": "train",
+   "sha256": "f57947e77d0dd3eb23fcc684bbb4d242746110658339759710433f0741cf8c2e",
+   "bytes": 25286
+  },
+  {
+   "id": "ord_000011",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "3399384adad56aa5f9c0e77fc30e4730cba3e2a0f770517e919d4bf1fecb18dc",
+   "bytes": 4988
+  },
+  {
+   "id": "ord_000012",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "ee6b852132a3b81c766420be1f9eabfdaf854d548e214cf8cb75489596f70922",
+   "bytes": 1933
+  },
+  {
+   "id": "ord_000013",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "c61f77d9147c92c221de4003df360c169771f1a71b89de6ec6164171afe75c79",
+   "bytes": 22240
+  },
+  {
+   "id": "ord_000014",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "8a088cdfced3e8d31cb28f546cf34639c7c8f1a6cea2c3a9bcd136b5cd39f5cd",
+   "bytes": 22762
+  },
+  {
+   "id": "ord_000015",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "05cdc0965c3dfde77c5a0740cab32b73862f7e7031ba06c65041dd8a9729ba0e",
+   "bytes": 16953
+  },
+  {
+   "id": "ord_000016",
+   "family": "bien",
+   "split": "train",
+   "sha256": "fd2c9b3d7cfe8783d61d6673ea27d9f98e5e8e63c4aa16a3493d71cdea32b1d0",
+   "bytes": 9513
+  },
+  {
+   "id": "ord_000017",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "5bd81cdaf6f2431d1ceb5f307bcb64aaccedcd8aface73cdd85852f4028ad726",
+   "bytes": 15669
+  },
+  {
+   "id": "ord_000018",
+   "family": "bien",
+   "split": "train",
+   "sha256": "d3cb7a35526697ce8dbcdd6d3302504d0faf2afa3fd4a05d3fd03ab4730e381e",
+   "bytes": 3734
+  },
+  {
+   "id": "ord_000019",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "775705f644c2e4a032361195d217b649985f769d8864a709a264b74f29cc9eb5",
+   "bytes": 2685
+  },
+  {
+   "id": "ord_000020",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "d43b5d1137dd62c0fda9f12b6404e9769fdada006e54c6cbed0ad128ad7070ad",
+   "bytes": 13276
+  },
+  {
+   "id": "ord_000025",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "9725f7c184276e5e632a75b7e1de08332418e4d25c32830657e35087b8046fb9",
+   "bytes": 26129
+  },
+  {
+   "id": "ord_000026",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "7d116305b8ebd3416bbe29f21ff7b792541b58cd405c34bb6090a5a9961de9c6",
+   "bytes": 20133
+  },
+  {
+   "id": "ord_000027",
+   "family": "somi",
+   "split": "train",
+   "sha256": "8a4563d8225c988c3800ff1b1505628e1587d61e91698e4eeb6bb855174dedb7",
+   "bytes": 2109
+  },
+  {
+   "id": "ord_000028",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "5a9861a1e796c4bb90ac4dae4bb6237779b585761f46064462ae5f2bc93edc40",
+   "bytes": 18722
+  },
+  {
+   "id": "ord_000030",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "1cc896899cb6c0a112523954f1ea8fa1a9c454396c67a4a9f35fbadb7b890d1d",
+   "bytes": 37847
+  },
+  {
+   "id": "ord_000031",
+   "family": "somi",
+   "split": "val",
+   "sha256": "539269dbde97722262f672b0a01e2709b16982392ef3bd33bceb84b0ddca96a5",
+   "bytes": 6438
+  },
+  {
+   "id": "ord_000032",
+   "family": "somi",
+   "split": "train",
+   "sha256": "246090a93b780dae5f58d62ca404b0525bc18db9a2cd93ff9adb31ead2be145f",
+   "bytes": 29787
+  },
+  {
+   "id": "ord_000033",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "e01adfaf43620fa73e3ba9b86fc4c7c796de2e6c99228173c2f9f3094b3bf4e0",
+   "bytes": 17313
+  },
+  {
+   "id": "ord_000034",
+   "family": "bien",
+   "split": "train",
+   "sha256": "1e958fa4c4b0538bdea694326367ece210d9e3e950d323c06d6011305c825075",
+   "bytes": 1624
+  },
+  {
+   "id": "ord_000035",
+   "family": "somi",
+   "split": "train",
+   "sha256": "c9db415658157c80be421dd08a741e4955c527f1cd4a84f2d9974d67c814a70f",
+   "bytes": 16884
+  },
+  {
+   "id": "ord_000036",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "38e8850cc1c845c310d825af1dc35709b2e79f194088172f4b7be9288db68cc8",
+   "bytes": 2078
+  },
+  {
+   "id": "ord_000037",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "0a67f4c536e87ba22ba9ab8722bac775c6d029866c8e94bc67c60e60f9a0022a",
+   "bytes": 2184
+  },
+  {
+   "id": "ord_000038",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "891b582fa6bb0acff483c0ff25bf858691be999fab48c91f2688daaa31702d89",
+   "bytes": 15028
+  },
+  {
+   "id": "ord_000039",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "3d7eeaba03b7acccd1dfce988bcfcc4e91ebf9629bfb17d7049733ae4201fb6b",
+   "bytes": 27246
+  },
+  {
+   "id": "ord_000041",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "534db89e9fcba7991561db82de02cfd20f938e401bc2c189b731b02ddac10c8c",
+   "bytes": 12243
+  },
+  {
+   "id": "ord_000042",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "48593544537c1bea6a8a87649688622eae1a0b04b9a3ddd0c84580b85d01da93",
+   "bytes": 14943
+  },
+  {
+   "id": "ord_000043",
+   "family": "somi",
+   "split": "train",
+   "sha256": "d7b84a794c835f0c15ea11d4bb85bdce6ac12b6c4624494b187dd8ff965631db",
+   "bytes": 4560
+  },
+  {
+   "id": "ord_000044",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "ad73bbdc731e5cea568c014d2d25dd83c0f1c67e06950082d5a25fbedd1e94db",
+   "bytes": 22668
+  },
+  {
+   "id": "ord_000046",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "221641430a8433d7d46e294c5367509791b6bdfe9fb639e51d1bfef146525e0b",
+   "bytes": 1797
+  },
+  {
+   "id": "ord_000047",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "1f3f0f33b34d9a586bde8cfc178899d7552f5915e87e3d35fa628dc4fe8bdb23",
+   "bytes": 18008
+  },
+  {
+   "id": "ord_000048",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "123f393aac0f7d3c9f042a19b9a35957683586c2ee1560e448c9ddd4750f5971",
+   "bytes": 13209
+  },
+  {
+   "id": "ord_000049",
+   "family": "bien",
+   "split": "train",
+   "sha256": "523e795727e944d7a6a25ca703d77f79446116c96eb23a6e8ed20eed596ba5e5",
+   "bytes": 2636
+  },
+  {
+   "id": "ord_000050",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "03624cec05225947f927b2eeed329740aeed25afe2a4b1df9280a59062e51f0f",
+   "bytes": 14709
+  },
+  {
+   "id": "ord_000051",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "1bac6d89d33d5ec08a9ce917f41a41ce4a1ce551b684ef6d898eeeda5466c68d",
+   "bytes": 4970
+  },
+  {
+   "id": "ord_000052",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "21304def8b52b0e322d26523fb82ac64b066cd4173ccf91dee33ba12e492239e",
+   "bytes": 15067
+  },
+  {
+   "id": "ord_000053",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "c0bef57651170b98583ea4ec467c33f2d412a7198a6ce6426ad709d878a7df91",
+   "bytes": 10729
+  },
+  {
+   "id": "ord_000054",
+   "family": "somi",
+   "split": "val",
+   "sha256": "5b0b05e3921a06e1baf542c166474ebb2e19029a0afead7c1e62b105cb4cacb4",
+   "bytes": 25259
+  },
+  {
+   "id": "ord_000055",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "ad8a0b04542a92af7964afd022195cb35ea3aa44c1c43d32df8a307f38c14819",
+   "bytes": 13295
+  },
+  {
+   "id": "ord_000056",
+   "family": "bien",
+   "split": "train",
+   "sha256": "ad8d2e02d04074533eed68d368e6f20ff08093a639b651b51d9b6b5ac3ddb20d",
+   "bytes": 2428
+  },
+  {
+   "id": "ord_000058",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "2f19fee65d6cbcb7455091b0fc64526de664549c1144fc7cdc8e998277070f94",
+   "bytes": 10283
+  },
+  {
+   "id": "ord_000059",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "27509816b61758144de9e28fca0a93dd7db79fec7e6e101be50a57a0b87842ec",
+   "bytes": 15174
+  },
+  {
+   "id": "ord_000060",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "810a85b597206660b52b7753aafca6f336321eeea2b0df125e8665d7d18aa5b0",
+   "bytes": 17852
+  },
+  {
+   "id": "ord_000061",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "53b1b883d06ff36d7880d28db7996949001d1743817f77ee7d37ef8490d3608b",
+   "bytes": 23039
+  },
+  {
+   "id": "ord_000063",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "9826b0ebcb03249cfcf1c58641b8fbc3c32e1ed82bf12480de4fefb022433bf4",
+   "bytes": 12297
+  },
+  {
+   "id": "ord_000066",
+   "family": "bien",
+   "split": "train",
+   "sha256": "66d51930918051641f1368e77d7fcf92b4f8700d1734bbb79767198c006e772b",
+   "bytes": 1649
+  },
+  {
+   "id": "ord_000067",
+   "family": "somi",
+   "split": "train",
+   "sha256": "e40f95615cbfcbabd289cacfab0bfa9119c3e611655704fcecc69e0214f1c793",
+   "bytes": 3573
+  },
+  {
+   "id": "ord_000068",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "9a0ea8187cb90b3c42dd03ca0f6388f7814d79ca49d9c25fc0d90eba571fceb6",
+   "bytes": 2083
+  },
+  {
+   "id": "ord_000070",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "c6d3490a2e0939a6509585da4f8b9a7590fdaa2c781f085c184dffd77a73b5da",
+   "bytes": 8176
+  },
+  {
+   "id": "ord_000072",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "1a219da4522e6f2b1dcb38b565e15e7cbd6aec2db86d3921d0a91387b18c890b",
+   "bytes": 21136
+  },
+  {
+   "id": "ord_000074",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "58e9ff5c6868ff3119279adb424cab5bf796b359d20a43286e30ae8a8854259f",
+   "bytes": 26133
+  },
+  {
+   "id": "ord_000075",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "224eb0448ad651c11c31cc239ce4bfffd85f1945c607c039febd2665c4433c1f",
+   "bytes": 18226
+  },
+  {
+   "id": "ord_000077",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "08a1a4101140ea307ebff87f81777cff71d5ebe5f092b1c7f222d55704bf4dd4",
+   "bytes": 21524
+  },
+  {
+   "id": "ord_000078",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "1f16d930b0d25591a570a4b05a9f03110dd4dafccae44bbb9f5f40593ddbb2f1",
+   "bytes": 12855
+  },
+  {
+   "id": "ord_000079",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "45911173a2b01644f4954a7c998a74914597e9f24a40d08def2bc547713051e1",
+   "bytes": 20968
+  },
+  {
+   "id": "ord_000080",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "ebcc0f7a840afc35d9ae430b77206f7900eefee3d9af4f3bd3e79d4f337a24b1",
+   "bytes": 18597
+  },
+  {
+   "id": "ord_000081",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "d62d59676c7b2261356bf948cb35cc52e7e8f1c905e7355012da0eebf7287c7d",
+   "bytes": 3575
+  },
+  {
+   "id": "ord_000082",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "5023cd79f8162025b3ebb12fecd2f39073bd4f1cdf96aa5add82f8cdb6133682",
+   "bytes": 11489
+  },
+  {
+   "id": "ord_000083",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "1bbc9b1a1f7977c8138dc246991253d61adf600681ac3b6f5c3b4edd795ffe3e",
+   "bytes": 15350
+  },
+  {
+   "id": "ord_000084",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "649226c3c63a2d9b8457a38e758bbbae0811ce78b831277ab6e67aac2ee0d792",
+   "bytes": 2316
+  },
+  {
+   "id": "ord_000085",
+   "family": "somi",
+   "split": "train",
+   "sha256": "7198a74a059c526db31a73f877f685ca5a0befb07f0e685d7f4f6e2119fadb75",
+   "bytes": 12784
+  },
+  {
+   "id": "ord_000086",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "90fa507a1800c787933f17ef96cf833fa59b8fb8878a4c62a7ea8e3154505846",
+   "bytes": 3173
+  },
+  {
+   "id": "ord_000087",
+   "family": "bien",
+   "split": "train",
+   "sha256": "23a1a90806754ae02ea77218ba470ce9db25422aebde25510805ef9918eccb95",
+   "bytes": 2971
+  },
+  {
+   "id": "ord_000088",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "a84a7fc62056140fe965530a317d9359b27b1e5239146edda1ea515cf701b600",
+   "bytes": 18655
+  },
+  {
+   "id": "ord_000089",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "a45b4e867a8d993084f9627ef63e4fcbf43b476694d628721dd81fb24ef56106",
+   "bytes": 2288
+  },
+  {
+   "id": "ord_000090",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "33037e1c16061b279d6258782a4518fd5b596960b1c3a3c537050afeafac0501",
+   "bytes": 13165
+  },
+  {
+   "id": "ord_000091",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "58963f0e427618821fffa2e2c7bc328cddca8690c4e34038856eea24782992a3",
+   "bytes": 31376
+  },
+  {
+   "id": "ord_000093",
+   "family": "bien",
+   "split": "train",
+   "sha256": "8dac6e82590d8fd0ba1cfad3d938df440b24699188a67b8579374e9bcaba0fa4",
+   "bytes": 3048
+  },
+  {
+   "id": "ord_000094",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "285899b0a41277019259283b538b33fe2a3e4255763bd0857fdd66d051d0ff2e",
+   "bytes": 18697
+  },
+  {
+   "id": "ord_000095",
+   "family": "bien",
+   "split": "train",
+   "sha256": "a598d08d8e8a787e653a92f7ff218884c90dd3f2dbb1a4c2638c8b4510095de6",
+   "bytes": 1637
+  },
+  {
+   "id": "ord_000096",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "649814bbb7ed5413beb0bb1f861fab1f30ffd7f77e2c42d9779ac7e68b9f6893",
+   "bytes": 2676
+  },
+  {
+   "id": "ord_000097",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "358f8d8c431692e83b2920b27cd33700f8615f317808388f1748702aa1c4c458",
+   "bytes": 2760
+  },
+  {
+   "id": "ord_000098",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "905da40d3ac93d7a2d4fc9efddd960591299e937b8a48adb73345b930f489d59",
+   "bytes": 15192
+  },
+  {
+   "id": "ord_000099",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "744e05e1e523ad5e706729d6a020f9f5954ed581524bc9bc748d0b5be5d68b1b",
+   "bytes": 9287
+  },
+  {
+   "id": "ord_000100",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "3235e8cfb97d09c744ef4edbd4115057a51e288d7f4b2a9bfb1b001779e06e42",
+   "bytes": 3842
+  },
+  {
+   "id": "ord_000101",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "45b51fc4a65ba064cb54828d19d9ef4f36e6989123f47132a11e92c4683cfe96",
+   "bytes": 23325
+  },
+  {
+   "id": "ord_000102",
+   "family": "bien",
+   "split": "train",
+   "sha256": "033b532e32a86a0f9a834e219a14837999594a8ad7366fbbf4436c6cd5945212",
+   "bytes": 7738
+  },
+  {
+   "id": "ord_000103",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "fd2f1a87ec2648d02756bd8c32e4ba1c12f24446b6bacc54db0cca7603453c0b",
+   "bytes": 2099
+  },
+  {
+   "id": "ord_000104",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "173960a85d4c55204903a648f4715d811439f8f8dafc902cfa9935d481c914a0",
+   "bytes": 2356
+  },
+  {
+   "id": "ord_000105",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "80f966b343a81c2bfff130ae005bb1f695730be5fbe6f42cf734b6e4d64bf02d",
+   "bytes": 2297
+  },
+  {
+   "id": "ord_000106",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "7d543071b05b303ebad490d1c5c5a3045a98af103efc7648b67af441a2c0cb57",
+   "bytes": 25198
+  },
+  {
+   "id": "ord_000107",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "3bf770e177b1fb7f395252f07c49dc7e37c3a097ff54f24bc927f7647655cf00",
+   "bytes": 19636
+  },
+  {
+   "id": "ord_000108",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "eb9cb823720fff119787a92b3d34f8e28dad30a18087da5319b21e09b0e392b3",
+   "bytes": 20986
+  },
+  {
+   "id": "ord_000109",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "d650e0c39f908f54e1b4c8ae0ab834b935dc8563405987caac79eac59a258a32",
+   "bytes": 13173
+  },
+  {
+   "id": "ord_000110",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "c7b909f7adde533432d93ba7f8aa314c5e59e74afac6fa97ab7773bd92ff42a7",
+   "bytes": 15172
+  },
+  {
+   "id": "ord_000112",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e4220193be327dc3af00b01e0efb44e8ed75fb6eaf056eafc1c04cf01e1835fb",
+   "bytes": 2734
+  },
+  {
+   "id": "ord_000114",
+   "family": "bien",
+   "split": "train",
+   "sha256": "f46daa4ea9aa9a33ca31272612012f152f3b78433d9cdfcafb73831225a781ad",
+   "bytes": 27132
+  },
+  {
+   "id": "ord_000115",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "a6318e9e7e5f508511fae7fa6f28fb457da564b13a7d512ff8ad5004eb21ed23",
+   "bytes": 18134
+  },
+  {
+   "id": "ord_000116",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "6900fd6bcf27bb9d3f47ff8345a1b61d45766482ff76d682764a3d346ba3f522",
+   "bytes": 2708
+  },
+  {
+   "id": "ord_000117",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "32bb26bc470eaeead20196f819e3b8930303415e4ae6d643cb422a16ffc3bccb",
+   "bytes": 18146
+  },
+  {
+   "id": "ord_000119",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "dfe3bc9b8de334b17993ce478e0cd2230d7d7f10cbf783f3b000031fecd23a8d",
+   "bytes": 16914
+  },
+  {
+   "id": "ord_000120",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "d36458dc816419d4a2badebd46f62b0cd2354d6ed99f90b906e04dab8ab0fdaf",
+   "bytes": 1786
+  },
+  {
+   "id": "ord_000122",
+   "family": "somi",
+   "split": "train",
+   "sha256": "aca881c000b8fe80bd91de9d7ed5f91efbcae03d1ed01f381d6887615a837bd4",
+   "bytes": 4520
+  },
+  {
+   "id": "ord_000123",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "1f75c8db83a68b726812dbf2fe64ad94b45d138383b1ed68a4b92767397e0762",
+   "bytes": 12146
+  },
+  {
+   "id": "ord_000124",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "8ed6ee6bf7203f07afb3d5eba6f8b2493d0f8e1b0fc78cb3ede803098274f9d5",
+   "bytes": 17527
+  },
+  {
+   "id": "ord_000126",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "23d0fca0db9860fe188aa5533fb8e0e4c30cc4c71e5f31f33371b6655e38ae4e",
+   "bytes": 2713
+  },
+  {
+   "id": "ord_000127",
+   "family": "somi",
+   "split": "val",
+   "sha256": "b1750c9819e200b4d9507d096f36420531c61c493b5a3ec9b7cee3f31b70b848",
+   "bytes": 3578
+  },
+  {
+   "id": "ord_000128",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "e83a762798b216f01232af8ebd6b5da8d4d3505400f7cc242b61c799edce42e5",
+   "bytes": 13207
+  },
+  {
+   "id": "ord_000129",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "296d882ffb71892db5ca55348ae443705d93f8e6f31a76ccbe5895be24d88575",
+   "bytes": 3148
+  },
+  {
+   "id": "ord_000130",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "b7b3bd313226fae6cfe56843b18f3113c4384add9a1a3262057968e37c415708",
+   "bytes": 3783
+  },
+  {
+   "id": "ord_000131",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "967f751b0192c80a60744fdc9695b8daa94468d9cb6062eb9ecaff48dc51634b",
+   "bytes": 18769
+  },
+  {
+   "id": "ord_000132",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "31e1ff3dbf5d7694e9f43e3b42ce5cd7e45f7b6b36f7a6e532d4966acc6883b9",
+   "bytes": 1830
+  },
+  {
+   "id": "ord_000133",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "93d503e42ae31cd54a98be6e033b2f11e11ae26e0f0dd51a495cf4c87131d98d",
+   "bytes": 12217
+  },
+  {
+   "id": "ord_000134",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "3978b324fb87016059bfa3ae3ec9425fc0a1e675a08f8b2dde5ed9d398678e1d",
+   "bytes": 31367
+  },
+  {
+   "id": "ord_000135",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "e3d1c4f8bbafb4c7da74f65e09626a2fa7336515336fad0db4d535ad7c033768",
+   "bytes": 23075
+  },
+  {
+   "id": "ord_000136",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "a8e55a184a4fb78114b529fff4fff4227adc019456e278c4eaeb4be9e16bd717",
+   "bytes": 2592
+  },
+  {
+   "id": "ord_000137",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "1202b46f92c2d0db60c0c6071e0fbf1e44f423d1017285a6264bb51af4d7042a",
+   "bytes": 2085
+  },
+  {
+   "id": "ord_000140",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "d6f1058555fb4c4d76bb1ff055add46ff743e5356cfa3346bb3e5f2cb1927759",
+   "bytes": 2391
+  },
+  {
+   "id": "ord_000141",
+   "family": "somi",
+   "split": "train",
+   "sha256": "fc96615ff50aff1f750eeffa87e618b2544e33a3f7a898a34ce043c065e218b2",
+   "bytes": 21673
+  },
+  {
+   "id": "ord_000142",
+   "family": "bien",
+   "split": "train",
+   "sha256": "f21eadb7198f56fca51d849a6a2819673f7b8a3913d9fc1ef91d890971412ce6",
+   "bytes": 3722
+  },
+  {
+   "id": "ord_000143",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "cd615e77303fe2074b9969896f2dd0d3adefb9d11a380005a1441b47e269c881",
+   "bytes": 10385
+  },
+  {
+   "id": "ord_000144",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "2d4caf1aeaf88e003af5490c9159c89ec87530ede7510f5a2187372306181604",
+   "bytes": 12268
+  },
+  {
+   "id": "ord_000146",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "9ca4c244513c1cc7b041cb134af7fcbe026de7680b024a96d20f45b8a4daf7aa",
+   "bytes": 20597
+  },
+  {
+   "id": "ord_000149",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "265bed6cd4b17666f0581d624c7387e92aac1c053ea7ee2fcb5db44793b7bf1b",
+   "bytes": 8780
+  },
+  {
+   "id": "ord_000150",
+   "family": "somi",
+   "split": "train",
+   "sha256": "56252a0a791eb9222e90d21a363ad1da3037c492ba0defaca21debf6f7a5fcaa",
+   "bytes": 21000
+  },
+  {
+   "id": "ord_000151",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "2dab7ba775b6e1a1034b3be2ba52860d110569a31dd98573b68f76539e2d5e19",
+   "bytes": 15056
+  },
+  {
+   "id": "ord_000152",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "fdb9423883dea6dfc3841f8863161613783bceb4147586655f58a78be1bc1778",
+   "bytes": 2501
+  },
+  {
+   "id": "ord_000153",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "754a5f37b6288b3be6a64e2222ea1eb90d98df4e3415c350e719b748b8eb4e07",
+   "bytes": 16625
+  },
+  {
+   "id": "ord_000154",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "1e999c255cc6ebf3ccec62fac5076e37f7660bb5a0256f291b19f4d05ddec2e1",
+   "bytes": 32496
+  },
+  {
+   "id": "ord_000155",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "5c98b114b75a249b51c6546bcc6835e13e11055a398727fe0a5496f8d34393c6",
+   "bytes": 20076
+  },
+  {
+   "id": "ord_000156",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "2bb1bdc34c4b330b02e3c3989b29163acbed38b0968384b5aa13dfb210a6b47c",
+   "bytes": 10768
+  },
+  {
+   "id": "ord_000157",
+   "family": "somi",
+   "split": "train",
+   "sha256": "39838fa22b264aa9e9ebfdddd9928e979d927b8519a74cff7d3b6f9764d331ec",
+   "bytes": 16846
+  },
+  {
+   "id": "ord_000158",
+   "family": "somi",
+   "split": "val",
+   "sha256": "f8f79203d33c6b667f53f927cb1a7f832a783b968c16dc3a2124294b62cc5855",
+   "bytes": 19539
+  },
+  {
+   "id": "ord_000159",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "4cd8154f447dec0dc28fe7715ddc73206fd9ea4966c914f250b1e59684a9ad71",
+   "bytes": 2323
+  },
+  {
+   "id": "ord_000161",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "ee37ff79abb2ac6b83c714b14b73c7fd359a2aeda3df097b3519c668b7dc5b92",
+   "bytes": 15168
+  },
+  {
+   "id": "ord_000162",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "18e4878bb3d9c59729ffc05025be99992729ebf888fd01a30213ac9e3a209b0d",
+   "bytes": 16906
+  },
+  {
+   "id": "ord_000163",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "b59a5bbe7c9ceadd8b1ac6de8adfa190ed08077c810f0a67d0330a7ac36caa9e",
+   "bytes": 3152
+  },
+  {
+   "id": "ord_000164",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "0bd68f29f779bd3e30652c2721c950275a032cff2ecfae7a96aac389f6e95e0b",
+   "bytes": 18076
+  },
+  {
+   "id": "ord_000165",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "54cd1490bf188353f01c88dd70477278ec0ae319d57e4e395eca586744692d4b",
+   "bytes": 18351
+  },
+  {
+   "id": "ord_000166",
+   "family": "somi",
+   "split": "train",
+   "sha256": "8e2b78a59e38bf429f9dd0396a86dea5740a9e1054e75f3ce858549cccf05881",
+   "bytes": 20880
+  },
+  {
+   "id": "ord_000167",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "3e993b31fac4a17b5923e6515c3df4c882d1cb8d6f089175ceb6af5e89fdf28d",
+   "bytes": 20869
+  },
+  {
+   "id": "ord_000168",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "db60f257fc8b53ca304aa213a7c0e590842212e8c1d075508c1bba8d2daa7957",
+   "bytes": 2704
+  },
+  {
+   "id": "ord_000169",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "3f0a7b71c0c3bcdf7b13c24eaf5c30ef84d86d69ac661acb9f3111f5c1fa6c3b",
+   "bytes": 15585
+  },
+  {
+   "id": "ord_000170",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "995cef4600e258dead549fbde5a3de5b368905d6c40f0b4dcda0dddfda96d034",
+   "bytes": 19909
+  },
+  {
+   "id": "ord_000171",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "bb33ff8d12a7cce59b09376cd5b9e604086cef4e2cc97c1afbdec32fb1f93f50",
+   "bytes": 15725
+  },
+  {
+   "id": "ord_000172",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ae481e05662c5add98e5669f737114ee73579f357f46ab6db7547d8f400b546d",
+   "bytes": 16848
+  },
+  {
+   "id": "ord_000173",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "068bdc929d04d446873bf8bd532ec6546991bbc0db60d4eec940da0bf1fe4566",
+   "bytes": 21416
+  },
+  {
+   "id": "ord_000174",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "2ff4393266fc3025ba350fe82009f34d1f4c58ffb097f7f6460c238d83b9bda1",
+   "bytes": 21556
+  },
+  {
+   "id": "ord_000176",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "fedf0b0e76911e017c647c54e48dab38768ed911d46a37155e1d0510b7bac8a7",
+   "bytes": 3218
+  },
+  {
+   "id": "ord_000177",
+   "family": "somi",
+   "split": "train",
+   "sha256": "bc93e33b75618f463cec75c3bbb407dca1b407e99d95e7cbd1c170c42233125d",
+   "bytes": 4515
+  },
+  {
+   "id": "ord_000178",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "79a07914380265beb6d43ecd7bf09463de94d859c16c930858059e3b474fe19f",
+   "bytes": 2693
+  },
+  {
+   "id": "ord_000179",
+   "family": "somi",
+   "split": "val",
+   "sha256": "bd015348b41bb1ab0c450f93ab8e826c7f5d048a94358df0c8686da962709846",
+   "bytes": 21469
+  },
+  {
+   "id": "ord_000180",
+   "family": "bien",
+   "split": "train",
+   "sha256": "549a385d18ef455094bdb62ca7df9bfc5b282dd2b7c9f9ca949d887d60a2e465",
+   "bytes": 1385
+  },
+  {
+   "id": "ord_000181",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "1f9b5ae93606d199e4283bd23b01eafb2578337c5ec1bf443683962f943f3c90",
+   "bytes": 19270
+  },
+  {
+   "id": "ord_000182",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "84d87ff9f14773ba924d73bfc8343f000b472d9867821f8af288fdee863b9a36",
+   "bytes": 1513
+  },
+  {
+   "id": "ord_000184",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "3695b04c1289875cf25ffc2aba825914ab706e1fece8fab113bae4a4f4f83b99",
+   "bytes": 13217
+  },
+  {
+   "id": "ord_000185",
+   "family": "somi",
+   "split": "train",
+   "sha256": "f32255ef34278f8414209c3b22290cf58f2e279e9b5eff2b7b55f6b319a7f703",
+   "bytes": 16709
+  },
+  {
+   "id": "ord_000186",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "ab169eca1f07910fa5ccb7767d7dc3edbcf7df13b5ae45b442f8c34d26c8f1f8",
+   "bytes": 19240
+  },
+  {
+   "id": "ord_000187",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "a530394eab3ddd3d73bc546942b765ef240bac23263871685d8c6ef3e46505df",
+   "bytes": 15014
+  },
+  {
+   "id": "ord_000188",
+   "family": "somi",
+   "split": "train",
+   "sha256": "d44b6d02c46ce28904ed07e7f97b3c3a961a7274b63da9899f37b5c399e1bc78",
+   "bytes": 28725
+  },
+  {
+   "id": "ord_000189",
+   "family": "somi",
+   "split": "train",
+   "sha256": "2ea235848a5ca518f761fd0ba0afff40b86a2f369114060e1b04607a296a8b02",
+   "bytes": 29096
+  },
+  {
+   "id": "ord_000190",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "ac5c9e56350b439c560537e85f3191f8e3188e461df047a30e319f2890d84fb5",
+   "bytes": 26282
+  },
+  {
+   "id": "ord_000191",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "3689c66191b0bc24e8fa81ce123fc9127f2a617051aa6d08d12a706d670b960d",
+   "bytes": 2410
+  },
+  {
+   "id": "ord_000193",
+   "family": "somi",
+   "split": "val",
+   "sha256": "b2677d533c26f0063423782a8bd6953f7d1345401db00558617740be2c6a9782",
+   "bytes": 22864
+  },
+  {
+   "id": "ord_000194",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "6ade29072e23f56ca494fe483462d0013b9c71ed6389125f88b732f06ec0c6b0",
+   "bytes": 27231
+  },
+  {
+   "id": "ord_000195",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "b09636ea214e59085899de0d00c7feeb19f9d8ddf844d52e7b3e5cc0d76aa350",
+   "bytes": 23089
+  },
+  {
+   "id": "ord_000196",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "955abbca29322ef2ff331a620cdb47353218cef9a50d2d5077d324548da1de32",
+   "bytes": 19273
+  },
+  {
+   "id": "ord_000197",
+   "family": "bien",
+   "split": "train",
+   "sha256": "71d792f163c1d4a23f019cf5154a5de784d60695b3a0c9118a6a2cdb68f66d5e",
+   "bytes": 4441
+  },
+  {
+   "id": "ord_000198",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "752a7ea35e347525f380622e036a9a3dfbcd60f55fe780a8bb0b140948f043bf",
+   "bytes": 2744
+  },
+  {
+   "id": "ord_000199",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "ccdc62dd8bcf2a88a464f2a6a1b86e892e8ac45cc787c121c6b8014b0979f10f",
+   "bytes": 15163
+  },
+  {
+   "id": "ord_000200",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "534e87d42572155350ddcd426a5d60d73e69e7fae972f9e6580f44a5173a656b",
+   "bytes": 12144
+  },
+  {
+   "id": "ord_000202",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "eb2631aea061c41d3b82e3962e98d247158ee46bad7a7d4b71fbe8ec6ae65ecb",
+   "bytes": 2324
+  },
+  {
+   "id": "ord_000203",
+   "family": "bien",
+   "split": "train",
+   "sha256": "1b91bcaf3228097572f25b2b85e67a86549cee1b504296c5973a614389558733",
+   "bytes": 7144
+  },
+  {
+   "id": "ord_000204",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "e6b0b0a904e58bb1733309dfb5d5327f0abd48adc1669a71d9e4fbdb008dedd8",
+   "bytes": 12110
+  },
+  {
+   "id": "ord_000205",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "02a741bad551e8ea781220cf8e1bf08c779dfddbf0acc8d9ed9dc1c507f10dcd",
+   "bytes": 18172
+  },
+  {
+   "id": "ord_000206",
+   "family": "bien",
+   "split": "train",
+   "sha256": "c5a8eeccf9617d8b2c023ee23ae284d83e1ed6cf56555dfd6eba34b89290b2b7",
+   "bytes": 2100
+  },
+  {
+   "id": "ord_000207",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "279ad782abeb812a67770c980f5812ffe58cdb8a2bcf32d75dc01dc73a9b2af3",
+   "bytes": 21397
+  },
+  {
+   "id": "ord_000208",
+   "family": "bien",
+   "split": "train",
+   "sha256": "23f688a3e25ec64f1a23349dfb0bf6d3b1407924025859f6c011492f29e92bee",
+   "bytes": 3202
+  },
+  {
+   "id": "ord_000210",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "997a6bbdc1cc41b3aab603d179f2c93e8b07258a2c9e716ffdc8f8754f8f68cf",
+   "bytes": 22471
+  },
+  {
+   "id": "ord_000211",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "a8f4be51c84c98bdbb8e17e326844461bf639ea573646addc4820ba1a85a63ec",
+   "bytes": 2108
+  },
+  {
+   "id": "ord_000212",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "ab226f70c0fd2afef9d3131186261ce68eaa69fb8775567cba786dc12a33b2af",
+   "bytes": 16562
+  },
+  {
+   "id": "ord_000213",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "29df9c61f42a79c52f956c15f7daa1c3bf60e48edaba639e8afc422495778f3a",
+   "bytes": 17496
+  },
+  {
+   "id": "ord_000214",
+   "family": "somi",
+   "split": "train",
+   "sha256": "4e87ffa83245f51f589f8b78c5a33d38d9b940c7038fd6e27ce1dc90014792f5",
+   "bytes": 3614
+  },
+  {
+   "id": "ord_000215",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "611e3245d2b358dbbb8b32a2cbcb96ae31424af4f1956bbdbd70a69c4028093e",
+   "bytes": 32575
+  },
+  {
+   "id": "ord_000216",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "3f565c6cae8332166fcfcd124489f861afede04f3f09af7a6d336b9fe9b46d1e",
+   "bytes": 2235
+  },
+  {
+   "id": "ord_000217",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "e4cd43b33501c38ea6e31adfeb16c5289ad804dad429edb305a5a846ad6d0691",
+   "bytes": 26817
+  },
+  {
+   "id": "ord_000219",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "6d0f3238872baaa7bd6e158765dcb3708e7e72b4a8addb12c947e9b1f3cc6a6e",
+   "bytes": 22660
+  },
+  {
+   "id": "ord_000220",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "df0a8dc0d356138801ca9a8e81a48ae29d2fd15851a77e2f7902a30893421b0c",
+   "bytes": 14106
+  },
+  {
+   "id": "ord_000221",
+   "family": "somi",
+   "split": "train",
+   "sha256": "946b0688bbd4ec46d10e2d69a17b0688a53cae49836d856ba06984b780fd2dfd",
+   "bytes": 4583
+  },
+  {
+   "id": "ord_000222",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "10aba4f07eb7c14abc23e2f39dcf5dfb8e4f3c4fdb4b975aeafe0ef4661a6b9f",
+   "bytes": 13729
+  },
+  {
+   "id": "ord_000223",
+   "family": "bien",
+   "split": "train",
+   "sha256": "b4cb1fa1e92019ba8aaee1c9f48ed956b64606fcd9fd7e92baf9b6d26647d508",
+   "bytes": 4089
+  },
+  {
+   "id": "ord_000226",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "aba765f1c95887c60029188d08abe9fecc88eb707591ccc9135eb3df1a058751",
+   "bytes": 6342
+  },
+  {
+   "id": "ord_000227",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "ea9652815ff3266e808fe0acb6c2950945d3043a30160f9fc85b3b7384378279",
+   "bytes": 1826
+  },
+  {
+   "id": "ord_000228",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e02e5c0f406b3c70be8e075f9463130b6206790351c5af237d47be42e14d7641",
+   "bytes": 26388
+  },
+  {
+   "id": "ord_000230",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "c453056318aee144b78bf9e40f8b148e07c6a9c08b27af6f7aa4c05841e660f1",
+   "bytes": 21980
+  },
+  {
+   "id": "ord_000231",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "bf23f12fbf6318370cd67041a4cd10042c0601dde9c9e9c0bf8a0d5f75c73a3a",
+   "bytes": 32643
+  },
+  {
+   "id": "ord_000232",
+   "family": "somi",
+   "split": "train",
+   "sha256": "02b8ace1230ef66e7a3726075d07e5602af7154faceb2eb8edeb7a4a367d5394",
+   "bytes": 5525
+  },
+  {
+   "id": "ord_000233",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "6c2d5888675c8f2d4a382b583a49c6b4eaec9814c8df0312f2f8b096176bcce2",
+   "bytes": 23414
+  },
+  {
+   "id": "ord_000234",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "f8f84ee16eeed37d4154e56d5fbc6e3e49a9ef56087086ebf30075494fa9fbd9",
+   "bytes": 22196
+  },
+  {
+   "id": "ord_000235",
+   "family": "somi",
+   "split": "val",
+   "sha256": "edb9d233d0c17f3640428e8e00d52a4e32c67dc559e279ce3c637483ee3712fd",
+   "bytes": 16883
+  },
+  {
+   "id": "ord_000236",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "01e72f750c61f15bf02631de0f4ac8e0b72f3fa386abeca6f38209f5f195ba66",
+   "bytes": 18077
+  },
+  {
+   "id": "ord_000237",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "c711bf56b14f7c2da82b7253770ef2e8ad78e969b75b6aaf0624431f70d83802",
+   "bytes": 3168
+  },
+  {
+   "id": "ord_000238",
+   "family": "somi",
+   "split": "train",
+   "sha256": "062faf17bf80c7104e175af565a239e74046b5784d6e2bffedef77b5a930461b",
+   "bytes": 6405
+  },
+  {
+   "id": "ord_000239",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "e98004ba14c1d19a5cbcaed79a7413fe9b88b05baefef9db406f3394846aa556",
+   "bytes": 13206
+  },
+  {
+   "id": "ord_000240",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "b09f1219182b80c0918896fb9730108d8773d8f83e0972c7dc02e319a590f1de",
+   "bytes": 6434
+  },
+  {
+   "id": "ord_000241",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "dbe6b437334d1f6c483a9435ce35aa29c082e8a8b8ed95c7f4774e4dd8812278",
+   "bytes": 18885
+  },
+  {
+   "id": "ord_000243",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "755c0cd1cbd054a55478e4b9d432d23ea6f4bcc9c16587fd99601a41e52e152a",
+   "bytes": 3584
+  },
+  {
+   "id": "ord_000245",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "8e6745b2de52cb34246d9c3f4202f600d1e6947816487eed6b04fd27387a1ce2",
+   "bytes": 2314
+  },
+  {
+   "id": "ord_000246",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "ec83c964bceda25cf85e50d6afd131b1fcd81a2f2b30028962cc93c9e644b2ca",
+   "bytes": 25707
+  },
+  {
+   "id": "ord_000247",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "0322574ac54118b076107af731c9fc0bf1fae4801adb3f34ce07bf0a3dd759fd",
+   "bytes": 2709
+  },
+  {
+   "id": "ord_000248",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "f880c60ae3bffba3917894a5ca11045ab7a73b86f5811627f9a23ee592daea2c",
+   "bytes": 2323
+  },
+  {
+   "id": "ord_000249",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "753c26532874cc8d3e57682d445f5e8ae85ff831e1b5c296489cc3ec504f7152",
+   "bytes": 3140
+  },
+  {
+   "id": "ord_000250",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "d6d264e41ee956f18f15a68dcb1c76a67b9c89a72ebc4c22e734a8a127119ee0",
+   "bytes": 22216
+  },
+  {
+   "id": "ord_000251",
+   "family": "bien",
+   "split": "val",
+   "sha256": "aefd802860a69c48c9e605ba0e77c403ef0f153d2fbcb9681ee008ddd700cc0b",
+   "bytes": 4853
+  },
+  {
+   "id": "ord_000252",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "2c104b28549a8a44121a1dd804bd0a87357f6cc1379d401d38de0b708d26abcf",
+   "bytes": 22755
+  },
+  {
+   "id": "ord_000255",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "1221bc25c1cf48f7c3bade237383e0e435e6f2170d3e0334e1e9837a6cf07288",
+   "bytes": 18624
+  },
+  {
+   "id": "ord_000256",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "34db5e22e309ebf7a106ebdb6519c575f0e22a73b737e5da1f07fd299c99c2b5",
+   "bytes": 15193
+  },
+  {
+   "id": "ord_000258",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "cc9dc6947a0afd313d8093a31ea4020437db59ae8dbf1ec5fef8c25bb832769f",
+   "bytes": 10654
+  },
+  {
+   "id": "ord_000259",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "8c504228ed443f55b4552241741875fc54fe5ce7602c10c7e3378be666fc99b4",
+   "bytes": 10649
+  },
+  {
+   "id": "ord_000260",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "5a2abbeb8c8ec97d981a0c625dbb08fde03a950797c9c511f1c5f687d27edd77",
+   "bytes": 10398
+  },
+  {
+   "id": "ord_000262",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "b8f31f53daea640673bc3cfe2777b22ab9a7260e989c50032bfc4b4faaa9811d",
+   "bytes": 8704
+  },
+  {
+   "id": "ord_000264",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "13eabf90a90ceaed394616fbdaad4ef7859c369479b96091e2090ae303575180",
+   "bytes": 2576
+  },
+  {
+   "id": "ord_000265",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "c9b9139cbf622d4e5c0440d2d976cb10f2a167f488aac7ca25bceb9d9744ddda",
+   "bytes": 3546
+  },
+  {
+   "id": "ord_000266",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "0ff10d98a457481e463d2de0c3af04fbf4f1c16f295019eedb9c61071769c660",
+   "bytes": 18767
+  },
+  {
+   "id": "ord_000268",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "eb7d06df3433d35136efba8dee47f9c7450da02528c2a01b534af8bf57500766",
+   "bytes": 32585
+  },
+  {
+   "id": "ord_000269",
+   "family": "somi",
+   "split": "train",
+   "sha256": "d10d4df368fee9c63e756cf61a05e2499e70be2cee2c915c7e96553721825215",
+   "bytes": 20810
+  },
+  {
+   "id": "ord_000270",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "19b3e0e4dbfa327729778bd6e9afa3d571e3585104cc7ec4716979757479d5ba",
+   "bytes": 4566
+  },
+  {
+   "id": "ord_000271",
+   "family": "bien",
+   "split": "val",
+   "sha256": "c069f14bda8a718aa8ba4337cad623a20724304f592a4b744daed08f742ebf08",
+   "bytes": 15452
+  },
+  {
+   "id": "ord_000272",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "3345b6a605bb5de04e369a16aa14989649b07564aafbafae622367520a924f58",
+   "bytes": 12265
+  },
+  {
+   "id": "ord_000273",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "1694b27ca6d9c762d6f1aad9b300b1b9dcf2b1103c135e17c8f75ddd5fbc8c71",
+   "bytes": 11443
+  },
+  {
+   "id": "ord_000274",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "54bfe4e78b42564895fce694097749df3b969c17ab81905b38d4bc290eda1e84",
+   "bytes": 2642
+  },
+  {
+   "id": "ord_000275",
+   "family": "bien",
+   "split": "val",
+   "sha256": "8b7abb742101ebdd895a1aba6a10d4633f292902b2d4e28537f56ab9938074ff",
+   "bytes": 49289
+  },
+  {
+   "id": "ord_000276",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "3cf1a5d1212847e6b31f738e0daa09f832e472a94a4dec5ad158fc5c3730d7a7",
+   "bytes": 27212
+  },
+  {
+   "id": "ord_000277",
+   "family": "bien",
+   "split": "val",
+   "sha256": "cd940f2e5b66d817a9d2b58a0126908fd742d917ae07caa9b4c66d922e3bc090",
+   "bytes": 1703
+  },
+  {
+   "id": "ord_000278",
+   "family": "somi",
+   "split": "train",
+   "sha256": "0f21fe9c97613c65d3ca88f8e9e959887889335e7051ed583d832ebe9a5fb640",
+   "bytes": 21470
+  },
+  {
+   "id": "ord_000279",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "139176224dd9be9412f760876c9cf7821d619f4495be3efe359bbe37ac00add7",
+   "bytes": 25315
+  },
+  {
+   "id": "ord_000280",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "e52c607aaa34141b65a0a84e9471c263019fd3646988efc1dba3f4bc79892a6c",
+   "bytes": 21046
+  },
+  {
+   "id": "ord_000282",
+   "family": "bien",
+   "split": "val",
+   "sha256": "3eda4b730da4d7dbb9d4ef7f7a35b57400f73eb20ef9d708baf8f32702d2646e",
+   "bytes": 1383
+  },
+  {
+   "id": "ord_000283",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "63ceddca944154bde14aaad79aaf90380d45622797929619721e75192023a390",
+   "bytes": 18174
+  },
+  {
+   "id": "ord_000284",
+   "family": "somi",
+   "split": "val",
+   "sha256": "4912bc46fff3dfec1f4ceeab62f0339c7addb7e45e490f488c7f00f2d858a1f3",
+   "bytes": 25021
+  },
+  {
+   "id": "ord_000285",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "8db099a1acb4258184e9916976e64e37e2633640cec7301198e2b180cec191ce",
+   "bytes": 2997
+  },
+  {
+   "id": "ord_000286",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "62b8236ea84c9129addb08dc9e5820e66c19f6adc4137087ddc7680dd95b343c",
+   "bytes": 18030
+  },
+  {
+   "id": "ord_000287",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "b05f4ff259973835561522e1176c2fb91d4cecbe2b15a54f3173a9434bfa878c",
+   "bytes": 15078
+  },
+  {
+   "id": "ord_000288",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "f89277ba87374a55a69455371a80459673605d5fda27d0b060ddf924240a4117",
+   "bytes": 18646
+  },
+  {
+   "id": "ord_000289",
+   "family": "somi",
+   "split": "train",
+   "sha256": "cb1efa2a356543dddfa8de62b9b5be3b352061d2d0b7ab744059f324e8fc343b",
+   "bytes": 7509
+  },
+  {
+   "id": "ord_000290",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "45d3404def1fb2160a41bd6ff787d12d595ca2e033c43b008fda48f3db05f0d0",
+   "bytes": 11840
+  },
+  {
+   "id": "ord_000291",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "b3b160474c2461a9d0a21a03508e8dbbb28017e63e06dfb81bd14c4a68ceb9a0",
+   "bytes": 3205
+  },
+  {
+   "id": "ord_000292",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "5b0b44f2f47fe63c4467b7fb7c725acd4a4ea1f96ed0be4bb90838a288b7007b",
+   "bytes": 18819
+  },
+  {
+   "id": "ord_000294",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "a3019914a15153643923744bbb809d6ed0d2afd59bf15c9408673389f64a24e2",
+   "bytes": 3120
+  },
+  {
+   "id": "ord_000295",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "e371c78a373cfc51d59322918e6d66f7a5631128f9834ce072872f605effe4ac",
+   "bytes": 20686
+  },
+  {
+   "id": "ord_000296",
+   "family": "somi",
+   "split": "train",
+   "sha256": "51c398a2e92392b5101cbaba3380ef5b7f07405cc5d438c4660cbe8242ecdc09",
+   "bytes": 21480
+  },
+  {
+   "id": "ord_000298",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "2de79f30c336aecf21838b3bc463770065d4d7b45ea8c16db1f53639d50b13eb",
+   "bytes": 15229
+  },
+  {
+   "id": "ord_000300",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "4b90460e978bcfb1d3b76f2adefc1ab6ec57be0260560e13c560405eb591f0e2",
+   "bytes": 15738
+  },
+  {
+   "id": "ord_000301",
+   "family": "bien",
+   "split": "val",
+   "sha256": "1814ce2ce497da7ee2037651ebd85d0db48364080dc044ffbc260757c4d574b2",
+   "bytes": 6360
+  },
+  {
+   "id": "ord_000302",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "f6023005d4587c3d92dd4c8a9fcd2187db7ed3638ebfeb8b50687044bceca200",
+   "bytes": 2714
+  },
+  {
+   "id": "ord_000303",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "0f2cd704dc60c44eb1beaf9fb2041f6145448e81eace8ab169baab0dd47582f6",
+   "bytes": 1803
+  },
+  {
+   "id": "ord_000304",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "76622ef21949b4a5de27bfb18a352034a8557cb2438101b1a881a519a754d59e",
+   "bytes": 15010
+  },
+  {
+   "id": "ord_000305",
+   "family": "somi",
+   "split": "train",
+   "sha256": "b3929deb6cc3408edc4b6f05b8d17fce0bcff0b133882cd6ee4c53ddc78e1411",
+   "bytes": 17033
+  },
+  {
+   "id": "ord_000306",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "0ec17fabc2f0186350d9e6d06ace67143c281643420ca60eaabf4d99b1a06f3b",
+   "bytes": 3586
+  },
+  {
+   "id": "ord_000307",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "45b6d934c83776c1e14eadf5bd976d78db39decfcd381198275b471c4659fd10",
+   "bytes": 14734
+  },
+  {
+   "id": "ord_000308",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "aed57bfcae3343f7e7f0aef22ebf77d0d944f385f51fc9d6c7501c93d64d4dcf",
+   "bytes": 3589
+  },
+  {
+   "id": "ord_000309",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "f79b1e85015c855da9aee34b7555b9b43094e137d1e564e5d21d133b06440054",
+   "bytes": 10737
+  },
+  {
+   "id": "ord_000310",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "cf7f40c33082de9e6143026c7b4abf45773e04b2c377e09f2103e50413a098ee",
+   "bytes": 22720
+  },
+  {
+   "id": "ord_000311",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "edca6076970bf93406aa73abe3aaec536864dea133565c3f6e88aa4cc21e72e9",
+   "bytes": 9306
+  },
+  {
+   "id": "ord_000312",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "ca381b907050b06a29030e0240d57612a5de514d74623fad6ee04f7143fd81bc",
+   "bytes": 6434
+  },
+  {
+   "id": "ord_000315",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "978171cefbbab67b48e2d1431666a29b8fcf08ebb91e1e0843f6786749ab7e76",
+   "bytes": 2687
+  },
+  {
+   "id": "ord_000316",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "e74df89cece01eb1a8e8a3c37bca205acf22c379d3d1e80b8526e4e92516c545",
+   "bytes": 11897
+  },
+  {
+   "id": "ord_000317",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "8d0b752747b46afd7e37cf8c5888495b63523d86473fa49567a25d31e592a378",
+   "bytes": 2297
+  },
+  {
+   "id": "ord_000319",
+   "family": "somi",
+   "split": "val",
+   "sha256": "ee10aad4b3fb7d08a64e98c6a6e7c6ffd2875a3a0beb67b07116bbf2af0da5bd",
+   "bytes": 24996
+  },
+  {
+   "id": "ord_000320",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "d6842c918de4417ad9a5343737aa6a8c03545336a78db055308a29300fb14090",
+   "bytes": 10545
+  },
+  {
+   "id": "ord_000321",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "12d5d5f8c6f5884073762a587ce917adfca56beca7f80e9e49895fde6e654e7a",
+   "bytes": 14532
+  },
+  {
+   "id": "ord_000322",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e5882d43f2b7fdac6ccbd264f2434632f68afbc1c1c2ab741a91bb3b4eed4b50",
+   "bytes": 2207
+  },
+  {
+   "id": "ord_000325",
+   "family": "bien",
+   "split": "val",
+   "sha256": "20d92aaf27263a4cbc4c001aa45df44a9f595e8db1e6acb3b4c3c356ff59c392",
+   "bytes": 5629
+  },
+  {
+   "id": "ord_000326",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "f28d81c1bd1cc356088234c9677f44736ff0df8550fc388ff22943223e2b1eb4",
+   "bytes": 17969
+  },
+  {
+   "id": "ord_000330",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "137ee79dafc2674e37d265f3942464e09c3b16f47017ad91f39fd9daae8ffae8",
+   "bytes": 2082
+  },
+  {
+   "id": "ord_000331",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "3cea23df3f80d7e9221aab3390b552d90f64053ff9a18851da694c81f2d7a4e2",
+   "bytes": 13287
+  },
+  {
+   "id": "ord_000333",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "64631b1644dc9c3e9468571be0035a30a3c2b3b3f16d71dc08850baf75138861",
+   "bytes": 20256
+  },
+  {
+   "id": "ord_000334",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "51ad119d504fecad1bf04b864c7fc0c5c4f4d9527d72c1d44aab145a09d09fee",
+   "bytes": 18094
+  },
+  {
+   "id": "ord_000335",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "17103c98ed676eb3aed797d46694bc3e67c993add196aaa6807f92ad22988e8d",
+   "bytes": 3239
+  },
+  {
+   "id": "ord_000336",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "4a62aca7fac7083c92af3c987f3b1354b44970221c754e430a69a0571618dbf1",
+   "bytes": 22058
+  },
+  {
+   "id": "ord_000337",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "7f7af47fda608c2bd6aec3e8e2335c6d33a61df4f1e2cd7fff4faf9e27bd2d71",
+   "bytes": 2689
+  },
+  {
+   "id": "ord_000338",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "0403417900e3361a5d3a03f694aedc48ed21f5adcc7b69e959f210bc6a42f653",
+   "bytes": 16398
+  },
+  {
+   "id": "ord_000339",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "20b6aff0843b988fb4ee05804c51f09f3d334c942625eacdca8e8afdf9eb78d3",
+   "bytes": 9266
+  },
+  {
+   "id": "ord_000340",
+   "family": "bien",
+   "split": "val",
+   "sha256": "ed1add8c4d23ab90fcf875ed4a4382183a3e4f3ceeea9736e50095f896ba6f36",
+   "bytes": 2127
+  },
+  {
+   "id": "ord_000343",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "aabfd490daafc4e628ddc9b7df46bc3b20d9f787dbf770c76c7e7ee11c10a579",
+   "bytes": 11277
+  },
+  {
+   "id": "ord_000344",
+   "family": "bien",
+   "split": "val",
+   "sha256": "cd209fb9acd4bc478450d3bdb06dae04b07be479c240da329a3e1aacf71c749d",
+   "bytes": 2442
+  },
+  {
+   "id": "ord_000345",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "998ade538fa22c07bf27db8f621846da5bdc6c8d9a03ba691c695e71c7773137",
+   "bytes": 1814
+  },
+  {
+   "id": "ord_000346",
+   "family": "somi",
+   "split": "train",
+   "sha256": "d44c4246633bd6d7aeaf48cfe60676acaade8da558c5ceef9fe5ea55880c4f6c",
+   "bytes": 19695
+  },
+  {
+   "id": "ord_000347",
+   "family": "bien",
+   "split": "val",
+   "sha256": "40ebd0a06a981b9ec640575b8d69494c8196f242b8418f37932aaa4bdd6c1229",
+   "bytes": 4962
+  },
+  {
+   "id": "ord_000349",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "56085fe7d9da941af6c61336f48ab5ebc1c1096a583d2021b3977668b980b907",
+   "bytes": 24683
+  },
+  {
+   "id": "ord_000350",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "b1e49baa4c99dbca3df955f8a5ce3e52a23119fbd8227109c2bb15a4259c95bd",
+   "bytes": 18951
+  },
+  {
+   "id": "ord_000351",
+   "family": "somi",
+   "split": "train",
+   "sha256": "9b64a6f6dbf9d9335fde5e85246188ba455b64ab20b5c49f732aa89c09ff2647",
+   "bytes": 16017
+  },
+  {
+   "id": "ord_000353",
+   "family": "bien",
+   "split": "train",
+   "sha256": "37c890723cbdd327687ad2280aeb8633122f308ae80b6445c6a2204a3988fe5d",
+   "bytes": 4759
+  },
+  {
+   "id": "ord_000354",
+   "family": "somi",
+   "split": "train",
+   "sha256": "fc484b228d6b0353d91f8a832ed08cc0e6108720de3e05298dea00a294afeb72",
+   "bytes": 12820
+  },
+  {
+   "id": "ord_000355",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "4d5966353e637b37c2b9694a89a18027f3ba0b6171f9a791ba58b961d0729e37",
+   "bytes": 4805
+  },
+  {
+   "id": "ord_000356",
+   "family": "bien",
+   "split": "train",
+   "sha256": "2c82decb5475ae269cec459aab9d34253e07752d0144ac12663151c525c86098",
+   "bytes": 7121
+  },
+  {
+   "id": "ord_000357",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "6762e4b79b5b59a27c2b6053e54c304d4517ee7b9b2e6dc08bf4ea33435b25c2",
+   "bytes": 12226
+  },
+  {
+   "id": "ord_000358",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "c97c9d3a6ef37b10ff5e11c269c7c61022e45a5da1e7b22e2cb71e5f509be3a8",
+   "bytes": 18892
+  },
+  {
+   "id": "ord_000359",
+   "family": "somi",
+   "split": "val",
+   "sha256": "b42fa1f712345504c15847262e96fe7844670666d113884506b342169e755a9e",
+   "bytes": 25040
+  },
+  {
+   "id": "ord_000360",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "fca54b07cd9921e0b0c2aac31ef140a47f4ef8cab9969c553e80f21175df2600",
+   "bytes": 22739
+  },
+  {
+   "id": "ord_000361",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "c423b58b789bef3791713fc6593c1edf5ff8ce5dc6eac5ab3ae895f742f687e9",
+   "bytes": 3381
+  },
+  {
+   "id": "ord_000362",
+   "family": "somi",
+   "split": "train",
+   "sha256": "aa66d4de6bec7a56a8399b9b72618dc77d71d8177c9ec0805697271c5cd8e45a",
+   "bytes": 24889
+  },
+  {
+   "id": "ord_000363",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "00057a9ae44b3d5310a5addd749e3addabad45a0540c066e9ab2db64da4ec280",
+   "bytes": 16911
+  },
+  {
+   "id": "ord_000364",
+   "family": "bien",
+   "split": "train",
+   "sha256": "e19785febed3dfa8bdd6ca5bab7b5d43d859d39239a86984fe09dca7fad1f5d1",
+   "bytes": 27164
+  },
+  {
+   "id": "ord_000365",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "f9547b3703fedaed336c60da45c64db61e860ebcd88f0399c2ae73b1315fb766",
+   "bytes": 2015
+  },
+  {
+   "id": "ord_000366",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "176823eb679804f8da47ead6c03a1ae6699d2289ba253709c581eb597b67bd2e",
+   "bytes": 15999
+  },
+  {
+   "id": "ord_000367",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "a969fe8b2c5e7d64028d64cbb0b5462cec29c1795a10a57d6b34f6fd4fcc15f0",
+   "bytes": 2717
+  },
+  {
+   "id": "ord_000368",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "5cbb9390b3244777b1edddaca0fb546e85fc7019836ffb4c4cb16da1db6112a2",
+   "bytes": 26713
+  },
+  {
+   "id": "ord_000369",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "4aad02e961b9dc6a9857ce0c9c3640c912ca5430cc11195f28bbf46c392e1696",
+   "bytes": 4897
+  },
+  {
+   "id": "ord_000370",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "77b3baa7eb37884e5b4eeb6b7a4484df7f66b8cd1aed50b21533263e142863af",
+   "bytes": 2757
+  },
+  {
+   "id": "ord_000371",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "78e21d2295b1c23e043f67237f4602a1e07bbaafd54d0ace1234c8d1f8db93b2",
+   "bytes": 13064
+  },
+  {
+   "id": "ord_000372",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "8bbd6fdb3a8f32fa9bd38cba5d19a8926c17467872140435b6b50135d92b5a98",
+   "bytes": 21010
+  },
+  {
+   "id": "ord_000373",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "db5d1aaed87db121c8a5570ccc4101cd98d1f91be08309bbc3f2ec4361a14dde",
+   "bytes": 2625
+  },
+  {
+   "id": "ord_000374",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "e73c73ddc624376bf74f7990a8f20739db649138d69518656adc25b5a8086f98",
+   "bytes": 2974
+  },
+  {
+   "id": "ord_000375",
+   "family": "somi",
+   "split": "train",
+   "sha256": "170682fbe064b17c0083fbb74b90d218be62aeddd12656c2b91b9b964f43164b",
+   "bytes": 25257
+  },
+  {
+   "id": "ord_000376",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "9d947ebc0bd8908ca77e19fd5c022877c9325de3f681fbdc2d69ebe4ccbf8acb",
+   "bytes": 13581
+  },
+  {
+   "id": "ord_000377",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ba403f2a8d5bc3173dab3f1545359fab54cfc6b322bd2ba849990fe97699f2e5",
+   "bytes": 12672
+  },
+  {
+   "id": "ord_000378",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "91f5d29c18121767ce6f6725409205a543a87066a9ff5c2171baa914663227be",
+   "bytes": 13232
+  },
+  {
+   "id": "ord_000379",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "6000eafa305d8a80c15e3520170961f85102f9911e21fc11331271b07a91e960",
+   "bytes": 15141
+  },
+  {
+   "id": "ord_000380",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "7c2d4c98beee6ca2f29adbc0bbaf25fdd53099983c8384f750d282af4415b9a8",
+   "bytes": 3008
+  },
+  {
+   "id": "ord_000381",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "3992adad9ed06df3cc5d767675712214a2551316db330a0d6cb8c15bd5b844a5",
+   "bytes": 6379
+  },
+  {
+   "id": "ord_000382",
+   "family": "somi",
+   "split": "val",
+   "sha256": "84f99436cf7e2fdaa20c8b03aa0b29a750aaec60037424607b018a9839d660cd",
+   "bytes": 4501
+  },
+  {
+   "id": "ord_000383",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "92fe607a8e986d168ae7cfec3b4eb9e5560b959ab64a92ce6fc8541b41596f05",
+   "bytes": 13201
+  },
+  {
+   "id": "ord_000384",
+   "family": "somi",
+   "split": "train",
+   "sha256": "dc6b07b75309112b1768d91cc614d950815a46dc3a94a7ddaf5cf513953ae011",
+   "bytes": 29738
+  },
+  {
+   "id": "ord_000385",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "08cd8d18f68899bce0a719102e2cd0f6d374aa99c3b19697af04062b1cff80db",
+   "bytes": 3032
+  },
+  {
+   "id": "ord_000386",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "aa518c4b9cd6a7569e0952c3646c40f2f384e79ecbde5086c4558a4674283d91",
+   "bytes": 3174
+  },
+  {
+   "id": "ord_000387",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "75b3b7b9ce763225c498ba54cf8c1d6845180f137717ecf2a7f1f69a6cd97eba",
+   "bytes": 11877
+  },
+  {
+   "id": "ord_000388",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "08d78259514f91f49de6773efc7548ffcea5b5c909de702f81d50bffc993bc82",
+   "bytes": 9247
+  },
+  {
+   "id": "ord_000389",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "c5957c1a4f4042a1db75997abb8f5961f955b0522c0ed350b99f2f88fcbcde7e",
+   "bytes": 2352
+  },
+  {
+   "id": "ord_000390",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "f99c251b8d33bab662591dfcecf1381489d4ed2cd24ee6cddff6cbde5dbf45b4",
+   "bytes": 13280
+  },
+  {
+   "id": "ord_000391",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "134491e2bbea4d750c2565e1ed5131e79693f1d40147cbec42fd70b1a98919e8",
+   "bytes": 10424
+  },
+  {
+   "id": "ord_000392",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "9d8d497100d4a58315750094120350b801eef149ffb7d4254dae281375a6e6de",
+   "bytes": 20133
+  },
+  {
+   "id": "ord_000394",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "bba3a520d3fba1c4ecf74394b5d92e6f276d748bd8d915d8a470dc2464dd02dd",
+   "bytes": 2770
+  },
+  {
+   "id": "ord_000395",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "6b427883dc333478ac58de7894330aa04b306afbb06887204738e59b821e979f",
+   "bytes": 13199
+  },
+  {
+   "id": "ord_000396",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "bef82b01f85b9c3049003e17260fecf01dcfccabd453762201849c0689746434",
+   "bytes": 16700
+  },
+  {
+   "id": "ord_000397",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "6cff496db27af9e14408e2f4d742190bb6fbf638553ae2eb2f4a5529df9ba0bb",
+   "bytes": 26236
+  },
+  {
+   "id": "ord_000398",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "5174a385c7324708963997f9c10f5fa587d369d173ffa195589327fce7b756f7",
+   "bytes": 15951
+  },
+  {
+   "id": "ord_000399",
+   "family": "somi",
+   "split": "train",
+   "sha256": "f53d958238c6ccac1510e9fce24aa880371328b13b49375dac22542f36418416",
+   "bytes": 3626
+  },
+  {
+   "id": "ord_000400",
+   "family": "somi",
+   "split": "train",
+   "sha256": "d84a1153c298e098d13e669c21e74096e9309e28ca2d343e90c60f7939872d88",
+   "bytes": 24720
+  },
+  {
+   "id": "ord_000401",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "129a5900debcd55a2c59cf00608aee3e13fd3021f12c04560c42a166b2b2e2d9",
+   "bytes": 15718
+  },
+  {
+   "id": "ord_000403",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "6106aca3499bc5353d9b0c3787752cfb4c68793674d78f4560b5aff7fc76cc97",
+   "bytes": 5115
+  },
+  {
+   "id": "ord_000404",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "7d3dcdbd4fbab25be09532dd23674e765450b196ddcd5cd78cb59a4c47ea4b54",
+   "bytes": 18210
+  },
+  {
+   "id": "ord_000405",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "8ac8af382d8eedaa0c9756a684ca5259a9c4c5d77642e2396768ee3a7f292397",
+   "bytes": 22773
+  },
+  {
+   "id": "ord_000406",
+   "family": "bien",
+   "split": "train",
+   "sha256": "a46be8ccfb4d518f1df1c384e72e5391afacda58b9dff4673a37b3a45a4f22c4",
+   "bytes": 1708
+  },
+  {
+   "id": "ord_000407",
+   "family": "bien",
+   "split": "train",
+   "sha256": "fb51d0dacbe5d720a5a307d00ed891280cb8d1931f738f6f51331d1183f98faf",
+   "bytes": 1137
+  },
+  {
+   "id": "ord_000408",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "942735ad087c5c5f7613e3d277ce58ca513df7d2850626be81dc61b2f9623a85",
+   "bytes": 2739
+  },
+  {
+   "id": "ord_000409",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e6a0e4f985a5988d838ee7db4de74394fc120e42a4851c005d2e3d2ba78f1e9a",
+   "bytes": 23057
+  },
+  {
+   "id": "ord_000411",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "ca8a0dfb96f6cc3e4cbc4fe6a7c5888393db6559399765070cd1a96364da8d08",
+   "bytes": 13022
+  },
+  {
+   "id": "ord_000413",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "4535bab96090381a365cc5c1bb943fec9af5c5bb874087dfa48cce2e0ce8aa88",
+   "bytes": 10630
+  },
+  {
+   "id": "ord_000415",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "6b9dc514f8bd66e30fdc79aeddb288d14d01c80b09a13470dc6ea7c6d5a8baf3",
+   "bytes": 4564
+  },
+  {
+   "id": "ord_000417",
+   "family": "somi",
+   "split": "val",
+   "sha256": "62afec6bf87442990e854df577ff9b4ed37915bf34e3805f49b9ba3e0da8da4f",
+   "bytes": 17400
+  },
+  {
+   "id": "ord_000418",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "2f6245ab8f316b525f188f83e8180017d469c64884cb24ca8c455a91f4ec4829",
+   "bytes": 14572
+  },
+  {
+   "id": "ord_000419",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "a76ae21d161716aa3bda6835477bca1bed3fcc0af11b10c4a697f5922000e934",
+   "bytes": 12262
+  },
+  {
+   "id": "ord_000420",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "67f4e9a9fe38294b7794cb6ac4d669835317fbeca166088effaacd3b4fba1fe2",
+   "bytes": 2185
+  },
+  {
+   "id": "ord_000422",
+   "family": "bien",
+   "split": "train",
+   "sha256": "e09f358c902a76031e258f6575ebaa6d91b43e637abea8a9892a3e34ac9711c6",
+   "bytes": 5826
+  },
+  {
+   "id": "ord_000423",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "0180be0f98fe9b27c214edcc486411a829a6ffdd4e0f947280518ebca5f05556",
+   "bytes": 13488
+  },
+  {
+   "id": "ord_000424",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "7327b5996dcf44442a4fd46663128e5acdd45ac5520b918aa327a18d4054789a",
+   "bytes": 15185
+  },
+  {
+   "id": "ord_000426",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "ff7d126b707e77cd6da491ca68a59a4cff630689cd4f015716c20dc9a2250b03",
+   "bytes": 12253
+  },
+  {
+   "id": "ord_000427",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "7581f3f28e3690db15818e28ffd66ffdb354cbf763c86ccd4fa1b533bccd2423",
+   "bytes": 18988
+  },
+  {
+   "id": "ord_000429",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "2f5c16457823d5e58c81913b3c44cc9fd48110a3b1f366172b31c04aac2151ce",
+   "bytes": 11142
+  },
+  {
+   "id": "ord_000431",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "32c0cb66b474d7d25ff4df6fc36c22e221086bce61595d6283430476b35f250a",
+   "bytes": 3140
+  },
+  {
+   "id": "ord_000432",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "8bc9f362f80cda46990af06aab22952a587e4413a809979068711b602523d1a0",
+   "bytes": 15027
+  },
+  {
+   "id": "ord_000433",
+   "family": "bien",
+   "split": "train",
+   "sha256": "061215a9fa430782bac4d55face2e78d7c0ac93243df08b1f79b9ab9cda6648e",
+   "bytes": 6245
+  },
+  {
+   "id": "ord_000434",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "14c75706cccf7ff52905ac053c05161903b34f15c10286693b7806e7e1669b10",
+   "bytes": 21694
+  },
+  {
+   "id": "ord_000435",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "aa2758d4b34b03d7c6959862d55188685f3cb6939f8e3f62c93f2983e7fd2ea7",
+   "bytes": 6456
+  },
+  {
+   "id": "ord_000437",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "809745648fce73798f7a55f85b35dd76bfb7f406151dab401707d53fd95a27d6",
+   "bytes": 22991
+  },
+  {
+   "id": "ord_000438",
+   "family": "somi",
+   "split": "train",
+   "sha256": "0a2f9e45f9680ac6c5285de1fb537f21b78964d9153b015a39170f88a1a3b847",
+   "bytes": 4550
+  },
+  {
+   "id": "ord_000439",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "631c5eac97adc0b4f02085bc1a84a14074385860ae3f7f48c1020ba977e95aa0",
+   "bytes": 2219
+  },
+  {
+   "id": "ord_000440",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "3fbbc5d712227f73c7bf5b75ae15c4b28d1e0f3cbf02e76a79b3d1e7947d3bee",
+   "bytes": 3147
+  },
+  {
+   "id": "ord_000441",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "41b14dd55f06476f4f4d26b163c89d2328ef781cfd45af9d1fa575386ddcda19",
+   "bytes": 10972
+  },
+  {
+   "id": "ord_000442",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "7f7050c642aec7aca199b68e4cb27adba8b94aa15ed9d8d344e1f34b8ca4fdc9",
+   "bytes": 10680
+  },
+  {
+   "id": "ord_000444",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "5fc1a23a1ace8802815c679ede63b9b9e733736b2d3ad9232dbc549900fb073a",
+   "bytes": 1892
+  },
+  {
+   "id": "ord_000445",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "74a206b7ca5418f7168990b2fe997ecb7ab90f2fab922570e950a1e5d8522cd5",
+   "bytes": 10695
+  },
+  {
+   "id": "ord_000448",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "deccb0dec1ea6e8c495c45e119c05c9cafd59c2f27339207ded496c2bcae63b9",
+   "bytes": 22189
+  },
+  {
+   "id": "ord_000449",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "d5298c5b4ab11b921d3ce95a56061c58312608afa9089a79c8a603ea660d0872",
+   "bytes": 1837
+  },
+  {
+   "id": "ord_000450",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "26849cbd7cc0e39b4583eecea06afe94dd0eb182d74fcd0a4b3278a18b13e04d",
+   "bytes": 9297
+  },
+  {
+   "id": "ord_000451",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "ae451cb4bd35a2fa11a53e4684070f6e9af7756c327279560c7bff2c9e8471af",
+   "bytes": 23414
+  },
+  {
+   "id": "ord_000453",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "74b5db1ed109ad3a2b232036145aa7c9b5f337a6b36231ee529efbf6aaff23e7",
+   "bytes": 27300
+  },
+  {
+   "id": "ord_000454",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "31f35bbbaac99821e1267ae70f82e0cf7709d1274114c52a8bca1038c4061402",
+   "bytes": 13207
+  },
+  {
+   "id": "ord_000455",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e8679ba814ecb3dd502966498c61636a032da5e130dae41c8ab4193325ef05c0",
+   "bytes": 15500
+  },
+  {
+   "id": "ord_000456",
+   "family": "bien",
+   "split": "train",
+   "sha256": "0852e7696eeec0b0025d3dd7aa8db0c83226349baf16f0ffc1ef58827d02f3d0",
+   "bytes": 1156
+  },
+  {
+   "id": "ord_000458",
+   "family": "bien",
+   "split": "train",
+   "sha256": "27bd34ca592be7d7c4ce1feac6015e5dadca81aa16ab184fe4bf3a84556392cf",
+   "bytes": 5573
+  },
+  {
+   "id": "ord_000459",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "c537126639e2bcd8b0d6da44036f24b2973e2b44ce0a17437300509fd0a5d711",
+   "bytes": 21470
+  },
+  {
+   "id": "ord_000460",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "d9ff2878cc29aa605ff9dfb3ae79fd03d241077023e54236c9109394d93571fe",
+   "bytes": 24857
+  },
+  {
+   "id": "ord_000461",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "3ce9893d6b640728914df5871d35f169e007f559ecdfad922853a61a0c4fb0a2",
+   "bytes": 3571
+  },
+  {
+   "id": "ord_000462",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "f91b4898c7350529c1654e9014dc0e811dd32b0a002ab5e9f2b9137f30ab410f",
+   "bytes": 6722
+  },
+  {
+   "id": "ord_000463",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "01135a22be1919fdd90af7b965053b3276f4e0fdaee446b24bd0dace7ecb5907",
+   "bytes": 4170
+  },
+  {
+   "id": "ord_000464",
+   "family": "bien",
+   "split": "train",
+   "sha256": "5edac9108b296d56090d6db5fdeff671a8140db852977ed1c49cfa1a126a33c7",
+   "bytes": 2711
+  },
+  {
+   "id": "ord_000465",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "bceea27fe6a8995708568d6b4b1f3999743d6ae1cdd7eaf8ae5d984f4c098a7f",
+   "bytes": 2707
+  },
+  {
+   "id": "ord_000466",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "a1fdeafec3abd3abf0d2a83358c7b504b272d45200cdff8436f29f76701d2d8a",
+   "bytes": 17905
+  },
+  {
+   "id": "ord_000468",
+   "family": "somi",
+   "split": "train",
+   "sha256": "6435f8ea9ce36cc7bbfad36ca4bad80afce987fb3cd51069c9cd8818a7dd259c",
+   "bytes": 20914
+  },
+  {
+   "id": "ord_000469",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "9a6eac367877ba09e798fce5573c702e03b53c76e8b578df8f6073eab74846e4",
+   "bytes": 17505
+  },
+  {
+   "id": "ord_000470",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "c260924dc98d6f05676108ad9364fa6530e9451fb1f44eb32da0aa039909298e",
+   "bytes": 15024
+  },
+  {
+   "id": "ord_000471",
+   "family": "somi",
+   "split": "train",
+   "sha256": "24d215c041e50894aec9b61a4c58a5843db9ead5fbae581c058e85448f2af6c9",
+   "bytes": 3587
+  },
+  {
+   "id": "ord_000472",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "e8dae0e66981388f89f3e7762eced49c39907b56e7538b3a559255bdd7edecd0",
+   "bytes": 3711
+  },
+  {
+   "id": "ord_000473",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "880ae9c6dea581415ce7c925e89624531cef84889f87a39c6a72c46453ace4d2",
+   "bytes": 18739
+  },
+  {
+   "id": "ord_000475",
+   "family": "somi",
+   "split": "val",
+   "sha256": "6a3668ef14b7522d382c882d792869f9fc29f6f202493815d8940e2b89898485",
+   "bytes": 17313
+  },
+  {
+   "id": "ord_000476",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "b6a09f265f186f223f158c92505efde27cbb55b6c4c48520a52abf61632a2a74",
+   "bytes": 8077
+  },
+  {
+   "id": "ord_000477",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "aac5926045e6debeb5352dbf9bae91ef499a009b63b26ee6a7691b5fedbdd047",
+   "bytes": 53593
+  },
+  {
+   "id": "ord_000478",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "f64b162d89dc7d81e21b23a06c85b50c6f61d714acc2b939579aab197be214e6",
+   "bytes": 2723
+  },
+  {
+   "id": "ord_000479",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "d723c675ca2c17034bf63c6f23191eebab5706ec85eefe24799f8d9ce8058584",
+   "bytes": 914
+  },
+  {
+   "id": "ord_000480",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "aaff4cb1e30acd52b7c21e08e025f84f6b8e71c086d09950eb83ec2fcc8bf52a",
+   "bytes": 10564
+  },
+  {
+   "id": "ord_000481",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "e971efe7b132e66f4141e2c1038847d40e57919971aee7b4557363b753a6215a",
+   "bytes": 18261
+  },
+  {
+   "id": "ord_000482",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "770acc59dbfcd56b328a81d48e4d71f6f3bf63db63d7cdcddfa6e39d2c60f30b",
+   "bytes": 26817
+  },
+  {
+   "id": "ord_000483",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "896ec2ede3f5be41b28457b0eda2560b2e725b6409fbe7b572e27373d900094f",
+   "bytes": 13708
+  },
+  {
+   "id": "ord_000485",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "e523ad90f43526dae0423d6f479b7ac01d6d5051eee4a405b9bad9300e8e1b53",
+   "bytes": 14823
+  },
+  {
+   "id": "ord_000486",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "3d953acf2cb6b117796252a9edb6533767ba96dfdca84eac351d1efaa7047412",
+   "bytes": 10087
+  },
+  {
+   "id": "ord_000487",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "a5fbec449806d83c61051eea930863b9bd0d46a4a33c316c35560e6efb20f7a2",
+   "bytes": 5094
+  },
+  {
+   "id": "ord_000488",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "182035f7f23b4fafbd6cd2dab117e5fef522df0a80d939ce9cee7933d6158e46",
+   "bytes": 13196
+  },
+  {
+   "id": "ord_000489",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "362841b644f5885a4e5987c499beae1866e3191ba26152f6876743095a2aa138",
+   "bytes": 8780
+  },
+  {
+   "id": "ord_000490",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "fab573c7a9490494cc31451852b9987590b3a52db1a09a6b8599b7e051927be8",
+   "bytes": 18646
+  },
+  {
+   "id": "ord_000491",
+   "family": "somi",
+   "split": "train",
+   "sha256": "75c84bc6025c5a4031eb7b5f1e7e2bd73ed9ee0ea697dc742e708ef6427c3183",
+   "bytes": 12810
+  },
+  {
+   "id": "ord_000492",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "09c739c6c8adb503246103009f607f2ce7c0ce76893debb3d9c54f01c99b7731",
+   "bytes": 16587
+  },
+  {
+   "id": "ord_000493",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "aa0f804620bb548a14fe85bc6a9aadce1a2d0f9605f1872499c139fa58701470",
+   "bytes": 17257
+  },
+  {
+   "id": "ord_000494",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "7bdfcd20b62c6eccc41a2ccceef76dc7aa9c7f2ea9c2f6d53ae806720a3add6a",
+   "bytes": 2572
+  },
+  {
+   "id": "ord_000495",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "1fe168313d2ebdbd6f5833e1457d649ed2c6d6db4f840571d700b37a9e26c722",
+   "bytes": 2349
+  },
+  {
+   "id": "ord_000496",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "249eef28dc917f23e2cb08df44fb3f9400518327891330fdbc58901028e2db2d",
+   "bytes": 14871
+  },
+  {
+   "id": "ord_000498",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "a519555d389d76c4839710c6d0677e758a8f38cba1571e43cb5ecb200da3865d",
+   "bytes": 5943
+  },
+  {
+   "id": "ord_000499",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "aadb44a3d1ba67125ed26e80b3a4c3ad52aa88c30e49c6efbd45cc12aa11d445",
+   "bytes": 21847
+  },
+  {
+   "id": "ord_000500",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "bbfe5fbc7e8f379d66e3809a69f4c654b11720ee035de373b09976d2ca1cb2b0",
+   "bytes": 18177
+  },
+  {
+   "id": "ord_000501",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ccd81e69ecfc3202c18413bb043a31eed3c1527c99c644552cc7258f2318df10",
+   "bytes": 17293
+  },
+  {
+   "id": "ord_000502",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "ae75fa8bdecbe90ab6f75ced7c093075f4526f186f4ea9e7667773e09827bc06",
+   "bytes": 3415
+  },
+  {
+   "id": "ord_000503",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "54865f4269ce999e761d513f7a4d35c19a9cc0dbb9db6aa4f64ffc563174a6af",
+   "bytes": 15521
+  },
+  {
+   "id": "ord_000504",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "9580014e8435b60b2bc461031933831cf4731e09af307e66a53b18b2c70545e8",
+   "bytes": 19286
+  },
+  {
+   "id": "ord_000505",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "e7fd058c30ac687a14442df6ac91b578ca37ef6c792d74f890a41a4cbd37f848",
+   "bytes": 3145
+  },
+  {
+   "id": "ord_000506",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "fd0e9db60203b39ac4b7e84cfa23d748e2a9c7e147d849d7c0d7132105a7a426",
+   "bytes": 6217
+  },
+  {
+   "id": "ord_000507",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "ce2efe540377fd9c53999e1e6e9a7051641fe524c7d5e9837ace183d29a6257c",
+   "bytes": 18126
+  },
+  {
+   "id": "ord_000508",
+   "family": "somi",
+   "split": "train",
+   "sha256": "8a6987026f702a7eba94fc7b685722f703598f6d431b69893e9db4067fa779f0",
+   "bytes": 12835
+  },
+  {
+   "id": "ord_000509",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "b408771e6516f98b98d4212c74d5a6dbad998ee9f7e312ae1407683250e6bdf5",
+   "bytes": 5795
+  },
+  {
+   "id": "ord_000510",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "37b41090bd84ed656e2bfb022c4d3d040f2343c841433525ebffca149edd685c",
+   "bytes": 2122
+  },
+  {
+   "id": "ord_000511",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "3b10b8e4aaf2405585d0bb0809824eb69a37dfef3866c1f6e6622fff1f5411bc",
+   "bytes": 18646
+  },
+  {
+   "id": "ord_000512",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "87f2609637be0d1890ac7aaa58e88e762f4adeb6dc7a2780755827c329141d92",
+   "bytes": 3649
+  },
+  {
+   "id": "ord_000513",
+   "family": "somi",
+   "split": "val",
+   "sha256": "7de85a8c052a34f66b905d4878e8070e27537d8645b5cd280059a3995341863a",
+   "bytes": 4500
+  },
+  {
+   "id": "ord_000514",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "8c0b88faed69d549eb66c97f8c58e39473d47050da5fcd6ffd393ef079a38f4b",
+   "bytes": 13620
+  },
+  {
+   "id": "ord_000515",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "bf324c05f5931b1d9ddeb49331807e73956e4d21b881e315304d550f33bf1be6",
+   "bytes": 2065
+  },
+  {
+   "id": "ord_000517",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "b164485b087e5844d851d4b0ebf1b9bc7d97f1c8419551912ab8e20f0847c40f",
+   "bytes": 16996
+  },
+  {
+   "id": "ord_000518",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "22b870f67a522536647f61faff5bc2d7c60fe23b821f7e98ee3654ad8ceb23bd",
+   "bytes": 5624
+  },
+  {
+   "id": "ord_000519",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "705ed6553bd4623e8d85fab6020695a641edcae5d5d05b61f87c5e4e1f9db2ce",
+   "bytes": 26748
+  },
+  {
+   "id": "ord_000520",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "e678e829a20e3e0feab3b1bca6df71b1f3eb83daf8733dcf8fd10969227b6104",
+   "bytes": 21173
+  },
+  {
+   "id": "ord_000521",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "86872078ad67439295518c8bb8c6706a2d53cb14b834123392dd86ee3379e748",
+   "bytes": 14732
+  },
+  {
+   "id": "ord_000522",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "8b20a166c009834671638a6b1f13f8db9ba7fc7d03f1d6e879d2ac82f52e5498",
+   "bytes": 2305
+  },
+  {
+   "id": "ord_000523",
+   "family": "somi",
+   "split": "train",
+   "sha256": "a6633a97a76965e184f82c24700f7a6011509842c811361a6a52fc8eba24fb29",
+   "bytes": 20958
+  },
+  {
+   "id": "ord_000524",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "85ae5d79f4137fa791fcff5651030846b108a800247e9a4423f3950c372b6162",
+   "bytes": 15040
+  },
+  {
+   "id": "ord_000526",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "fb53d5cfd948817d7c2934df5975b562794a121820f232319604a1a1aea0605b",
+   "bytes": 2390
+  },
+  {
+   "id": "ord_000527",
+   "family": "bien",
+   "split": "train",
+   "sha256": "b13c03360a1f4e051ec977804ed4a3119925d7335801b98e9248e5ef539f3be2",
+   "bytes": 3629
+  },
+  {
+   "id": "ord_000528",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "472a1664eb8b02b18d016eedb6048c5b1333f4435b2537bfd3b820b5af80354f",
+   "bytes": 2321
+  },
+  {
+   "id": "ord_000529",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "395bb9557ca80637851998389203a3b60be370c3395eca90946c9945911cd9bc",
+   "bytes": 19038
+  },
+  {
+   "id": "ord_000530",
+   "family": "bien",
+   "split": "train",
+   "sha256": "1a5447566dff2a5d3ac5fd816d29829503b35647d635b88c0e9d7d3da46a42ce",
+   "bytes": 9261
+  },
+  {
+   "id": "ord_000531",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "629e33506a10b2114b854413d9132034db0b0e870ece9622ab1c4c84bcfd20f6",
+   "bytes": 21913
+  },
+  {
+   "id": "ord_000532",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "ad6087b779a4c0d260ad1d337286afa825820499655a1c6f6f9a11e0e6b39336",
+   "bytes": 3610
+  },
+  {
+   "id": "ord_000533",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "0c8c2e6f57fcd8cdcea55062c464e626ec8cb4f3485aa6fafad194f61615fa7a",
+   "bytes": 20878
+  },
+  {
+   "id": "ord_000534",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "c596d58f1bf243781045d61c18ec4aee64624f16b2a8225924bad3f815ac36bd",
+   "bytes": 15188
+  },
+  {
+   "id": "ord_000535",
+   "family": "somi",
+   "split": "train",
+   "sha256": "874cc6063675934052161903d9c10166554babce9aea80ded8f2d7f352ac52c0",
+   "bytes": 5423
+  },
+  {
+   "id": "ord_000537",
+   "family": "somi",
+   "split": "train",
+   "sha256": "e5e2b1e8e96967391becac834a8b60e40ecfd499f9fc0e5c298f4909ed1f014e",
+   "bytes": 25565
+  },
+  {
+   "id": "ord_000538",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "e10b9f629b33f59c9cd2aad069e382102c6857e52cf7f2c9e88ec02a389f1ee6",
+   "bytes": 14667
+  },
+  {
+   "id": "ord_000539",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "709220062f965dac7ba2d7ca7c172a9dff1ae5501ca83a608354b7c911c8045c",
+   "bytes": 18663
+  },
+  {
+   "id": "ord_000540",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e8aa30f70b81c52cebe2ea021b8ba948ab09faa784bd2a72d87ae9003b3fcaae",
+   "bytes": 11834
+  },
+  {
+   "id": "ord_000541",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "6aa69e141a9397ae676a11b829567dd5d21dc663bc55fdef9b666f0022c2cab8",
+   "bytes": 15696
+  },
+  {
+   "id": "ord_000542",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "602a3c741dd8749f8a9310ff9d060d0f5e9f95c922cb713f1b1e50f323e032ef",
+   "bytes": 4953
+  },
+  {
+   "id": "ord_000543",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "ed913ee4a722280cf9b6c444e78d2f2de12164154ee8f8d850ccce1956f46f38",
+   "bytes": 12798
+  },
+  {
+   "id": "ord_000544",
+   "family": "somi",
+   "split": "val",
+   "sha256": "6c42cc0b4eeb2690ed93b24106d02d37b450d8107dc3ee3f4cd617d7f044e0bb",
+   "bytes": 5489
+  },
+  {
+   "id": "ord_000545",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "7958ebe46273bc6477ada02c273631c5d4b3a844b360742f83ed26d3adab52ac",
+   "bytes": 15530
+  },
+  {
+   "id": "ord_000546",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "79c1035911a75b3317c34832c9cdd475173b16ec80c15d885eba26e1a0812256",
+   "bytes": 15025
+  },
+  {
+   "id": "ord_000547",
+   "family": "bien",
+   "split": "train",
+   "sha256": "113bbbd114f585b0fee46402d6e1bc2e8e0fa9ce36582a7be541a54165a63f75",
+   "bytes": 13998
+  },
+  {
+   "id": "ord_000549",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "e418b7b1846e09341236c6567329698274f46d70c7120a0fad2663b0c265ff5e",
+   "bytes": 10723
+  },
+  {
+   "id": "ord_000550",
+   "family": "bien",
+   "split": "train",
+   "sha256": "780d89c71acd0d978fc01ad1560e519da5b4d0ff7ff772fbbc7a9d0bb7853cb8",
+   "bytes": 2698
+  },
+  {
+   "id": "ord_000551",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "7ced3ee5241bd27560568bf4a5c77ee19eada5e09373fcdbff439a375a18c9ac",
+   "bytes": 21915
+  },
+  {
+   "id": "ord_000552",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "bb94c48d626eec44e0ec638b1ec529709b36cac8013f02b6fc3e88b15e67132d",
+   "bytes": 10608
+  },
+  {
+   "id": "ord_000554",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "91d53dda6864b83a5dc738049246be44114059155ab82295337da3ac13aaf620",
+   "bytes": 2626
+  },
+  {
+   "id": "ord_000555",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "25117cdea416b490f5c5b697d6eebc660b56b9b2eeac03a4aa6f03efdee738b7",
+   "bytes": 12119
+  },
+  {
+   "id": "ord_000556",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "ec4aec9b44cd4382b8cedce67c06f627e45c58702f7101d0753d2f77d7a87427",
+   "bytes": 15566
+  },
+  {
+   "id": "ord_000557",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "1e5894ab9d9124a651cae5f192be2f002dfdaf408067258ba9195f418d1e16f9",
+   "bytes": 13172
+  },
+  {
+   "id": "ord_000558",
+   "family": "somi",
+   "split": "train",
+   "sha256": "6f5d099dda33280445448c3adff7d2226c4302556c5f3f2b68a7d9764aab40b2",
+   "bytes": 3560
+  },
+  {
+   "id": "ord_000559",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "abcf4fd16919765115dba26b03d1320e6d026d29ff3769f3bed060d25e6f0346",
+   "bytes": 20922
+  },
+  {
+   "id": "ord_000560",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "438b4e2b81a84491d032890957fc972f27732cf54acae4224ec6a26de7c231b1",
+   "bytes": 11358
+  },
+  {
+   "id": "ord_000561",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "2056982a7549ec74857689655151da496da004d4f22516a24a56fc50b5c4d2c0",
+   "bytes": 18181
+  },
+  {
+   "id": "ord_000562",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "1a2ff2829e66d4e820f060348e401a94a8a098faf7d71b4c6e20d0c3a222a0e8",
+   "bytes": 11640
+  },
+  {
+   "id": "ord_000564",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "4fc399baade0640c503c765a153197b3125fb4c74ab974cb95ecacbfd4a20be6",
+   "bytes": 15254
+  },
+  {
+   "id": "ord_000565",
+   "family": "bien",
+   "split": "train",
+   "sha256": "5aa04c27eab5cd95e310732830773d68d306630ae845fcb6bf021f03c40e7a92",
+   "bytes": 921
+  },
+  {
+   "id": "ord_000566",
+   "family": "bien",
+   "split": "train",
+   "sha256": "b0f99a5bcd531888292d9578c0de4e174d03bdcd67284df559e3248503294fcc",
+   "bytes": 3330
+  },
+  {
+   "id": "ord_000567",
+   "family": "bien",
+   "split": "train",
+   "sha256": "2d30b29747ade2bfb5d68d918c761fe2e19ecbf4b59b508336ed1e77a03982ad",
+   "bytes": 2410
+  },
+  {
+   "id": "ord_000568",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "9b5ef9af2a163e3b9d649db0b7a56aa41df664a2d5da25d3134fe67924ef520f",
+   "bytes": 3424
+  },
+  {
+   "id": "ord_000570",
+   "family": "somi",
+   "split": "train",
+   "sha256": "d3a8202efec4e9730ed27446fa1cd16e7da788c2874204a6ce752ef23f2f3e90",
+   "bytes": 17300
+  },
+  {
+   "id": "ord_000571",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "c0462f21de143ce122d5ede66302dfdaaee08970413652bb81539df7b964fe46",
+   "bytes": 2383
+  },
+  {
+   "id": "ord_000572",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "cc3db7e6415cefc35883a27713a184e339d028ef752002e3ce101162d3f95284",
+   "bytes": 9806
+  },
+  {
+   "id": "ord_000573",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "21a2a61dcee9434b67ab694557fac7a2693489ed29081a61d5fee7e7622e0bcc",
+   "bytes": 22978
+  },
+  {
+   "id": "ord_000574",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "f1ff948ef4be7dd14d4a07c7f47535630c354e91ad96f10854787b48a0015b9e",
+   "bytes": 15165
+  },
+  {
+   "id": "ord_000577",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "ec030c88ab68314495ae29904b4fd68bd74c83ef3504b443b39e7cf7a9458cc8",
+   "bytes": 25150
+  },
+  {
+   "id": "ord_000578",
+   "family": "somi",
+   "split": "train",
+   "sha256": "a77809a2f180114bd5a40ae9eb8a224f057cded6bdc5d371d9063703929aae13",
+   "bytes": 16865
+  },
+  {
+   "id": "ord_000579",
+   "family": "somi",
+   "split": "val",
+   "sha256": "e4c4a9a3ab241bf7df6e9be105c5af4a56fec38048da40422ea5840aa4f5284e",
+   "bytes": 21456
+  },
+  {
+   "id": "ord_000580",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "a0fea0e033e5cc3e2d464d1aa81552fae831cae71e130292b1520e1da48ee2b6",
+   "bytes": 15687
+  },
+  {
+   "id": "ord_000581",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "b3ed732396d759bf83d9e6678d5b3f4d06ae77fd8587896d60862b029b28aef3",
+   "bytes": 2304
+  },
+  {
+   "id": "ord_000582",
+   "family": "somi",
+   "split": "train",
+   "sha256": "a85f9a650273566e41d4a4fcf6dcb5d7c649525c19a3389eeed3f3f4aeebba23",
+   "bytes": 6474
+  },
+  {
+   "id": "ord_000583",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "698879031d5b7738bd6f55188cbe1371e3a733aa0d63170fd8d0a1c5603327a1",
+   "bytes": 2297
+  },
+  {
+   "id": "ord_000584",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "bff7d1bd20e9d90b818464d397ca0b4f5985f3dcc47ca6c740ec8b3201b39d17",
+   "bytes": 2584
+  },
+  {
+   "id": "ord_000585",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "6cf1f76a89e8da21b83ddb69ddfca44b2b1ae711d054700a2d913749cc2c4cae",
+   "bytes": 10357
+  },
+  {
+   "id": "ord_000586",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "780e72261916869791cf59151ce2cf6d31a76767a342c476f32fd579727b9bf9",
+   "bytes": 14717
+  },
+  {
+   "id": "ord_000587",
+   "family": "bien",
+   "split": "train",
+   "sha256": "3ad06983206044c4cbbfe1b019d68ab8082f7f4c08e88b459162f3f5f7840a29",
+   "bytes": 2119
+  },
+  {
+   "id": "ord_000588",
+   "family": "bien",
+   "split": "train",
+   "sha256": "7b4d28190c02e1fd6c29a8b3e3d192d767b3f1947daca3c5887c73e7b803ee86",
+   "bytes": 4302
+  },
+  {
+   "id": "ord_000589",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "2cf02ea2a3169064af81fbe677a420372975fc328b33efc16c1d0c854434cfe0",
+   "bytes": 32022
+  },
+  {
+   "id": "ord_000591",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "959d229bd03a790b174447ccedb25dce09f801b5182deccdf8afeaa0d8b7a8b8",
+   "bytes": 17000
+  },
+  {
+   "id": "ord_000592",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "810850fd5ed857dcd92c1774a6fb00fb10787c4d23c8e3c0bdcaf59f2f32b905",
+   "bytes": 2679
+  },
+  {
+   "id": "ord_000593",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "6ede8fdacf043f43dc1c355c9138692e86b6664ff5017573a2b94e5738eac226",
+   "bytes": 15224
+  },
+  {
+   "id": "ord_000595",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "1725d77e549b531057ac01e76bccce72e63e8f2a8238a10966c2cec664ab8507",
+   "bytes": 12287
+  },
+  {
+   "id": "ord_000596",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "ef3faccd7e13b67c588d64d3a88908d08a62bf2f6403305024be211d8517c665",
+   "bytes": 17429
+  },
+  {
+   "id": "ord_000598",
+   "family": "bien",
+   "split": "train",
+   "sha256": "fdde9efe5c328b2c912d0fd72b6f62318e1667b081bbde40340c9e2a5fdf2bbb",
+   "bytes": 3702
+  },
+  {
+   "id": "ord_000600",
+   "family": "bien",
+   "split": "train",
+   "sha256": "973c985482bf5f331115a93da2b2f76cdeb3257d4d766d571f10f1141e4c3554",
+   "bytes": 1655
+  },
+  {
+   "id": "ord_000601",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "473811dae2652f259e33b5948cfe25e389273c8a54f7625f440d45a9e1abf646",
+   "bytes": 24996
+  },
+  {
+   "id": "ord_000602",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "1b5161bb7bc043a27f80dea6f0bd9cbfc35346ac7f82befd43e9536a7aef2e4b",
+   "bytes": 24625
+  },
+  {
+   "id": "ord_000603",
+   "family": "somi",
+   "split": "train",
+   "sha256": "02ba35808094f6e2139aa9c91e3e889f3eb6dbc49e76b5f0a7acb66bea2fdeac",
+   "bytes": 2412
+  },
+  {
+   "id": "ord_000604",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "716d57827762456eb1727616ccf7525132bd95cd905559c340f868977a89bce5",
+   "bytes": 15544
+  },
+  {
+   "id": "ord_000605",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "e280d92c5ea417b4c4ca4609714ef906006e30280e8cd8a5223e477ee95ddf1c",
+   "bytes": 9253
+  },
+  {
+   "id": "ord_000606",
+   "family": "somi",
+   "split": "train",
+   "sha256": "f5616d1213a8f2f539f8cca1e7e2629bdd1426aefc5c8752190a0f2613456142",
+   "bytes": 20651
+  },
+  {
+   "id": "ord_000607",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "0e5e0088581642dd64aff4105d051c15de7a8942934cab5196c0bb08c472335b",
+   "bytes": 2739
+  },
+  {
+   "id": "ord_000608",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "727f5361de4d54d0e31e0b9db8d8a5ded050f2a05c19425764f32faca5a37b32",
+   "bytes": 3417
+  },
+  {
+   "id": "ord_000609",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "4d52f2f56a6cd26b69c499e27f86aaa72be2ab11f5217f18a023f42b8fbeece4",
+   "bytes": 20123
+  },
+  {
+   "id": "ord_000611",
+   "family": "bien",
+   "split": "train",
+   "sha256": "121911959d76e3595bce5d399b756c068c42b5e4a725786bc02bfc771c8b90d8",
+   "bytes": 20105
+  },
+  {
+   "id": "ord_000613",
+   "family": "somi",
+   "split": "val",
+   "sha256": "a94966bcc2abff72300f991b6d82593b80fde81a6e048e71db7a19052d0a7b50",
+   "bytes": 2601
+  },
+  {
+   "id": "ord_000614",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "b8c2dce5ddd813a1c8fe3bb735de6951c9b85c94267651000b7bd59d6f9d8e17",
+   "bytes": 1795
+  },
+  {
+   "id": "ord_000615",
+   "family": "somi",
+   "split": "train",
+   "sha256": "f1587a53af6c294b111c3da58fb62e18aeaea46f1d520923c1c520f9bceb3445",
+   "bytes": 24368
+  },
+  {
+   "id": "ord_000616",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "84cc313f76fc5af4f2a41624805282774d104ba44e0926b4302fd730ce0d889c",
+   "bytes": 16885
+  },
+  {
+   "id": "ord_000617",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "52c30bb5686138e3c824dcef3df98b8f5dc3b0607dab3f0ed48638611aacfd0c",
+   "bytes": 20002
+  },
+  {
+   "id": "ord_000619",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "d63fe7d3a0df54568e83a264a83c5f0ce1de774e79008d7ced5dff82e4727488",
+   "bytes": 18227
+  },
+  {
+   "id": "ord_000620",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "a5878708a5a977a45a4992826e199abff45b09455607977c77a316b9618103e0",
+   "bytes": 12121
+  },
+  {
+   "id": "ord_000621",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "4d43e62dd6ad0e71efd500e08e23a2c7307d3368d644fe15da08014236f443e0",
+   "bytes": 15703
+  },
+  {
+   "id": "ord_000622",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "34a5b451a057674baefd2674695c5aebf6ce93e153bf3a8fe369146021b49bbc",
+   "bytes": 2720
+  },
+  {
+   "id": "ord_000623",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "61b60f4fccc9cb1569f924d134fb4216a113f273921777a5ad5c80f2a351f967",
+   "bytes": 1805
+  },
+  {
+   "id": "ord_000624",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "00b5a3fcb82a97f7ff11a09d2292f31a675189659cdbeb0e3b68ade6fc8c995a",
+   "bytes": 3165
+  },
+  {
+   "id": "ord_000625",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "5ebc56da6f16b43f1fb93c7712739bef4596f0ceaeaabd7731bd9021eb4f41b5",
+   "bytes": 3566
+  },
+  {
+   "id": "ord_000626",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "357b5562b82df319c25d30cf006bf285ca7dc9cd5688a774b04d6e17b1e0dd95",
+   "bytes": 10719
+  },
+  {
+   "id": "ord_000627",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "63982abb537af3563955cc9366c8797d0ea5b88bd65bee9ae04a12849cf9cc2e",
+   "bytes": 13598
+  },
+  {
+   "id": "ord_000628",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "85079e20a741af9d923089e0606da5f5b89aace2e2fc609c4eb8ee994ddcf902",
+   "bytes": 2361
+  },
+  {
+   "id": "ord_000629",
+   "family": "bien",
+   "split": "train",
+   "sha256": "0f4e10ebfb0c960934957f11b103e339fb79bdaef729450277f34fd4edeae7c7",
+   "bytes": 36107
+  },
+  {
+   "id": "ord_000630",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "650e0d089894275a08daee07ec2ba8166058f2613a2dc4c21f9d3810efb38537",
+   "bytes": 15527
+  },
+  {
+   "id": "ord_000631",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "883279816df457b736488481e29d8d4fee6fcbb47982c6930ea3f08dfcd8a2e7",
+   "bytes": 2321
+  },
+  {
+   "id": "ord_000632",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "66eb905d3c4d84e7816fef1ae6a9bf3f7ef462a7655701c2a0dea8b3fc9dcc7a",
+   "bytes": 13657
+  },
+  {
+   "id": "ord_000633",
+   "family": "somi",
+   "split": "train",
+   "sha256": "bc5e29708bb1158c56715e7dfcb4c852822bfed23df2f01f06c66904f58bc2de",
+   "bytes": 20913
+  },
+  {
+   "id": "ord_000635",
+   "family": "bien",
+   "split": "train",
+   "sha256": "1d89db61dea53ac87bb57e36769ac3131291c410567effe000be60736e77b501",
+   "bytes": 1706
+  },
+  {
+   "id": "ord_000636",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "0c84b6ddfbd1b6542001454cf88bf08c41371c6b49a84132b856d1891f411713",
+   "bytes": 3115
+  },
+  {
+   "id": "ord_000637",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "bf87ba3f498f9b6d0ec6877573a7224c899d7d02e3e56d2b64dd25315a82e406",
+   "bytes": 4959
+  },
+  {
+   "id": "ord_000638",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "7d1e82fccb490502f567853538da48d7842197b1de1ed5e6baec7101a0ae8f70",
+   "bytes": 20254
+  },
+  {
+   "id": "ord_000639",
+   "family": "bien",
+   "split": "train",
+   "sha256": "133ce33a0b9996297033dd08f19dc1be92a1068ba29b9b6e5284a1e2938ce993",
+   "bytes": 1141
+  },
+  {
+   "id": "ord_000640",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "501e9945b2cb041f5d91981725c66bd366578d5d259593421ddd746617c225bb",
+   "bytes": 17841
+  },
+  {
+   "id": "ord_000641",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "a7be8fd44497eb9c4fb2f2ca95144290bbe883b6ef5eb065ec80c69ddbc65879",
+   "bytes": 3333
+  },
+  {
+   "id": "ord_000642",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "f8bae76e4c2941aed6cbdf3785f96aa6625a17ea3547835f4cf0a72080ab9cb1",
+   "bytes": 1867
+  },
+  {
+   "id": "ord_000643",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ab11b87d5761b5cf30f94840d7dc6f611e932cbb78141b18f6ce72e7b939168e",
+   "bytes": 15340
+  },
+  {
+   "id": "ord_000644",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "ecc978ecfecf597d460f54aef0b1a7a2eb6ab04d3be740d04a3ef65f3819003d",
+   "bytes": 17530
+  },
+  {
+   "id": "ord_000645",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "fefb7c7c0c8b00849a3b06610e0040507c4a4f5fa4adb2db388c9ebf58ce160c",
+   "bytes": 2084
+  },
+  {
+   "id": "ord_000646",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "0b1b7798dd35b474d0d94b6e00463d7cb7a542ac29992071d9559dc92798c403",
+   "bytes": 4765
+  },
+  {
+   "id": "ord_000648",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "1abbcdd29e0d65ba98bef86989633e83c04264f86b1f4a0143fbe298b85e5b9f",
+   "bytes": 6845
+  },
+  {
+   "id": "ord_000649",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "4a5ebf396aae4cca667a366c877072dadf07b1fdbe219000731298b8f2e5cbc4",
+   "bytes": 2730
+  },
+  {
+   "id": "ord_000650",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "ef079ccae787278d6bdfbd358b4e25eefceca22af1a6765ed222dcbe4b300d3d",
+   "bytes": 20093
+  },
+  {
+   "id": "ord_000651",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "87941623fbfd1275f62f7b06eba5da3ae3bea8c113767fe34e1195ff63ba80a8",
+   "bytes": 37858
+  },
+  {
+   "id": "ord_000652",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "b6ffc7572830b4fa0d78be17169a62b3de05ea37396529779e6de182231cf0fc",
+   "bytes": 2789
+  },
+  {
+   "id": "ord_000653",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "d030caad4fbdcbe431b21454bf3c77608dac6600c65045918223f07a656d4a2c",
+   "bytes": 19295
+  },
+  {
+   "id": "ord_000654",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "a5e2a915422712eb532475839ffca8f5a819266184e584d6c1d695a141c730f7",
+   "bytes": 13658
+  },
+  {
+   "id": "ord_000655",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "a359494fc7bc26cd023fd130b5e77a77ae9244527d95da54fe75d4ae3537f776",
+   "bytes": 18453
+  },
+  {
+   "id": "ord_000656",
+   "family": "somi",
+   "split": "val",
+   "sha256": "52133a3947b29c816ae82fc38b53f8ae81339edd00caa487853ef6611c14c32f",
+   "bytes": 21428
+  },
+  {
+   "id": "ord_000657",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "6c3ebbe81be135aeaf283cacaa49bc7a594fb5215abae0922aaeaa9fb5b7d133",
+   "bytes": 1517
+  },
+  {
+   "id": "ord_000658",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "463fbd27a10699226b2b6927146012cdeb038ff170dd9df220e79451927e080e",
+   "bytes": 19270
+  },
+  {
+   "id": "ord_000659",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "f88e80b7aa9f9f00673df04f28989851ce5052c204bb0b40029e40f358e77796",
+   "bytes": 3162
+  },
+  {
+   "id": "ord_000660",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "ab58a8003735dce8df4d9c40fab34c5adfb0c0827db3a85cc6f916d39bd291da",
+   "bytes": 9362
+  },
+  {
+   "id": "ord_000661",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "84ee7d92522f81b93be76fdb62d590c362a9111a1c2a22f333457683a4c41bf2",
+   "bytes": 11701
+  },
+  {
+   "id": "ord_000662",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "bf90c7f6da04c2f9e840dd86a765ea5c6f2912c0d966a07b6ee8aea506903e66",
+   "bytes": 2605
+  },
+  {
+   "id": "ord_000663",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "0d92c57482a869392784e657ee7b122d631c475e91f0033d45b42fa37810cd53",
+   "bytes": 20990
+  },
+  {
+   "id": "ord_000666",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "6a6ad8b183fb1fc0a37ba816625850fb9557c65cbfa42137536b0ab99591ccca",
+   "bytes": 13203
+  },
+  {
+   "id": "ord_000667",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "cf6afa71978877df904d9024e3a8874fc15763e4194770a29e668920262a6582",
+   "bytes": 22080
+  },
+  {
+   "id": "ord_000669",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "a2993c56121aae0e0cf74c95d7a12bfa72de0a015e997df570e89a4ca2077a9c",
+   "bytes": 1805
+  },
+  {
+   "id": "ord_000671",
+   "family": "somi",
+   "split": "train",
+   "sha256": "a813fb3641a79496b1eb0429cbec1b8159d418d4fae560eb5afe5ae725e5972e",
+   "bytes": 16452
+  },
+  {
+   "id": "ord_000672",
+   "family": "bien",
+   "split": "train",
+   "sha256": "0ce06c3454ebadac0ee0f3bb46e2834a5a55dd8a044a0b6dba21fe7c2488e433",
+   "bytes": 5354
+  },
+  {
+   "id": "ord_000673",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "5950f2a189235c3abfc48d42aceae8f0e09eefeec6fde77a697b163a122ef27e",
+   "bytes": 11914
+  },
+  {
+   "id": "ord_000674",
+   "family": "bien",
+   "split": "train",
+   "sha256": "3b73f99b88d5d51e8b10fe485ae91245b971458bd63d77b6b62c60b64d304b85",
+   "bytes": 6408
+  },
+  {
+   "id": "ord_000675",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "bb46ee773e7d9b6554419073fc1ee3a4d4bcfd81feabc92f1baffdf54857da79",
+   "bytes": 3598
+  },
+  {
+   "id": "ord_000676",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "22edcaf6a03528a88d0a9836ad651221f04fb3a4979ab6022973588a0cc3ac2c",
+   "bytes": 19262
+  },
+  {
+   "id": "ord_000677",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "60f1a639f8264d4bb64f20f37ea52759fd12bbb48a167efca55885bf159168f1",
+   "bytes": 13609
+  },
+  {
+   "id": "ord_000678",
+   "family": "bien",
+   "split": "train",
+   "sha256": "306494a6e16fcc6c93bb565b7945fad7fa7f521f38e14c284545ae122b9d562e",
+   "bytes": 1640
+  },
+  {
+   "id": "ord_000679",
+   "family": "bien",
+   "split": "train",
+   "sha256": "d4c68cd970340cb5e066e7a46515255bbc873a45e7802ce29b1bb5a9625ba29f",
+   "bytes": 5653
+  },
+  {
+   "id": "ord_000680",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "12bbeb9b7770494859f99f8e553db7edb5681c6aac6b2ad4632ffff159ce203c",
+   "bytes": 15147
+  },
+  {
+   "id": "ord_000681",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "4c28911581d9edb5510592fe1aa2ee1b998b2ac0df94ded8f7f8e9edc0ebaa0d",
+   "bytes": 23015
+  },
+  {
+   "id": "ord_000682",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "5feaec1359c361f192489cd25db948cd4b52a7d3b39cd130658473500b19f7ab",
+   "bytes": 11650
+  },
+  {
+   "id": "ord_000683",
+   "family": "somi",
+   "split": "train",
+   "sha256": "5d0951ac23687d27ee939cee90084539deedb3147a2baf33897d5bb3a004c8d3",
+   "bytes": 3561
+  },
+  {
+   "id": "ord_000684",
+   "family": "somi",
+   "split": "train",
+   "sha256": "891ac0193456df48229f7cdae6cd5e0af11bf30317fb6cbe8f22bfab73bd15bd",
+   "bytes": 25645
+  },
+  {
+   "id": "ord_000685",
+   "family": "bien",
+   "split": "train",
+   "sha256": "e6fd8f62b2f3c6d417ef1c2f189a1fc9f0a2d9b4e47f04d899c8e3d6f262f3d5",
+   "bytes": 2783
+  },
+  {
+   "id": "ord_000687",
+   "family": "somi",
+   "split": "val",
+   "sha256": "cc5fb3af7e0991866723d9ae22350d9a07e065d731aae222240fcd3fa7ab2cc9",
+   "bytes": 5511
+  },
+  {
+   "id": "ord_000688",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "a76b9bfd531273fd47fe9b86afb00f3a9d163fa397984cfa35f598194c44bce0",
+   "bytes": 11134
+  },
+  {
+   "id": "ord_000689",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "19adbe713d02f9bd6bede962a785ffb4b45c1c003e7b42f874f81c0270bd7fe2",
+   "bytes": 15145
+  },
+  {
+   "id": "ord_000690",
+   "family": "bien",
+   "split": "val",
+   "sha256": "eb4ff41863a6909bae46fc9fd987ef7afbf81b98280717c26df168fb0495e91f",
+   "bytes": 1731
+  },
+  {
+   "id": "ord_000691",
+   "family": "somi",
+   "split": "train",
+   "sha256": "cc5506b4eb391f30c108267b7732ca3a3bcc3014bdb0a0bf04a2c9f8d92631eb",
+   "bytes": 7497
+  },
+  {
+   "id": "ord_000693",
+   "family": "bien",
+   "split": "val",
+   "sha256": "993db01b5e1743d0c999ac82868af8993a322e7862814085e02e7e7fbb7ebe07",
+   "bytes": 19273
+  },
+  {
+   "id": "ord_000694",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "08709e687b015fa2050a9a2918efbc06194344a15a8c4ad415fc32ad1c09f29d",
+   "bytes": 11932
+  },
+  {
+   "id": "ord_000695",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "6890390940a02a3abcfb8df2252ba5f58a0da2fab163f2f06e723703e51e1251",
+   "bytes": 15879
+  },
+  {
+   "id": "ord_000696",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "45b4296ac43df6c7dd810765eb75565782de6e01f8f213772ec824c1b0ccff36",
+   "bytes": 2739
+  },
+  {
+   "id": "ord_000697",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "8ee8250602362acb7df54104feaf13178e75f554939bb95bce9587b227a52d6e",
+   "bytes": 20698
+  },
+  {
+   "id": "ord_000698",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "a3426294dbbe7b57df875d9189370eb749c053124e737dc871e099adc7061255",
+   "bytes": 2301
+  },
+  {
+   "id": "ord_000699",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "448b60dbfac43daabea1a84975000a978c24ad06f42bebc9cec8ad26e3a2778d",
+   "bytes": 2736
+  },
+  {
+   "id": "ord_000700",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "37986d0e96175279b1924f721e52e311386c17c91cf83f4d2e0cf2ad88c2721c",
+   "bytes": 2299
+  },
+  {
+   "id": "ord_000701",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "eb8b571c24b360f7ca2d888429612b7c1bf091b74f5ccc4c9c56a91925afd314",
+   "bytes": 13675
+  },
+  {
+   "id": "ord_000702",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "43fce401d64cafad5a0af4e3632d2f70a840e21462a1b0bf193561bb4869f0a5",
+   "bytes": 18096
+  },
+  {
+   "id": "ord_000703",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "4d35975d5e7df25c82aa99f253ec5216465c992ef2d2d971429cd562cd0a347d",
+   "bytes": 14775
+  },
+  {
+   "id": "ord_000704",
+   "family": "bien",
+   "split": "val",
+   "sha256": "ff271cb271e34414a6246ba6f035002c7fd529b339283e53dfd0e63f7aae4314",
+   "bytes": 44730
+  },
+  {
+   "id": "ord_000705",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e5b94f36402ae355dda50994ff9703b1e441c930cb1db399c37dbf18580aeadd",
+   "bytes": 26418
+  },
+  {
+   "id": "ord_000707",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "fc86f27df9826f874df91e2076f9d1a7b80db6bd97584dc1cff72d0ca2c2b657",
+   "bytes": 13198
+  },
+  {
+   "id": "ord_000708",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "edb4217cf9406b965330a56aa615440b93448ea3551693d193e82f5f47eb94b1",
+   "bytes": 3559
+  },
+  {
+   "id": "ord_000709",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "7073cdf5f65d95269a6117719dfb1689f6c69de671cb5dd00a376f51a0141fba",
+   "bytes": 21655
+  },
+  {
+   "id": "ord_000710",
+   "family": "somi",
+   "split": "train",
+   "sha256": "12f09fae0b5f2c9155d3818c6ef9a770d3e008048399ab0394709ead4d7dd395",
+   "bytes": 16467
+  },
+  {
+   "id": "ord_000711",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "0935ed479f91120afa72a61e7d322a5faadfd917bbf1255ff1f3bcb0f0690cd4",
+   "bytes": 20433
+  },
+  {
+   "id": "ord_000712",
+   "family": "somi",
+   "split": "train",
+   "sha256": "0492ad7634bd644fce4f63937ef7591c2126cb3c8c3bb28c318deac06316bd82",
+   "bytes": 13148
+  },
+  {
+   "id": "ord_000714",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "acd697b1ef639952d53465f7a045e87e69627cd9bc5424362f3acc58ee024f83",
+   "bytes": 10710
+  },
+  {
+   "id": "ord_000715",
+   "family": "bien",
+   "split": "val",
+   "sha256": "d6e78de6a01af9312bc79f3eadd4b40bcfaf5dec978b3884d5bbf1e711ccae16",
+   "bytes": 2694
+  },
+  {
+   "id": "ord_000716",
+   "family": "bien",
+   "split": "val",
+   "sha256": "48d95a0a50ad5e23b659bc3b53d77905b0d55ee41b7520653d8922996549c00f",
+   "bytes": 1627
+  },
+  {
+   "id": "ord_000717",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "a81ab5bd08c1a63941b0afcfce6b818df556edcc5519d3d87f92c265b67b37ef",
+   "bytes": 3212
+  },
+  {
+   "id": "ord_000718",
+   "family": "somi",
+   "split": "val",
+   "sha256": "b603667759c5c301bd36f6454ea7d43e2e6d058869b0b42abdeef6c708d716e7",
+   "bytes": 5481
+  },
+  {
+   "id": "ord_000719",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "d84580f5e7b0e0484f57ab320bbcf06320c47dcdd827686b85eccdeebcff4990",
+   "bytes": 12978
+  },
+  {
+   "id": "ord_000720",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "538e114848ec822c9397fb7f24ac9b1edfe399a8b1135e380eab4abbf83e4095",
+   "bytes": 3227
+  },
+  {
+   "id": "ord_000721",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "2b96ce6ee69dd12a730210dcb1b4e90fa5bfdd49130981b1f4b15475fc8c76eb",
+   "bytes": 30909
+  },
+  {
+   "id": "ord_000723",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "1df90f7ebca0e4cb91929fe52b5b16d06a8fc43694c71c9ff5b947ee8f1330e8",
+   "bytes": 15599
+  },
+  {
+   "id": "ord_000725",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "d529f735915e205be4ae8cfd4566122809350530ca712b54d4b99fe55f05b37b",
+   "bytes": 2090
+  },
+  {
+   "id": "ord_000727",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "efcd3e66923f7b3abd85d93e327f5e9ec1b122bbc5e3554782cadc879e2a655f",
+   "bytes": 15156
+  },
+  {
+   "id": "ord_000728",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "fae90d138972ec76879146342d18dd340e61ec1ac8a1d170bbdd1f12ff6f4d9d",
+   "bytes": 13031
+  },
+  {
+   "id": "ord_000729",
+   "family": "bien",
+   "split": "val",
+   "sha256": "d5d739a20d5283e4bb47863129df7648ec889b42b59a13fe7d60c5e6d1230ee6",
+   "bytes": 3273
+  },
+  {
+   "id": "ord_000730",
+   "family": "somi",
+   "split": "train",
+   "sha256": "cba5640835f99729910c8c4f0143bf069a31aa7b9bad8bab19b820b93eb81245",
+   "bytes": 29760
+  },
+  {
+   "id": "ord_000732",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "d354cd1ec9860899357d079a5addd9932cef9082da4089e2cab972a0119eb8d4",
+   "bytes": 25696
+  },
+  {
+   "id": "ord_000733",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "5c526f7fc5751e1d7652b9a16871093db91007ae64c267d2252d5293ac3bb4fe",
+   "bytes": 14997
+  },
+  {
+   "id": "ord_000734",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "6b58768c46cf69de99a5aee20e581fb475b0ad6d57ef7e5bf383d880f8251150",
+   "bytes": 15042
+  },
+  {
+   "id": "ord_000736",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "376b945643942709aaf9cf97de8c4615fc234a3fd9da24e5f48f11db92fba207",
+   "bytes": 26720
+  },
+  {
+   "id": "ord_000737",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "ad7cbd9f0cbcd1058166eb90c3b226c2c969aa0473ecfce833bfc9b03a219705",
+   "bytes": 18813
+  },
+  {
+   "id": "ord_000738",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "6b62932606b3e6f46a551ae93cb15c747c0b85ea7247a76eecac49f078b68dc1",
+   "bytes": 21122
+  },
+  {
+   "id": "ord_000739",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ec0348d6d109d07a590a6f6ab7477a9419ae392d4469b720b0ce976f7ddcd8a3",
+   "bytes": 25608
+  },
+  {
+   "id": "ord_000741",
+   "family": "somi",
+   "split": "train",
+   "sha256": "58135ee556704ab3be28b6cefb4bbdcc0c09a00842ed6a1b640e13e8175ec95d",
+   "bytes": 5514
+  },
+  {
+   "id": "ord_000742",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "1d46dc3cd9a59c0cf0f25a2538d21013ac82e0cbd7bef9268d4b9516bc38b072",
+   "bytes": 27201
+  },
+  {
+   "id": "ord_000743",
+   "family": "somi",
+   "split": "val",
+   "sha256": "a3b4a3f31f4af8eea2250be52d4deefb72d5cc6d810fad287bbd449e4a04fb1e",
+   "bytes": 15063
+  },
+  {
+   "id": "ord_000745",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "82650f1fc473f6a404fdfab9bce8d5f0d352a1e63c1babed9843ca9e7c69d3f7",
+   "bytes": 3146
+  },
+  {
+   "id": "ord_000746",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "0ac1a38c583207b08f87c522893da84e6128c9fed41ba4a2ea70e2efcac6f7c4",
+   "bytes": 11855
+  },
+  {
+   "id": "ord_000747",
+   "family": "bien",
+   "split": "val",
+   "sha256": "2a24ec91b11f0fcad8b23851f959afa55243ffb5f6bb2a66dc7e7795c6955bf1",
+   "bytes": 6253
+  },
+  {
+   "id": "ord_000749",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "721683589a0f52a47f8c3332e9e3f5a4b0254f911c3c8b75f1c44119c0cfef4d",
+   "bytes": 5942
+  },
+  {
+   "id": "ord_000750",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "4d73cda8e09a0990cb69aef6af5f5852a3981e9fcad1cbd8b0e22de0e6199731",
+   "bytes": 13203
+  },
+  {
+   "id": "ord_000751",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "2d79e59fbec65bfab7a23a8319a699d2da3ee223bf827d001a95432198c9712c",
+   "bytes": 13213
+  },
+  {
+   "id": "ord_000752",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "180acac21da05e89dd705d3fe0e40e18587949dde26a24857b80f7b93c48a3da",
+   "bytes": 13200
+  },
+  {
+   "id": "ord_000753",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "3c37d4353d61e877fd2359d60b9fe3c082b7132180cfebe5c365b3e857563a9e",
+   "bytes": 22458
+  },
+  {
+   "id": "ord_000754",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "e131176957fcc855a2ba4a87963661bc6c86b8ddb0baa5c106a353a9f874e52b",
+   "bytes": 1887
+  },
+  {
+   "id": "ord_000755",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "852a6e97ba66f4333bb14deb6fef5a7940c52f35a946a23557142864683ca1f5",
+   "bytes": 15071
+  },
+  {
+   "id": "ord_000756",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "c0d7f806d207afdfebe28090df1ceb31b3e252b893c81984eb39277ebbebbcf2",
+   "bytes": 12274
+  },
+  {
+   "id": "ord_000757",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "80dfb994673624c4e3d492c4437823bee8b789f9ddc0efda302ab82cce2da8e2",
+   "bytes": 18207
+  },
+  {
+   "id": "ord_000758",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "703fedee4fb2b94db3dc66125ab203c0b7dd5351083b5ee95ff60baa0921693f",
+   "bytes": 15858
+  },
+  {
+   "id": "ord_000759",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "4d031081e5c4a57ebcfe30180e368a291a618c06a69cc04599ebc89ecd22eb6f",
+   "bytes": 2951
+  },
+  {
+   "id": "ord_000760",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "bc870cf2eadf84e387a802d0142ce6f7c5151ff5024fa21ac618e0fa56b91e27",
+   "bytes": 2683
+  },
+  {
+   "id": "ord_000761",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "1fa263aa3680dc694dd86f624f4d575bc79c76234293ed5fa42b01d55946875d",
+   "bytes": 9343
+  },
+  {
+   "id": "ord_000762",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "69262420f491dc5802b329252b1b853536853202670fc38b1885f906b1bb3011",
+   "bytes": 36398
+  },
+  {
+   "id": "ord_000763",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "18064d4e1bddacca72249a6ace88e78f2cf2080483ec629e3cab358b1a02b614",
+   "bytes": 20285
+  },
+  {
+   "id": "ord_000764",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "894686d4f881543ca94af30b834dcceb7a34f36531cd32e05e85a44f1e4b7476",
+   "bytes": 13028
+  },
+  {
+   "id": "ord_000765",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "412ebe6e3bb4d1e152784653723fdda3fb1397b43b7d4407db1a026da1e5926e",
+   "bytes": 12301
+  },
+  {
+   "id": "ord_000767",
+   "family": "somi",
+   "split": "train",
+   "sha256": "7af90bae94905bf88081e2abda05b4bb58b4b20145eaabf096bcc47f4dc686bf",
+   "bytes": 24402
+  },
+  {
+   "id": "ord_000768",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "492d78a42158e83e1e77a72d7e3001c20238493208f2557d6c55e2f69b4c68f6",
+   "bytes": 4554
+  },
+  {
+   "id": "ord_000770",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "534b973a89eacd2c2ff701d81d7fa0e8ea28059580ce3ef833aa35c7817f5329",
+   "bytes": 3915
+  },
+  {
+   "id": "ord_000771",
+   "family": "somi",
+   "split": "train",
+   "sha256": "75e3ff1e338ddef5052bcc56f71e3b32cb034e3d9d51d87797b843f7debe82ab",
+   "bytes": 3116
+  },
+  {
+   "id": "ord_000772",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "4ade3421f8a84cba985545b533e6a5ad72a3320dc03fb6031918acfc5cc64114",
+   "bytes": 11444
+  },
+  {
+   "id": "ord_000773",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "00b56858f0cfa3f2c1e9f392010d3a1f4109ec5b225d614fe533b3368b1b2486",
+   "bytes": 16460
+  },
+  {
+   "id": "ord_000775",
+   "family": "bien",
+   "split": "val",
+   "sha256": "0a245ca8ab00445172361152c24f57e8a4f085cbd84763a6f434b55ff6497ada",
+   "bytes": 2109
+  },
+  {
+   "id": "ord_000777",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "98ee41a5ed9b49d1970604fdce8f716a74e7117e3192236ad9c13f3e3affc755",
+   "bytes": 22991
+  },
+  {
+   "id": "ord_000778",
+   "family": "somi",
+   "split": "train",
+   "sha256": "65c5af604c44857c26738dcf357f0f9c047be4bef326ac5aeae86d44f765b961",
+   "bytes": 21449
+  },
+  {
+   "id": "ord_000779",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "b95d035e111043e4863fe463cb256439dc7fbc7397c48c3bb61eb9a25206bc4f",
+   "bytes": 13792
+  },
+  {
+   "id": "ord_000780",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "114a75058207a6b27982c282c92c94af9b70db477502cee12059fe36cda51c34",
+   "bytes": 15379
+  },
+  {
+   "id": "ord_000781",
+   "family": "somi",
+   "split": "val",
+   "sha256": "5292494ff8573274eef9de47de7b030f6bf86495f8b888a4c1ceb7905490a4c2",
+   "bytes": 3600
+  },
+  {
+   "id": "ord_000782",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "3596155e587261f1c603491d8996d9262506726f7511ed1970ab9ad1e4662db1",
+   "bytes": 11076
+  },
+  {
+   "id": "ord_000783",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "e70ed663874bbf4bdba9303c7f2c08eaee483a9dd0ceb92b0dfd632b08c8779d",
+   "bytes": 4974
+  },
+  {
+   "id": "ord_000784",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "b19bea0074b041c37edc9449ab4e5279a21fefc9cb9470561d17c83efb22a077",
+   "bytes": 15058
+  },
+  {
+   "id": "ord_000785",
+   "family": "bien",
+   "split": "val",
+   "sha256": "4942c9e004c775e65bd6b351e322ae6dc0963cde1eb2479bececde3f6baa3d88",
+   "bytes": 6245
+  },
+  {
+   "id": "ord_000786",
+   "family": "somi",
+   "split": "train",
+   "sha256": "cc037759dea1dab540fad124014db548c7808952e41ec510c98e1ddd1cd04762",
+   "bytes": 20978
+  },
+  {
+   "id": "ord_000787",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "22fd744dafeca1b494ca8fcef253a22cd1edfa1d4c7910676625c47f44fb2bb2",
+   "bytes": 15171
+  },
+  {
+   "id": "ord_000788",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "6aadaca2baedf603c83f4e588d45530fb6a2b115f0e65360b40aca55d194c82d",
+   "bytes": 2670
+  },
+  {
+   "id": "ord_000789",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "9d740c4d13552c296ae92a2b2cd7304dec0ce5adec6ef03d90331b0821562b2e",
+   "bytes": 10719
+  },
+  {
+   "id": "ord_000790",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "80b4fc8989bd3f0752c6c315a057d481b0aac49bb3316fd2ed79ce26596fea58",
+   "bytes": 21128
+  },
+  {
+   "id": "ord_000791",
+   "family": "bien",
+   "split": "val",
+   "sha256": "28afad4581d5a1d2dace9652121b410482f92d8f3b7a740594f523a19bbb347e",
+   "bytes": 4676
+  },
+  {
+   "id": "ord_000792",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "e2324dcbde29bb49618080e10e024d00f70c27de7b29ccc620b2f994897f44f7",
+   "bytes": 18021
+  },
+  {
+   "id": "ord_000793",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "edfd3d387f9824851ee911223e62f4e8896db1e6033b8a7206cd85e4819fffd4",
+   "bytes": 15718
+  },
+  {
+   "id": "ord_000794",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "1a1d21bee23cb72d11e6cc1253758cb86291820a168a9d8d1216bfd412ec1ac6",
+   "bytes": 1480
+  },
+  {
+   "id": "ord_000795",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "bdef5ef7302d83bc3763c0cf3def6e55f2f11143f6adb91cbe7c190e1c150c61",
+   "bytes": 18603
+  },
+  {
+   "id": "ord_000796",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "5c18af13442a4260fc1991ffd5f45a82d68a229fc77ed761c6500120774b2c2d",
+   "bytes": 18286
+  },
+  {
+   "id": "ord_000797",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "c8997757960a422c2712b7b6ac11fb646c7c42448800ae30ffbcb93d95e228f1",
+   "bytes": 6549
+  },
+  {
+   "id": "ord_000798",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "ec0aeaa40f207a649a486cb41ba42469091c5585d29b8cebe1dd58b83b128478",
+   "bytes": 15913
+  },
+  {
+   "id": "ord_000799",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "02e33c262c9f566c080fcaed49894f12f6710aa202ce90a1dd56391ed9f5d806",
+   "bytes": 2366
+  },
+  {
+   "id": "ord_000800",
+   "family": "bien",
+   "split": "train",
+   "sha256": "74899cad6f4ea3a71111f6ff37817be2b41a35c63d2d7ca8426b282be0b40a26",
+   "bytes": 2729
+  },
+  {
+   "id": "ord_000801",
+   "family": "somi",
+   "split": "train",
+   "sha256": "8d4b378322eebba2b6b8cf80efab6b955295c964d56620372c97ca1f951abb6f",
+   "bytes": 5546
+  },
+  {
+   "id": "ord_000802",
+   "family": "bien",
+   "split": "train",
+   "sha256": "7d2bf5271bda718fba5baa277499e9c31bbcb58fd4bec3b9c279561ba3243be3",
+   "bytes": 13806
+  },
+  {
+   "id": "ord_000803",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "b52c497e904b6b5a6f0d7bf12d13682d0241f841b4b6d5fe1168d5c9345972ce",
+   "bytes": 16284
+  },
+  {
+   "id": "ord_000804",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "b489dc9011e396536a72683895f28a89072d20979a077317a6ff13d3bec1d5c4",
+   "bytes": 14854
+  },
+  {
+   "id": "ord_000805",
+   "family": "somi",
+   "split": "train",
+   "sha256": "93702a2a13d449df3541da84378d2e708f89393e09753d8a76915350a006a9ec",
+   "bytes": 25282
+  },
+  {
+   "id": "ord_000806",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "70172bfaba196f5d5af4ef7ebd5a8522155ef438b6e3afc1582eba9d7568db24",
+   "bytes": 9110
+  },
+  {
+   "id": "ord_000807",
+   "family": "somi",
+   "split": "val",
+   "sha256": "46c3cf4b0915ea16155079045165ca30b4105a93703dd6e3b2a0a70f16a09b54",
+   "bytes": 20924
+  },
+  {
+   "id": "ord_000808",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "342c3b2763a6cdee8bf9b61dd6c1c2c415cb0ad0546c597d684ccc0771bffaa3",
+   "bytes": 2626
+  },
+  {
+   "id": "ord_000809",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "093b7862866776b57511be273d42b51f7edeb44116f2a231359121e660cf1ecb",
+   "bytes": 2301
+  },
+  {
+   "id": "ord_000810",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "e2cc4bd2cd05a656e84ad2437187cd39d8d4abc1065ddb928a3b4d2f8e9889a8",
+   "bytes": 7841
+  },
+  {
+   "id": "ord_000811",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "3c0fd6b6ed08ae2b8be16b96cd4e52efd70dac7793c863861458e9867e1124ab",
+   "bytes": 2611
+  },
+  {
+   "id": "ord_000813",
+   "family": "bien",
+   "split": "train",
+   "sha256": "0d7e471ece7662ddeada371bc2b9d352ebcb41809998c0d9803734abaefaac15",
+   "bytes": 44734
+  },
+  {
+   "id": "ord_000814",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "4212c969a0a3af73af36aafa5a47e22d60812f31d91244ae8f21b9dffdc4090e",
+   "bytes": 1804
+  },
+  {
+   "id": "ord_000815",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "eab122ba3fc335de71892baf649bc922be670764a5cd32587862d26c0b5c796e",
+   "bytes": 10347
+  },
+  {
+   "id": "ord_000816",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "51b3e21ce5f7dd143f3b5f8c71b5f5fd4a27e0a2f494b30a7a13e4da79d9ff87",
+   "bytes": 3821
+  },
+  {
+   "id": "ord_000817",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "a5e04a11b49e49caa264414016b48445726a9ce0c06afd1deec59377c2fe0799",
+   "bytes": 23459
+  },
+  {
+   "id": "ord_000819",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "c6cc53fbdfdfb426b4ca61a8e4ed48bcf64e9dfcd4c2bab9aa10fc2c80d531d0",
+   "bytes": 25866
+  },
+  {
+   "id": "ord_000820",
+   "family": "bien",
+   "split": "train",
+   "sha256": "8abef09aac4330e856bbf674b2c4d22039583908aee3b2c7efffa34a71c43dca",
+   "bytes": 3714
+  },
+  {
+   "id": "ord_000821",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "6fdeea9af182823c15bdd58992dc572795f8c95482f38cb59e35a5452f67dfd7",
+   "bytes": 3389
+  },
+  {
+   "id": "ord_000822",
+   "family": "bien",
+   "split": "train",
+   "sha256": "1fc067adb2f05790d31c9350a7de7d016a739990264beabab45514ccf30858c0",
+   "bytes": 1614
+  },
+  {
+   "id": "ord_000824",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "d3deff603e8b52d08dea149cad0ca6c86f719ac04b88e64f59349ebdbf0575c0",
+   "bytes": 16700
+  },
+  {
+   "id": "ord_000825",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "96db6faee2b2e8e67e3225c68d79c89be1a8015293e8776e10bb8a28c0d1970e",
+   "bytes": 12285
+  },
+  {
+   "id": "ord_000826",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "b401e106768aeb2af4f5b8533b8bf2c646aea7ef005f7f21849a9029fba7bcaa",
+   "bytes": 20986
+  },
+  {
+   "id": "ord_000827",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "ed36b57dd5e7857292027f9f234c62893bc3224abf1ba8b278775fe7c5040b4a",
+   "bytes": 31316
+  },
+  {
+   "id": "ord_000828",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "7876bc0929c1f3e9e18d5acc04a709cb585342d7c93e1b410d2e750156362df6",
+   "bytes": 12240
+  },
+  {
+   "id": "ord_000829",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "d8803daff32acddf312c479d451cdc652e034130213b1f5360a1b9ceb78012ba",
+   "bytes": 2300
+  },
+  {
+   "id": "ord_000831",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "84c3be0196aaf0e8623afbdb67ed48c27c36de865aff90b518ce141ddff28855",
+   "bytes": 9378
+  },
+  {
+   "id": "ord_000832",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "29f67cc44d4805ec30b7e28cc4ee8cd14512aa92a38c2ca2c56c28843edc1a90",
+   "bytes": 6413
+  },
+  {
+   "id": "ord_000833",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "a5c71ddfeb8588a846d4bd27821b207f3a2663190768d367e1d7837045f4a9af",
+   "bytes": 14710
+  },
+  {
+   "id": "ord_000834",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "5a1c2f98b7fd4a4739faf311fdc547801bd90ec0534a199624edf7bb517a2621",
+   "bytes": 15358
+  },
+  {
+   "id": "ord_000836",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "f6b43fa85d0f87dc2532decdf7474738f8e81982cd5d76ffae49af61986db863",
+   "bytes": 12254
+  },
+  {
+   "id": "ord_000837",
+   "family": "bien",
+   "split": "train",
+   "sha256": "e3ccf927f5f794d51e42a1d2d48e51a51733211a63d582ce6036bc693f8a31e2",
+   "bytes": 3593
+  },
+  {
+   "id": "ord_000838",
+   "family": "bien",
+   "split": "train",
+   "sha256": "28157cd6f29f76e26a3e6b64e51f2f850c11a52d86e06d6a5b9cc96de6179253",
+   "bytes": 5480
+  },
+  {
+   "id": "ord_000839",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "4eef23200b97efa827fee44b16353e4181c0cb7afee002973c0ce9c17876a0de",
+   "bytes": 9344
+  },
+  {
+   "id": "ord_000840",
+   "family": "somi",
+   "split": "train",
+   "sha256": "7e3ddce184b2d7c09084d255ffd559a36ec736c875b219188f5f2373d3fd8282",
+   "bytes": 6510
+  },
+  {
+   "id": "ord_000841",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "bc7a0743002dc9756ac4163e0aff5ed5d9e162c99da987b684fc7a3583959996",
+   "bytes": 13173
+  },
+  {
+   "id": "ord_000842",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "c1ca78d6c31965c2a2d560a94cd4e697cf770e35e1c4e3e20b480d2f8e775b41",
+   "bytes": 2623
+  },
+  {
+   "id": "ord_000843",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "2a9563f7fb2401167b39e509cbc67202260c8cb339bf69d304cefc9d32a88a97",
+   "bytes": 12269
+  },
+  {
+   "id": "ord_000844",
+   "family": "bien",
+   "split": "train",
+   "sha256": "1e1b5e5488896b9874bf6895f2f589fea58458d4fe3b110c15255dbd01a1eab5",
+   "bytes": 2604
+  },
+  {
+   "id": "ord_000845",
+   "family": "bien",
+   "split": "train",
+   "sha256": "7f1f44853731ad31085a89cc4e14e66b640b781c7d856927ace2ba10cd18e7be",
+   "bytes": 2331
+  },
+  {
+   "id": "ord_000846",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "cb82ff17d6d39ecae24a8be219d26f84662b724fcf38d00c78933c9f9ecc7138",
+   "bytes": 16309
+  },
+  {
+   "id": "ord_000847",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "0d73362fb7d49b4e43daa73071f3c05cc0b9f072839ff98a611831752c3526de",
+   "bytes": 11827
+  },
+  {
+   "id": "ord_000848",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "18d02926fcff0e91cd2b968d7e2c26e0949b4184f617c71566277abcd9878c7f",
+   "bytes": 1784
+  },
+  {
+   "id": "ord_000850",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "3e72429724d49f82013481208e1381ac63c777df37b13a997089f03d99b44378",
+   "bytes": 12140
+  },
+  {
+   "id": "ord_000851",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "722df374573712d597a11ff1778f904d28a8523c1ce53ba81a1f7a280ca89a4a",
+   "bytes": 3006
+  },
+  {
+   "id": "ord_000852",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "b79eae3020c04360e854ba7308a45ee19627cdf7bf6493a84d4b461352530f1a",
+   "bytes": 2705
+  },
+  {
+   "id": "ord_000853",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "45d30d10ba930b42321dfff726913fe3baa6520a03f1caa5c73cd0531a5666ad",
+   "bytes": 18026
+  },
+  {
+   "id": "ord_000854",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "7c909ea3689ab82b3700ea1a0aa046100d3301a1a7d9bbb87e07ab2f6c7efc2c",
+   "bytes": 2625
+  },
+  {
+   "id": "ord_000856",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "2b1ddb698100e94bdfc365aca91127d22a4e7b8ad668af7a70639069abbe703f",
+   "bytes": 15928
+  },
+  {
+   "id": "ord_000858",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "7b5049077489de3c3d8b5b613f149ba9b566469d75fd0b089e60e7abce1069c4",
+   "bytes": 2315
+  },
+  {
+   "id": "ord_000859",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "5bfe31ba2afbcb14e85abef4a45b4421deed64de4e6ea47690693bbeff6a1e7c",
+   "bytes": 14047
+  },
+  {
+   "id": "ord_000860",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "8d70b75f8abeef9b0825b178d7abb01ac56e1d3cc7a1f8de14efb7aff3f66d71",
+   "bytes": 5528
+  },
+  {
+   "id": "ord_000861",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "527488fc51d691fa439edad50daa91a0d496dcff335e348c82d8dbb18f9eadec",
+   "bytes": 1929
+  },
+  {
+   "id": "ord_000862",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "21ec8ac7fd1e6af2b1ae98c02569dad577ba28bade433eb80e560e513b577b8c",
+   "bytes": 2097
+  },
+  {
+   "id": "ord_000863",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "a098d587a90950f950fb4a9b3ab74772feb0ed4acf861d34c66863883308c5c3",
+   "bytes": 13209
+  },
+  {
+   "id": "ord_000864",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "8914e8193a946587dc6c986c0ecaf4eda39685c89a9a3076e437f5bdfd72c896",
+   "bytes": 17936
+  },
+  {
+   "id": "ord_000865",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "7d0a4540b4b79f2af1a0dfbef5c19cb0979f81dd7db8f863eeb9a7003e3febb0",
+   "bytes": 1803
+  },
+  {
+   "id": "ord_000866",
+   "family": "somi",
+   "split": "train",
+   "sha256": "5170645b87aad959d220a3964fbd4e643cfa1b76ece01ba9c13d84fc8f33034f",
+   "bytes": 16419
+  },
+  {
+   "id": "ord_000868",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "3c5db98db48f80d5108c0a954be26acbc81fe2ca6a41bde94dabfd5e5828e7e2",
+   "bytes": 10886
+  },
+  {
+   "id": "ord_000869",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "d7092b08e05473b317429bf45aced1bd186c32b417f4e19c0e911857db3ef387",
+   "bytes": 2711
+  },
+  {
+   "id": "ord_000870",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "73b37f501a786fb330040e5f955696da1d59e2e54c3b90ad7d3dc8044232f041",
+   "bytes": 15520
+  },
+  {
+   "id": "ord_000872",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "56a70a6cbad50b5910bc4306a823ac4cf4c5c898da36202e6479d93a67ec998f",
+   "bytes": 26784
+  },
+  {
+   "id": "ord_000873",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "f0300f3689ae26d2af66b32035df11a6eb4a4b28530f8a3cf426d3e482edd0ac",
+   "bytes": 2358
+  },
+  {
+   "id": "ord_000874",
+   "family": "somi",
+   "split": "train",
+   "sha256": "f102917cc7574612fb0fa8a483c14329a9130e9db929f95fbd06d23462b9bb7c",
+   "bytes": 22943
+  },
+  {
+   "id": "ord_000876",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "2ed9a2db97d017fbcb207b667d2fda6eeff82356a940ca3c6af7e292a7161963",
+   "bytes": 15204
+  },
+  {
+   "id": "ord_000880",
+   "family": "somi",
+   "split": "val",
+   "sha256": "e01eb6099bce877ca01584e18af05f2a82f770f0e12442bbd2866b5b16f646cb",
+   "bytes": 2429
+  },
+  {
+   "id": "ord_000881",
+   "family": "bien",
+   "split": "train",
+   "sha256": "83f702a5a51b6738bc51ff03710d0fe25f8e03af4505902b28bcbee4c7c7b108",
+   "bytes": 4868
+  },
+  {
+   "id": "ord_000882",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "169c43ce7b4e0c822219a07eefe628b2c0dab66044f89bd5f0d63d137eaa1a53",
+   "bytes": 21138
+  },
+  {
+   "id": "ord_000883",
+   "family": "somi",
+   "split": "train",
+   "sha256": "3545b51e49c6e7401031749815351b311e06f0178ef16efe5bd068f24b97da54",
+   "bytes": 25594
+  },
+  {
+   "id": "ord_000884",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "f0eb667225c38be6979d4a1d9df796a44b4217bfde92d2ab3ec8f9bb72dda49a",
+   "bytes": 7524
+  },
+  {
+   "id": "ord_000885",
+   "family": "somi",
+   "split": "train",
+   "sha256": "07ce3e34c1aece4110c4a48d1bbb3c35025bb4b3efa39d5048ef08d55d95b713",
+   "bytes": 17036
+  },
+  {
+   "id": "ord_000886",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "08c8f67e7880561f2a688b4024db678f9d2f66c6e18e095bdeb46797a66d5a24",
+   "bytes": 2734
+  },
+  {
+   "id": "ord_000887",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "4ac0818340ba2c38874cc223e86d5d5b9f3c2a1200a43fc238b709b26843ee27",
+   "bytes": 1924
+  },
+  {
+   "id": "ord_000888",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "6421c4f48e12ec5d4b7f5c7ff244502951568695905eab4f1c9032abdd5f4284",
+   "bytes": 22770
+  },
+  {
+   "id": "ord_000889",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "9daf21839a62ba1118d38a4a328768f2de3f033dbeb023d3b6f724e84e505c96",
+   "bytes": 37281
+  },
+  {
+   "id": "ord_000890",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "55d396bb721a7ea8c90a6649d0d03541b8f78dc7fcdae096e844d258c1225a41",
+   "bytes": 18658
+  },
+  {
+   "id": "ord_000891",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "81f6fa73880396f912c2d1aa6157bf693e48926b131f804b98d11195645fc7d3",
+   "bytes": 2398
+  },
+  {
+   "id": "ord_000892",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "b7ad3e11b16d84723fbbb1094bb3b010b61b458424b5df3969ef078bc21c29b1",
+   "bytes": 19306
+  },
+  {
+   "id": "ord_000893",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "f8ffb0f5f1a52dc2612b736604c29dbf1c7700b3ea68a1c43b57b444b0ce880b",
+   "bytes": 27256
+  },
+  {
+   "id": "ord_000894",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "39432759c7f0752150c18e80e4692de0ab8b7dd4aa79d436122afee09c1f7388",
+   "bytes": 12269
+  },
+  {
+   "id": "ord_000895",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "f84ff0308c7b2a472c7fcc60387552dafdc83526f70c8a7ddd96360302bd6d37",
+   "bytes": 5081
+  },
+  {
+   "id": "ord_000896",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "06ff3570446bd13c180d386cdc398eb5a03ddef5ca402142c97d95dfabb00026",
+   "bytes": 12760
+  },
+  {
+   "id": "ord_000897",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "21dbe7d6558462e36e4ed233362578c323414c5306e4ac8020689348134bfa8c",
+   "bytes": 4894
+  },
+  {
+   "id": "ord_000898",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "ae7e7e01985ef78af0d8f5fe28148f0b82ce3636f3973b7bd7bd288c16d37599",
+   "bytes": 2109
+  },
+  {
+   "id": "ord_000899",
+   "family": "somi",
+   "split": "train",
+   "sha256": "977346e60fb7d4f22c3999bc4b8e1130e4cca968f01601745f0c14320429d3d1",
+   "bytes": 4567
+  },
+  {
+   "id": "ord_000900",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "bd117e121551b6010c515cefeeffd80a420c7c25fbaeb015c14b82eb13e70dbe",
+   "bytes": 5375
+  },
+  {
+   "id": "ord_000901",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "cb6c51e0c15e06460aa5c64c316569deefa372dbb84c7d0e3e19750ef62af4df",
+   "bytes": 3410
+  },
+  {
+   "id": "ord_000902",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "5bde99408c0879cebdb22dedc6ddddaf308afc514ab12e14b3127269a1cbea0c",
+   "bytes": 35984
+  },
+  {
+   "id": "ord_000903",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "2d5817060fa180d21b1af23f73a3ec2d30368a17ec943892dbe06f867bdd404c",
+   "bytes": 26312
+  },
+  {
+   "id": "ord_000904",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "48db2e4fd1e3c472e8cfad8023224ff695e3f49ee8cc092fc1e3801c819a3aab",
+   "bytes": 2734
+  },
+  {
+   "id": "ord_000905",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "a844749e11aa81c197dd4c61a4bf907f2fdf2a7a3f1b2dd8e56ead5f1b487b85",
+   "bytes": 2752
+  },
+  {
+   "id": "ord_000906",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "b16922e53c3b2d8428e14800814d9602f087fccc6f8bd7fbbae1bb6505cd7444",
+   "bytes": 14717
+  },
+  {
+   "id": "ord_000907",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "5c02f919e324be27ffc82c5045c2b8d922b934a07ab6d9f0dac7844e096f868d",
+   "bytes": 2710
+  },
+  {
+   "id": "ord_000908",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "9908dcf3949ffc369c7f1871c234f7049a72a8e4d5c2c933dd1fc038b77859d0",
+   "bytes": 22989
+  },
+  {
+   "id": "ord_000909",
+   "family": "somi",
+   "split": "val",
+   "sha256": "ffa1a656ebb297fccddff7cfabbfe189189c825543a83066e96c8c91003ec35b",
+   "bytes": 24877
+  },
+  {
+   "id": "ord_000910",
+   "family": "somi",
+   "split": "train",
+   "sha256": "129f1887390db99261936e7f1f0a69b8992fba2d6efa6b0fed8859ddbcbc1c89",
+   "bytes": 7504
+  },
+  {
+   "id": "ord_000911",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "4f63e9066927b1c8d2847f5724432e42ac927bffa61c51eefa59679e60058f0a",
+   "bytes": 913
+  },
+  {
+   "id": "ord_000912",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "d79174d9864573834161de2313a19e30dccf944893428bb4e164ea33c51efe02",
+   "bytes": 2335
+  },
+  {
+   "id": "ord_000913",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "ddec99e5244533d213c5ebe69aec3971fcd0a9f99d662afca01d437a2484012a",
+   "bytes": 2588
+  },
+  {
+   "id": "ord_000914",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "4768fa4da3f31fc816fb0248342339b057d2ed62de0d9e48225f7248999223ce",
+   "bytes": 21558
+  },
+  {
+   "id": "ord_000915",
+   "family": "hoodie",
+   "split": "val",
+   "sha256": "ad212c40d6e85cb2bf455267466a8fdd9dbfcde6556a18b78b7d7b6521073d02",
+   "bytes": 2310
+  },
+  {
+   "id": "ord_000917",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "6e0f267b5cca9f7f17906bb95fe152b786ca6c7bf66015b91491f579e033d227",
+   "bytes": 3410
+  },
+  {
+   "id": "ord_000918",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "53712c9043d5a046bf905b53cc19e37f528a008dca4ca6a9c32369a2502e579d",
+   "bytes": 18160
+  },
+  {
+   "id": "ord_000919",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "3dc361b496bfcfa3397deb145a9e3d2013920665f736daef09a1096aadba8aa7",
+   "bytes": 2712
+  },
+  {
+   "id": "ord_000920",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "205c7b10710b99aedfb7b97b1f75d07eae29e159a10fe03ac0636d0a0023d3c2",
+   "bytes": 18732
+  },
+  {
+   "id": "ord_000922",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "4242923b580ed8adc6c9e44fd0f8a773ae9fe8fb5d8913ad5b7d16cdeff7341c",
+   "bytes": 23403
+  },
+  {
+   "id": "ord_000923",
+   "family": "hoodie",
+   "split": "holdout",
+   "sha256": "57f3a7eab6af7501fbe8fc8d681abf0c9c7f0453815a3229224143b22769237d",
+   "bytes": 1843
+  },
+  {
+   "id": "ord_000924",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "39ca17649c0a374f28cc070ecbfe8f7b0c5179b7202a7435ac9f8ee761dc603e",
+   "bytes": 3123
+  },
+  {
+   "id": "ord_000925",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "44a967b03a9ee2026940db52c591d26e82385322af6b3a66fe7262471bddd24d",
+   "bytes": 15617
+  },
+  {
+   "id": "ord_000926",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "c9ee725e69422c0b6dc93b168f51bb241ddbf2b62f49aeb049f758c69a2b468f",
+   "bytes": 18284
+  },
+  {
+   "id": "ord_000927",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "159670d831a348d2c2fc6a1a94c8a5df7d92e8b7a84b54407c20c2705661a786",
+   "bytes": 14231
+  },
+  {
+   "id": "ord_000928",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "cc3c9a2931feda54c7c9f050875fce3083f72d952bd15942ff92a74f3ebd77e5",
+   "bytes": 2309
+  },
+  {
+   "id": "ord_000931",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "ac50c601f8a77b13c826e07e80762f2fe559421c02dc2913ff0723e0ccef7c7e",
+   "bytes": 15995
+  },
+  {
+   "id": "ord_000932",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "0ce29d02f102237a625d86b29875204f2d1745eeeb37a11f1091fea84602ba87",
+   "bytes": 2724
+  },
+  {
+   "id": "ord_000933",
+   "family": "somi",
+   "split": "train",
+   "sha256": "9230f9cea623ab55d7a32ef0fe2def059e54c2e2add5fe8ff51ef739fed38d7e",
+   "bytes": 3084
+  },
+  {
+   "id": "ord_000934",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "2f55e5e36adcdca8a7028729ef15bba09c36a3419ce40c5526dc82fd6f58d14c",
+   "bytes": 12869
+  },
+  {
+   "id": "ord_000935",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "b8f6fc4d03d4d3a20de3f263b3e9f3b88f34e396a3324c56db1d8fa7773c227c",
+   "bytes": 15755
+  },
+  {
+   "id": "ord_000936",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "7340cdea76991184e1b27d67e1a63fcd2ac193e8415d481ad9f986ddb484ea6f",
+   "bytes": 19648
+  },
+  {
+   "id": "ord_000937",
+   "family": "somi",
+   "split": "train",
+   "sha256": "a5aba9945535839bceb976cf80b54033fe7da69c7c3cad9a6ab03d74c1defd33",
+   "bytes": 3010
+  },
+  {
+   "id": "ord_000938",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "2366232f395dd2075822da70b44f4649dc75d8b28f7112152120a45f59bce4af",
+   "bytes": 23447
+  },
+  {
+   "id": "ord_000939",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "8effe2e491a31d751fd2110002fbc8d03f4c0015a15a1d1a4650f99f25036066",
+   "bytes": 32019
+  },
+  {
+   "id": "ord_000940",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "517b01ea3c48c66b6a5aa3f7d0e4c86230482d603eacfeaed7600f42990f4135",
+   "bytes": 3572
+  },
+  {
+   "id": "ord_000941",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "989a65c5fe416a6b51cdbc40f879266521b67be49a7ed80b63a6e703668d3c33",
+   "bytes": 17655
+  },
+  {
+   "id": "ord_000943",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "190d7c4e23edd753e5a1859575e9216b1370cc64e87a19660b7c4398a8b01942",
+   "bytes": 12256
+  },
+  {
+   "id": "ord_000944",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "d31d7cc4648d07eb7f51a71e2e3e89379bbb9a3e4362821ba6d03e8980cd045b",
+   "bytes": 17999
+  },
+  {
+   "id": "ord_000945",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "d0f8187d3cd842a35a08f14d2a3194cbe21f3bd02e5ee735d590034c9bafcb8f",
+   "bytes": 18987
+  },
+  {
+   "id": "ord_000946",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "e2ffb78d7b7ffd2e085c85818608d3d3765d2ad1fafb042c8698bf7a1e1616f1",
+   "bytes": 14218
+  },
+  {
+   "id": "ord_000947",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "7c161035421eab8698cc0dcc88b69a05705ae913721ece9a0c019b1ac5bb5fca",
+   "bytes": 26764
+  },
+  {
+   "id": "ord_000949",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "cb8480b479d9735448c15aed5e162980d0e5465fb2db57e84d9195ce0eff4e80",
+   "bytes": 36485
+  },
+  {
+   "id": "ord_000950",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "ca6cba3c02eeacead1086adcddf829cd686fceee28e8868ba3ff06aa495cf8d0",
+   "bytes": 3666
+  },
+  {
+   "id": "ord_000951",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "85d6f6a4d67164028bc8e1b141106915b6bd49f4c57045bf54dc0dd0321be120",
+   "bytes": 19005
+  },
+  {
+   "id": "ord_000952",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "beffa418b6b12d2e9f138dc17283200bebfbec78fd169726ada67d920fb8d4ce",
+   "bytes": 16951
+  },
+  {
+   "id": "ord_000953",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "7f3016e5b30a3b6b3a3277a9b982141188b6f98eb435bffa38b73bcd1dc7a134",
+   "bytes": 13235
+  },
+  {
+   "id": "ord_000954",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "c75e004c268198947c0f172e8c39a5d8091d67bf5d42545c092e0bfbcfe71b78",
+   "bytes": 15203
+  },
+  {
+   "id": "ord_000956",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "87cef3f5495c8c5aeb912ffa905146e08efca65c66f83383540f493bfabe3d53",
+   "bytes": 2769
+  },
+  {
+   "id": "ord_000957",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "e9fc9ed8ce9a0e0d18fe41dab4ce744962f69c41d9c483f83bbdf0280e0667b4",
+   "bytes": 15023
+  },
+  {
+   "id": "ord_000958",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "692e20ba60083ab5d3d7396ab961f6bb7b659a9570ca287af943618f14770dbb",
+   "bytes": 8588
+  },
+  {
+   "id": "ord_000959",
+   "family": "somi",
+   "split": "val",
+   "sha256": "65124b65afbf59a9ac451a7aa9d3c8e2460e6f6fbcc9f7225729a21ea20c7d5e",
+   "bytes": 29049
+  },
+  {
+   "id": "ord_000961",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "6a6d7a75c8285a8abb43ab0747346efaeb5674b373c7c7245b1f218ffa55cf3e",
+   "bytes": 19318
+  },
+  {
+   "id": "ord_000962",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "d2402ad5b784ac4bc043699e56f62755a3c172749aac4e988882869879d9eb97",
+   "bytes": 2972
+  },
+  {
+   "id": "ord_000963",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "4bd3035d0ee9c73403d19ba4a59952c74c1bfa169ad002787d7bf85777cbd4d5",
+   "bytes": 25966
+  },
+  {
+   "id": "ord_000964",
+   "family": "somi",
+   "split": "train",
+   "sha256": "1559c839cd34b81e1771dbfafa0df877077a45bead57d9427ca4e974f281ab2b",
+   "bytes": 25227
+  },
+  {
+   "id": "ord_000966",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "025c323676be7fbd7ee7f8231874d1d7c29dda5205e5c087c22da00e546d54ed",
+   "bytes": 4794
+  },
+  {
+   "id": "ord_000967",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "e0aacad611da81c6ac9dfa4bd4385d4105283e1c9052f6b1514876fd6fd280b9",
+   "bytes": 22817
+  },
+  {
+   "id": "ord_000968",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "717cd566e4a5dd2a26aae60e6e15a521b74b320b87a6a0eee3b829cd75d065aa",
+   "bytes": 23012
+  },
+  {
+   "id": "ord_000969",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "1e9b4ef4563ab6de67c1654b266bd5b2cac18e12a0549bd192a67521d465808b",
+   "bytes": 2091
+  },
+  {
+   "id": "ord_000970",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "fcdc91137abd703e2797bd126ae63fb1823e8c531d02d581ce5a06a492f946b8",
+   "bytes": 30650
+  },
+  {
+   "id": "ord_000971",
+   "family": "vay_dam",
+   "split": "holdout",
+   "sha256": "1591d872a9b58c74d52a208b46419ded78af5e75da149861d3df7bd9fc1a829e",
+   "bytes": 10703
+  },
+  {
+   "id": "ord_000972",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "6e3fda2d2b6a63285bd0287392fa9020b7ec768f35bb07e8b26c80a4436d36df",
+   "bytes": 2619
+  },
+  {
+   "id": "ord_000973",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "c4e5319940336978142b673279a8cb772daee5b760c1bb1b1bc732475d7f99fc",
+   "bytes": 20363
+  },
+  {
+   "id": "ord_000974",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "690e29d5bded1c727a06eeda2e6fcca86c0a5b5223b895c1bf2389bb8c3cdb8b",
+   "bytes": 23028
+  },
+  {
+   "id": "ord_000975",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ee5c9b15d77d4b4001bf92eefd35bd7f722dd0469e1d9fd9b7d42ba524dce796",
+   "bytes": 20980
+  },
+  {
+   "id": "ord_000976",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "4f628afefb8e12c98c83e1280c7d601db0a7f42e5d40182bc4ae7c09c3b9370d",
+   "bytes": 3129
+  },
+  {
+   "id": "ord_000977",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "12fbbf7bf1b0f64f30073dbd91c7434a504e716b9a22a26c299d57bb9a93e0d1",
+   "bytes": 12276
+  },
+  {
+   "id": "ord_000978",
+   "family": "thun_polo",
+   "split": "val",
+   "sha256": "dc52ded61a825c3fcd140d46d02b085ac7afa5bee9b0c2bfd7a9e378807c002e",
+   "bytes": 16721
+  },
+  {
+   "id": "ord_000979",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "a932379c3880c886b0b2da1874f7377d0b70bf5d16a7845eb1e747c3f435c1cd",
+   "bytes": 15723
+  },
+  {
+   "id": "ord_000980",
+   "family": "vay_dam",
+   "split": "train",
+   "sha256": "c917693193926458dc9136bf08f6da70efc5075157fda07dc877102141af0f2f",
+   "bytes": 3398
+  },
+  {
+   "id": "ord_000981",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "d619e640682a65d61ed702dc9390d0a678ff5c23cfeb75e0f27bec141daf2473",
+   "bytes": 1801
+  },
+  {
+   "id": "ord_000982",
+   "family": "somi",
+   "split": "train",
+   "sha256": "2ebf8a0af5daa789ba7baa5b58b8855eaadc9f96fb284e1474dd84c33b4a1ec3",
+   "bytes": 13090
+  },
+  {
+   "id": "ord_000983",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "985b97054244756b4a845ef805c835ccd1832fdf4e276bc84181363f8710bdc4",
+   "bytes": 21909
+  },
+  {
+   "id": "ord_000984",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "305b2881e1d50d48c7aec7b4e2480ffcff758522f20d1517585919101aaaf648",
+   "bytes": 1812
+  },
+  {
+   "id": "ord_000986",
+   "family": "somi",
+   "split": "val",
+   "sha256": "43fe38eb57815c18042631f9e0b26b4387bfa0f3b4717b852a1d6b828847601e",
+   "bytes": 3075
+  },
+  {
+   "id": "ord_000987",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "64ef81db2acecbf61693c9bbe490f77efedbe9231de50b629482f919c36fb889",
+   "bytes": 2708
+  },
+  {
+   "id": "ord_000988",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "5c225bf68ff6d48ece5cc6f17bae4db2c37647959c3a49f36e6269a30196f097",
+   "bytes": 2306
+  },
+  {
+   "id": "ord_000989",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "02d1119b9745ba986c4000138839ebd6f958ca7c87dbf42499b0ec6f7729e93c",
+   "bytes": 20732
+  },
+  {
+   "id": "ord_000990",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "5358259af9906cfd9675d2b9159ec241320b565d1b964d41b3832a344145a66f",
+   "bytes": 19329
+  },
+  {
+   "id": "ord_000991",
+   "family": "thun_polo",
+   "split": "holdout",
+   "sha256": "1e49395269a25ffac82b79c226e158d3648b551fefb67c625e3cf14db9557fa8",
+   "bytes": 2734
+  },
+  {
+   "id": "ord_000992",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "6caae4a803abb4d32f86a85b5ab036ae92a5d69f134bee542a83486654c6e61c",
+   "bytes": 4058
+  },
+  {
+   "id": "ord_000993",
+   "family": "bien",
+   "split": "holdout",
+   "sha256": "312a17fc756ec13bbed100ee01dacc6e4d7f2f999d72ae029c8631ec06a44ba4",
+   "bytes": 3036
+  },
+  {
+   "id": "ord_000994",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "bdcee3ecd0314ca33ccd1083bf1f5671933e75e3b3657756e78ba07c50f3e6aa",
+   "bytes": 2732
+  },
+  {
+   "id": "ord_000995",
+   "family": "thun_polo",
+   "split": "train",
+   "sha256": "483d6ec6d8ac5843b444c51833657e153c4cd52601883f2ee4ae2ebf111ad461",
+   "bytes": 11519
+  },
+  {
+   "id": "ord_000996",
+   "family": "hoodie",
+   "split": "train",
+   "sha256": "7b6cb676c7f1cb9aab54eca90fbcacded669c63a1a59b983e02886f6e73ffce1",
+   "bytes": 2786
+  },
+  {
+   "id": "ord_000997",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "c00948c3ff8a4659cd2096820857891cc17c0639b97d2f584d9823e6d669c646",
+   "bytes": 11451
+  },
+  {
+   "id": "ord_000998",
+   "family": "vay_dam",
+   "split": "val",
+   "sha256": "125f08748c962380783f31e803180fbbb164696995fb4a2f71ad6d1a19c9ff7f",
+   "bytes": 10706
+  },
+  {
+   "id": "ord_000999",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "286e125b545992a21e5c85c04a06d9e3bd15437742387fcc3e235b7e6a048866",
+   "bytes": 20147
+  },
+  {
+   "id": "ord_001000",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "b3cf36e013be2b8de3109986a378478d0660ae825b9aa5324d49dd2d688a8554",
+   "bytes": 26775
+  },
+  {
+   "id": "ord_001001",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "eb9b8e7582058bc94644559d229018888a55e4affe64d74d1f34e19448f5c268",
+   "bytes": 20191
+  },
+  {
+   "id": "ord_001002",
+   "family": "somi",
+   "split": "val",
+   "sha256": "66f89f44c4dda93bfaeba4ec6ee0e477d636094a77d85ed97830042fc6d37080",
+   "bytes": 16916
+  },
+  {
+   "id": "ord_001003",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "0625c72c6eb5abd28625c2812a674cf64da76aa35fd8d4f7fbc436554549d037",
+   "bytes": 27273
+  },
+  {
+   "id": "ord_001004",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "b757ec93714d6b3d064338fbaf51d8016118f29669a6c00af5fcaa6c07c334d2",
+   "bytes": 26800
+  },
+  {
+   "id": "ord_001005",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "968b9098f9a490d8412f038f90c480e6b75cfa9c612adbcbf6c671122ea78fbc",
+   "bytes": 16918
+  },
+  {
+   "id": "ord_001006",
+   "family": "somi",
+   "split": "train",
+   "sha256": "e6faa4da2edcd49b2522a20430ee0bb2b03b120b1beb6ba78730df92c7226a80",
+   "bytes": 21480
+  },
+  {
+   "id": "ord_001007",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "4c321e87562524829013f731ede0c90ba6032445648a12f557dc634805749564",
+   "bytes": 27278
+  },
+  {
+   "id": "ord_001008",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "6d23cc383dab59817e3ab9cce1252d626b86c450facb93b4fdf340d0a0d8646b",
+   "bytes": 15596
+  },
+  {
+   "id": "ord_001009",
+   "family": "chinos",
+   "split": "holdout",
+   "sha256": "05659800936e6d23744341a89b1c8c19ceb47206999a3dcb766672150343c7fa",
+   "bytes": 13638
+  },
+  {
+   "id": "ord_001010",
+   "family": "somi",
+   "split": "train",
+   "sha256": "ed16234ae769d165e509c4b0e715dbbb77909d502faba85046ad32b81749214e",
+   "bytes": 21412
+  },
+  {
+   "id": "ord_001011",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "fe6a7384856b98bd59447330fa762bd110a684e1f30e554c327ea35ef3bccbb0",
+   "bytes": 22001
+  },
+  {
+   "id": "ord_001012",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "924df147ae63947ede06788c0e3f4d872164c9df0cb5b7817a2bde83b38fad11",
+   "bytes": 15573
+  },
+  {
+   "id": "ord_001013",
+   "family": "chinos",
+   "split": "train",
+   "sha256": "a1227a05c982b966f28b1ce91d108f12b3f06c3bcc6c9d9df11afd338f2a8134",
+   "bytes": 13704
+  },
+  {
+   "id": "ord_001014",
+   "family": "somi",
+   "split": "holdout",
+   "sha256": "a8dfbe358806dd930e0b1356f0d173c5d0b9a2acea1face1eb7595d9496ad976",
+   "bytes": 18940
+  },
+  {
+   "id": "ord_001015",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "a080a694b657d64858de200fd9400c38b587d6c0424939383428fb1bd08a2fc2",
+   "bytes": 16034
+  },
+  {
+   "id": "ord_001016",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "8c40f350023c05ffd943b9e345a81f89ddcc181b8fb4fe195875ae47247f247a",
+   "bytes": 11830
+  },
+  {
+   "id": "ord_001017",
+   "family": "chinos",
+   "split": "val",
+   "sha256": "fbb6d0b93a2f57774bf679cf7885cb1cec8e8fb5941f002c0eca4f80a2cf99ce",
+   "bytes": 13641
+  },
+  {
+   "id": "ord_001018",
+   "family": "somi",
+   "split": "train",
+   "sha256": "204a13532e28ee55f0fab2add1e5de4e98846fd4f56609d0d914e3acef173df0",
+   "bytes": 29771
+  },
+  {
+   "id": "ord_001019",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "1f4ff6b74f4344e89a3fe6d149a0f5cb6621fa0b46a96880abadbaaadc3da774",
+   "bytes": 26318
+  },
+  {
+   "id": "ord_001020",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "d552e1dc85f5062fe718a76d4720bde860c4bb11f1b7c8e538f824da37cf81f5",
+   "bytes": 21244
+  },
+  {
+   "id": "ord_001021",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "00e22d616b035ad58d9a404bfc57982f163ede1c05402be1ef8082a24af222b7",
+   "bytes": 31480
+  },
+  {
+   "id": "ord_001022",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "62605952f381e6aff88a3ded4218c0c2ac9de74d2ebeb0c9452d8db08624213c",
+   "bytes": 20391
+  },
+  {
+   "id": "ord_001023",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "d5af9dbec555bd743155a5c8bd536cf6af42dd848dd604b2e3948e95673ff791",
+   "bytes": 23194
+  },
+  {
+   "id": "ord_001024",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "732282bad4392f07d35ecac2d8da3546a06bb0641064a45a866480ceeeb16a41",
+   "bytes": 32719
+  },
+  {
+   "id": "ord_001025",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "72dfcbb15a2c8332fefe6aca543512fd92e47dbe38588062b70a47e8131292c0",
+   "bytes": 20242
+  },
+  {
+   "id": "ord_001026",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "fa67067eed99082abfd2e60d54232df57848a1adec9bc645babbc1ce20652b66",
+   "bytes": 23117
+  },
+  {
+   "id": "ord_001027",
+   "family": "ao_khoac",
+   "split": "val",
+   "sha256": "13844808815c1e4fd50069ef9c324a21129c2dee6d466fdffacb9e0707cfeba7",
+   "bytes": 32655
+  },
+  {
+   "id": "ord_001028",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "b63496eff8fd1e4a49d8aa3b03e3ca07a530764b7445aafc9834ebee9f78a5f6",
+   "bytes": 19033
+  },
+  {
+   "id": "ord_001029",
+   "family": "jeans5",
+   "split": "holdout",
+   "sha256": "d1570efaf0dfc8b887069d0e94c4318961dae72c43d773409cafc0c58c76a9e3",
+   "bytes": 22865
+  },
+  {
+   "id": "ord_001030",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "42f608dc02439a9ec1d35613a36ccd611c4d55c75942a53cbf22942a81bd9f86",
+   "bytes": 31531
+  },
+  {
+   "id": "ord_001031",
+   "family": "shorts",
+   "split": "train",
+   "sha256": "b52cb10634bace98b377dd3344fc03e1544c5a87f82c80cce05cdaa0c8357088",
+   "bytes": 18990
+  },
+  {
+   "id": "ord_001032",
+   "family": "jeans5",
+   "split": "val",
+   "sha256": "86e22d2c0c2e4c6de82dfadd73269b6cea8e2d02ffd9d41dabd37e219a5f8879",
+   "bytes": 23102
+  },
+  {
+   "id": "ord_001033",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "5acad614e61ffd5a8ad31b901b990fd67a5f46b5c8e43d1fdeedeb236db28783",
+   "bytes": 30942
+  },
+  {
+   "id": "ord_001034",
+   "family": "shorts",
+   "split": "holdout",
+   "sha256": "4407108dabc9bf8b8d388630844af049bc1a61e64c0444a53a578959227a56ff",
+   "bytes": 20297
+  },
+  {
+   "id": "ord_001035",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "fc254249a88d2afa4fa0275d0325c8b3598cea697d66512cbb9e24cf3d7a518d",
+   "bytes": 23017
+  },
+  {
+   "id": "ord_001036",
+   "family": "ao_khoac",
+   "split": "train",
+   "sha256": "6d2b1a187ea83f0cb838ff29c78da797514bd4c10d8a4447d38eb21d3119cc71",
+   "bytes": 32675
+  },
+  {
+   "id": "ord_001037",
+   "family": "shorts",
+   "split": "val",
+   "sha256": "ea72cd3fff32e07f8c2c61660a4b77c0393b580a35b72f25a2e8c29afd28c969",
+   "bytes": 19703
+  },
+  {
+   "id": "ord_001038",
+   "family": "jeans5",
+   "split": "train",
+   "sha256": "9cfcba05dbdadf489ff27945be3d0fe165ff850debe1eb2a6dd8e0689938a6b9",
+   "bytes": 22316
+  },
+  {
+   "id": "ord_001039",
+   "family": "ao_khoac",
+   "split": "holdout",
+   "sha256": "85df6ae312cb510601e74d28818354a11d693425b4acfb040f4c1ad6e32c3134",
+   "bytes": 32648
+  }
+ ],
+ "note": "896 đơn; 144 đơn jeans_that dựng từ rập đề train không commit, sinh lại bằng --train-dir"
+}
