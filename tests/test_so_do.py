@@ -149,6 +149,20 @@ class LoiCpp(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertEqual(r.stderr.count(" 0 lệch, 0 cặp"), 2, r.stderr)
 
+    def test_ep_hai_dau_va_co_lon(self) -> None:
+        """Ép riêng hai đầu bản vẽ vẫn cho kết quả hợp lệ, đủ số bộ, với cỡ XXL và số bộ lẻ."""
+        de = json.loads(next(JEAN.parent.glob("r01*.json")).read_text(encoding="utf-8"))
+        for huong in ("moi_bo", "mot_chieu"):
+            with self.subTest(huong), tempfile.TemporaryDirectory() as tmp:
+                don = tao_don(de, {"XS": 1, "M": 3, "XXL": 2}, huong)
+                vao, ra = Path(tmp) / "don.json", Path(tmp) / "ra.json"
+                vao.write_text(json.dumps(don), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(ra), "--time", "8", "--threads", "2"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("ép từng đoạn", r.stderr)
+                self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
+
     def test_max_l(self) -> None:
         self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])
         self.assertFalse(self.chay(don("moi_bo", max_L=100))["fits_max_L"])

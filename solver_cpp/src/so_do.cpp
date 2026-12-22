@@ -462,7 +462,7 @@ struct Marker {
 };
 
 void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, Deadline dl, double w_lo, double w_hi,
-                   double min_step, Marker& M) {
+                   double min_step, double p_end, Marker& M) {
   Rng rng(seed * 0x9E3779B97F4A7C15ULL + 11);
   SearchParams Q = P;
   Q.nen = 0;
@@ -484,7 +484,9 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
       }
       for (int t = 0; t < 30; ++t) {
         const double w = std::min(M.strip, w_lo + rng.uni() * (w_hi - w_lo));
-        const double a = std::clamp(rng.uni() * (M.strip + w) - w, 0.0, M.strip - w), b = a + w;
+        double a = std::clamp(rng.uni() * (M.strip + w) - w, 0.0, M.strip - w);
+        if (rng.uni() < p_end) a = rng.uni() < 0.5 ? 0.0 : M.strip - w;  // hai đầu bản vẽ thường thưa nhất
+        const double b = a + w;
         side.assign(n, 0);
         double w0 = 1e300, w1 = -1e300;
         for (size_t i = 0; i < n; ++i) {
@@ -579,11 +581,12 @@ struct Opts {
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
   std::string save_start, load_start;  // ghi / đọc bản vẽ ban đầu, để so các cách ép trên cùng một xuất phát
-  double win = 0.0;       // phần thời gian của bước ép dành cho "mỗi luồng ép một đoạn" (0: tắt)
+  double win = -1.0;      // phần thời gian của bước ép dành cho "mỗi luồng ép một đoạn" (0: tắt; < 0: tự chọn)
   double win_lo = 1.2, win_hi = 3.0;  // bề rộng đoạn, tính theo mảnh dài nhất
+  double win_end = 0.7;   // xác suất chọn đoạn ở một trong hai đầu bản vẽ
   int win_ni = 30;        // số vòng GLS không cải thiện trước khi bỏ một lần ép trong đoạn
   int win_strikes = 1;
-  int win_pool = 0;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
+  int win_pool = 3;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
   int nfp = 1;            // tính sẵn vùng va chạm từng cặp mảnh (0: thử va chạm trực tiếp như cũ)
   int check_nfp = 0;      // > 0: chỉ so phép thử NFP với phép thử trực tiếp ở chừng này vị trí ngẫu nhiên
@@ -737,7 +740,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
-  if (a.win > 0) {
+  // Mới đo ở hai chế độ khóa góc: +0,18 +- 0,08 điểm (8 đơn chưa dùng để chỉnh x 2 chế độ x 2 hạt giống).
+  const double win = a.win >= 0 ? a.win : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 0.5 : 0.0);
+  if (win > 0) {
     Marker M;
     M.items = starts[0].items;
     M.strip = starts[0].len + 1e-6;
@@ -753,9 +758,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     Q.pool_tries = a.win_pool;
     Q.sep_no_improve = a.win_ni;
     Q.sep_strikes = a.win_strikes;
-    const Deadline dw = after(a.win * left_s(dl));
+    const Deadline dw = after(win * left_s(dl));
     parallel([&](int k) {
-      window_worker(inst, Q, a.seed * 6151ULL + 97ULL * k, dw, a.win_lo * longest, a.win_hi * longest, a.step_mm, M);
+      window_worker(inst, Q, a.seed * 6151ULL + 97ULL * k, dw, a.win_lo * longest, a.win_hi * longest, a.step_mm, a.win_end, M);
     });
     log("ép từng đoạn: %d lượt, %d thành công, %d bỏ vì trùng, rút %.1f mm, còn %.1f (%.2f%%)", M.tries, M.wins, M.stale,
         M.gain, M.strip, 100 * total / inst.W / M.strip);
@@ -819,6 +824,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--win") a.win = std::atof(val());
     else if (k == "--win-lo") a.win_lo = std::atof(val());
     else if (k == "--win-hi") a.win_hi = std::atof(val());
+    else if (k == "--win-dau") a.win_end = std::atof(val());
     else if (k == "--win-ni") a.win_ni = std::atoi(val());
     else if (k == "--win-strikes") a.win_strikes = std::atoi(val());
     else if (k == "--win-pool") a.win_pool = std::atoi(val());
