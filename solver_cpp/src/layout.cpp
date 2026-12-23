@@ -11,6 +11,11 @@ uint64_t pair_key(int i, int j) {
   return (static_cast<uint64_t>(static_cast<uint32_t>(i)) << 32) | static_cast<uint32_t>(j);
 }
 
+// Weight key of (item, defect). Item indices never reach 2^31, so the top bit keeps it apart from pair_key.
+uint64_t defect_key(int i, int d) {
+  return (1ULL << 63) | (static_cast<uint64_t>(static_cast<uint32_t>(i)) << 32) | static_cast<uint32_t>(d);
+}
+
 struct NearEdge {
   double rx, ry, sx, sy;
   double cdx, cdy, inv_cd2;
@@ -171,7 +176,7 @@ bool conflict(const Placed& a, const Placed& b, double g) {
 // Smooth penetration measure between the pole covers (sparrow-style decay keeps it positive).
 // Single precision relative to a's first pole, laid out so the inner loop vectorises.
 double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
-  constexpr size_t kMax = 32;
+  constexpr size_t kMax = kMaxPoles;
   const size_t na = a.poles.size(), nb = b.poles.size();
   if (na == 0 || nb == 0) return 0.0;
   if (nb > kMax) {
@@ -256,7 +261,8 @@ void Grid::erase(int id, const Box& b) {
   }
 }
 
-Layout::Layout(const Instance& inst, double strip_len) : strip(strip_len), inst_(&inst) {
+Layout::Layout(const Instance& inst, double strip_len)
+    : strip(strip_len), inst_(&inst), defect_gap_(inst.search_defect_gap()) {
   double sum = 0;
   int cnt = 0;
   for (const PieceType& t : inst.types) {
@@ -281,7 +287,28 @@ double Layout::weight(int i, int j) const {
   return it == w_.end() ? 1.0 : it->second;
 }
 
+double Layout::weight_def(int i, int d) const {
+  if (w_.empty()) return 1.0;
+  auto it = w_.find(defect_key(i, d));
+  return it == w_.end() ? 1.0 : it->second;
+}
+
+int Layout::hit_defect(const Placed& cand) const {
+  const std::vector<Placed>& defs = inst_->defects;
+  for (size_t d = 0; d < defs.size(); ++d)
+    if (conflict(cand, defs[d], defect_gap_)) return static_cast<int>(d);
+  return -1;
+}
+
 void Layout::link(int i) {
+  for (size_t d = 0; d < inst_->defects.size(); ++d) {
+    const Placed& def = inst_->defects[d];
+    if (!conflict(geo[i], def, defect_gap_)) continue;
+    const double o = overlap_proxy(geo[i], def, defect_gap_);
+    def_coll_[i].push_back({static_cast<int>(d), o});
+    total_ov_ += o;
+    ++npairs_;
+  }
   images(geo[i], [&](const Placed& a) {  // a pair touching through two images is recorded twice
     const uint32_t s = next_stamp();
     grid_.query(inflate(a.box, kGap), [&](int j) {
@@ -313,6 +340,12 @@ void Layout::unlink(int i) {
     --npairs_;
   }
   coll_[i].clear();
+  for (const auto& [d, o] : def_coll_[i]) {
+    (void)d;
+    total_ov_ -= o;
+    --npairs_;
+  }
+  def_coll_[i].clear();
   if (npairs_ == 0) total_ov_ = 0;
 }
 
@@ -322,6 +355,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   items = its;
   geo.resize(items.size());
   coll_.assign(items.size(), {});
+  def_coll_.assign(items.size(), {});
   stamp_.assign(items.size(), 0u);
   total_ov_ = 0;
   npairs_ = 0;
@@ -340,6 +374,7 @@ int Layout::add(int type, const Pose& p, const Placed& g) {
   geo.push_back(g);
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   coll_.emplace_back();
+  def_coll_.emplace_back();
   stamp_.push_back(0u);
   grid_.insert(i, g.box);
   link(i);
@@ -358,6 +393,13 @@ void Layout::set_pose(int i, const Pose& p, const Placed& g) {
 
 double Layout::eval(int i, const Placed& cand, double upper) const {
   double cost = 0;
+  for (size_t d = 0; d < inst_->defects.size(); ++d) {
+    const Placed& def = inst_->defects[d];
+    if (!conflict(cand, def, defect_gap_)) continue;
+    const double w = weight_def(i, static_cast<int>(d));
+    cost += w * overlap_proxy(cand, def, defect_gap_, (upper - cost) / w);
+    if (cost > upper) return cost;
+  }
   images(cand, [&](const Placed& c) {
     const uint32_t s = next_stamp();
     return grid_.query(inflate(c.box, kGap), [&](int j) {
@@ -373,6 +415,7 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
 }
 
 bool Layout::is_free(int i, const Placed& cand) const {
+  if (hit_defect(cand) >= 0) return false;
   return !images(cand, [&](const Placed& c) {
     const uint32_t s = next_stamp();
     return grid_.query(inflate(c.box, kGap), [&](int j) {
@@ -394,7 +437,13 @@ void Layout::update_weights(double ml, double mu, double decay) {
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
       if (static_cast<int>(i) < j) maxo = std::max(maxo, o);
+  for (const auto& dc : def_coll_)
+    for (const auto& hit : dc) maxo = std::max(maxo, hit.second);
   std::vector<std::pair<uint64_t, double>> hot;
+  for (size_t i = 0; i < def_coll_.size(); ++i)
+    for (const auto& [d, o] : def_coll_[i])
+      hot.push_back({defect_key(static_cast<int>(i), d),
+                     weight_def(static_cast<int>(i), d) * (ml + (mu - ml) * (maxo > 0 ? o / maxo : 1.0))});
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
       if (static_cast<int>(i) < j)

@@ -25,7 +25,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 struct Args {
-  std::string in, out = "-", report;
+  std::string in, out = "-", report, piece_rules, defects;
+  double repeat_x = -1, repeat_y = -1, repeat_tol = -1;  // >= 0: overrides pattern_repeat of the input
   double time = 100.0;
   int threads = 0;
   uint64_t seed = 1;
@@ -89,6 +90,10 @@ void usage() {
                "  --grain    fabric grain: pieces keep their original orientation or turn 180 degrees (MR2 mode)\n"
                "  --one-way  napped fabric: like --grain, but pieces keep their original orientation only (no 180)\n"
                "  --tilt DEG with --grain or --one-way: pieces may also turn by exactly -DEG or +DEG (0 < DEG <= 15)\n"
+               "  --piece-rules PATH  JSON file overriding per-piece allowed_angles (degrees CCW)\n"
+               "  --defects PATH  JSON file with the forbidden zones: [[x0,y0,x1,y1], ...] or {\"defects\":[...],\"defect_gap\":G}\n"
+               "  --repeat-x P, --repeat-y P, --repeat-tol T  fabric pattern repeat and tolerance in mm (0 = free axis);\n"
+               "             pieces with the same match_group are kept in phase, override pattern_repeat of the input\n"
                "  --gap G    gap in mm kept between any two written pieces (1.0001 <= G <= 100, up to 1e-7 rounding)\n"
                "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
@@ -124,8 +129,13 @@ bool parse_args(int argc, char** argv, Args& a) {
       if (a.config < 0) return false;
     }
     else if (s == "--report") { const char* v = next(); if (!v) return false; a.report = v; }
-    else if (s == "--grain") { a.params.grain = true; a.pairs = false; }
-    else if (s == "--one-way") { a.params.grain = a.params.one_way = true; a.pairs = false; }
+    else if (s == "--piece-rules") { const char* v = next(); if (!v) return false; a.piece_rules = v; }
+    else if (s == "--defects") { const char* v = next(); if (!v) return false; a.defects = v; }
+    else if (s == "--repeat-x") { if (!parse_number(next(), a.repeat_x) || a.repeat_x < 0) return false; }
+    else if (s == "--repeat-y") { if (!parse_number(next(), a.repeat_y) || a.repeat_y < 0) return false; }
+    else if (s == "--repeat-tol") { if (!parse_number(next(), a.repeat_tol) || a.repeat_tol < 0) return false; }
+    else if (s == "--grain") { a.params.grain = true; }
+    else if (s == "--one-way") { a.params.grain = a.params.one_way = true; }
     else if (s == "--tilt") {
       double deg = 0;
       if (!parse_number(next(), deg) || !(deg > 0.0 && deg <= 15.0)) return false;
@@ -172,7 +182,7 @@ void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64
       Searcher S(pr->inst, P, seed, dl);
       Layout L(pr->inst, inst.L);
       S.minimize_pool(L, pair_pool(*pr, tile.k));
-      tile = {tile.k, L.max_x() + kEdge, expand_pairs(*pr, L.items), false, true};
+      tile = {tile.k, L.max_x() + kEdge, expand_pairs(*pr, L.items, P.grain, P.one_way, P.tilt), false, true};
       return;
     }
     Searcher S(inst, P, seed, dl);
@@ -286,7 +296,8 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
   const std::vector<int> ks = tile_sizes(inst, n_ub, a.tile_mm);
   Pairing pr;
   if (a.pairs && threads >= 2) {  // capped: it runs before any tile is packed
-    pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time));
+    pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time), a.params.grain, a.params.one_way,
+                    a.params.tilt);
     if (!a.quiet) {
       size_t groups = 0;
       for (const auto& p : pr.parts) groups += p.size() > 2;
@@ -308,6 +319,7 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
 
 void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, int n_ub, Shared& sh,
                  int id, bool log, bool stats, Clock::time_point t0) {
+  P.pattern_variant = id;
   Searcher S(inst, P, seed, dl);
   Layout L(inst, inst.L);
   int n = -1;
@@ -352,36 +364,81 @@ struct SetCand {
   std::vector<Item> items;
   double len = 1e18;
   bool paired = false;
+  bool used_tilt = false;
 };
 
-// MR2 Stage 1: pack exactly `n` sets into the shortest strip (any length). Half of the workers use
-// single pieces, half use nesting pairs as rigid items (when available) and then expand them back to
-// individual pieces ready for Stage 2 refinement.
+// MR2 Stage 1: pack exactly `n` sets into the shortest strip (any length).
+// Launches single-piece workers immediately while building grain-aware pairs concurrently on the
+// main thread so no cores sit idle; diversifies BLF order and preserves the tilt=0 subspace.
 std::vector<SetCand> sets_stage1(const Instance& inst, const Args& a, int n, int threads, Deadline dl,
                                  Clock::time_point t0) {
-  Pairing pr;
-  if (a.pairs && threads >= 2) pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time));
-  const bool have_pairs = !pr.parts.empty();
+  struct WorkerSpec {
+    bool want_pairs = false;
+    bool zero_tilt = false;
+    int order_mode = 0;
+  };
+  const bool try_pairs = a.pairs && threads >= 2;
+  std::vector<WorkerSpec> specs(static_cast<size_t>(threads));
+  const bool split_tilt = a.params.tilt > 0.0 && threads >= 2;
+  auto assign_group = [&](int start, int cnt, bool zero_tilt) {
+    // In one-way mode, 0-deg-only pairs are rarer/less flexible than 0/180 interlocking pairs:
+    // dedicate at most 1/4 of group workers to pairs so 3/4 explore single-piece layouts.
+    const int n_pairs = !try_pairs || cnt < 2 ? 0 : (a.params.one_way ? std::max(1, cnt / 4) : cnt / 2);
+    const int n_single = cnt - n_pairs;
+    int s_idx = 0, p_idx = 0;
+    // Order modes for single workers: prioritize baseline area (0) + perim/fill (3), then height/width/noisy.
+    static constexpr int kSingleOrds[8] = {0, 3, 1, 2, 0, 4, 5, 6};
+    for (int j = 0; j < cnt; ++j) {
+      const int k = start + j;
+      specs[k].zero_tilt = zero_tilt;
+      if (j < n_single) {
+        specs[k].want_pairs = false;
+        specs[k].order_mode = s_idx < 8 ? kSingleOrds[s_idx] : (4 + s_idx);
+        ++s_idx;
+      } else {
+        specs[k].want_pairs = true;
+        specs[k].order_mode = p_idx;
+        ++p_idx;
+      }
+    }
+  };
+  if (split_tilt) {
+    const int n_zero = threads / 2;
+    assign_group(0, n_zero, true);
+    assign_group(n_zero, threads - n_zero, false);
+  } else {
+    assign_group(0, threads, false);
+  }
+
   std::vector<SetCand> res(threads);
   std::vector<std::thread> pool;
-  for (int k = 0; k < threads; ++k)
-    pool.emplace_back([&, k]() {
+  pool.reserve(static_cast<size_t>(threads));
+  Pairing pr;
+  auto launch_worker = [&](int k, bool use_pairs, int ord) {
+    pool.emplace_back([&, k, use_pairs, ord]() {
       try {
+        const WorkerSpec& sp = specs[k];
+        SearchParams P = a.params;
+        if (sp.zero_tilt) P.tilt = 0.0;
+        P.order_mode = ord;
+        P.pattern_variant = k;
+        if (P.grain) P.y_dir = (k & 1) ? -1 : 1;
         const uint64_t seed = a.seed * 1000003ULL + k;
         Layout L(inst, inst.L);
-        if (have_pairs && k % 2 == 1) {
-          Searcher S(pr.inst, a.params, seed, dl);
+        res[k].used_tilt = P.tilt > 0.0;
+        if (use_pairs) {
+          Searcher S(pr.inst, P, seed, dl);
           Layout LP(pr.inst, inst.L);
           S.minimize_pool(LP, pair_pool(pr, n));
-          L.rebuild(expand_pairs(pr, LP.items), inst.L);
+          L.rebuild(expand_pairs(pr, LP.items, P.grain, P.one_way, P.tilt), inst.L);
           L.strip = L.max_x() + kEdge;
           if (L.n_pairs() > 0) {
-            Searcher Sfix(inst, a.params, seed + 7, Deadline{Clock::now() + std::chrono::milliseconds(300)});
+            Searcher Sfix(inst, P, seed + 7, Deadline{Clock::now() + std::chrono::milliseconds(300)});
             Sfix.separate(L);
           }
           res[k].paired = true;
         } else {
-          Searcher S(inst, a.params, seed, dl);
+          Searcher S(inst, P, seed, dl);
           S.minimize_strip(L, n);
         }
         if (L.n_pairs() == 0 && !L.items.empty()) {
@@ -392,47 +449,137 @@ std::vector<SetCand> sets_stage1(const Instance& inst, const Args& a, int n, int
         std::fprintf(stderr, "worker %d stopped: %s\n", k, e.what());
       }
     });
+  };
+
+  // Start single-piece workers immediately while building pairs concurrently on the main thread.
+  for (int k = 0; k < threads; ++k)
+    if (!specs[k].want_pairs) launch_worker(k, false, specs[k].order_mode);
+
+  if (try_pairs) {
+    pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(0.45, 0.08 * a.time), a.params.grain, a.params.one_way,
+                    a.params.tilt);
+  }
+  const bool have_pairs = !pr.parts.empty();
+
+  // Launch paired workers (or fallback single workers with distinct order modes if no pairs formed).
+  int fallback_ord = 4;
+  for (int k = 0; k < threads; ++k) {
+    if (!specs[k].want_pairs) continue;
+    const int ord = have_pairs ? specs[k].order_mode : (fallback_ord++);
+    specs[k].order_mode = ord;
+    launch_worker(k, have_pairs, ord);
+  }
   for (auto& th : pool) th.join();
   for (int k = 0; k < threads; ++k) {
     if (!a.quiet)
-      std::fprintf(stderr, "[%6.2fs] stage1 worker %d (%s): length %.1f\n", seconds_since(t0), k,
-                   res[k].paired ? "pairs" : "single", res[k].len);
+      std::fprintf(stderr, "[%6.2fs] stage1 worker %d (%s%s, ord=%d): length %.1f\n", seconds_since(t0), k,
+                   res[k].paired ? "pairs" : "single", res[k].used_tilt ? ",tilt" : "", specs[k].order_mode,
+                   res[k].len);
   }
   std::sort(res.begin(), res.end(), [](const SetCand& u, const SetCand& v) { return u.len < v.len; });
   return res;
 }
 
 // MR2 Stage 2: continue shrinking the best feasible Stage 1 candidate(s) on individual pieces until dl.
-// Expands paired layouts get individual-piece refinement here, and threads focus on the strongest basin(s).
+// Keeps at least 1 worker on the best paired candidate (within 1.05 * best) when threads >= 4 without
+// starving the main focus_tol basin, and when --tilt > 0 runs a tilt=0 / tilt>0 portfolio.
 std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::vector<SetCand>& cands,
                               int threads, Deadline dl, Clock::time_point t0) {
+  const size_t max_close = static_cast<size_t>(std::max(2, threads / 2));
   std::vector<const SetCand*> close;
   for (const SetCand& c : cands) {
     if (c.items.empty()) continue;
-    if (close.empty() || c.len <= close[0]->len * a.focus_tol) close.push_back(&c);
+    if (close.empty() || (close.size() < max_close && c.len <= close[0]->len * a.focus_tol)) close.push_back(&c);
   }
   if (close.empty()) return {};
+  const double best_s1 = close[0]->len;
+  const SetCand* extra_paired = nullptr;
+  if (threads >= 4) {
+    bool has_paired = false;
+    for (const SetCand* c : close)
+      if (c->paired) has_paired = true;
+    if (!has_paired) {
+      for (const SetCand& c : cands) {
+        if (!c.items.empty() && c.paired) {
+          if (c.len <= best_s1 * 1.05) extra_paired = &c;
+          break;
+        }
+      }
+    }
+  }
   if (dl.expired()) return close[0]->items;
+
+  const bool split_tilt = a.params.tilt > 0.0 && threads >= 2;
+  const int n_zero = split_tilt ? std::max(1, threads / 2) : 0;
+  const size_t max_close_zero = static_cast<size_t>(std::max(2, n_zero / 2));
+  std::vector<const SetCand*> close_zero, tilt_seeds;
+  const SetCand* extra_paired_zero = nullptr;
+  if (split_tilt) {
+    for (const SetCand& c : cands) {
+      if (c.items.empty() || c.used_tilt) continue;
+      if (close_zero.empty() || (close_zero.size() < max_close_zero && c.len <= close_zero[0]->len * a.focus_tol))
+        close_zero.push_back(&c);
+    }
+    if (threads >= 4 && !close_zero.empty()) {
+      bool has_paired = false;
+      for (const SetCand* c : close_zero)
+        if (c->paired) has_paired = true;
+      if (!has_paired) {
+        for (const SetCand& c : cands) {
+          if (!c.items.empty() && !c.used_tilt && c.paired) {
+            if (c.len <= close_zero[0]->len * 1.05) extra_paired_zero = &c;
+            break;
+          }
+        }
+      }
+    }
+    tilt_seeds = close;
+    if (!close_zero.empty() && close_zero[0]->len <= best_s1 * 1.05 &&
+        std::find(tilt_seeds.begin(), tilt_seeds.end(), close_zero[0]) == tilt_seeds.end()) {
+      tilt_seeds.insert(tilt_seeds.begin() + std::min<size_t>(1, tilt_seeds.size()), close_zero[0]);
+    }
+  }
 
   std::vector<SetCand> res(threads);
   std::vector<std::thread> pool;
   for (int k = 0; k < threads; ++k)
     pool.emplace_back([&, k]() {
       try {
-        const SetCand& src = *close[static_cast<size_t>(k) % close.size()];
+        SearchParams P = a.params;
+        P.order_mode = 0;
+        P.pattern_variant = k;
+        if (P.grain) P.y_dir = (k & 1) ? -1 : 1;
+        const SetCand* src_ptr = nullptr;
+        if (split_tilt) {
+          if (k < n_zero) {
+            const auto& zpool = (!close_zero.empty() && close_zero[0]->len <= best_s1 * 1.05) ? close_zero : close;
+            if (extra_paired_zero && k == n_zero - 1 && n_zero >= 2) src_ptr = extra_paired_zero;
+            else src_ptr = zpool[static_cast<size_t>(k) % zpool.size()];
+            P.tilt = src_ptr->used_tilt ? a.params.tilt : 0.0;
+          } else {
+            if (extra_paired && k == threads - 1 && threads - n_zero >= 2) src_ptr = extra_paired;
+            else src_ptr = tilt_seeds[static_cast<size_t>(k - n_zero) % tilt_seeds.size()];
+          }
+        } else {
+          const int n_ep = (!a.params.one_way && threads >= 6) ? 2 : 1;
+          if (extra_paired && k >= threads - n_ep) src_ptr = extra_paired;
+          else src_ptr = close[static_cast<size_t>(k) % close.size()];
+        }
+        const SetCand& src = *src_ptr;
         const uint64_t seed = a.seed * 1000003ULL + 104729ULL + k;
         Layout L(inst, src.len);
         L.rebuild(src.items, src.len);
-        Searcher S(inst, a.params, seed, dl);
+        Searcher S(inst, P, seed, dl);
         // Paired layouts were just expanded into individual pieces and may still have quick gains
         // from slightly larger steps; already-converged single layouts resume near shrink_min.
-        const double s0 = src.paired ? std::min(a.params.shrink_init, 4.0 * a.params.shrink_min)
-                                     : std::min(a.params.shrink_init, 2.0 * a.params.shrink_min);
+        const double s0 = src.paired ? std::min(P.shrink_init, 4.0 * P.shrink_min)
+                                     : std::min(P.shrink_init, 2.0 * P.shrink_min);
         S.continue_strip(L, s0);
         if (L.n_pairs() == 0 && !L.items.empty()) {
           res[k].items = std::move(L.items);
           res[k].len = L.max_x() + kEdge;
           res[k].paired = src.paired;
+          res[k].used_tilt = src.used_tilt || P.tilt > 0.0;
         }
       } catch (const std::exception& e) {
         std::fprintf(stderr, "stage2 worker %d stopped: %s\n", k, e.what());
@@ -443,8 +590,8 @@ std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::ve
   double best_len = close[0]->len;
   for (int k = 0; k < threads; ++k) {
     if (!a.quiet)
-      std::fprintf(stderr, "[%6.2fs] stage2 worker %d (from %s): length %.1f\n", seconds_since(t0), k,
-                   res[k].paired ? "pairs" : "single", res[k].len);
+      std::fprintf(stderr, "[%6.2fs] stage2 worker %d (from %s%s): length %.1f\n", seconds_since(t0), k,
+                   res[k].paired ? "pairs" : "single", res[k].used_tilt ? ",tilt" : "", res[k].len);
     if (!res[k].items.empty() && res[k].len < best_len) {
       best_len = res[k].len;
       best_items = &res[k].items;
@@ -522,23 +669,54 @@ int main(int argc, char** argv) {
   Instance inst;
   try {
     inst = load_instance(a.in);
+    if (!a.piece_rules.empty()) {
+      const std::vector<std::string> unknown = load_piece_rules(inst, a.piece_rules);
+      if (!a.quiet && !unknown.empty())
+        std::fprintf(stderr, "warning: %zu unknown piece id(s) in %s\n", unknown.size(), a.piece_rules.c_str());
+    }
+    if (!a.defects.empty()) load_defects(inst, a.defects);
+    if (a.repeat_x >= 0) inst.repeat_x = a.repeat_x;
+    if (a.repeat_y >= 0) inst.repeat_y = a.repeat_y;
+    if (a.repeat_tol >= 0) inst.repeat_tol = a.repeat_tol;
+    if (inst.has_piece_angles || inst.has_pattern_repeat()) {
+      a.params.grain = true;
+      a.params.free_rotation = false;
+    }
+    if (inst.has_pattern_repeat() || !inst.defects.empty()) {
+      // copied or shifted blocks would land on the defects and leave the phase of the pattern
+      a.periodic = false;
+      a.tile_frac = 0.0;
+      a.block = 0;
+    }
     if (a.sets == 0 && inst.min_length && inst.demand_sets > 0) a.sets = inst.demand_sets;
+    auto apply_mr2_prep = [&](PrepParams& pp) {
+      if (!a.custom_shrink_init) a.params.shrink_init = 0.007;
+      if (!a.custom_shrink_min) a.params.shrink_min = 0.0005;
+      pp.pole_stop_frac = 0.17;
+    };
     PrepParams pp;
-    preprocess(inst, pp);
-    // Both models were trained on features of the default preprocessing; rot_w survives a re-run.
-    if (a.ml) apply_rotation_prior(inst);
-    if (a.ml || a.config >= 0) {
-      double gain = 0;
-      const int c = a.config >= 0 ? a.config : (a.sets > 0 ? config_index("fine") : choose_config(inst, &gain));
+    const bool direct_mr2_grain = (a.sets > 0 && a.params.grain && (a.ml || a.config >= 0));
+    if (direct_mr2_grain) {
+      // Grain mode does not use learned rotation priors and MR2 chooses `fine` directly: preprocess once.
+      const int c = a.config >= 0 ? a.config : config_index("fine");
       apply_config(c, pp, a.params);
-      if (a.sets > 0 && a.config < 0) {
-        // Tuned on mr2_split.json phat_trien (75 pairs, N=5,10): finer shrink steps suit longer MR2 strips.
-        if (!a.custom_shrink_init) a.params.shrink_init = 0.007;
-        if (!a.custom_shrink_min) a.params.shrink_min = 0.0005;
-      }
-      if (c != 0) preprocess(inst, pp);
+      if (a.config < 0) apply_mr2_prep(pp);
+      preprocess(inst, pp);
       a.prep = pp;
-      if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
+      if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain +0.0000)\n", config_name(c));
+    } else {
+      preprocess(inst, pp);
+      // Both models were trained on features of the default preprocessing; rot_w survives a re-run.
+      if (a.ml) apply_rotation_prior(inst);
+      if (a.ml || a.config >= 0) {
+        double gain = 0;
+        const int c = a.config >= 0 ? a.config : (a.sets > 0 ? config_index("fine") : choose_config(inst, &gain));
+        apply_config(c, pp, a.params);
+        if (a.sets > 0 && a.config < 0) apply_mr2_prep(pp);
+        if (c != 0) preprocess(inst, pp);
+        a.prep = pp;
+        if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
+      }
     }
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
@@ -567,7 +745,7 @@ int main(int argc, char** argv) {
   const int n_ub = impossible ? 0 : static_cast<int>(std::min(1e7, std::floor(inst.L * inst.W / inst.set_area)));
 
   std::vector<Item> best;
-  const bool allow_nudge = !a.params.grain;
+  const bool allow_nudge = !a.params.grain && !inst.has_piece_angles && !inst.has_pattern_repeat();
   if (a.sets > 0) {
     if (impossible) {
       write_solution(a.out, inst, {});

@@ -2,6 +2,7 @@
 // loop that turns a feasible n-set layout into an (n+1)-set layout.
 #pragma once
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -49,6 +50,11 @@ struct SearchParams {
   bool one_way = false;        // with grain: napped fabric, the 180 degree turn is forbidden too
   double tilt = 0.0;           // with grain: > 0 also allows the grain angles turned by exactly +-tilt (radians)
   bool compaction = true;      // left-bottom gravity pass after every successful separation
+  int y_dir = 1;               // with grain: +1 pieces lean on y = 0, -1 on y = W (varied between workers)
+  bool deep_compact = true;    // with grain: two gravity passes, straight-left bisection, tail pieces re-seated
+  bool ruin_more = true;       // with grain: ruin-and-recreate for two-way fabric and inside persist too
+  int pattern_variant = 0;     // pattern repeat: 0 prefers phase (0, 0), others draw their own phases
+  int order_mode = 0;          // MR2 BLF placement order: 0 area, 1 height, 2 width, 3 perim/fill, 4+ noisy area
 };
 
 struct SearchStats {
@@ -74,23 +80,66 @@ class Searcher {
   const SearchStats& stats() const { return st_; }
 
  private:
+  struct GrainPose {
+    double th = 0;
+    Placed base;
+    double w = 0, h = 0;
+    bool fits_w = false;
+    Vec origin_off;  // image of the input origin (0, 0) relative to the pose: (tx, ty) = (x, y) - origin_off
+  };
+
   SearchStats st_;
   const Instance& inst_;
   SearchParams P_;
   Rng rng_;
   Deadline dl_;
+  int y_dir_;                 // side the pieces currently lean on (P_.y_dir, alternated by compact)
+  std::vector<double> fill_;  // grain: area / bounding-box area per type
+  bool deep_ = false;         // P_.deep_compact / P_.ruin_more in effect for the current pieces (choose_effort)
+  bool ruin_ = false;
   Placed tmp_, best_g_, cand_;
+  std::vector<std::vector<GrainPose>> grain_cache_;
+  bool pat_ = false;        // the fabric pattern constrains the pieces with a match_group
+  double half_tol_ = 0;     // allowed distance to the phase of the group (any two pieces: twice that)
+  std::vector<Vec> phase_;  // per match group: phase of (tx, ty) modulo the pattern repeat
 
+  bool own_angles(int type) const { return !inst_.types[type].allowed_angles.empty(); }
+  bool can_rotate(const PieceType& t) const { return !t.circle && P_.free_rotation && t.allowed_angles.empty(); }
+  double y_cost(double y0, double y1) const { return y_dir_ > 0 ? 0.01 * y0 : 0.01 * (inst_.W - y1); }
+  bool locked(const PieceType& t) const { return pat_ && t.match_group >= 0; }
+  static Vec origin_offset(const PieceType& t, double th) {
+    const double phi = th + t.theta0;
+    return rotate(t.centroid, std::cos(phi), std::sin(phi));
+  }
+  // Moves the shift (dx, dy) of a locked piece, now at pose p with box b, to the nearest one that is in
+  // phase and keeps the piece in [0, x_hi] x [0, W]; dir +1 / -1: only shifts not below / above the given
+  // one (after the container clamp). False, with (dx, dy) untouched, if there is none.
+  bool snap_shift(const PieceType& t, const Vec& off, const Pose& p, const Box& b, double x_hi, double& dx,
+                  double& dy, int dir_x = 0, int dir_y = 0) const;
+  void choose_phases();
+  void sync_phases(const Layout& L);  // takes over the phases of a layout made by another Searcher
   double choose_angle(const PieceType& t);
+  int choose_grain_idx(int type);
+  int find_grain_idx(int type, double th) const;
+  int other_angle_idx(int type, int ai);
+  int flip_180_idx(int type, int ai);
+  int change_tilt_idx(int type, int ai);
   bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);
-  bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
+  bool shift_container(const PieceType& t, const Placed& src, const Layout& L, double dx, double dy, Pose& p,
+                       Placed& g);
+  // self: item of L being re-seated (fewer samples, neighbours anywhere), -1 for a new item.
+  void contact_candidates(const Layout& L, int type, double front, Pose& best, double& best_obj, int self = -1);
   void place_lbf(Layout& L, int type, double& front);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
-  void compact(Layout& L);
+  void choose_effort(const std::vector<int>& types);  // sets deep_ and ruin_ for the pieces to be packed
+  void compact(Layout& L, bool full = true);  // full = false: a single gravity pass
+  double gravity_pass(Layout& L);  // slides every item once; returns the total distance moved
+  void reseat_tail(Layout& L);
   void disrupt(Layout& T);
   bool swap_large(Layout& T);
+  bool ruin_recreate(Layout& T);
   bool persist(Layout& T);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
-  void squeeze(Layout& L, double new_strip);
+  bool squeeze(Layout& L, double new_strip);  // false (L unchanged) if a locked piece has no place left
 };

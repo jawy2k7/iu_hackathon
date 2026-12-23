@@ -159,10 +159,35 @@ MPLCONFIGDIR=/tmp/mpl uv run --offline --with matplotlib python scripts/do_gd3.p
 
 ---
 
+### 5.4. Nâng cấp doanh nghiệp PPJ — Wave 1 (`C1 + C2 + C3`) & đối chứng `PPJ-Bench v1`
+
+Wave 1 tích hợp đồng bộ 3 lớp (đã kiểm duyệt chéo, `205/205` unittest + E2E C1+C2+C3 + `12/12` gói sạch giấy phép):
+- **Lõi C++ `solver_cpp/` (`C1`)**: hỗ trợ góc canh sợi riêng từng chi tiết (`allowed_angles` trong JSON + cờ CLI `--piece-rules`), mở rộng ghép cặp lồng hốc lõm (`fill < 0,72`, `grid_n = 9`), đặt tiếp xúc `contact_candidates()`, nén dải theo mật độ trục X 32 ô, đa dạng chiều ép `y_dir = ±1`, gỡ `swap_large()` giữa `separate()`. Ablation thực nghiệm đã loại bỏ các cơ chế gây chậm/tụt (`4-diag refine`, `kTipPenalty`, phình pole); giữ nguyên 100% tương thích ngược chế độ thi gốc (`a.sets == 0`, `set_000000` đạt **`n = 31`**).
+- **Quy tắc PPJ & kế hoạch đa cuộn (`C2`)**: 6 trường mới trên `CauHinh` (`goc_chi_tiet`, `chu_ky_soc_x/y`, `dung_sai_soc`, `nhom_canh_soc`, `vung_loi_vai`), dataclass `CuonVai`/`NhomDoCo`, phân nhóm độ co Denim (`phan_nhom_do_co`, `chia_don_theo_nhom_do_co`), chia đơn đa khổ cuộn & lô màu CP-SAT (`chon_ke_hoach_da_kho`, `phan_bo_cuon_vai`, `toi_uu_da_cuon`, chia sẻ giác giữa lô màu — thực đo PO 560 quần Denim đạt `788,942 m`, đầu cây dư `0,88%`, `0` lỗi), kiểm định vector `kiem_vung_loi_vai`, `kiem_canh_soc` (wrap-around chu kỳ), `kiem_tra_da_cuon`.
+- **CAD AAMA, CNC, ERP/CLI & Web UI (`C3`)**:
+  - `doc_rap.py`: V/T-notch polyline layer `4`, mở đôi fold line trước khi giác, `ma_vai` (`CHINH`/`LOT`/`KEO`) + `tach_rap_theo_ma_vai`, đọc file nhảy size `.rul` (`doc_rap_kem_rul`), tự sửa đa giác tự cắt phình ra ngoài (`lam_sach_tu_cat_phinh_ngoai`, cờ `tu_sua_tu_cat`).
+  - `xuat.py`: tối ưu thứ tự cắt CNC theo cửa sổ 1800 mm (`toi_uu_thu_tu_cat_cnc`, NN + 2-opt, giảm chạy không tải **`58,66–65,42%`**) & xuất ISO `.cut` (`xuat_iso_cut`).
+  - `erp.py`, `__main__.py` & `web/`: báo giá nhanh `chay_pre_costing()` (`<60s`, so nhiều khổ), đối chứng `doi_chung_shadow_mode()` (nhập số liệu hoặc đọc DXF xưởng), 6 cờ CLI mới (`--piece-rules` ở `nest`; `--tu-sua-tu-cat`, `--rul`, `--ma-vai`, `--xuat-cut`, `--pre-costing`, `--goc-chi-tiet` ở `python -m giac`), và API/UI mới (`POST /api/precosting`, `POST /api/shadow-compare`, `POST /api/plan/multi-roll`, `POST /api/export` `dinh_dang="cut"`, vẽ vùng lỗi vải & lưới sọc trên SVG).
+
+**Đối chứng `PPJ-Bench v1` Track 2 (PPJ-Core, 3 seed, 8 luồng, `285/285` PASS `verifier.py`, khe $\ge 1{,}0005\text{ mm}$):**
+
+| Chế độ canh sợi | Trước (`sau_toi_uu`) | Sau (`wave1`) | Chênh hiệu suất | Phạt vải (vs 2c) Trước → Sau |
+|---|---:|---:|---:|---:|
+| 2 chiều (`0°/180°`) | 84,65% | **85,00%** | **`+0,35 đ%`** | `+0,00% → +0,00%` |
+| Nghiêng `±1°` | 84,44% | **84,88%** | **`+0,44 đ%`** | `+0,25% → +0,15%` |
+| Nghiêng `±2°` | 84,51% | **85,04%** | **`+0,53 đ%`** | `+0,15% → -0,06%` |
+| Nghiêng `±3°` | 84,48% | **84,94%** | **`+0,46 đ%`** | `+0,18% → +0,07%` |
+| Cùng chiều áo | 83,31% | **83,72%** | **`+0,41 đ%`** | `+1,70% → +1,59%` |
+| 1 chiều (`0°`) | 81,52% | **82,04%** | **`+0,52 đ%`** | `+4,04% → +3,75%` |
+
+Trên Track 1 ESICUP (23 cấu hình): **14 thắng / 0 hòa / 9 thua** — nổi bật `swim` (`hai_chieu` `+1,28 đ%`, `mot_chieu` `+1,72 đ%`, `nghieng_2` `+0,32 đ%`), `marques` (4/4 thắng: `+0,10..+0,40 đ%`), `dagli` (`hai_chieu` `+0,45 đ%`, `mot_chieu` `+0,35 đ%`).
+
+---
+
 ## 6. Thiết kế Giai đoạn 4–5 — Canh sọc, Caro & Hoa văn lớn trong lõi C++ GLS
 
 ### Phạm vi còn lại (~6% đơn hàng xưởng may)
-Bảy quy tắc vải của Bước 9 đã xử lý trọn vẹn nhóm **vải trơn, vải có chiều tuyết/in 1 chiều, vải co rút, ép keo và chống lệch màu** (~94% đơn hàng sản xuất thực tế) bằng tiền/hậu xử lý hình học trên lõi `nest`. Phần **~6% còn lại** thuộc nhóm **vải có chu kỳ họa tiết** (sọc dọc, sọc ngang, caro 2 chiều, hoa văn lớn theo khổ/panel) và **vải có vùng lỗi cục bộ**: các ràng buộc này đòi hỏi khóa pha vị trí $(x, y)$ trực tiếp bên trong vòng tìm kiếm vị trí đặt của lõi C++ GLS, không thể chỉ bọc bằng tiền/hậu xử lý mà vẫn giữ hiệu suất cao.
+Bảy quy tắc vải của Bước 9 đã xử lý trọn vẹn nhóm **vải trơn, vải có chiều tuyết/in 1 chiều, vải co rút, ép keo và chống lệch màu** (~94% đơn hàng sản xuất thực tế) bằng tiền/hậu xử lý hình học trên lõi `nest`. Wave 1 đã bổ sung **kiểm định vector (`kiem_vung_loi_vai`, `kiem_canh_soc`) và hiển thị trực quan trên Web UI**. Phần **~6% còn lại** thuộc nhóm **vải có chu kỳ họa tiết** (sọc dọc, sọc ngang, caro 2 chiều, hoa văn lớn theo khổ/panel) và **vải có vùng lỗi cục bộ**: để **tự động xếp né lỗi và khóa pha khi giác**, các ràng buộc này cần đưa trực tiếp vào vòng tìm kiếm của lõi C++ GLS (mục tiêu Wave 2).
 
 ### Kiến trúc mở rộng lõi `solver_cpp/` (GLS + NFP)
 

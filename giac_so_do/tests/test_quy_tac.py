@@ -15,6 +15,7 @@ import unittest
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 import ezdxf
 
@@ -24,9 +25,10 @@ from giac.doc_rap import ChiTiet, doc_rap
 from giac.giac import SoDo, ViTri, bai_toan, dinh_dat, hinh_theo_ma
 from giac.hinh_hoc import (_cach_doan, _nam_trong, dien_tich, dien_tich_co_dau, hop_bao, noi_da_giac, phong,
                            phong_xy, tu_cat, xoay)
-from giac.kiem_tra import kiem_so_do
-from giac.quy_tac import (KHE_DOAN, TEN_KHOI, ap_dung_do_co, ap_dung_khe_rieng, co_nest, giac_co_quy_tac,
-                          giac_cung_chieu_ao, giac_nest, giac_theo_doan, goc_cho_phep, gom_khoi_ep_keo, suy_vi_tri)
+from giac.kiem_tra import kiem_quy_tac_bo_sung, kiem_so_do
+from giac.quy_tac import (KHE_DOAN, TEN_KHOI, ap_dung_do_co, ap_dung_khe_rieng, cach_chia_can_bang, co_nest,
+                          giac_co_quy_tac, giac_cung_chieu_ao, giac_nest, giac_theo_doan, goc_cho_phep,
+                          gom_khoi_ep_keo, suy_vi_tri)
 from giac.ty_le import dien_tich as dt_ty_le
 from src.verifier import seg_seg_d2, verify  # giac.kiem_tra đã thêm gốc repo vào sys.path
 
@@ -347,6 +349,65 @@ class TestQuyTac(unittest.TestCase):
         # Hai phương án dài bằng nhau thì lấy phương án tất cả 0°
         self.assertEqual({vt.goc for vt in giac_cung_chieu_ao(RAP, (2, 1), cfg, mot_hang).vi_tri}, {0.0})
 
+    def test_5_cach_chia_can_bang(self) -> None:
+        """Kiểm tra `cach_chia_can_bang`: tách đôi phần chẵn, gán tham lam phần lẻ theo diện tích giảm dần."""
+        sizes = ["XS", "S", "M", "L", "XL", "2XL"]
+        rap6 = {s: [ChiTiet("THAN", s, phong(THAN, 0.90 + 0.05 * i), 1)] for i, s in enumerate(sizes)}
+        cfg6 = replace(CFG, don_hang=dict.fromkeys(sizes, 10))
+        self.assertEqual(cach_chia_can_bang(rap6, (0, 1, 0, 0, 0, 0), cfg6), (0, 0, 0, 0, 0, 0))
+        self.assertEqual(cach_chia_can_bang(rap6, (0, 1, 2, 1, 0, 0), cfg6), (0, 1, 1, 0, 0, 0))
+        # 5 áo với 3 size lẻ (S, L, XL) + 1 cặp M: XL vào 0°, L + S vào 180° để lệch diện tích nhỏ nhất
+        q5 = cach_chia_can_bang(rap6, (0, 1, 2, 1, 1, 0), cfg6)
+        self.assertEqual(q5, (0, 1, 1, 1, 0, 0))
+        for tl in ((2, 0, 0, 0, 0, 0), (1, 1, 0, 0, 0, 0), (0, 1, 2, 2, 1, 0), (1, 1, 1, 1, 1, 1)):
+            q = cach_chia_can_bang(rap6, tl, cfg6)
+            self.assertTrue(all(0 <= a <= b for a, b in zip(q, tl)), (tl, q))
+            self.assertTrue(1 <= sum(q) < sum(tl), (tl, q))
+
+    def test_5_cung_chieu_ao_giac_nest_phan_bo_ngan_sach(self) -> None:
+        """Hồi quy Điểm nghẽn #3: khi chạy `giac_nest`, chia luồng song song/thời gian đúng & hoàn nguyên 0 lỗi."""
+        goi: list[tuple[tuple[int, ...], int, float]] = []
+
+        def fake_loi(rap, ty_le, cfg, giay=None):
+            goi.append((ty_le, cfg.luong, cfg.giay_moi_so_do if giay is None else giay))
+            sd = mot_hang(rap, ty_le, cfg)
+            # Làm phương án tất cả 0° dài hơn 50 mm để phương án có áo quay 180° được chọn và kiểm hoàn nguyên
+            co_180 = len(ty_le) == 4 and any(ty_le[2:])
+            return sd if co_180 else replace(sd, dai=sd.dai + 50.0)
+
+        hinh_goc = hinh_theo_ma(RAP)
+        with mock.patch.object(quy_tac_mod, "_giac_loi", side_effect=fake_loi):
+            # 1 áo: chỉ gọi 1 lần với 100% thời gian và 100% luồng
+            cfg1 = replace(CFG, che_do_canh_soi="cung_chieu_ao", luong=8, giay_moi_so_do=3.0)
+            sd1 = giac_cung_chieu_ao(RAP, (1, 0), cfg1, giac_nest)
+            self.assertEqual(goi, [((1, 0), 8, 3.0)])
+            self.assertEqual(kiem_so_do(RAP, sd1, cfg1), [])
+
+            # >= 4 luồng, >= 2 áo: chạy song song bất đối xứng, cùng giữ trọn 3.0s
+            goi.clear()
+            sd2 = giac_cung_chieu_ao(RAP, (2, 1), cfg1, giac_nest)
+            self.assertEqual(len(goi), 2)
+            self.assertEqual(sorted(l for _, l, _ in goi), [2, 6])
+            self.assertEqual({g for _, _, g in goi}, {3.0})
+            self._kiem_cung_chieu(sd2, cfg1)
+            ds_dinh = [dinh_dat(hinh_goc[vt.ma], vt) for vt in sd2.vi_tri]
+            self.assertEqual(kiem_quy_tac_bo_sung(RAP, sd2, cfg1, ds_dinh)[0], [])
+
+            # Ít luồng (< 4) và ngắn (<= 1.5s): chạy trọn 100% cho phương án cân bằng
+            goi.clear()
+            cfg_ngan = replace(CFG, che_do_canh_soi="cung_chieu_ao", luong=2, giay_moi_so_do=1.0)
+            sd3 = giac_cung_chieu_ao(RAP, (2, 1), cfg_ngan, giac_nest)
+            self.assertEqual(len(goi), 1)
+            self.assertEqual((goi[0][1], goi[0][2]), (2, 1.0))
+            self._kiem_cung_chieu(sd3, cfg_ngan)
+
+            # Ít luồng (< 4) và đủ dài (> 1.5s): chia bất đối xứng 75% / 25%
+            goi.clear()
+            cfg_dai = replace(CFG, che_do_canh_soi="cung_chieu_ao", luong=2, giay_moi_so_do=4.0)
+            sd4 = giac_cung_chieu_ao(RAP, (2, 1), cfg_dai, giac_nest)
+            self.assertEqual([g for _, _, g in goi], [3.0, 1.0])
+            self._kiem_cung_chieu(sd4, cfg_dai)
+
     def test_6_ep_keo(self) -> None:
         cfg = replace(CFG, nhom_ep_keo=("TUI", "CO"))
         rap_moi, khoi = gom_khoi_ep_keo(RAP, cfg)
@@ -439,7 +500,13 @@ class TestQuyTacVoiNest(TestQuyTac):
 
     def test_5_cung_chieu_ao_nest(self) -> None:
         cfg = replace(CFG, che_do_canh_soi="cung_chieu_ao")
-        self._kiem_cung_chieu(giac_co_quy_tac(RAP, (2, 2), cfg), cfg)
+        hinh = hinh_theo_ma(RAP)
+        for tl in ((1, 0), (2, 1), (2, 2)):
+            with self.subTest(ty_le=tl):
+                sd = giac_co_quy_tac(RAP, tl, cfg)
+                self._kiem_cung_chieu(sd, cfg)
+                ds_dinh = [dinh_dat(hinh[vt.ma], vt) for vt in sd.vi_tri]
+                self.assertEqual(kiem_quy_tac_bo_sung(RAP, sd, cfg, ds_dinh)[0], [])
 
     def test_6_ep_keo_nest(self) -> None:
         cfg = replace(CFG, nhom_ep_keo=("TUI", "CO"))

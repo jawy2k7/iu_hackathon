@@ -87,7 +87,10 @@ double normal_angle(const Poly& p) {
 }
 
 // Greedy cover of the outline by inscribed circles (largest first), used only to quantify overlap.
-std::vector<Pole> compute_poles(const Poly& p, int max_poles, bool& inside) {
+// Then up to `tip_poles` circles are added for thin tips the greedy cover leaves out: each one is the
+// largest inscribed circle that contains the point farthest from every pole. They come last, so the
+// first poles are still the largest ones.
+std::vector<Pole> compute_poles(const Poly& p, int max_poles, double stop_frac, int tip_poles, bool& inside) {
   inside = false;
   const Box b = bounds(p);
   const double area = std::fabs(signed_area(p));
@@ -123,7 +126,7 @@ std::vector<Pole> compute_poles(const Poly& p, int max_poles, bool& inside) {
         bi = k;
       }
     }
-    if (best <= 0 || (!poles.empty() && best < 0.2 * poles[0].r)) break;
+    if (best <= 0 || (!poles.empty() && best < stop_frac * poles[0].r)) break;
     poles.push_back({cs[bi].q, best});
     for (size_t k = 0; k < cs.size(); ++k) {
       if (!covered[k] && norm(cs[k].q - cs[bi].q) <= best) {
@@ -135,7 +138,133 @@ std::vector<Pole> compute_poles(const Poly& p, int max_poles, bool& inside) {
   }
   if (poles.empty()) return {fallback};
   inside = true;
+  const double min_far = 0.10 * poles[0].r;  // closer uncovered points are not worth a pole
+  for (int extra = 0; extra < tip_poles && static_cast<int>(poles.size()) < kMaxPoles; ++extra) {
+    double far = min_far;
+    size_t tip = cs.size();
+    for (size_t k = 0; k < cs.size(); ++k) {
+      if (covered[k]) continue;
+      double gap = kInf;
+      for (const Pole& o : poles) gap = std::min(gap, norm(cs[k].q - o.c) - o.r);
+      if (gap > far) {
+        far = gap;
+        tip = k;
+      }
+    }
+    if (tip == cs.size()) break;
+    size_t bi = tip;
+    for (size_t k = 0; k < cs.size(); ++k)
+      if (cs[k].d > cs[bi].d && norm(cs[k].q - cs[tip].q) <= cs[k].d) bi = k;
+    poles.push_back({cs[bi].q, cs[bi].d});
+    for (size_t k = 0; k < cs.size(); ++k)
+      if (norm(cs[k].q - cs[bi].q) <= cs[bi].d) covered[k] = 1;
+    covered[tip] = 1;
+  }
   return poles;
+}
+
+// Keeps only the allowed world rotations whose bounding box fits the sheet (empty: the piece cannot
+// be placed). choose_angle() then samples nothing but these.
+void restrict_angles(PieceType& t, const Instance& inst) {
+  if (t.circle || t.allowed_angles.empty()) return;
+  t.fit_angles.clear();
+  for (double deg : t.allowed_angles) {
+    const double th = deg * kPi / 180.0 - t.theta0;
+    double w, h;
+    rotated_box_area(t.search, th, &w, &h);
+    if (w <= inst.L - 2 * kEdge && h <= inst.W - 2 * kEdge) t.fit_angles.push_back(th);
+  }
+  for (bool& a : t.fit_axis) a = false;
+}
+
+std::vector<double> parse_angles(const JVal& v, const std::string& id) {
+  if (v.kind == JVal::Null) return {};
+  if (v.kind != JVal::Arr) throw std::runtime_error("allowed_angles of " + id + " must be an array");
+  std::vector<double> deg;
+  for (const JVal& a : v.arr) {
+    if (a.kind != JVal::Num || !std::isfinite(a.num))
+      throw std::runtime_error("allowed_angles of " + id + " must contain finite numbers");
+    deg.push_back(a.num);
+  }
+  return normalize_angles(std::move(deg));
+}
+
+void update_has_piece_angles(Instance& inst) {
+  inst.has_piece_angles = false;
+  for (const PieceType& t : inst.types) inst.has_piece_angles = inst.has_piece_angles || !t.allowed_angles.empty();
+}
+
+double finite_num(const JVal& v, const std::string& what) {
+  if (v.kind != JVal::Num || !std::isfinite(v.num)) throw std::runtime_error(what + " must be a finite number");
+  return v.num;
+}
+
+double non_negative(const JVal& v, const std::string& what) {
+  const double x = finite_num(v, what);
+  if (x < 0) throw std::runtime_error(what + " must be >= 0");
+  return x;
+}
+
+// One forbidden zone: [x0, y0, x1, y1], {"box": [x0, y0, x1, y1]} or {"vertices": [[x, y], ...]}.
+Placed parse_defect(const JVal& v, size_t index) {
+  const std::string name = "defect " + std::to_string(index);
+  Placed d;
+  const JVal* vs = v.kind == JVal::Obj ? v.get("vertices") : nullptr;
+  if (vs) {
+    if (vs->kind != JVal::Arr || vs->arr.size() < 3) throw std::runtime_error(name + ": bad vertices");
+    for (const JVal& p : vs->arr) {
+      if (p.kind != JVal::Arr || p.arr.size() < 2) throw std::runtime_error(name + ": bad vertex");
+      d.pts.push_back({finite_num(p.arr[0], name + " x"), finite_num(p.arr[1], name + " y")});
+    }
+    const double a = signed_area(d.pts);
+    if (std::fabs(a) <= 0) throw std::runtime_error(name + ": the polygon has no area");
+    if (a < 0) std::reverse(d.pts.begin(), d.pts.end());
+  } else {
+    const JVal* b = v.kind == JVal::Obj ? v.get("box") : &v;
+    if (!b || b->kind != JVal::Arr || b->arr.size() != 4)
+      throw std::runtime_error(name + " must be [x0,y0,x1,y1], {\"box\":[...]} or {\"vertices\":[...]}");
+    double c[4];
+    for (size_t k = 0; k < 4; ++k) c[k] = finite_num(b->arr[k], name);
+    if (c[2] <= c[0] || c[3] <= c[1]) throw std::runtime_error(name + ": needs x1 > x0 and y1 > y0");
+    d.pts = {{c[0], c[1]}, {c[2], c[1]}, {c[2], c[3]}, {c[0], c[3]}};
+  }
+  d.box = bounds(d.pts);
+  return d;
+}
+
+void parse_defects(Instance& inst, const JVal& list) {
+  inst.defects.clear();
+  if (list.kind == JVal::Null) return;
+  if (list.kind != JVal::Arr) throw std::runtime_error("defects must be an array");
+  for (size_t k = 0; k < list.arr.size(); ++k) inst.defects.push_back(parse_defect(list.arr[k], k));
+}
+
+void parse_pattern_repeat(Instance& inst, const JVal& v) {
+  if (v.kind == JVal::Null) return;
+  if (v.kind != JVal::Obj) throw std::runtime_error("pattern_repeat must be an object");
+  if (const JVal* x = v.get("x")) inst.repeat_x = non_negative(*x, "pattern_repeat.x");
+  if (const JVal* y = v.get("y")) inst.repeat_y = non_negative(*y, "pattern_repeat.y");
+  if (const JVal* t = v.get("tol")) inst.repeat_tol = non_negative(*t, "pattern_repeat.tol");
+}
+
+// Poles of a zone for overlap_proxy(): a chain of inscribed circles along a rectangle, the greedy cover
+// otherwise. Without them the proxy would not push pieces out of the zone.
+void prep_defect(Placed& d) {
+  constexpr int kDefectPoles = 16;
+  d.poles.clear();
+  const Box& b = d.box;
+  const double w = b.x1 - b.x0, h = b.y1 - b.y0;
+  if (d.pts.size() == 4 && signed_area(d.pts) >= (1 - 1e-9) * w * h) {
+    const double r = 0.5 * std::min(w, h), len = std::max(w, h) - 2 * r;
+    const int n = 1 + static_cast<int>(std::ceil(std::min(len / (2 * r), kDefectPoles - 1.0)));
+    for (int k = 0; k < n; ++k) {
+      const double s = r + (n > 1 ? len * k / (n - 1) : 0.0);
+      d.poles.push_back({w >= h ? Vec{b.x0 + s, b.y0 + r} : Vec{b.x0 + r, b.y0 + s}, r});
+    }
+    d.poles_inside = true;
+    return;
+  }
+  d.poles = compute_poles(d.pts, kDefectPoles, 0.1, 0, d.poles_inside);
 }
 
 // Rotations at which the outline's bounding box fits the sheet (same tolerance as the search
@@ -201,7 +330,20 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   for (const Vec& v : s) rmax = std::max(rmax, norm(v));
   t.search = s;
   t.size = 2 * rmax;
-  t.poles = compute_poles(s, pp.max_poles, t.poles_inside);
+  // A simplified outline may only just miss the sheet at an allowed rotation where the exact one fits.
+  if (!t.allowed_angles.empty()) {
+    restrict_angles(t, inst);
+    const size_t n_simple = t.fit_angles.size();
+    if (n_simple < t.allowed_angles.size()) {
+      t.search = exact;
+      restrict_angles(t, inst);
+      if (t.fit_angles.size() <= n_simple) {
+        t.search = s;
+        restrict_angles(t, inst);
+      }
+    }
+  }
+  t.poles = compute_poles(t.search, pp.max_poles, pp.pole_stop_frac, pp.tip_poles, t.poles_inside);
 }
 
 }  // namespace
@@ -283,6 +425,7 @@ Instance load_instance(const std::string& path) {
     if (o->kind == JVal::Str && o->str == "min_length") inst.min_length = true;
   const JVal* pieces = root.get("pieces");
   if (!pieces || pieces->kind != JVal::Arr) throw std::runtime_error("missing pieces array");
+  std::vector<std::string> groups;  // match_group names in order of appearance
   for (size_t idx = 0; idx < pieces->arr.size(); ++idx) {
     const JVal& pv = pieces->arr[idx];
     PieceType t;
@@ -305,9 +448,76 @@ Instance load_instance(const std::string& path) {
         t.orig.push_back({get_num(&v.arr[0], "x"), get_num(&v.arr[1], "y")});
       }
     }
+    if (const JVal* aa = pv.get("allowed_angles"))
+      if (!t.circle) t.allowed_angles = parse_angles(*aa, t.id);
+    const JVal* mg = pv.get("match_group");
+    if (mg && mg->kind != JVal::Null && mg->kind != JVal::Str)
+      throw std::runtime_error("match_group of " + t.id + " must be a string or null");
+    if (mg && mg->kind == JVal::Str && t.qty > 0) {
+      const auto it = std::find(groups.begin(), groups.end(), mg->str);
+      t.match_group = static_cast<int>(it - groups.begin());
+      if (it == groups.end()) groups.push_back(mg->str);
+    }
     if (t.qty > 0) inst.types.push_back(std::move(t));
   }
+  update_has_piece_angles(inst);
+  inst.num_match_groups = static_cast<int>(groups.size());
+  if (const JVal* d = root.get("defects")) parse_defects(inst, *d);
+  if (const JVal* g = root.get("defect_gap"))
+    if (g->kind != JVal::Null) inst.defect_gap = non_negative(*g, "defect_gap");
+  if (const JVal* p = root.get("pattern_repeat")) parse_pattern_repeat(inst, *p);
   return inst;
+}
+
+void load_defects(Instance& inst, const std::string& path) {
+  const std::string text = read_file(path);
+  const JVal root = JsonParser(text).parse();
+  if (root.kind == JVal::Arr) {
+    parse_defects(inst, root);
+    return;
+  }
+  const JVal* list = root.kind == JVal::Obj ? root.get("defects") : nullptr;
+  if (!list) throw std::runtime_error("defects file must be an array or an object with \"defects\"");
+  parse_defects(inst, *list);
+  if (const JVal* g = root.get("defect_gap"))
+    if (g->kind != JVal::Null) inst.defect_gap = non_negative(*g, "defect_gap");
+}
+
+std::vector<double> normalize_angles(std::vector<double> deg) {
+  constexpr double kSame = 1e-6;
+  for (double& a : deg) {
+    a = std::fmod(a, 360.0);
+    if (a < 0) a += 360.0;
+    if (a >= 360.0 - kSame) a = 0.0;  // same rotation as 0
+  }
+  std::sort(deg.begin(), deg.end());
+  std::vector<double> out;
+  for (double a : deg)
+    if (out.empty() || a - out.back() > kSame) out.push_back(a);
+  return out;
+}
+
+std::vector<std::string> load_piece_rules(Instance& inst, const std::string& path) {
+  const std::string text = read_file(path);
+  const JVal root = JsonParser(text).parse();
+  if (root.kind != JVal::Obj) throw std::runtime_error("piece rules must be a JSON object");
+  // Nested form only when "pieces" is an object; a flat file may name a piece "pieces".
+  const JVal* nested = root.get("pieces");
+  if (nested && nested->kind != JVal::Obj) nested = nullptr;
+  const JVal& rules = nested ? *nested : root;
+  for (PieceType& t : inst.types) {
+    const JVal* v = rules.get(t.id);
+    if (v && v->kind == JVal::Obj) v = v->get("allowed_angles");
+    if (v && !t.circle) t.allowed_angles = parse_angles(*v, t.id);
+  }
+  update_has_piece_angles(inst);
+  std::vector<std::string> unknown;
+  for (const auto& kv : rules.obj) {
+    bool found = false;
+    for (const PieceType& t : inst.types) found = found || t.id == kv.first;
+    if (!found) unknown.push_back(kv.first);
+  }
+  return unknown;
 }
 
 void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp) {
@@ -328,7 +538,8 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
   t.fit_angles = fit_angles(p, inst.L, inst.W, t.fit_axis);
   t.search = p;
   t.size = 2 * rmax;
-  t.poles = compute_poles(p, pp.max_poles, t.poles_inside);
+  restrict_angles(t, inst);
+  t.poles = compute_poles(p, pp.max_poles, pp.pole_stop_frac, pp.tip_poles, t.poles_inside);
 }
 
 void preprocess(Instance& inst, const PrepParams& pp) {
@@ -340,4 +551,5 @@ void preprocess(Instance& inst, const PrepParams& pp) {
     inst.set_area += t.qty * t.area;
     inst.pieces_per_set += t.qty;
   }
+  for (Placed& d : inst.defects) prep_defect(d);
 }

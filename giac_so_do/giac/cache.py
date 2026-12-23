@@ -12,14 +12,33 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from .cau_hinh import CauHinh
 from .doc_rap import ChiTiet
 from .giac import SoDo, ViTri
+from .quy_tac import goc_cho_phep_chi_tiet
 from .ty_le import TyLe
 
 PHIEN_BAN = 1  # tăng khi đổi cách tính khóa hoặc cách lưu, để bản ghi cũ tự hết hiệu lực
+
+
+def _truong_ppj(cfg: CauHinh) -> dict[str, Any]:
+    """Các trường PPJ Wave 1 khác mặc định, ở dạng chuẩn (không phụ thuộc thứ tự khai báo).
+
+    >>> _truong_ppj(CauHinh()), _truong_ppj(CauHinh(chu_ky_soc_x=30))
+    ({}, {'chu_ky_soc_x': 30.0})
+    """
+    chuan = {
+        "goc_chi_tiet": {ten: goc_cho_phep_chi_tiet(ten, cfg) for ten in sorted(cfg.goc_chi_tiet)},
+        "chu_ky_soc_x": float(cfg.chu_ky_soc_x), "chu_ky_soc_y": float(cfg.chu_ky_soc_y),
+        "nhom_canh_soc": sorted(sorted(n) for n in cfg.nhom_canh_soc),
+        "vung_loi_vai": sorted([float(t) for t in v] for v in cfg.vung_loi_vai),
+    }
+    ra = {ten: gt for ten, gt in chuan.items() if gt}
+    if cfg.dung_sai_soc != 1.0:
+        ra["dung_sai_soc"] = float(cfg.dung_sai_soc)
+    return ra
 
 
 def tao_khoa(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh, giay: float | None = None) -> str:
@@ -44,6 +63,11 @@ def tao_khoa(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh, gi
                     cfg.chong_lech_mau, cfg.ao_moi_doan],
         "giay": float(cfg.giay_moi_so_do if giay is None else giay), "seed": cfg.seed,
     }
+    ppj = _truong_ppj(cfg)
+    if ppj:  # mọi trường đều mặc định thì khóa y như trước, bản ghi cũ vẫn dùng được
+        noi_dung["ppj"] = ppj
+    if cfg.vung_loi_vai or cfg.nhom_canh_soc:
+        noi_dung["wave"] = 2  # trước Wave 2 nest bỏ qua vùng lỗi / sọc: không dùng lại bản ghi cũ
     return hashlib.sha256(json.dumps(noi_dung, sort_keys=True).encode()).hexdigest()
 
 

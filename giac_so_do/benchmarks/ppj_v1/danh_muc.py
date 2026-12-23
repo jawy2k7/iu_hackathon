@@ -7,6 +7,7 @@ kết hợp quy chuẩn kỹ thuật nhà máy cắt xuất khẩu Mỹ/EU/Nhậ
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Any
 
 
@@ -286,6 +287,9 @@ class MaHangPPJ:
         loai = loai_po or self.po_mac_dinh
         mau = CHUONG_TRINH_PO[loai]
         sl = mau["theo_so_size"][len(self.sizes)]
+        # Bảo đảm số bàn tối đa khả thi về mặt vật lý theo độ dày vải (lop_toi_da) và ao_toi_da
+        suc_chua_ban = self.lop_toi_da * max(self.ao_toi_da - 1, 1)
+        ban_toi_da = max(int(mau["ban_toi_da"]), math.ceil(sum(sl) / suc_chua_ban) + 3)
         return POThucTe(
             ma_po=f"{self.ma}__{loai}",
             ma_hang=self.ma,
@@ -293,7 +297,7 @@ class MaHangPPJ:
             don_hang=dict(zip(self.sizes, sl)),
             cat_du=float(mau["cat_du"]),
             buoc_lop=int(mau["buoc_lop"]),
-            ban_toi_da=int(mau["ban_toi_da"]),
+            ban_toi_da=ban_toi_da,
         )
 
 

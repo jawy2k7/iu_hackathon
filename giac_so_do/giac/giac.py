@@ -37,12 +37,59 @@ class SoDo:
     vi_tri: tuple[ViTri, ...]
 
 
+def _goc_chi_tiet(ten: str, cfg: CauHinh) -> tuple[float, ...]:
+    """`quy_tac.goc_cho_phep_chi_tiet`; import tại chỗ vì `quy_tac` đã import module này."""
+    from .quy_tac import goc_cho_phep_chi_tiet
+    return goc_cho_phep_chi_tiet(ten, cfg)
+
+
+def gop_nhom_canh_soc(nhom: Sequence[Sequence[str]]) -> dict[str, int]:
+    """{tên chi tiết: số thứ tự nhóm} sau khi gộp các nhóm có tên chung (Union-Find), đánh số theo lần gặp đầu.
+
+    >>> gop_nhom_canh_soc([("A", "B"), ("C", "D"), ("B", "E")])
+    {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 0}
+    """
+    cha: dict[str, str] = {}
+
+    def goc(t: str) -> str:
+        while cha[t] != t:
+            cha[t] = cha[cha[t]]
+            t = cha[t]
+        return t
+
+    for ds in nhom:
+        for t in ds:
+            cha.setdefault(t, t)
+            cha[goc(t)] = goc(ds[0])
+    so: dict[str, int] = {}
+    return {t: so.setdefault(goc(t), len(so)) for t in cha}
+
+
+def co_canh_soc(cfg: CauHinh) -> bool:
+    """Có bật canh sọc / caro không: vừa có chu kỳ sọc vừa có nhóm chi tiết phải khớp sọc."""
+    return bool((cfg.chu_ky_soc_x > 0 or cfg.chu_ky_soc_y > 0) and cfg.nhom_canh_soc)
+
+
 def bai_toan(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh) -> dict:
-    """Đề JSON cho nest (cũng dùng để kiểm tra lại bằng verifier)."""
-    pieces = [{"id": ct.ma, "quantity": n * ct.so_luong, "vertices": [list(p) for p in ct.hinh]}
+    """Đề JSON cho nest (cũng dùng để kiểm tra lại bằng verifier).
+
+    Trường chỉ ghi khi quy tắc tương ứng bật, nên đề không dùng quy tắc giữ nguyên như trước:
+    `goc_chi_tiet` → `allowed_angles` (độ) ở mỗi chi tiết; `vung_loi_vai` → `defects`;
+    canh sọc → `pattern_repeat` và `match_group` = "G<nhóm>|<size>" ở chi tiết thuộc nhóm.
+    """
+    nhom = gop_nhom_canh_soc(cfg.nhom_canh_soc) if co_canh_soc(cfg) else {}
+    pieces = [{"id": ct.ma, "quantity": n * ct.so_luong, "vertices": [list(p) for p in ct.hinh],
+               **({"allowed_angles": list(_goc_chi_tiet(ct.ten, cfg))} if cfg.goc_chi_tiet else {}),
+               **({"match_group": f"G{nhom[ct.ten]}|{ct.size}"} if ct.ten in nhom else {})}
               for s, n in zip(cfg.sizes, ty_le) if n for ct in rap[s]]
-    return {"L": cfg.dai_toi_da, "W": cfg.kho_vai, "objective": "min_length", "demands": {"sets": 1},
-            "pieces": pieces}
+    de = {"L": cfg.dai_toi_da, "W": cfg.kho_vai, "objective": "min_length", "demands": {"sets": 1},
+          "pieces": pieces}
+    if cfg.vung_loi_vai:
+        de["defects"] = [[float(v) for v in o] for o in cfg.vung_loi_vai]
+    if nhom:
+        de["pattern_repeat"] = {"x": float(cfg.chu_ky_soc_x), "y": float(cfg.chu_ky_soc_y),
+                                "tol": float(cfg.dung_sai_soc)}
+    return de
 
 
 def hinh_theo_ma(rap: Mapping[str, Sequence[ChiTiet]]) -> dict[str, DaGiac]:
@@ -136,8 +183,14 @@ def giac(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh,
             return khong_vua
         dat = json.loads(ra.read_text(encoding="utf-8"))["placements"]
     hinh = hinh_theo_ma(rap)
-    vi_tri = tuple(tu_dinh(p["piece_id"], hinh[p["piece_id"]], p["vertices"], goc_cho_phep=goc_cho_phep,
-                           nghieng=nghieng) for p in dat)
+    # Chi tiết có góc riêng: đúng tập góc của nó, không cộng thêm độ nghiêng chung
+    rieng = {ct.ma: (_goc_chi_tiet(ct.ten, cfg), 0.0) for ds in rap.values() for ct in ds if ct.ten in cfg.goc_chi_tiet}
+    vi_tri = []
+    for p in dat:
+        ma = p["piece_id"]
+        goc, lech = rieng.get(ma, (goc_cho_phep, nghieng))
+        vi_tri.append(tu_dinh(ma, hinh[ma], p["vertices"], goc_cho_phep=goc, nghieng=lech))
+    vi_tri = tuple(vi_tri)
     # Chiều dài = mép phải xa nhất, tính từ đỉnh thật; "length" trong báo cáo chỉ in 4 chữ số thập phân
     dai = max(x for vt in vi_tri for x, _ in dinh_dat(hinh[vt.ma], vt))
     return SoDo(ty_le, dai, dien_tich(rap, ty_le, cfg) / (dai * cfg.kho_vai), vi_tri)
