@@ -1,48 +1,32 @@
 [
  {
-  "ten": "hang_mc",
+  "ten": "p_mc",
   "che_do": "mot_chieu",
-  "giay": 600,
+  "giay": 60,
   "tu": 0,
   "buoc": 2,
   "cau_hinh": {
-   "goc": "solver_cpp/bin/nest --chi-hang 20",
-   "t1a": "SA_T1=0.12 solver_cpp/bin/nest --chi-hang 20",
-   "t1b": "SA_T1=0.5 solver_cpp/bin/nest --chi-hang 20",
-   "hota": "SA_HOT=0.2 solver_cpp/bin/nest --chi-hang 20",
-   "hotb": "SA_HOT=0.7 solver_cpp/bin/nest --chi-hang 20",
-   "t0a": "SA_T0=4 solver_cpp/bin/nest --chi-hang 20",
-   "t0b": "SA_T0=16 solver_cpp/bin/nest --chi-hang 20",
-   "lva": "SA_LEVEL=0.06 solver_cpp/bin/nest --chi-hang 20",
-   "lvb": "SA_LEVEL=0.25 solver_cpp/bin/nest --chi-hang 20",
-   "segb": "SA_SEG=0.25 solver_cpp/bin/nest --chi-hang 20",
-   "sha": "SA_SHRINK=0.0025 solver_cpp/bin/nest --chi-hang 20",
-   "shb": "SA_SHRINK=0.01 solver_cpp/bin/nest --chi-hang 20",
-   "mixa": "SA_SWAP=0.7 SA_SLACK=0.17 solver_cpp/bin/nest --chi-hang 20",
-   "mixb": "SA_SWAP=0.45 SA_SLACK=0.42 solver_cpp/bin/nest --chi-hang 20"
+   "a55": "solver_cpp/bin/nest --build 0.5 --hang-phan 0.5",
+   "b75": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.5",
+   "b77": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.7",
+   "b85": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.5",
+   "b87": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.7",
+   "b89": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.9"
   }
  },
  {
-  "ten": "hang_td",
+  "ten": "p_td",
   "che_do": "tu_do",
-  "giay": 600,
+  "giay": 60,
   "tu": 0,
   "buoc": 2,
   "cau_hinh": {
-   "goc": "solver_cpp/bin/nest --chi-hang 20",
-   "t1a": "SA_T1=0.12 solver_cpp/bin/nest --chi-hang 20",
-   "t1b": "SA_T1=0.5 solver_cpp/bin/nest --chi-hang 20",
-   "hota": "SA_HOT=0.2 solver_cpp/bin/nest --chi-hang 20",
-   "hotb": "SA_HOT=0.7 solver_cpp/bin/nest --chi-hang 20",
-   "t0a": "SA_T0=4 solver_cpp/bin/nest --chi-hang 20",
-   "t0b": "SA_T0=16 solver_cpp/bin/nest --chi-hang 20",
-   "lva": "SA_LEVEL=0.06 solver_cpp/bin/nest --chi-hang 20",
-   "lvb": "SA_LEVEL=0.25 solver_cpp/bin/nest --chi-hang 20",
-   "segb": "SA_SEG=0.25 solver_cpp/bin/nest --chi-hang 20",
-   "sha": "SA_SHRINK=0.0025 solver_cpp/bin/nest --chi-hang 20",
-   "shb": "SA_SHRINK=0.01 solver_cpp/bin/nest --chi-hang 20",
-   "mixa": "SA_SWAP=0.7 SA_SLACK=0.17 solver_cpp/bin/nest --chi-hang 20",
-   "mixb": "SA_SWAP=0.45 SA_SLACK=0.42 solver_cpp/bin/nest --chi-hang 20"
+   "a55": "solver_cpp/bin/nest --build 0.5 --hang-phan 0.5",
+   "b75": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.5",
+   "b77": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.7",
+   "b85": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.5",
+   "b87": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.7",
+   "b89": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.9"
   }
  }
 ]
