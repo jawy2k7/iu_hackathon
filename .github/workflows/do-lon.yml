@@ -16,7 +16,7 @@ env:
   BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"cu": {"giay": 60, "GOC": "cu"}, "moi": {"giay": 60}, "kho": {"giay": 60, "KH_NFP_KHO": 1}, "khothua": {"giay": 60, "KH_NFP_KHO": 1, "KH_NFP_THUA": 1}}
+    {"cu": {"giay": 60, "GOC": "cu"}, "nhanh": {"giay": 60}, "chia3": {"giay": 60, "KH_CHIA": 3}, "chia4": {"giay": 60, "KH_CHIA": 4}, "g12": {"giay": 60, "KH_CO": "--hang-lon 0.12"}}
 
 jobs:
   do:
@@ -34,7 +34,7 @@ jobs:
           path: do
       - uses: actions/checkout@v7
         with:
-          ref: 60921c1b8798e8499f381ff0353ce486cd4a0dde   # lõi NFP trước khi sửa hai lỗi xếp theo hàng (biến thể có "GOC": "cu")
+          ref: 672654306c77af38c9d6b06c2608688d49ef7269   # bản trước khi ghép day-do-phu và nest chia (biến thể có "GOC": "cu")
           path: cu
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi xếp và cài thư viện
