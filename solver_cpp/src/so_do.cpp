@@ -640,17 +640,13 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   apply_config(config_index("fine"), pp, P);
   P.nen = a.nen;
   P.sep_no_improve = a.ni;
-  // Núm thử nghiệm (mặc định tắt): số vòng gỡ chồng trước khi bỏ, số lượt, số lần thoát kẹt ở bước nhỏ nhất.
+  // Núm thử nghiệm: KH_VET in vết ép, KH_DON xác suất đặt lại mảnh ở đuôi.
   auto env = [](const char* k, double d) {
     const char* v = std::getenv(k);
     return v && *v ? std::atof(v) : d;
   };
-  P.sep_no_improve = static_cast<int>(env("KH_NI", a.ni));
-  P.sep_strikes = static_cast<int>(env("KH_LUOT", P.sep_strikes));
-  P.pool_tries = static_cast<int>(env("KH_THOAT", P.pool_tries));
   P.trace = env("KH_VET", 0) != 0;
   P.don = env("KH_DON", 0.5);
-  const double build = env("KH_DUNG", a.build);
   if (o.dir != Dir::TuDo) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
   preprocess(inst, pp);
   if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
@@ -676,7 +672,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     const bool direct = plans.empty() || (est_len < 2.0 * a.target ? k % 2 == 1 : false);
     jobs.push_back(direct ? whole : plans[static_cast<size_t>(k) % plans.size()]);
   }
-  const Deadline dl1 = after(build * left_s(dl));
+  const Deadline dl1 = after(a.build * left_s(dl));
   std::vector<Start> starts(jobs.size());
   auto parallel = [&](auto&& fn) {
     std::vector<std::thread> pool;

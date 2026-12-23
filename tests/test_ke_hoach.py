@@ -20,7 +20,7 @@ from ke_hoach import cuon as K
 from ke_hoach import don as D
 from ke_hoach import sua as S
 from ke_hoach import tron_co
-from ke_hoach.chay import Lap, kieu_cot
+from ke_hoach.chay import Lap
 from ke_hoach.don import tran_cat
 from ke_hoach.server import DON_MAU, DangDung, tao_may_chu
 from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, svg_so_do
@@ -154,20 +154,9 @@ class LapKeHoach(unittest.TestCase):
         self.assertLess(som[0], 30)
         self.assertTrue(all(len(lap.khoi(v)) == 1 for v, _ in lap.rieng()))
 
-    def test_chia_gio_theo_so_manh(self):
-        """KH_GIO: mặc định tắt (hệ số 1); bật thì sơ đồ nhiều mảnh được hệ số lớn hơn và kế hoạch vẫn đủ."""
-        manh = [7, 15, 30]
-        lap = Lap(lambda *a, **k: None, [37, 83, 61], [1.0] * 3, {**D.MAC_DINH, "manh_bo": manh}, 60.0)
-        self.assertEqual((lap.so_manh((2, 1, 0)), lap.he_so_manh((2, 1, 0))), (29, 1.0))
-        with mock.patch.dict(os.environ, {"KH_GIO": "1"}):
-            bat, ok, t = self.chay(lambda v: 60 + 160 * sum(v), manh_bo=manh)
-        self.assertLess(bat.he_so_manh((2, 1, 0)), bat.he_so_manh((0, 0, 20)))
-        self.assertTrue(ok and bat.phuong_an() and bat.rieng())
-        self.assertLessEqual(t, 284)
-
-    def test_cot_do_khong_ghep(self):
-        """KH_COT=do: bài chủ chỉ chọn trên sơ đồ đã xếp, không tạo cột ghép, kế hoạch vẫn đúng số lượng và bàn."""
-        with mock.patch.dict(os.environ, {"KH_COT": "do"}), mock.patch.object(tron_co, "cot_ghep", side_effect=AssertionError):
+    def test_bai_chu_cot(self):
+        """Mặc định: bài chủ chọn lại trên sơ đồ đã xếp, kế hoạch vẫn đúng số lượng và bàn; KH_COT=0 thì tắt."""
+        with mock.patch.dict(os.environ, {"KH_COT": "do"}):
             lap, ok, t = self.chay(lambda v: 60 + 160 * sum(v))
         self.assertTrue(ok and lap.cot)
         self.assertLessEqual(t, 284)
@@ -175,9 +164,8 @@ class LapKeHoach(unittest.TestCase):
             self.assertEqual([sum(v[s] * p for v, p in kh) for s in range(3)], [37, 83, 61])
             self.assertLessEqual(lap.so_lan(kh), 6)
             self.assertTrue(all(lap.dai(v) <= lap.D for v, _ in kh))
-        for dat, mong in (("", "do"), ("0", "0")):  # trống là mặc định, "0" là tắt
-            with mock.patch.dict(os.environ, {"KH_COT": dat}):
-                self.assertEqual(kieu_cot(), mong)
+        with mock.patch.dict(os.environ, {"KH_COT": "0"}):
+            self.assertFalse(Lap(lambda *a, **k: None, [1], [1.0], dict(D.MAC_DINH), 60.0).cot)
 
     def test_tam_co_ba_nghin_bo(self):
         lap, ok, _ = self.chay(lambda v: 60 + 160 * sum(v), (3000,) * 8, 60.0, max_lan_cat=20)
@@ -201,33 +189,12 @@ class TronCo(unittest.TestCase):
         self.assertLess(abs(mh((3, 3)) / that((3, 3)) - 1), 0.01)
         self.assertGreater(tron_co.MoHinhDai({}, [600000], 1500)((1,)), 400)
 
-    def test_bu_theo_tong_so_bo(self):
-        """Sơ đồ ít bộ thưa hơn: phần bù phải làm sai số nhỏ đi, và CP-SAT vẫn ra kế hoạch đủ đơn."""
-        that = {(n,): 500.0 * n * (1.2 if n <= 2 else 1.0) for n in range(1, 9)}
-        A = [500 * 1500 * 0.8]
-        lech = {bac: sum(abs(tron_co.MoHinhDai(that, A, 1500, bac)(v) - d) for v, d in that.items()) for bac in (False, True)}
-        self.assertLess(lech[True], 0.9 * lech[False])
-        mh = tron_co.MoHinhDai(that, A, 1500, True)
-        kh = tron_co.BoChon([60], [60], self.CD, 8000.0).chon(mh, that, set(), 2.0)
-        self.assertEqual(sum(v[0] * p for v, p in kh), 60)
-
-    def test_cot_ghep(self):
-        do = {(1, 0): 500.0, (0, 1): 700.0}
-        gh = tron_co.cot_ghep(do, 3, [4, 4], [1.0, 1.0], 1800.0, 1.0)
-        self.assertEqual(gh[1, 1], (1201.0, [(1, 0), (0, 1)]))
-        self.assertEqual(gh[2, 0][0], 1001.0)
-        self.assertNotIn((2, 2), gh)  # quá số bộ và quá bàn
-        self.assertTrue(all(d <= 1800 and sum(v) <= 3 for v, (d, _) in gh.items()))
-
     def test_chon_cot(self):
         bo = tron_co.BoChon([30, 30], [30, 30], self.CD, 8000.0)
         cot = {(1, 0): 500.0, (0, 1): 700.0, (1, 1): 1100.0}
         kh = bo.chon_cot(cot, 5.0)
         self.assertEqual(kh, [((1, 1), 30)])
         self.assertIsNone(bo.chon_cot({(1, 0): 500.0}, 2.0))  # thiếu cỡ 2
-        loc = tron_co.loc_cot(cot, [1.0, 1.0], nhieu=2, giu=[(0, 1)])
-        self.assertIn((0, 1), loc)
-        self.assertEqual(len(loc), 2)
 
     def chon(self, Q, that=None, cam=(), **them):
         cd = {**self.CD, **them}
@@ -256,34 +223,6 @@ class TronCo(unittest.TestCase):
         self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], cam=[(1, 1, 2)])))
         # sơ đồ (1,1,2) đo thật rất dài thì phải đổi sang cách khác
         self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], that={(1, 1, 2): 4900.0})))
-
-
-class GhepBan(unittest.TestCase):
-    """KH_GHEP: đổi số loại đúng theo lõi, nên bản ghép nạp lại được và không chồng nhau."""
-
-    def test_ghep_va_bot_bo(self):
-        from ke_hoach import ghep_ban as G
-        from src.so_do import giai
-
-        vuong = lambda a, b: [[0, 0], [a, 0], [a, b], [0, b]]  # noqa: E731
-        sizes = [{"size": "S", "pieces": [{"id": "a", "quantity": 2, "vertices": [[0, 0], [300, 0], [0, 400]]}]},
-                 {"size": "M", "pieces": [{"id": "b", "quantity": 1, "vertices": vuong(350, 420)},
-                                          {"id": "c", "quantity": 1, "radius": 90}]}]
-        with tempfile.TemporaryDirectory() as tam:
-            def chay(v, ban=None):
-                d = {"W": 1000, "huong": "moi_bo", "sizes": [{**c, "sets": n} for c, n in zip(sizes, v) if n]}
-                loai, them = G.bang_loai(v, sizes, "moi_bo"), ["--save-best", f"{tam}/ra"]
-                if ban:
-                    Path(f"{tam}/vao").write_text(G.viet(ban, loai))
-                    them += ["--load-start", f"{tam}/vao"]
-                k = giai(d, 1.0, 1, 1, them)
-                return k, G.doc(Path(f"{tam}/ra").read_text(), loai)
-
-            kho = {v: chay(v)[1] for v in ((0, 2), (3, 0), (4, 2))}
-            for v in ((3, 2), (3, 4), (4, 1)):  # nối hai bản, nối ba bản, bỏ một bộ
-                g = G.ghep_tot_nhat(v, kho, sizes)
-                k, _ = chay(v, g)  # giai tự kiểm số mảnh, khe và biên
-                self.assertLessEqual(k["length"], g[0] + 1e-3, v)
 
 
 class DocDon(unittest.TestCase):

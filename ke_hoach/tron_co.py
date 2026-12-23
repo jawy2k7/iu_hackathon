@@ -12,7 +12,6 @@ OR-Tools (Apache-2.0) là tùy chọn: thiếu nó thì `co_san()` trả False v
 from __future__ import annotations
 
 import math
-import os
 from typing import Any, Mapping, Sequence
 
 from ke_hoach.chon import KeHoach, chia_lop
@@ -26,8 +25,6 @@ Vec = tuple[int, ...]
 TI_LE = 10          # mô hình nguyên tính bằng 0,1 mm
 BAN_NHIEU = 9       # số sơ đồ khác nhau nhiều nhất trong một kế hoạch
 SUA_NHIEU = 36      # số sơ đồ đã xếp được sửa về chiều dài thật trong mô hình
-COT_NHIEU = 1500    # số cột nhiều nhất đưa vào bài chủ tuyến tính (tắt: KH_COT=0)
-BA_TU = 40          # bộ ba chỉ ghép từ chừng này bản khít nhất
 
 
 def co_san() -> bool:
@@ -52,71 +49,12 @@ def _giai_he(m: list[list[float]], y: list[float]) -> list[float]:
     return x
 
 
-def cot_ghep(do: Mapping[Vec, float], max_bo: int, tren: Sequence[int], A: Sequence[float], dai_max: float,
-             khe: float) -> dict[Vec, tuple[float, list[Vec]]]:
-    """Cột ghép: nối 2 bản bất kỳ, k bản giống nhau, hoặc 3 bản trong số khít nhất. {v: (chiều dài, [các bản con])}.
-
-    Ví dụ: do = {(1, 0): 500, (0, 1): 700} thì có (1, 1) dài 1200 + khe, (2, 0) dài 1000 + khe.
-    """
-    ds = sorted(do, key=lambda u: -sum(n * a for n, a in zip(u, A)) / do[u])  # khít trước
-    ra: dict[Vec, tuple[float, list[Vec]]] = {}
-
-    def them(phan: list[Vec]) -> bool:
-        d = sum(do[u] for u in phan) + khe * (len(phan) - 1)
-        v = tuple(map(sum, zip(*phan)))
-        if d > dai_max or sum(v) > max_bo or any(n > t for n, t in zip(v, tren)):
-            return False
-        if d < min(do.get(v, math.inf), ra[v][0] if v in ra else math.inf) - 1e-6:
-            ra[v] = d, phan
-        return True
-
-    for i, a in enumerate(ds):
-        k = 2
-        while them([a] * k):
-            k += 1
-        for b in ds[i + 1:]:
-            them([a, b])
-    dau = ds[:BA_TU]
-    for i, a in enumerate(dau):
-        for j in range(i, len(dau)):
-            for c in dau[j:]:
-                them([a, dau[j], c])
-    return ra
-
-
-def loc_cot(cot: Mapping[Vec, float], A: Sequence[float], nhieu: int = COT_NHIEU, giu: Sequence[Vec] = ()) -> dict[Vec, float]:
-    """Giữ tối đa `nhieu` cột: lần lượt cột khít nhất, nhì… của từng tổng số bộ; `giu` luôn được giữ."""
-    if len(cot) <= nhieu:
-        return dict(cot)
-    nhom: dict[int, list[Vec]] = {}
-    for v in cot:
-        nhom.setdefault(sum(v), []).append(v)
-    hang = []
-    for ds in nhom.values():
-        ds.sort(key=lambda v: cot[v] / sum(n * a for n, a in zip(v, A)))
-        hang += [(i, cot[v] / sum(n * a for n, a in zip(v, A)), v) for i, v in enumerate(ds)]
-    ra = {v: cot[v] for v in giu if v in cot}
-    for _, _, v in sorted(hang):
-        if len(ra) >= nhieu:
-            break
-        ra[v] = cot[v]
-    return ra
-
-
 class MoHinhDai:
-    """dài(v) = a + Σ b[s]·v[s], khớp trên các sơ đồ đã xếp. `lech`: sai số tương đối còn lại.
-
-    `bac` (mặc định theo biến KH_BAC): thêm phần bù theo tổng số bộ, vì độ phủ đổi theo cỡ sơ đồ chứ không theo đường thẳng.
-    Phần bù của tổng N là trung bình phần dư của các sơ đồ có tổng gần N, co về 0 khi không có sơ đồ nào gần.
-    """
+    """dài(v) = a + Σ b[s]·v[s], khớp trên các sơ đồ đã xếp. `lech`: sai số tương đối còn lại."""
 
     A_SD, B_SD, NHIEU = 200.0, 0.05, 0.008  # tiên nghiệm: a lệch 200 mm, mỗi b lệch 5%, mỗi số đo lệch 0,8%
 
-    RONG, CO = 2.0, 0.5  # phần bù theo tổng số bộ: bề rộng nhân (bộ) và trọng số kéo về 0
-
-    def __init__(self, mau: Mapping[Vec, float], A: Sequence[float], W: float, bac: bool | None = None) -> None:
-        self.du: list[tuple[int, float]] = []  # (tổng số bộ, phần dư tương đối) của từng sơ đồ đã xếp
-        self.nho: dict[int, float] = {}
+    def __init__(self, mau: Mapping[Vec, float], A: Sequence[float], W: float) -> None:
         S = len(A)
         a0 = 0.02 * sum(mau.values()) / max(1, len(mau))
         dt = lambda v: sum(n * x for n, x in zip(v, A)) / W  # noqa: E731
@@ -137,23 +75,11 @@ class MoHinhDai:
         z = _giai_he(m, y)
         self.a = max(0.0, x0[0] + sd[0] * z[0])
         self.b = [max(x / W, b + s * q) for x, b, s, q in zip(A, x0[1:], sd[1:], z[1:])]  # không vượt độ phủ 100%
-        if os.environ.get("KH_BAC") == "1" if bac is None else bac:
-            self.du = [(sum(v), (d - self(v)) / self(v)) for v, d in mau.items()]
-        self.tb = sum(self.b) / S  # dài trung bình một bộ, để đổi phần dư tương đối ra mm
         r2 = [((d - self(v)) / d) ** 2 for v, d in mau.items()]
         self.lech = min(0.04, max(0.002, math.sqrt(sum(r2) / len(r2)))) if r2 else 0.015
 
-    def bu(self, N: int) -> float:
-        """Phần bù (mm) cho sơ đồ có tổng N bộ."""
-        if not self.du or not N:
-            return 0.0
-        if N not in self.nho:
-            k = [(math.exp(-abs(N - n) / self.RONG), r) for n, r in self.du]
-            self.nho[N] = sum(w * r for w, r in k) / (sum(w for w, _ in k) + self.CO) * (self.a + N * self.tb)
-        return self.nho[N]
-
     def __call__(self, v: Vec) -> float:
-        return self.a + sum(n * b for n, b in zip(v, self.b)) + self.bu(sum(v))
+        return self.a + sum(n * b for n, b in zip(v, self.b))
 
 
 class BoChon:
@@ -196,8 +122,7 @@ class BoChon:
         J = min(K, BAN_NHIEU)
         a = round(TI_LE * mh.a * (1 - lac_quan))
         b = [round(TI_LE * x * (1 - lac_quan)) for x in mh.b]
-        bu = [round(TI_LE * mh.bu(N) * (1 - lac_quan)) for N in range(self.cd["max_bo"] + 1)] if mh.du else None
-        doan = lambda v: a + sum(n * x for n, x in zip(v, b)) + (bu[sum(v)] if bu and sum(v) < len(bu) else 0)  # noqa: E731
+        doan = lambda v: a + sum(n * x for n, x in zip(v, b))  # noqa: E731
         chenh = {v: round(TI_LE * d) - doan(v) for v, d in that.items()}
         truoc = {v: i for i, v in enumerate(uu_tien)}
         sua = sorted(that, key=lambda v: (truoc.get(v, len(truoc)), chenh[v] / doan(v)))[:SUA_NHIEU]
@@ -212,7 +137,6 @@ class BoChon:
         vai: Any = 0
         tong_lan: Any = 0
         ban = []
-        them = []  # biến của phần bù theo tổng số bộ, từng sơ đồ
         for j in range(J):
             lan = m.new_int_var(0, K - J + 1 if nhieu_lan else 1, "")
             tran_p = self.mlc * (K - J + 1 if nhieu_lan else 1)
@@ -226,17 +150,7 @@ class BoChon:
             n = [m.new_int_var(0, x, "") for x in bo_max]
             m.add(sum(n) <= self.cd["max_bo"] * dung)
             m.add(sum(n) >= dung)
-            c: Any = 0
-            if bu:
-                N = m.new_int_var(0, self.cd["max_bo"], "")
-                m.add(N == sum(n))
-                c = m.new_int_var(min(bu), max(bu), "")
-                m.add_element(N, bu, c)
-                pc = m.new_int_var(tran_p * min(bu), tran_p * max(bu), "")
-                m.add_multiplication_equality(pc, [p, c])
-                vai += pc
-                them.append((N, c, pc))
-            m.add(a * dung + sum(x * y for x, y in zip(b, n)) + c <= D + noi_long)
+            m.add(a * dung + sum(x * y for x, y in zip(b, n)) <= D + noi_long)
             if ban:
                 m.add(p <= ban[-1][0])
             ban.append((p, n, dung, lan))
@@ -276,9 +190,9 @@ class BoChon:
         m.add(tong_lan <= K)
         m.minimize(self.b2 * vai + round(TI_LE * (self.gia_cat if gia_cat is None else gia_cat)) * tong_lan)
         if goi_y:
-            self._goi_y(m, ban, goi_y, nhieu_lan, them, bu)
+            self._goi_y(m, ban, goi_y, nhieu_lan)
         g = cp_model.CpSolver()
-        g.parameters.max_time_in_seconds = giay * (1.5 if bu else 1.0)  # phần bù làm mô hình giải chậm hơn
+        g.parameters.max_time_in_seconds = giay
         if self.luong:
             g.parameters.num_workers = self.luong
         if g.solve(m) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
@@ -333,7 +247,7 @@ class BoChon:
         so = self.so_lan(kh)
         return kh if so is not None and so <= K else None
 
-    def _goi_y(self, m: Any, ban: list[Any], kh: KeHoach, nhieu_lan: bool, them: list[Any], bu: list[int] | None) -> None:
+    def _goi_y(self, m: Any, ban: list[Any], kh: KeHoach, nhieu_lan: bool) -> None:
         """Đưa kế hoạch đang có làm điểm xuất phát."""
         ds = []
         for v, p in kh:
@@ -349,8 +263,3 @@ class BoChon:
             m.add_hint(dung, k > 0)
             for x, y in zip(n, v):
                 m.add_hint(x, y)
-        for (q, _, v), (N, c, pc) in zip(ds, them):
-            if sum(v) < len(bu):
-                m.add_hint(N, sum(v))
-                m.add_hint(c, bu[sum(v)])
-                m.add_hint(pc, q // self.b2 * bu[sum(v)])
