@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 namespace {
 
@@ -61,6 +62,9 @@ struct Problem {
   std::vector<Row> rows;
   std::vector<double> x;  // 3n + 1
   int n = 0;
+  bool gon = false;  // KH_NEN_KHOA: QP chỉ dời, gộp các hàng trùng hệ số
+
+  std::vector<size_t> nearb;  // đệm của pair_rows (tránh cấp phát lại)
 
   void push(Row r) {
     double s = r.ap * r.ap * inv_mp;
@@ -107,7 +111,7 @@ struct Problem {
     const Vec e_v = repair ? escape(A.g, B.g, {sh, 0}, reach) : Vec{0, 0};
     const size_t na = A.pts.size(), nb = B.pts.size();
     const double gr = G + reach;
-    std::vector<size_t> nearb;
+    nearb.clear();
     for (size_t v = 0; v < nb; ++v) {
       const Box e{B.eb[v].x0 + sh, B.eb[v].y0, B.eb[v].x1 + sh, B.eb[v].y1};
       if (boxes_overlap(inflate(A.box, gr), e)) nearb.push_back(v);
@@ -134,6 +138,24 @@ struct Problem {
         take(to_seg(q1, p0, p1) * -1.0);
         if (d2 >= gr * gr || d2 < 1e-12) continue;
         const Vec nrm = w * (1.0 / std::sqrt(d2));
+        // Chỉ dời (KH_NEN_KHOA): bốn hàng góc cùng hệ số, giữ hàng chặt nhất là đủ.
+        if (!rot && gon) {
+          double sl = 1e300;
+          for (const Vec& p : {p0, p1})
+            for (const Vec& qq : {q0, q1}) sl = std::min(sl, dot(nrm, qq - e_v - p) - G);
+          if (sl > reach) continue;
+          Row r{};
+          r.i = i;
+          r.j = j;
+          r.ai[0] = -nrm.x;
+          r.ai[1] = -nrm.y;
+          r.aj[0] = nrm.x;
+          r.aj[1] = nrm.y;
+          r.ap = s * nrm.x;
+          r.b = -sl;
+          push(r);
+          continue;
+        }
         for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
           for (int c = 0; c < (nb > 1 ? 2 : 1); ++c) {
             const Vec p = a ? p1 : p0, q = c ? q1 : q0;
@@ -160,9 +182,12 @@ struct Problem {
   // sgn * tọa độ(ax) + ap*dP >= -slack cho các đỉnh sát vách.
   void wall_rows(int i, int ax, double sgn, double lim, double ap, double reach, bool rot) {
     const Body& A = body[i];
+    double low = 1e300;
+    if (!rot && gon)
+      for (const Vec& v : A.pts) low = std::min(low, sgn * ((ax ? v.y : v.x) - lim) - A.r);
     for (const Vec& v : A.pts) {
       const double sl = sgn * ((ax ? v.y : v.x) - lim) - A.r;
-      if (sl > reach) continue;
+      if (sl > reach || (!rot && gon && sl > low)) continue;
       const Vec rel = v - A.c;
       Row r{};
       r.i = i;
@@ -172,6 +197,7 @@ struct Problem {
       r.ap = ap;
       r.b = -sl;
       push(r);
+      if (!rot && gon) break;
     }
   }
 
@@ -220,6 +246,13 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
   double bestP = dirty ? np.limit : P0, tr = np.tr;
   Problem q;
   q.n = n;
+  // KH_NEN_KHOA=1: hướng bị khóa (cap 0) thì bỏ hẳn biến xoay, thay vì giải rồi ép về 0.
+  static const bool khoa_env = [] {
+    const char* v = std::getenv("KH_NEN_KHOA");
+    return v && std::atoi(v) != 0;
+  }();
+  q.gon = khoa_env && cap == 0.0;
+  const bool xoay = np.rotate && !q.gon;
   q.inv_mp = 1.0 / np.p_mass;
   Layout C(inst, P0);
   C.periodic = T.periodic;
@@ -231,17 +264,17 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     q.rows.clear();
     for (const Item& it : cur) q.body.push_back(make_body(T, it));
     for (int i = 0; i < n; ++i) {
-      for (int j = i + 1; j < n; ++j) q.pair_rows(i, j, 0, P, reach, np.rotate, repair);
+      for (int j = i + 1; j < n; ++j) q.pair_rows(i, j, 0, P, reach, xoay, repair);
       if (T.periodic)
         for (int j = 0; j < n; ++j)
           if (j != i) {
-            q.pair_rows(i, j, 1, P, reach, np.rotate, repair);
+            q.pair_rows(i, j, 1, P, reach, xoay, repair);
           }
-      q.wall_rows(i, 1, 1.0, 0.0, 0.0, reach, np.rotate);
-      q.wall_rows(i, 1, -1.0, inst.W, 0.0, reach, np.rotate);
+      q.wall_rows(i, 1, 1.0, 0.0, 0.0, reach, xoay);
+      q.wall_rows(i, 1, -1.0, inst.W, 0.0, reach, xoay);
       if (!T.periodic) {
-        q.wall_rows(i, 0, 1.0, 0.0, 0.0, reach, np.rotate);
-        q.wall_rows(i, 0, -1.0, P, 1.0, reach, np.rotate);
+        q.wall_rows(i, 0, 1.0, 0.0, 0.0, reach, xoay);
+        q.wall_rows(i, 0, -1.0, P, 1.0, reach, xoay);
       }
     }
     for (int i = 0; i < n; ++i) {  // vùng tin cậy và giới hạn canh sợi
@@ -249,7 +282,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
       const double R = q.body[i].R;
       const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);
       for (int k = 0; k < 3; ++k) {
-        if (k == 2 && (!np.rotate || t.circle)) continue;
+        if (k == 2 && (!xoay || t.circle)) continue;
         double lo = -lim, hi = lim;
         if (k == 2 && cap < 1.0) {
           lo = std::max(lo, std::min(0.0, (-cap - dev) * R));
@@ -273,7 +306,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
       cur[i].pose.x += q.x[3 * i];
       cur[i].pose.y += q.x[3 * i + 1];
       const PieceType& t = inst.types[cur[i].type];
-      if (np.rotate && !t.circle) {
+      if (xoay && !t.circle) {
         double d = q.x[3 * i + 2] / q.body[i].R;
         if (cap < 1.0) {
           const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);
