@@ -18,6 +18,7 @@ constexpr double kFloatEdge = 0.002;  // tọa độ ở đây là float: chừa
 
 double env(const char* n, double d) { return std::getenv(n) ? std::atof(std::getenv(n)) : d; }
 const double kPad = env("SA_PAD", 0.5);
+const double kLap = env("SA_LAN", 0.0);  // mảnh kề nhau trong hàng được lấn chừng này mm vào khung của nhau; bước gỡ chồng xử lý tiếp
 const double kHigh = env("SA_HIGH", 6.0), kMax = env("SA_MAX", 0.3);
 
 double left_s(const Deadline& dl) {
@@ -29,7 +30,7 @@ struct Table {
   int n = 0, half = 0;                 // half > 0: khuôn i xoay 180 độ là khuôn i + half
   std::vector<int> type, axis;         // loại mảnh và góc của khuôn
   std::vector<Box> box;                // khung bao theo gốc mảnh
-  std::vector<float> w, y0, y1;        // bề rộng kể cả khe, đáy và đỉnh khung
+  std::vector<float> w, y0, y1;        // bề rộng kể cả khe trừ phần được lấn, đáy và đỉnh khung
   std::vector<int16_t> flat;           // độ cao tính bằng 1/16 mm, các cặp nối tiếp nhau
   std::vector<const int16_t*> mid;     // ô giữa của cặp (a, b)
   std::vector<float> most;             // độ cao lớn nhất của cặp (a, b)
@@ -40,7 +41,7 @@ struct Table {
     return 0.0625f * static_cast<float>(mid[pair][static_cast<int>(dc * static_cast<float>(1.0 / kStep) + 4096.5f) - 4096]);
   }
   double centre(int i) const { return 0.5 * (box[i].x0 + box[i].x1); }
-  int reach(int a, int b) const { return static_cast<int>(0.5 * (w[a] + w[b]) / kStep) + 1; }
+  int reach(int a, int b) const { return static_cast<int>((0.5 * (w[a] + w[b]) + kLap) / kStep) + 1; }
 
   // Bảng của mọi cặp (a, b) với a cho trước.
   void build(const Instance& inst, int a) {
@@ -182,7 +183,7 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
   for (int i = 0; i < T.n; ++i) {
     const Box b = inst.types[T.type[i]].axis[T.axis[i]].box;
     T.box.push_back(b);
-    T.w.push_back(static_cast<float>(b.x1 - b.x0 + kGap + 0.05));
+    T.w.push_back(static_cast<float>(b.x1 - b.x0 + kGap + 0.05 - kLap));
     T.y0.push_back(static_cast<float>(b.y0));
     T.y1.push_back(static_cast<float>(b.y1));
     S.widest = std::max(S.widest, static_cast<double>(T.w[i]));
@@ -251,8 +252,8 @@ class Annealer {
       Piece& p = r.p[k];
       const float w = T_.w[p.t];
       x += p.g;
-      p.h = 0.5f * w;
-      p.x = static_cast<float>(x + 0.5 * (w - kGap));
+      p.h = 0.5f * (w + static_cast<float>(kLap));
+      p.x = static_cast<float>(x + 0.5 * (w + kLap - kGap));
       set_cells(p);
       x += w;
     }
@@ -675,7 +676,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   A.run(dl);
   out.evals = A.evals;
   if (A.good.rows.empty()) return out;
-  out.len = A.good_len;
+  out.len = A.good_len + kLap;
   for (const Row& r : A.good.rows)
     for (int k = 0; k < r.n; ++k) {
       const Piece& p = r.p[k];
