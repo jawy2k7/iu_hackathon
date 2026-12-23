@@ -31,7 +31,9 @@ double left_s(const Deadline& dl) {
 
 struct Piece {
   int t;
-  float x = 0, y = 0;  // tâm ngang của khung, gốc dọc
+  float x = 0, y = 0;   // tâm ngang của khung, gốc dọc
+  float l = 0, r = 0;   // hai mép ngang, đã nới một chút
+  uint64_t c0 = 0, c1 = 0;  // các ô ngang (trong 128 ô) mà mảnh phủ
 };
 
 struct Row {
@@ -58,7 +60,7 @@ double row_share(const Instance& inst, const std::vector<int>& types) {
   return all > 0 ? flat / all : 0.0;
 }
 
-RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_t seed, Deadline dl) {
+RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_t seed, Deadline dl, RowShare* share) {
   RowStack out;
   Rng rng(seed);
   double amax = 0;
@@ -129,6 +131,16 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     for (const Piece& p : r.p) s += T.w[p.t];
     return s;
   };
+  using Cells = std::array<uint64_t, 2>;
+  auto set_cells = [&](Piece& p) {
+    const double k = 128.0 / (L + 1.0), h = 0.5 * T.w[p.t] + kStep;
+    p.l = static_cast<float>(p.x - h);
+    p.r = static_cast<float>(p.x + h);
+    const int a = std::clamp(static_cast<int>(p.l * k), 0, 127), b = std::clamp(static_cast<int>(p.r * k), 0, 127);
+    auto below = [](int c) { return c >= 64 ? ~0ULL : (1ULL << c) - 1; };  // các bit < c
+    p.c0 = below(b + 1) & ~below(a);
+    p.c1 = below(std::max(0, b - 63)) & ~below(std::max(0, a - 64));
+  };
   // Đặt lại x của hàng r theo chiều dài L.
   auto lay_x = [&](Row& r) {
     double x = 0;
@@ -137,15 +149,9 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
       if (static_cast<int>(k) == r.split) x += slack;
       if (k == r.p.size()) break;
       r.p[k].x = static_cast<float>(x + 0.5 * (T.w[r.p[k].t] - kGap));
+      set_cells(r.p[k]);
       x += T.w[r.p[k].t];
     }
-  };
-  using Cells = std::array<uint64_t, 2>;  // khoảng ngang của mảnh, chia bản vẽ thành 128 ô
-  auto cells = [&](const Piece& p) {
-    const double k = 128.0 / (L + 1.0), h = 0.5 * T.w[p.t] + kStep;
-    const int c0 = std::clamp(static_cast<int>((p.x - h) * k), 0, 127), c1 = std::clamp(static_cast<int>((p.x + h) * k), 0, 127);
-    auto below = [](int c) { return c >= 64 ? ~0ULL : (1ULL << c) - 1; };  // các bit < c
-    return Cells{below(c1 + 1) & ~below(c0), below(std::max(0, c1 - 63)) & ~below(std::max(0, c0 - 64))};
   };
   struct Old {
     int r, k;
@@ -169,24 +175,25 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
       if (a >= 0 && !moved && !(near[0] | near[1])) continue;
       Cells& d = dirty[r];
       auto mark = [&](const Piece& p) {
-        const Cells c = cells(p);
-        d = {d[0] | c[0], d[1] | c[1]};
+        d = {d[0] | p.c0, d[1] | p.c1};
       };
       std::vector<Piece>& row = S.rows[r].p;
+      size_t from[kLook] = {};
       for (size_t k = 0; k < row.size(); ++k) {
         Piece& p = row[k];
         const bool kept = old && k < old->p.size() && (!moved || same(p, old->p[k]));
         if (kept) {
           p.y = old->p[k].y;
-          const Cells c = cells(p);
-          if (!((c[0] & near[0]) | (c[1] & near[1]))) continue;
+          if (!((p.c0 & near[0]) | (p.c1 & near[1]))) continue;
         }
         float y = -T.y0[p.t];
-        for (int q = std::max(0, r - kLook); q < r; ++q)
-          for (const Piece& s : S.rows[q].p) {
-            const float h = T.height(s.t, p.t, p.x - s.x);
-            if (h > kNone) y = std::max(y, s.y + h);
-          }
+        for (int q = r - 1; q >= 0 && q >= r - kLook; --q) {  // các hàng đều xếp theo x tăng dần
+          const std::vector<Piece>& low = S.rows[q].p;
+          size_t& j = from[r - 1 - q];
+          while (j < low.size() && low[j].r < p.l) ++j;
+          for (size_t i = j; i < low.size() && low[i].l <= p.r; ++i)
+            y = std::max(y, low[i].y + T.height(low[i].t, p.t, p.x - low[i].x));
+        }
         if (kept && y == p.y) continue;
         if (!moved) log.push_back({r, static_cast<int>(k), p.y});
         p.y = y;
@@ -257,10 +264,14 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     Stack best = cur;
     const double secs = std::max(0.15, 0.12 * span), t_end = left_s(dl) - secs;
     double temp = 8.0 * hot;
-    bool fit = cur.over <= 0;
+    bool fit = cur.over <= 0, taken = false;
     for (long long it = 0; !fit; ++it) {
       if ((it & 255) == 0) {
         const double left = left_s(dl);
+        if (share && share->len.load(std::memory_order_relaxed) <= L + 1e-9) {
+          taken = true;
+          break;
+        }
         if (left <= std::max(0.0, t_end)) break;
         temp = 0.25 + 8.0 * hot * std::pow((left - t_end) / secs, 2.0);
       }
@@ -321,9 +332,36 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
         cur.over = over;
       }
     }
+    if (taken) {  // luồng khác đã xếp vừa: làm tiếp từ bản đó
+      std::lock_guard<std::mutex> lk(share->m);
+      L = share->len;
+      cur = Stack();
+      for (size_t r = 0; r < share->rows.size(); ++r) {
+        Row row;
+        for (int t : share->rows[r]) row.p.push_back({t});
+        row.split = share->split[r];
+        cur.rows.push_back(std::move(row));
+        lay_x(cur.rows.back());
+      }
+      drop(cur, -1, -1, nullptr, nullptr);
+      fit = true;
+    }
     if (fit) {
       good = cur;
       good_len = L;
+      if (share && !taken && L < share->len) {
+        std::lock_guard<std::mutex> lk(share->m);
+        if (L < share->len) {
+          share->rows.clear();
+          share->split.clear();
+          for (const Row& r : cur.rows) {
+            share->rows.push_back({});
+            for (const Piece& p : r.p) share->rows.back().push_back(p.t);
+            share->split.push_back(r.split);
+          }
+          share->len = L;
+        }
+      }
       L *= 0.995;
       hot = 0.4;
       bool wide = false;
