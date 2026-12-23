@@ -450,8 +450,52 @@ bool Searcher::separate(Layout& L) {
   return L.n_pairs() == 0 || repair();
 }
 
+// Thay cho việc đẩy cả nửa bên phải: nhấc các mảnh thò quá chiều dài mới, đặt lại (to trước) vào chỗ chồng ít
+// nhất trên toàn bản vẽ. Mảnh nhỏ có thể rơi vào khe trống. Trả về false nếu quá nhiều mảnh thò ra.
+bool Searcher::refill_tail(Layout& L, double new_strip) {
+  std::vector<Item> base;
+  std::vector<int> out;
+  for (size_t i = 0; i < L.items.size(); ++i) {
+    if (L.geo[i].box.x1 > new_strip - kEdge) out.push_back(L.items[i].type);
+    else base.push_back(L.items[i]);
+  }
+  if (out.empty() || out.size() > 8) return false;
+  std::sort(out.begin(), out.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
+  Layout R(inst_, new_strip);
+  R.rebuild(base, new_strip);
+  for (int type : out) {
+    const PieceType& t = inst_.types[type];
+    double best_c = kInf;
+    Pose best_p{0, 0, 0};
+    Placed best_g;
+    for (int s = 0; s < P_.don_samples && best_c > 0; ++s) {
+      Pose p{choose_angle(t), 0, 0};
+      transform_shape(t, p, cand_);
+      const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
+      if (h > inst_.W - 2 * kEdge || w > new_strip - 2 * kEdge) continue;
+      const double x0 = kEdge + rng_.uni() * (new_strip - 2 * kEdge - w);
+      const double y0 = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h);
+      const double dx = x0 - cand_.box.x0, dy = y0 - cand_.box.y0;
+      translate(cand_, dx, dy);
+      p.x += dx;
+      p.y += dy;
+      const double c = R.eval(-1, cand_, best_c);
+      if (c < best_c) {
+        best_c = c;
+        best_p = p;
+        best_g = cand_;
+      }
+    }
+    if (best_c == kInf) return false;
+    R.add(type, best_p, best_g);
+  }
+  L.rebuild(R.items, new_strip);
+  return true;
+}
+
 // Removes `old - new` mm of strip, either as a vertical slice biased toward sparse columns or proportionally.
 void Searcher::squeeze(Layout& L, double new_strip) {
+  if (P_.don > 0 && !L.periodic && fixed_.empty() && rng_.uni() < P_.don && refill_tail(L, new_strip)) return;
   const double old = L.strip, delta = old - new_strip;
   const bool slice = rng_.uni() < 0.7;
   const double base_x = (!L.periodic && win_x0_ > 0.0 && win_x0_ < new_strip - 1.0) ? win_x0_ : 0.0;
@@ -907,6 +951,15 @@ void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
   continue_strip(L);
 }
 
+void Searcher::complete_strip(Layout& L, std::vector<int> pool) {
+  std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
+  double front = L.max_x();
+  L.rebuild(L.items, 2 * inst_.L);
+  for (int t : pool) place_lbf(L, t, front);
+  L.strip = front + kEdge;
+  continue_strip(L);
+}
+
 void Searcher::minimize_periodic_strip(Layout& L, int n_sets) {
   minimize_periodic_pool(L, one_set_by_area(inst_, n_sets));
 }
@@ -929,9 +982,10 @@ void Searcher::continue_strip(Layout& L, TileShared* coop) {
   const Deadline full = dl_;
   if (P_.nen) {
     L.pin_tilt = true;
-    // chừa tối đa 0,6 s cuối cho lượt nén chốt
+    // chừa tối đa 0,6 s cuối cho lượt nén chốt; còn quá ít giờ thì chia đôi
     const auto left = dl_.t - std::chrono::steady_clock::now();
-    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600), left / 10);
+    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600),
+                                                           left / (left < std::chrono::milliseconds(1500) ? 2 : 10));
   }
   while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
   dl_ = full;

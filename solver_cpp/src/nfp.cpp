@@ -136,6 +136,14 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
 
 }  // namespace
 
+std::vector<std::pair<Vec, Vec>> contact_curve(const Poly& a, const Poly& b) {
+  Poly nb(b);
+  for (Vec& v : nb) v = {-v.x, -v.y};
+  std::vector<std::pair<Vec, Vec>> out;
+  for (const Seg& s : convolution(a, nb)) out.push_back({s.a, s.b});
+  return out;
+}
+
 Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root) {
   Poly nb(b);
   for (Vec& v : nb) v = {-v.x, -v.y};

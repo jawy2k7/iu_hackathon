@@ -73,6 +73,8 @@ struct SearchParams {
   int scan_top = 2;            // số vị trí thử thật trên mỗi đường
   int scan_focused = 0;        // số mẫu ngẫu nhiên quanh vị trí tốt nhất, thử thêm sau khi quét
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
+  double don = 0;              // xác suất co bằng cách đặt lại các mảnh ở đuôi (refill_tail) thay vì đẩy cả nửa phải
+  int don_samples = 300;       // số vị trí thử cho mỗi mảnh đặt lại
   bool trace = false;          // print strip-shrinking progress to stderr
   int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại
   bool nen_win = false;        // cũng gỡ chồng bằng QP khi ép từng đoạn
@@ -102,6 +104,8 @@ class Searcher {
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
+  // Đặt thêm các mảnh `pool` (lớn trước) vào chỗ trống trái nhất của bản vẽ L hợp lệ, rồi ép ngắn.
+  void complete_strip(Layout& L, std::vector<int> pool);
   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout
@@ -141,4 +145,5 @@ class Searcher {
   bool scan_move(Layout& L, int i, Pose& best, double& best_c);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);
+  bool refill_tail(Layout& L, double new_strip);  // đặt lại các mảnh ở đuôi khi co (P_.don)
 };

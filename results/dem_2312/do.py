@@ -36,7 +36,7 @@ MOI = [(f, KIEM[i % 8][1]) for i, f in enumerate(sorted(random.Random(2312).samp
 # 24 đơn chỉnh thêm, không trùng ba tập trên; không dùng để báo cáo mức lợi.
 _dung |= {f for f, _ in MOI}
 DO2 = [(f, (DO + KIEM)[i % 16][1]) for i, f in enumerate(sorted(random.Random(2412).sample([f for f in range(1000) if f not in _dung], 24)))]
-TAP = {"do": DO, "kiem": KIEM, "moi": MOI, "do2": DO2, "xac_nhan": KIEM + MOI}
+TAP = {"do": DO, "kiem": KIEM, "moi": MOI, "do2": DO2, "xac_nhan": KIEM + MOI, "do3": DO2[16:] + DO}
 
 out = Path(a.out)
 logd = out.with_suffix("")
