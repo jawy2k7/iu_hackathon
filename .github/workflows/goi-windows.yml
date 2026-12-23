@@ -1,4 +1,4 @@
-# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản 23/12, sau vòng cải tiến cuối). Tải ở mục Artifacts của lần chạy.
+# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản 24/12, lõi NFP và xếp theo hàng). Tải ở mục Artifacts của lần chạy.
 name: Goi Windows
 
 on:
