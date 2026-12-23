@@ -619,6 +619,8 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
         cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
         moi = cu.with_suffix(f".{seed}.{tiep}")
         them = ["--save-best", str(moi), *os.environ.get("KH_CO", "").split()]  # KH_CO: cờ thêm cho lõi, chỉ dùng khi đo thử
+        if cd["huong"] == "tu_do" and tiep and giay * max(1, int(luong * phan)) >= float(os.environ.get("KH_TD", "1e9")):
+            them += ["--td-nfp", "1", "--win", "0.7"]  # chỉ đáng khi lượt ép đủ dài
 
         def chay(them_nua: list[str]) -> dict[str, Any]:
             return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=nest)
