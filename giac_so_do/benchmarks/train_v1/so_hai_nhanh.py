@@ -41,9 +41,11 @@ CAU_HINH_GIAC: dict[str, dict[str, Any]] = {
     "giac_ky": {"giay_moi_so_do": 8.0, "giay_nhanh": 2.0, "dung_uoc_tinh_thong_minh": True, "song_song_so_do": 2},
     "giac_nhieu": {"giay_moi_so_do": 6.0, "giay_nhanh": 1.0, "dung_uoc_tinh_thong_minh": False, "song_song_so_do": 2},
     "giac_dai": {"giay_moi_so_do": 24.0, "giay_nhanh": 6.0, "dung_uoc_tinh_thong_minh": True, "song_song_so_do": 2},
+    # đơn cỡ xưởng cho tới 60 bộ mỗi sơ đồ: giới hạn 12 bộ và cho bộ chọn nhiều giờ hơn thì `giac` đỡ báo hết giờ
+    "giac_12": {"giay_moi_so_do": 8.0, "giay_nhanh": 2.0, "dung_uoc_tinh_thong_minh": True, "song_song_so_do": 2, "giay_chon": 40.0, "bo_toi_da": 12},
     "ghep": {"giay_moi_so_do": 8.0, "giay_nhanh": 2.0, "dung_uoc_tinh_thong_minh": True, "song_song_so_do": 2, "bien_khe": 1.0},
 }
-GIAY_KHC = {"khc_dai": 240}  # các cấu hình khác theo --giay
+GIAY_KHC = {"khc_dai": 240, "khc_5p": 300}  # các cấu hình khác theo --giay
 COT = ["id", "split", "nhom", "che_do", "cong_cu", "giay_that", "tong_vai_m", "so_lan_cat", "chi_phi_m", "do_phu", "trang_thai", "ghi_chu"]
 
 
@@ -53,7 +55,9 @@ def quy_doi(cong_cu: str) -> float:
 
 
 def bai_chung(don: dict[str, Any]) -> dict[str, Any]:
-    """Đơn ở dạng trung gian, giống hệt nhau cho cả hai công cụ."""
+    """Đơn ở dạng trung gian, giống hệt nhau cho cả hai công cụ. Đơn cỡ xưởng đã được đổi sẵn khi đọc."""
+    if "bai" in don:
+        return don["bai"]
     c = don["constraints"]
     sizes = [{"size": s["name"], "sl": s["demand"], "pieces": _bo_tron(rap_cat(don, s))} for s in don["sizes"]]
     W, D = don["fabric"]["width_W_mm"], c["max_length_mm"] - c["end_loss_mm"]
@@ -109,10 +113,12 @@ def chay_giac(bai: dict[str, Any], cau_hinh: dict[str, Any], luong: int, quy: fl
     from giac.doc_rap import ChiTiet
     from giac.kiem_tra import kiem_tra
     from giac.vong_lap import toi_uu
+    cau_hinh = dict(cau_hinh)
+    max_n = min(bai["max_n"], cau_hinh.pop("bo_toi_da", bai["max_n"]))
     rap = {s["size"]: [ChiTiet(p["id"], s["size"], tuple(map(tuple, p["vertices"])), p["quantity"]) for p in s["pieces"]]
            for s in bai["sizes"]}
     cfg = CauHinh(don_hang={s["size"]: s["sl"] for s in bai["sizes"]}, kho_vai=bai["W"], dai_toi_da=bai["maxL"] - bai["dau_ban"],
-                  lop_toi_da=bai["lop"], buoc_lop=1, ban_toi_da=bai["max_cat"], ao_toi_da=bai["max_n"], dau_ban=bai["dau_ban"], luong=luong,
+                  lop_toi_da=bai["lop"], buoc_lop=1, ban_toi_da=bai["max_cat"], ao_toi_da=max_n, dau_ban=bai["dau_ban"], luong=luong,
                   chi_phi_ban=round(60_000 * quy), gia_vai=60_000,
                   che_do_canh_soi="mot_chieu" if bai["huong"] == "mot_chieu" else "cung_chieu_ao", **cau_hinh)
     # `giac` dừng hẳn khi sơ đồ thử đầu tiên dài quá bàn và bảo người dùng giảm ao_toi_da: làm đúng như vậy và ghi lại số lần giảm
@@ -124,7 +130,7 @@ def chay_giac(bai: dict[str, Any], cau_hinh: dict[str, Any], luong: int, quy: fl
             if "giảm ao_toi_da" not in str(e) or cfg.ao_toi_da <= 1:
                 raise
             cfg = replace(cfg, ao_toi_da=cfg.ao_toi_da - 1)
-    ghi_chu = f"phải tự giảm ao_toi_da {bai['max_n']} -> {cfg.ao_toi_da}" if cfg.ao_toi_da < bai["max_n"] else ""
+    ghi_chu = f"phải tự giảm ao_toi_da {max_n} -> {cfg.ao_toi_da}" if cfg.ao_toi_da < max_n else ""
     if not kh:
         return {"trang_thai": "không có kế hoạch"}
     loi = kiem_tra(rap, kh, da_giac, cfg)
@@ -151,7 +157,7 @@ def chay_khc(bai: dict[str, Any], giay: int, luong: int, quy: float) -> dict[str
 def mot_don(don: dict[str, Any], cong_cu: str, repo: Path, giay: int, luong: int) -> list[dict[str, Any]]:
     """Chạy một công cụ trên một đơn trong tiến trình riêng, đo giờ thật. `ke_hoach` cho thêm một dòng `@1m` từ cùng lần chạy."""
     bai = bai_chung(don)
-    dong = {"id": don["id"], "split": don["split"], "nhom": nhom(don), "che_do": bai["huong"], "cong_cu": cong_cu}
+    dong = {"id": don["id"], "split": don["split"], "nhom": don.get("nhom") or nhom(don), "che_do": bai["huong"], "cong_cu": cong_cu}
     lenh = [sys.executable, str(Path(__file__).resolve()), "--con", cong_cu, "--repo-khc", str(repo), "--giay", str(giay), "--luong", str(luong)]
     t0 = time.monotonic()
     try:
@@ -181,6 +187,25 @@ def moi_don(thu_muc: Path) -> list[dict[str, Any]]:
     return [d for d in ds if dung_duoc(d)]
 
 
+def don_xuong(thu_muc: Path) -> list[dict[str, Any]]:
+    """Đọc bộ 1.000 đơn cỡ xưởng của nhánh ghep-hai-ban (benchmarks/don_xuong).
+
+    Chỉ lấy đơn mà cả hai công cụ hiểu giống nhau: không đòi số lớp tối thiểu, số lớp chẵn hay cắt dư.
+    """
+    ra = []
+    for f in sorted((thu_muc / "orders").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        cd, m = d["cai_dat"], d["meta"]
+        if cd["min_lop"] > 1 or cd["lop_chan"] or cd["cat_du"]:
+            continue
+        sizes = [{"size": s["size"], "sl": c["so_luong"], "pieces": _bo_tron(s["pieces"])} for s, c in zip(d["rap"]["sizes"], d["co"], strict=True)]
+        ra.append({"id": m["id"], "split": m["split"], "nhom": m["nhom"], "bai": {
+            "W": cd["kho_mm"], "maxL": cd["dai_ban_mm"], "dau_ban": cd["dau_ban_mm"], "lop": cd["max_lop"], "max_n": cd["max_bo"],
+            "max_cat": cd["max_lan_cat"], "huong": cd["huong"], "sizes": sizes,
+            "dien_tich": sum(s["sl"] * dien_tich_bo(s["pieces"]) for s in sizes)}})
+    return ra
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("thu_muc", type=Path, nargs="?")
@@ -192,6 +217,7 @@ def main() -> None:
     ap.add_argument("--luong", type=int, default=2)
     ap.add_argument("--song-song", type=int, default=2)
     ap.add_argument("--tat-ca", action="store_true", help="so trên mọi đơn đo được, thay cho bộ 60 đơn")
+    ap.add_argument("--don-xuong", action="store_true", help="thư mục là bộ 1.000 đơn cỡ xưởng; lọc theo --tap")
     ap.add_argument("--moi-buoc", type=int, default=1, help="chỉ lấy 1 trong mỗi N đơn")
     ap.add_argument("--manh", default="0/1", help="i/n: chỉ chạy phần i trong n phần")
     ap.add_argument("--con", help=argparse.SUPPRESS)
@@ -206,7 +232,10 @@ def main() -> None:
             kq = chay_giac(bai, CAU_HINH_GIAC[ten], a.luong, quy, loi_khc(a.repo_khc) if ten == "ghep" else None)
         print(json.dumps(kq, ensure_ascii=False))
         return
-    dons = moi_don(a.thu_muc) if a.tat_ca else [d for d in chon_don(a.thu_muc) if d["split"] in a.tap.split(",")]
+    if a.don_xuong:
+        dons = [d for d in don_xuong(a.thu_muc) if d["split"] in a.tap.split(",")]
+    else:
+        dons = moi_don(a.thu_muc) if a.tat_ca else [d for d in chon_don(a.thu_muc) if d["split"] in a.tap.split(",")]
     i, n = map(int, a.manh.split("/"))
     dons = dons[::a.moi_buoc][i::n]
     xong = {(r["id"], r["cong_cu"]) for r in csv.DictReader(a.ra.open(encoding="utf-8"))} if a.ra.exists() else set()
