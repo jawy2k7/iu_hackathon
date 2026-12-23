@@ -5,6 +5,8 @@ import copy
 import json
 import math
 import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -142,6 +144,67 @@ class LoiCpp(unittest.TestCase):
         with mock.patch.dict(os.environ, {"KH_DON": "0.5"}):
             d = don("moi_bo")
             self.assertGreater(giai(d, time_s=3, threads=1)["length"], 0)
+
+    def test_nfp_trung_phep_thu_truc_tiep(self) -> None:
+        """Vùng va chạm tính sẵn phải cho cùng quyết định với phép thử hình học trực tiếp, kể cả sát ngưỡng khe."""
+        for ten, huong in (("r01", "moi_bo"), ("r03", "mot_chieu"), ("r02", "manh_180")):
+            de = json.loads(next(JEAN.parent.glob(ten + "*.json")).read_text(encoding="utf-8"))
+            with tempfile.TemporaryDirectory() as tmp:
+                don = Path(tmp) / "don.json"
+                don.write_text(json.dumps(tao_don(de, {"M": 2, "L": 1}, huong)), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(don), str(Path(tmp) / "ra.json"), "--time", "10", "--thu-nfp", "100000"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stderr.count(" 0 lệch, 0 cặp"), 2, r.stderr)
+
+    def test_ep_hai_dau_va_co_lon(self) -> None:
+        """Ép riêng hai đầu bản vẽ vẫn cho kết quả hợp lệ, đủ số bộ, với cỡ XXL và số bộ lẻ."""
+        de = json.loads(next(JEAN.parent.glob("r01*.json")).read_text(encoding="utf-8"))
+        for huong in ("moi_bo", "mot_chieu"):
+            with self.subTest(huong), tempfile.TemporaryDirectory() as tmp:
+                don = tao_don(de, {"XS": 1, "M": 3, "XXL": 2}, huong)
+                vao, ra = Path(tmp) / "don.json", Path(tmp) / "ra.json"
+                vao.write_text(json.dumps(don), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(ra), "--time", "8", "--threads", "2"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn("ép từng đoạn", r.stderr)
+                self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
+
+    def test_quet_duong_thang(self) -> None:
+        """Quét đường thẳng trên NFP (mặc định) và lấy mẫu ngẫu nhiên (--quet 0) đều cho bản vẽ hợp lệ."""
+        de = json.loads(next(JEAN.parent.glob("r03*.json")).read_text(encoding="utf-8"))
+        don = tao_don(de, {"S": 1, "M": 2}, "mot_chieu")
+        for co in ([], ["--quet", "0"]):
+            with self.subTest(co), tempfile.TemporaryDirectory() as tmp:
+                vao, ra = Path(tmp) / "don.json", Path(tmp) / "ra.json"
+                vao.write_text(json.dumps(don), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(ra), "--time", "6", "--threads", "2", *co],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
+
+    def test_xep_theo_hang(self) -> None:
+        """Dựng theo hàng (--hang 1) cho bản vẽ hợp lệ ở hai chế độ khóa góc, cả khi đơn ngắn, khi lặp khối và khi
+        đơn không có mảnh nào nằm dài (phải tự quay về cách cũ)."""
+        dung = [{"id": "than", "quantity": 2, "vertices": [[0, 0], [100, 0], [90, 400], [0, 400]]}]
+        ngan = {"W": 850, "sizes": [{"size": "S", "sets": 3, "pieces": dung}]}
+        for huong in ("mot_chieu", "moi_bo"):
+            for ten, d, co in (("vừa", don(huong, 8, 6), []), ("lặp khối", don(huong, 12, 12), ["--hang-dai", "2000"]),
+                               ("dựng đứng", {**ngan, "huong": huong}, [])):
+                with self.subTest(huong=huong, don=ten):
+                    kq = giai(d, 3, 2, extra=["--hang", "1", *co], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                    self.assertGreater(kq["density"], 0.6)
+
+    def test_phat_can_co_mat_hinh_tron(self) -> None:
+        """Hai kiểu phạt chồng (--phat-can 1/0) đều cho bản vẽ hợp lệ khi đơn có cả đa giác và hình tròn."""
+        d = don("mot_chieu", 6, 5)
+        for co in ("1", "0"):
+            with self.subTest(co):
+                kq = giai(d, 3, 2, extra=["--phat-can", co], nest=self.nest)
+                self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                self.assertGreater(kq["density"], 0.6)
 
     def test_max_l(self) -> None:
         self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])

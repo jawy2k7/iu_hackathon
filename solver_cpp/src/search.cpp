@@ -244,13 +244,49 @@ void Searcher::build_initial(Layout& L, int n_sets) {
   L.rebuild(kept, inst_.L);
 }
 
+// Tìm chỗ cho mảnh i bằng các đường quét: đường ngang/dọc ngẫu nhiên, rồi đường đi qua vị trí tốt nhất đang có.
+bool Searcher::scan_move(Layout& L, int i, Pose& best, double& best_c) {
+  const PieceType& t = inst_.types[L.items[i].type];
+  if (P_.scan_lines <= 0 || win_x0_ > 0.0 || !best_g_.tmpl || !best_g_.tmpl->nfp) return false;
+  double at[8];
+  for (int k = 0; k < P_.scan_lines && best_c > 0; ++k) {
+    const double th = choose_angle(t);
+    const int rot = static_cast<int>(std::round(th * (2.0 / kPi))) & 3;
+    const AxisTemplate& tm = t.axis[rot];
+    const Box& b = tm.box;
+    const double x0 = L.periodic ? -b.x0 : kEdge - b.x0, x1 = L.periodic ? L.strip - b.x0 - 1e-9 : L.strip - kEdge - b.x1;
+    const double y0 = kEdge - b.y0, y1 = inst_.W - kEdge - b.y1;
+    if (x1 < x0 || y1 < y0) continue;
+    const int axis = k % 3 == 1 ? 1 : 0;
+    const bool local = k >= (2 * P_.scan_lines + 2) / 3;  // một phần ba cuối: đi qua vị trí tốt nhất
+    const int ax = local ? k & 1 : axis;
+    const double fixed = ax == 0 ? (local ? std::clamp(best.y, y0, y1) : y0 + rng_.uni() * (y1 - y0))
+                                 : (local ? std::clamp(best.x, x0, x1) : x0 + rng_.uni() * (x1 - x0));
+    const int got = L.line_minima(i, tm, ax, fixed, ax == 0 ? x0 : y0, ax == 0 ? x1 : y1, at, P_.scan_top);
+    for (int m = 0; m < got && best_c > 0; ++m) {
+      ++st_.evals;
+      Pose p{th, ax == 0 ? at[m] : fixed, ax == 0 ? fixed : at[m]};
+      transform_axis(t, rot, p.x, p.y, cand_);
+      const double c = L.eval(i, cand_, best_c);
+      if (c < best_c) {
+        best_c = c;
+        best = p;
+        best_g_ = cand_;
+      }
+    }
+  }
+  return true;
+}
+
 void Searcher::move_item(Layout& L, int i) {
   const PieceType& t = inst_.types[L.items[i].type];
   Pose best = L.items[i].pose;
   best_g_ = L.geo[i];
   double best_c = L.current_cost(i);
   ++st_.moves;
-  for (int k = 0; k < P_.container_samples && best_c > 0; ++k) {
+  const bool scanned = scan_move(L, i, best, best_c);
+  const int n_box = scanned ? 0 : P_.container_samples, n_near = scanned ? P_.scan_focused : P_.focused_samples;
+  for (int k = 0; k < n_box && best_c > 0; ++k) {
     ++st_.evals;
     const double th = choose_angle(t);
     const double q = th * (2.0 / kPi);
@@ -297,8 +333,8 @@ void Searcher::move_item(Layout& L, int i) {
       best_g_ = cand_;
     }
   }
-  const int half_f = P_.focused_samples / 2;
-  for (int k = 0; k < P_.focused_samples && best_c > 0; ++k) {
+  const int half_f = n_near / 2;
+  for (int k = 0; k < n_near && best_c > 0; ++k) {
     ++st_.evals;
     const double sigma = (k < half_f ? 0.25 : 0.04) * t.size;
     Pose p = best;
@@ -510,6 +546,7 @@ bool Searcher::nen(Layout& T, Deadline dl, double limit) {
   if (P_.nen == 0 || !fixed_.empty()) return false;
   NenParams np;
   np.cap_deg = P_.nen_cap_deg;
+  np.rotate = np.rotate && P_.nen_cap_deg > 0.0;  // hướng khóa cứng: khỏi tính biến xoay
   np.limit = limit;
   if (limit <= 0) return nen_xoay(T, np, dl);
   if (T.n_pairs() > P_.nen_pairs) return false;
@@ -904,6 +941,15 @@ void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
     compact(L);
     L.strip = L.max_x() + kEdge;
   }
+  continue_strip(L);
+}
+
+void Searcher::complete_strip(Layout& L, std::vector<int> pool) {
+  std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
+  double front = L.max_x();
+  L.rebuild(L.items, 2 * inst_.L);
+  for (int t : pool) place_lbf(L, t, front);
+  L.strip = front + kEdge;
   continue_strip(L);
 }
 

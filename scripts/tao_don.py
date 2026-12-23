@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 # (tỉ lệ chiều x, tỉ lệ chiều y) so với cỡ M; trục x của đề là chiều dài quần
-TI_LE = {"XS": (0.94, 0.90), "S": (0.97, 0.95), "M": (1.0, 1.0), "L": (1.03, 1.05), "XL": (1.06, 1.10)}
+TI_LE = {"XS": (0.94, 0.90), "S": (0.97, 0.95), "M": (1.0, 1.0), "L": (1.03, 1.05), "XL": (1.06, 1.10),
+         "XXL": (1.08, 1.15), "3XL": (1.10, 1.20)}
 
 
 def tao_don(de: dict[str, Any], sets: dict[str, int], huong: str = "moi_bo", max_L: float | None = None) -> dict[str, Any]:

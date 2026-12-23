@@ -106,6 +106,7 @@ struct Problem {
     if (!boxes_overlap(inflate(A.box, kGap + reach), bb)) return;
     // Gỡ chồng: hướng gần nhất lấy ở vị trí ảo đã dời B thêm `e` cho hết chồng, còn b tính theo vị trí thật.
     const Vec e_v = repair ? escape(A.g, B.g, {sh, 0}, reach) : Vec{0, 0};
+    const size_t first_row = rows.size();
     const size_t na = A.pts.size(), nb = B.pts.size();
     const double gr = G + reach;
     nearb.clear();
@@ -135,6 +136,31 @@ struct Problem {
         take(to_seg(q1, p0, p1) * -1.0);
         if (d2 >= gr * gr || d2 < 1e-12) continue;
         const Vec nrm = w * (1.0 / std::sqrt(d2));
+        if (!rot) {  // chỉ dời: các ràng buộc cùng hướng chỉ cần giữ cái chặt nhất
+          double sl = 1e300;
+          for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
+            for (int c = 0; c < (nb > 1 ? 2 : 1); ++c)
+              sl = std::min(sl, dot(nrm, (c ? q1 : q0) - e_v - (a ? p1 : p0)) - G);
+          if (sl > reach) continue;
+          bool merged = false;
+          for (size_t k = first_row; k < rows.size() && !merged; ++k)
+            if (std::fabs(rows[k].aj[0] - nrm.x) < 1e-9 && std::fabs(rows[k].aj[1] - nrm.y) < 1e-9) {
+              rows[k].b = std::max(rows[k].b, -sl);
+              merged = true;
+            }
+          if (merged) continue;
+          Row r{};
+          r.i = i;
+          r.j = j;
+          r.ai[0] = -nrm.x;
+          r.ai[1] = -nrm.y;
+          r.aj[0] = nrm.x;
+          r.aj[1] = nrm.y;
+          r.ap = s * nrm.x;
+          r.b = -sl;
+          push(r);
+          continue;
+        }
         for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
           for (int c = 0; c < (nb > 1 ? 2 : 1); ++c) {
             const Vec p = a ? p1 : p0, q = c ? q1 : q0;

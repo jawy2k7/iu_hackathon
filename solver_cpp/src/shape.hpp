@@ -1,9 +1,11 @@
 // Problem instance and per-piece-type preprocessing (search outline, poles, feasible rotations).
 #pragma once
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "geom.hpp"
+#include "nfp.hpp"
 
 // Outlines may overhang the sheet/container by 1e-7 mm (the checker accepts 1e-6).
 constexpr double kEdge = -1e-7;
@@ -23,6 +25,9 @@ struct AxisTemplate {
   alignas(32) float py[kFastPoles]{};
   alignas(32) float pr[kFastPoles]{};
   Box box{};
+  std::shared_ptr<const NfpTable> nfp;  // vùng va chạm tính sẵn với các khuôn cùng bảng (không có: thử trực tiếp)
+  int nfp_id = -1;
+  double hull = 0;  // diện tích bao lồi (attach_nfp điền)
 };
 
 struct PieceType {
