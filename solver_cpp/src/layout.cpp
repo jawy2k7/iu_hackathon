@@ -246,7 +246,25 @@ bool conflict(const Placed& a, const Placed& b, double g) {
   return poles_touch(a, b, g) || poly_poly(a, b, g);
 }
 
-double pair_cost(const Placed& a, const Placed& b, double limit) {
+double pair_size(const Placed& a, const Placed& b) {
+  auto size = [](const Placed& p) {
+    if (p.circle) return kPi * p.r * p.r;
+    return p.tmpl && p.tmpl->hull > 0 ? p.tmpl->hull : 0.7 * (p.box.x1 - p.box.x0) * (p.box.y1 - p.box.y0);
+  };
+  return 1e-4 * std::sqrt(size(a) * size(b));
+}
+
+namespace {
+// Cặp không có NFP: thử trực tiếp, cùng thang đo với các cặp có NFP.
+double direct_cost(const Placed& a, const Placed& b, double limit, bool root) {
+  if (!conflict(a, b, kGap)) return 0.0;
+  if (!root) return overlap_proxy(a, b, kGap, limit);
+  const double k = pair_size(a, b);
+  return std::sqrt(k * overlap_proxy(a, b, kGap, limit * limit / k));
+}
+}  // namespace
+
+double pair_cost(const Placed& a, const Placed& b, double limit, bool root) {
   if (a.tmpl && b.tmpl && a.tmpl->nfp && a.tmpl->nfp == b.tmpl->nfp) {
     const int ia = a.tmpl->nfp_id, ib = b.tmpl->nfp_id;
     double tx = b.ox - a.ox, ty = b.oy - a.oy;
@@ -255,15 +273,15 @@ double pair_cost(const Placed& a, const Placed& b, double limit) {
       ty = -ty;
     }
     const Nfp& f = ia <= ib ? a.tmpl->nfp->get(ia, ib) : a.tmpl->nfp->get(ib, ia);
-    if (!f.ok()) return conflict(a, b, kGap) ? overlap_proxy(a, b, kGap, limit) : 0.0;
+    if (!f.ok()) return direct_cost(a, b, limit, root);
     float u, v;
     const Nfp::Cell* c = f.locate(tx, ty, u, v);
     if (!c) return 0.0;
-    if (c->n == 0) return c->in ? c->cost(u, v) : 0.0;
+    if (c->n == 0) return c->in ? f.cost(*c, u, v) : 0.0;
     const int r = f.near_edge(*c, tx, ty, u, v, kGap);
-    return r == 0 || (r < 0 && !poly_poly(a, b, kGap)) ? 0.0 : c->cost(u, v);
+    return r == 0 || (r < 0 && !poly_poly(a, b, kGap)) ? 0.0 : f.cost(*c, u, v);
   }
-  return conflict(a, b, kGap) ? overlap_proxy(a, b, kGap, limit) : 0.0;
+  return direct_cost(a, b, limit, root);
 }
 
 void Grid::init(double max_x, double max_y, double cell) {
@@ -308,6 +326,8 @@ void Grid::erase(int id, const Box& b) {
 }
 
 Layout::Layout(const Instance& inst, double strip_len) : strip(strip_len), inst_(&inst) {
+  for (const PieceType& t : inst.types)
+    for (const AxisTemplate& x : t.axis) root_ = root_ || (x.nfp && x.nfp->root());
   double sum = 0;
   int cnt = 0;
   for (const PieceType& t : inst.types) {
@@ -381,7 +401,7 @@ void Layout::link(int i) {
   const int n = static_cast<int>(items.size());
   images(geo[i], [&](const Placed& a) {  // a pair touching through two images is recorded twice
     auto visit = [&](int j) {
-      const double o = pair_cost(a, geo[j]);
+      const double o = pair_cost(a, geo[j], kNoLimit, root_);
       if (o <= 0) return false;
       coll_[i].push_back({j, o});
       coll_[j].push_back({i, o});
@@ -476,7 +496,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
       const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
       for (int j = 0; j < i; ++j) {
         if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-        const double o = pair_cost(a, geo[j]);
+        const double o = pair_cost(a, geo[j], kNoLimit, root_);
         if (o <= 0) continue;
         coll_[i].push_back({j, o});
         coll_[j].push_back({i, o});
@@ -493,7 +513,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
         const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
         for (int j = 0; j < i; ++j) {
           if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-          const double o = pair_cost(a, geo[j]);
+          const double o = pair_cost(a, geo[j], kNoLimit, root_);
           if (o <= 0) continue;
           coll_[i].push_back({j, o});
           coll_[j].push_back({i, o});
@@ -620,11 +640,11 @@ bool Layout::hits(int i, const Placed& c, F&& f) const {
 
 // Độ chồng của ứng viên với mảnh h.j; 0 nếu không va chạm.
 double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
-  if (!h.nfp) return pair_cost(c, geo[h.j], limit);
-  if (h.cell->n == 0) return h.cell->in ? h.cell->cost(h.u, h.v) : 0.0;
+  if (!h.nfp) return pair_cost(c, geo[h.j], limit, root_);
+  if (h.cell->n == 0) return h.cell->in ? h.nfp->cost(*h.cell, h.u, h.v) : 0.0;
   const double s = tab_->row(c.tmpl->nfp_id)[nid_[h.j]].sign;
   const int r = h.nfp->near_edge(*h.cell, s * (ox_[h.j] - c.ox), s * (oy_[h.j] - c.oy), h.u, h.v, kGap);
-  return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.cell->cost(h.u, h.v);
+  return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.nfp->cost(*h.cell, h.u, h.v);
 }
 
 int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const {

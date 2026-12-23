@@ -593,6 +593,7 @@ struct Opts {
   int scan = -1;          // số đường quét trên NFP mỗi lần tìm chỗ (0: lấy mẫu ngẫu nhiên như cũ; < 0: tự chọn)
   int scan_top = 2, scan_near = 0;  // xem SearchParams
   int few = 0;            // đơn có không quá chừng này mảnh: nửa số luồng xếp thẳng cả đơn, không lặp khối
+  int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
@@ -692,8 +693,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
 
   if (a.nfp && o.dir != Dir::TuDo) {
-    attach_nfp(inst);
-    attach_nfp(pr.inst);
+    const bool root = a.root >= 0 ? a.root > 0 : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
+    attach_nfp(inst, root);
+    attach_nfp(pr.inst, root);
   }
   if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
 
@@ -843,6 +845,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--nfp") a.nfp = std::atoi(val());
     else if (k == "--thu-nfp") a.check_nfp = std::atoi(val());
     else if (k == "--quet") a.scan = std::atoi(val());
+    else if (k == "--phat-can") a.root = std::atoi(val());
     else if (k == "--quet-top") a.scan_top = std::atoi(val());
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
     else if (k == "--it-manh") a.few = std::atoi(val());

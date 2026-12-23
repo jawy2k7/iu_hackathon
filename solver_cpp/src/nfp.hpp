@@ -22,7 +22,8 @@ class Nfp {
   Nfp() = default;  // không dùng được: mọi truy vấn phải thử trực tiếp
   bool ok() const { return !cells_.empty(); }
   using Cost = std::function<double(double, double)>;  // độ chồng (điểm số dẫn đường) khi B dời (tx, ty)
-  Nfp(const Poly& a, const Poly& b, const Cost& cost);  // a, b: đa giác đơn, ngược chiều kim đồng hồ
+  // root: hàm phạt là căn bậc hai của `cost`
+  Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root = false);  // a, b: đa giác đơn, ngược chiều kim đồng hồ
 
   // 1: gần hơn g, 0: cách ít nhất g, -1: sát ngưỡng quá, phải thử lại bằng phép thử chính xác.
   int query(double tx, double ty, double g) const {
@@ -50,8 +51,10 @@ class Nfp {
     bool in = false;  // điểm mốc (hoặc cả ô, nếu n = 0) nằm trong vùng va chạm
     uint8_t ref = 0;  // điểm mốc: kRef[ref]
     float c00 = 0, c10 = 0, c01 = 0, c11 = 0;  // độ chồng ở bốn góc ô
-    double cost(float u, float v) const { return (1 - v) * ((1 - u) * c00 + u * c10) + v * ((1 - u) * c01 + u * c11); }
+    double raw(float u, float v) const { return (1 - v) * ((1 - u) * c00 + u * c10) + v * ((1 - u) * c01 + u * c11); }
   };
+
+  double cost(const Cell& c, float u, float v) const { return root_ ? std::sqrt(c.raw(u, v)) : c.raw(u, v); }
 
   // (u, v): vị trí của t trong ô, từ 0 tới 1.
   int near_edge(const Cell& c, double tx, double ty, double u, double v, double g) const {
@@ -114,6 +117,7 @@ class Nfp {
   static constexpr int kSlices = 64;
   double s0_[2] = {0, 0}, sinv_[2] = {0, 0};
   float scale_ = 1;
+  bool root_ = false;
   std::vector<uint16_t> start_;
   std::vector<std::array<float, 2>> span_;
   void make_slices();
@@ -123,7 +127,9 @@ class Nfp {
 class NfpTable {
  public:
   struct Shapes;
-  explicit NfpTable(std::unique_ptr<Shapes> shapes);
+  // root: phạt mỗi cặp bằng sqrt(độ chồng * cỡ hai mảnh) (xem pair_size), thay cho độ chồng
+  explicit NfpTable(std::unique_ptr<Shapes> shapes, bool root = false);
+  bool root() const { return root_; }
   ~NfpTable();
   NfpTable(const NfpTable&) = delete;
   NfpTable& operator=(const NfpTable&) = delete;
@@ -146,6 +152,7 @@ class NfpTable {
 
  private:
   size_t n_;
+  bool root_;
   std::unique_ptr<Shapes> shapes_;
   mutable std::vector<View> view_;
   mutable std::mutex lock_[64];
@@ -155,4 +162,4 @@ class NfpTable {
 };
 
 // Gắn bảng NFP vào khuôn các góc được phép của mọi loại mảnh đa giác trong inst.
-void attach_nfp(Instance& inst);
+void attach_nfp(Instance& inst, bool root = false);

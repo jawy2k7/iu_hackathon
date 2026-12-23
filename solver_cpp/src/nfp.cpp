@@ -136,7 +136,7 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
 
 }  // namespace
 
-Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost) {
+Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root) {
   Poly nb(b);
   for (Vec& v : nb) v = {-v.x, -v.y};
   for (const auto& [p, q] : border_of(convolution(a, nb))) {
@@ -277,14 +277,14 @@ void Nfp::make_slices() {
   }
   float top = 0;
   for (const Cell& c : cells_) top = std::max(top, c.c00);
-  scale_ = static_cast<float>(top / deepest);
+  scale_ = static_cast<float>((root_ ? std::sqrt(top) : top) / deepest);
 }
 
 struct NfpTable::Shapes {
   std::vector<AxisTemplate> t;
 };
 
-NfpTable::NfpTable(std::unique_ptr<Shapes> shapes) : n_(shapes->t.size()), shapes_(std::move(shapes)), view_(n_ * n_) {
+NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root) : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_) {
   for (size_t a = 0; a < n_; ++a)
     for (size_t b = 0; b < a; ++b) view_[a * n_ + b].sign = -1;
 }
@@ -308,12 +308,13 @@ const Nfp& NfpTable::make(int a, int b) const {
     pb.oy = ty;
     pb.box = {bb.x0 + tx, bb.y0 + ty, bb.x1 + tx, bb.y1 + ty};
   };
+  const double k_size = root_ ? pair_size(pa, pb) : 1.0;
   auto build = [&]() -> std::unique_ptr<const Nfp> {
     if (built_.fetch_add(1) >= kMaxPairs) return std::make_unique<const Nfp>();
     auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty) {
       shift(tx, ty);
-      return overlap_proxy(pa, pb, kGap);
-    });
+      return k_size * overlap_proxy(pa, pb, kGap);
+    }, root_);
     pa.box = ba;
     for (int k = 1; k <= 64; ++k) {  // tự đối chiếu với phép thử trực tiếp ở các điểm rải đều
       const double u = k * 0.7548776662466927, v = k * 0.5698402909980532;
@@ -332,7 +333,26 @@ const Nfp& NfpTable::make(int a, int b) const {
   return *p;
 }
 
-void attach_nfp(Instance& inst) {
+namespace {
+double hull_area(const Poly& p) {
+  Poly q = p, h;
+  std::sort(q.begin(), q.end(), [](Vec a, Vec b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+  for (int pass = 0; pass < 2; ++pass) {  // nửa dưới rồi nửa trên
+    const size_t base = h.size();
+    for (const Vec& v : q) {
+      while (h.size() >= base + 2 && cross(h.back() - h[h.size() - 2], v - h.back()) <= 0) h.pop_back();
+      h.push_back(v);
+    }
+    h.pop_back();
+    std::reverse(q.begin(), q.end());
+  }
+  double s = 0;
+  for (size_t k = 0; k < h.size(); ++k) s += cross(h[k], h[(k + 1) % h.size()]);
+  return 0.5 * s;
+}
+}  // namespace
+
+void attach_nfp(Instance& inst, bool root) {
   auto shapes = std::make_unique<NfpTable::Shapes>();
   std::vector<AxisTemplate*> owner;
   for (PieceType& t : inst.types) {
@@ -340,11 +360,12 @@ void attach_nfp(Instance& inst) {
     for (int r = 0; r < 4; ++r) {
       if (!t.fit_axis[r]) continue;
       t.axis[r].nfp.reset();
+      t.axis[r].hull = hull_area(t.axis[r].pts);
       owner.push_back(&t.axis[r]);
       shapes->t.push_back(t.axis[r]);
     }
   }
-  const auto table = std::make_shared<const NfpTable>(std::move(shapes));
+  const auto table = std::make_shared<const NfpTable>(std::move(shapes), root);
   for (size_t k = 0; k < owner.size(); ++k) {
     owner[k]->nfp = table;
     owner[k]->nfp_id = static_cast<int>(k);

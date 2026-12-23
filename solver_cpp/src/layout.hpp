@@ -102,7 +102,10 @@ double overlap_proxy(const Placed& a, const Placed& b, double g,
                      double limit = std::numeric_limits<double>::infinity());
 
 // Độ chồng của một cặp: 0 nếu cách nhau ít nhất g = kGap, ngược lại > 0. Cặp có NFP thì tra một lần được cả hai.
-double pair_cost(const Placed& a, const Placed& b, double limit = std::numeric_limits<double>::infinity());
+// root: phạt bằng sqrt(độ chồng * pair_size) như sparrow, thay cho độ chồng.
+constexpr double kNoLimit = std::numeric_limits<double>::infinity();
+double pair_cost(const Placed& a, const Placed& b, double limit = kNoLimit, bool root = false);
+double pair_size(const Placed& a, const Placed& b);  // trung bình nhân diện tích bao lồi, đơn vị 100 cm2
 
 class Grid {
  public:
@@ -167,6 +170,7 @@ class Layout {
   bool use_grid_ = false;
   // Cho phép tra NFP theo lô: chỉ số khuôn (-1: thử trực tiếp) và độ dời của từng mảnh, để liền nhau.
   const NfpTable* tab_ = nullptr;
+  bool root_ = false;  // hàm phạt kiểu căn bậc hai (NfpTable::root)
   std::vector<int> nid_;
   std::vector<double> ox_, oy_;
   std::vector<float> bx0_, by0_, bx1_, by1_;  // flat AABB arrays for fast L1-cache scan when N <= kFlatScanLimit
