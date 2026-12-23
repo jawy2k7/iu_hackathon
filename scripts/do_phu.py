@@ -77,14 +77,24 @@ def kiem(W, dat, goc, can, che_do):
 
 def chay(lenh, W, sd, che_do, giay, luong, hat):
     vao = {"W": W, "huong": che_do, "sizes": [{"size": n, "sets": k, "pieces": ps} for n, k, ps in sd]}
+    mt = dict(os.environ)
+    while "=" in lenh[0]:  # TEN=giá_trị đứng trước tên chương trình: biến môi trường
+        k, _, v = lenh[0].partition("=")
+        mt[k], lenh = v, lenh[1:]
     with tempfile.TemporaryDirectory() as tm:
         fi, fo = os.path.join(tm, "vao.json"), os.path.join(tm, "ra.json")
         with open(fi, "w", encoding="utf-8") as f:
             json.dump(vao, f)
         t0 = time.time()
         r = subprocess.run([lenh[0], "so-do", fi, fo, "--time", str(giay), "--threads", str(luong), "--seed", str(hat), *map(str, lenh[1:])],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, env=mt)
         dt = time.time() - t0
+        if "--chi-hang" in lenh:  # chỉ xếp hàng: mỗi luồng in chiều dài và độ phủ nếu mọi mảnh nhỏ lọt vào chỗ trống
+            dong = [x.split() for x in r.stdout.splitlines() if x[:1].isdigit()]
+            tot = max(dong, key=lambda x: float(x[2]) if float(x[1]) > 0 else -1.0, default=None)
+            if not tot or float(tot[1]) <= 0:
+                return {"dens": math.nan, "ok": False, "wall": dt, "loi": r.stderr[-200:]}
+            return {"dens": float(tot[2]), "ok": True, "wall": dt, "len": float(tot[1]), "khe": sum(int(x[4]) for x in dong), "n": len(dong)}
         try:
             with open(fo, encoding="utf-8") as f:
                 ra = json.load(f)
