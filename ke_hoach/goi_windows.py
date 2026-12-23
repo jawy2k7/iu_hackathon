@@ -18,7 +18,7 @@ cd /d "%~dp0"
 set PYTHONUTF8=1
 title Ke hoach cat vai
 echo Dang mo cong cu. Giu cua so nay mo trong luc dung, dong lai la tat cong cu.
-python\\python.exe -I -c "import sys; sys.path.insert(0, '.'); from ke_hoach.server import main; main()" --mo --du-lieu du_lieu %*
+python\\python.exe -X utf8 -I -c "import sys; sys.path.insert(0, '.'); from ke_hoach.server import main; main()" --mo --du-lieu du_lieu %*
 if errorlevel 1 pause
 """
 DOC = """KẾ HOẠCH CẮT VẢI
