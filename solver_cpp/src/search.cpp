@@ -43,7 +43,15 @@ int count_sets(const Instance& inst, const std::vector<Item>& items) {
 }
 
 Searcher::Searcher(const Instance& inst, const SearchParams& p, uint64_t seed, Deadline dl)
-    : inst_(inst), P_(p), rng_(seed), dl_(dl) {}
+    : inst_(inst), P_(p), rng_(seed), dl_(dl) {
+  double most = 0;
+  for (const PieceType& t : inst.types) {
+    most = std::max(most, t.area);
+    if (!t.circle)
+      for (const Vec& a : t.orig) longest_ = std::max(longest_, std::hypot(a.x - t.orig[0].x, a.y - t.orig[0].y));
+  }
+  small_ = 0.12 * most;
+}
 
 // Mostly axis-aligned (long side along the sheet), sometimes any feasible rotation.
 double Searcher::choose_angle(const PieceType& t) {
@@ -493,7 +501,44 @@ void Searcher::squeeze(Layout& L, double new_strip) {
     }
     its[i].pose.x += dx;
   }
+  if (slice && !L.periodic && P_.reseat > 0 && rng_.uni() < P_.reseat) reseat(its, new_strip, std::max(0.0, xs - longest_), std::min(new_strip, xs + longest_));
   L.rebuild(its, new_strip);
+}
+
+// Nhấc các mảnh nhỏ được dời có tâm trong [x0, x1] của bố cục `its` lên, đặt lại từng mảnh (lớn trước) vào chỗ chồng ít nhất
+// trong khoảng đó.
+void Searcher::reseat(std::vector<Item>& its, double strip, double x0, double x1) {
+  std::vector<int> lift;
+  std::vector<Item> keep;
+  Placed g;
+  for (size_t i = 0; i < its.size(); ++i) {
+    const PieceType& t = inst_.types[its[i].type];
+    transform_shape(t, its[i].pose, g);
+    const double c = 0.5 * (g.box.x0 + g.box.x1);
+    if (!is_fixed(static_cast<int>(i)) && t.area < small_ && c >= x0 && c <= x1) lift.push_back(static_cast<int>(i));
+    else keep.push_back(its[i]);
+  }
+  if (lift.empty()) return;
+  for (size_t k = lift.size(); k > 1; --k) std::swap(lift[k - 1], lift[rng_.below(k)]);
+  std::stable_sort(lift.begin(), lift.end(), [&](int a, int b) { return inst_.types[its[a].type].area > inst_.types[its[b].type].area; });
+  Layout R(inst_, strip);
+  R.rebuild(keep, strip);
+  for (int i : lift) {
+    const PieceType& t = inst_.types[its[i].type];
+    double best_c = kInf;
+    for (int s = 0; s < P_.lbf_samples && best_c > 0; ++s) {
+      Pose p{choose_angle(t), x0 + rng_.uni() * (x1 - x0), rng_.uni() * inst_.W};
+      if (!fit_container(t, R, p, cand_)) continue;
+      const double c = R.eval(-1, cand_, best_c);
+      if (c < best_c) {
+        best_c = c;
+        its[i].pose = p;
+        best_g_ = cand_;
+      }
+    }
+    if (best_c == kInf) transform_shape(t, its[i].pose, best_g_);
+    R.add(its[i].type, its[i].pose, best_g_);
+  }
 }
 
 // Nén cả khối bằng dịch + xoay nhẹ; không làm gì khi cờ tắt hoặc đang có mảnh bị khóa.
@@ -602,6 +647,10 @@ double Searcher::shrink_window(Layout& T, const std::vector<char>& fix, double s
         if (b.x0 + dx < kEdge) dx = kEdge - b.x0;
         its[i].pose.x += dx;
       }
+    }
+    if (P_.reseat > 0 && rng_.uni() < P_.reseat) {
+      const double r = rng_.uni() < 0.5 ? strip : 0.7 * longest_;
+      reseat(its, strip - step, std::max(0.0, xs - r), std::min(strip - step, xs + r));
     }
     T.rebuild(its, strip - step);
     nen_limit_ = P_.nen >= 2 ? strip - 0.02 : 0.0;

@@ -205,13 +205,15 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
       break;
     }
   }
+  // Dựng đứng: hàng chạy theo khổ vải, cả bản vẽ quay 90 độ; mảnh ở góc q trong hàng thì nằm ở góc q - 90 độ trên vải.
+  auto may = [&](const PieceType& p, int q) { return p.fit_axis[(ro.upright ? q + 3 : q) & 3]; };
   std::vector<int> id(inst.types.size(), -1);
   for (int t : types) {
     const PieceType& p = inst.types[t];
-    int r = static_cast<int>(std::lround(p.fit_angles[0] * 2.0 / kPi)) & 3;
-    if (ro.flip && p.rots == 0)  // xoay tự do: đặt nằm dài
+    int r = (static_cast<int>(std::lround(p.fit_angles[0] * 2.0 / kPi)) + (ro.upright ? 1 : 0)) & 3;
+    if (ro.flip && p.rots == 0)  // xoay tự do: đặt nằm dài theo hàng
       for (int q = 0; q < 2; ++q)
-        if (p.fit_axis[q] && p.axis[q].box.x1 - p.axis[q].box.x0 > p.axis[r].box.x1 - p.axis[r].box.x0) r = q;
+        if (may(p, q) && p.axis[q].box.x1 - p.axis[q].box.x0 > p.axis[r].box.x1 - p.axis[r].box.x0) r = q;
     const Box b = p.axis[r].box;
     if (p.circle || (p.area < least - 1e-9 && !slim(t)) || b.y1 - b.y0 > ro.tall * (b.x1 - b.x0)) {
       S.rest.push_back(t);
@@ -242,7 +244,7 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
     T.flip[T.flip[i]] = i;
     const Box& b = p.axis[T.axis[i]].box;
     const double w = b.x1 - b.x0, h = b.y1 - b.y0;
-    if (p.rots != 0 || !p.fit_axis[(T.axis[i] + 1) & 3] || w > kQuarterMost * h || (p.area > kQuarterArea * amax && w > kQuarterLong * h)) continue;
+    if (p.rots != 0 || !may(p, (T.axis[i] + 1) & 3) || w > kQuarterMost * h || (p.area > kQuarterArea * amax && w > kQuarterLong * h)) continue;
     const int q = more(i, 1), r = more(i, 3);
     T.quarter[i] = q;
     T.quarter[q] = i;
@@ -275,7 +277,10 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
 class Annealer {
  public:
   Annealer(const Instance& inst, const RowOpts& ro, uint64_t seed, RowShared& sh)
-      : W_(inst.W - 2 * kMargin), look_(ro.look), rng_(seed), sh_(sh), T_(sh.T) {}
+      : up_(ro.upright), W_(inst.W - 2 * kMargin), look_(ro.look), rng_(seed), sh_(sh), T_(sh.T) {
+    if (!up_) return;
+    set_row(W_);
+  }
 
   long long evals = 0;
   Stack good;
@@ -284,7 +289,9 @@ class Annealer {
   void run(Deadline dl);
 
  private:
-  const double W_;
+  const bool up_;      // hàng chạy theo khổ vải: bề dài hàng cố định, chiều dài bản vẽ là chiều cao của chồng hàng
+  double W_;           // chồng hàng được cao tới đây
+  double size_ = 0;    // chiều dài bản vẽ đang nhắm tới
   const int look_;
   Rng rng_;
   RowShared& sh_;
@@ -309,9 +316,14 @@ class Annealer {
 
   int turned(int i) const { return T_.flip[i]; }
   double tail(const Row& r) const { return L_ + kGap - r.w - r.s; }  // chỗ hở cuối hàng
-  void set_length(double L) {
+  void set_row(double L) {
     L_ = L;
     cell_k_ = 128.0 / (L + 1.0);
+  }
+  void set_length(double L) {
+    size_ = L;
+    if (up_) W_ = L;
+    else set_row(L);
   }
 
   // Tọa độ ngang của các mảnh theo bề rộng và chỗ hở. old: hàng trước khi đổi (r chép từ đó), các mảnh đầu hàng chưa đổi thì giữ nguyên.
@@ -575,6 +587,10 @@ Stack Annealer::fill(double len) {
 // Đổi chiều dài thành L. Hàng nào dài quá thì đổi một mảnh lấy mảnh hẹp hơn ở hàng còn chỗ; false: không xong.
 bool Annealer::resize(Stack& S, double L) {
   set_length(L);
+  if (up_) {  // bề dài hàng không đổi, chỉ hạ (hoặc nâng) mức cao
+    drop(S, -1, -1, nullptr, nullptr);
+    return true;
+  }
   auto room = [&](const Row& r) {  // chỗ hở có thể rút ở hàng r (âm: hàng đang quá dài)
     double g = tail(r);
     for (int k = 0; k < r.n; ++k) g += r.p[k].g;
@@ -816,10 +832,16 @@ bool Annealer::step(Stack& cur, double temp) {
 
 // Còn vừa khi rút thêm một chút mà không đổi thứ tự thì rút luôn.
 void Annealer::tighten(Stack& cur) {
+  if (up_) {
+    float top = 0;
+    for (const Row& r : cur.rows) top = std::max(top, r.top);
+    resize(cur, top + 0.01);
+    return;
+  }
   for (double d = kTight > 0 ? 0.004 : 0.0; d > 0.0004; d *= 0.5)
     while (true) {
       Stack t = cur;
-      const double L = L_;
+      const double L = size_;
       if (squeezable(t, L * d) && resize(t, L * (1 - d)) && t.over <= kOver) {
         cur = std::move(t);
         continue;
@@ -831,14 +853,21 @@ void Annealer::tighten(Stack& cur) {
 
 void Annealer::offer(const Stack& cur) {
   std::lock_guard<std::mutex> lk(sh_.m);
-  if (L_ < sh_.len.load()) {
+  if (size_ < sh_.len.load()) {
     sh_.best = cur;
-    sh_.len.store(L_);
+    sh_.len.store(size_);
   }
 }
 
 void Annealer::run(Deadline dl) {
-  Stack cur = fill(std::max(sh_.widest + 1.0, sh_.total / (kL0 * W_)));
+  Stack cur;
+  if (sh_.len.load() < 1e300) {  // đi tiếp từ bản tốt nhất của lần luyện trước
+    std::lock_guard<std::mutex> lk(sh_.m);
+    cur = sh_.best;
+    set_length(sh_.len.load());
+  } else {
+    cur = fill(up_ ? sh_.total / (kL0 * L_) : std::max(sh_.widest + 1.0, sh_.total / (kL0 * W_)));
+  }
   const double span = left_s(dl);
   double hot = 1.0;
   int n_fill = 0, n_keep = 0, n_adopt = 0;
@@ -854,7 +883,7 @@ void Annealer::run(Deadline dl) {
       if ((it & 255) == 0) {
         const double left = left_s(dl);
         if (left <= std::max(0.0, t_end)) break;
-        if (kCoop > 0 && sh_.len.load(std::memory_order_relaxed) <= L_ * (1 + 1e-9)) {
+        if (kCoop > 0 && sh_.len.load(std::memory_order_relaxed) <= size_ * (1 + 1e-9)) {
           other = true;
           break;
         }
@@ -874,7 +903,7 @@ void Annealer::run(Deadline dl) {
       ++fails;
       const double from = kCoop > 0 ? std::min(good_len > 0 ? good_len : 1e300, sh_.len.load()) : good_len;
       if (!good_len) {  // chưa có bản nào vừa khổ: nới dài ra
-        resize(cur, L_ * 1.03);
+        resize(cur, size_ * 1.03);
         hot = 0.5;
         continue;
       }
@@ -891,7 +920,7 @@ void Annealer::run(Deadline dl) {
     if (fit) {
       tighten(cur);
       good = cur;
-      good_len = L_;
+      good_len = size_;
       if (kCoop > 0) offer(cur);
     }
     if (kCoop > 0 && sh_.len.load() < (good_len > 0 ? good_len : 1e300)) {
@@ -935,7 +964,9 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     for (int k = 0; k < r.n; ++k) {
       const Piece& p = r.p[k];
       const int t = S.T.type[p.t];
-      out.items.push_back({t, {ro.flip ? S.T.axis[p.t] * 0.5 * kPi : inst.types[t].fit_angles[0], p.x - S.T.centre(p.t), p.y + kMargin}});
+      const double x = p.x - S.T.centre(p.t);
+      if (ro.upright) out.items.push_back({t, {((S.T.axis[p.t] + 3) & 3) * 0.5 * kPi, p.y, inst.W - kMargin - x}});
+      else out.items.push_back({t, {ro.flip ? S.T.axis[p.t] * 0.5 * kPi : inst.types[t].fit_angles[0], x, p.y + kMargin}});
     }
   return out;
 }

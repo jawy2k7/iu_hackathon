@@ -74,6 +74,7 @@ struct SearchParams {
   int scan_focused = 0;        // số mẫu ngẫu nhiên quanh vị trí tốt nhất, thử thêm sau khi quét
   bool swap_trapped = false;   // swap_large: mảnh nhỏ bị mảnh lớn đè thì dời sang chỗ trống vừa để lại
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
+  double reseat = 0;           // xác suất nhấc các mảnh nhỏ quanh vết cắt lên đặt lại trước khi gỡ chồng một lần co
   bool trace = false;          // print strip-shrinking progress to stderr
   int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại
   int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
@@ -145,4 +146,6 @@ class Searcher {
   bool scan_move(Layout& L, int i, Pose& best, double& best_c);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);
+  void reseat(std::vector<Item>& its, double strip, double x0, double x1);
+  double longest_ = 0, small_ = 0;  // cạnh dài nhất trong các loại mảnh; mảnh có diện tích dưới mức này là mảnh nhỏ
 };
