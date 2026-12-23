@@ -259,7 +259,10 @@ std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_
   if (R.items.empty()) return {};
   L.rebuild(R.items, 2 * inst.L);
   Searcher S(inst, P, seed + 11, dl);
-  if (L.n_pairs() > 0 && !S.separate(L)) return {};
+  if (L.n_pairs() > 0) {  // gỡ chồng trong đúng chiều dài các hàng, không thì mảnh bị hất ra cuối tấm vải dài
+    L.rebuild(R.items, 1.02 * L.max_x() + kEdge);
+    if (!S.separate(L)) return {};
+  }
   S.complete_strip(L, R.rest);
   *len = L.max_x() + kEdge;
   return L.items;

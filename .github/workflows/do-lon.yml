@@ -34,7 +34,7 @@ jobs:
           path: do
       - uses: actions/checkout@v7
         with:
-          ref: 60921c1b8798e8499f381ff0353ce486cd4a0dde   # lõi NFP trước khi sửa lỗi mép khổ (biến thể có "GOC": "cu")
+          ref: 60921c1b8798e8499f381ff0353ce486cd4a0dde   # lõi NFP trước khi sửa hai lỗi xếp theo hàng (biến thể có "GOC": "cu")
           path: cu
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi xếp và cài thư viện

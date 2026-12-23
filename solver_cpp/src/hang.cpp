@@ -84,6 +84,9 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   }
   if (pool.size() < 4) return {};
 
+  // Tọa độ ở đây là float (sai tới khoảng 0,0002 mm): chừa một chút ở mép khổ và ở khe giữa hai mảnh chồng lên nhau,
+  // không thì bản vẽ thò ra ngoài khổ hoặc chạm nhau và bị bộ kiểm loại.
+  constexpr double kFloatEdge = 0.002;
   Table T;
   T.n = static_cast<int>(big.size());
   double total = 0, widest = 0;
@@ -116,15 +119,13 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
             s = std::clamp(s, l.x, r.x);
             return d < 1e-9 ? std::max(l.y, r.y) : l.y + (r.y - l.y) * (s - l.x) / d;
           };
-          u[c] = std::max(u[c], static_cast<float>(std::max(at(x - pad), at(x + pad)) + kGap));
+          u[c] = std::max(u[c], static_cast<float>(std::max(at(x - pad), at(x + pad)) + kGap + kFloatEdge));
         }
       }
     }
   for (int t : pool) total += T.area[t];
 
   double L = 0;
-  // Tọa độ ở đây là float (sai tới khoảng 0,0002 mm): chừa hai mép khổ, không thì bản vẽ thò ra ngoài và bị bộ kiểm loại.
-  constexpr double kFloatEdge = 0.002;
   const double W = inst.W - 2 * kFloatEdge;
   auto width = [&](const Row& r) {
     double s = 0;
