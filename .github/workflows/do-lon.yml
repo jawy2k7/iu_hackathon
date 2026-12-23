@@ -1,0 +1,75 @@
+# Đo ke_hoach trên bộ đơn Train-v1.1 bằng 20 máy song song. Đổi các biến ở mục env rồi đẩy lên để chạy.
+# Chỉ chạy khi sửa file này trên nhánh ghep-hai-ban. Không dùng secret nào.
+name: Do lon
+
+on:
+  push:
+    branches: [ghep-hai-ban]
+    paths: [.github/workflows/do-lon.yml]
+
+permissions:
+  contents: read
+
+env:
+  TAP: train
+  BUOC: 3
+  BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
+  LUONG: --luong 2 --song-song 2
+  BIEN: >-
+    {"cu": {"giay": 60, "GOC": "cu"}, "moi": {"giay": 60}, "kho": {"giay": 60, "KH_NFP_KHO": 1}, "khothua": {"giay": 60, "KH_NFP_KHO": 1, "KH_NFP_THUA": 1}}
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: 761777f93dee42aeaa516672608bfd24e55606fe   # so-hai-ban: bộ sinh đơn và cách quy đổi
+          path: do
+      - uses: actions/checkout@v7
+        with:
+          ref: 60921c1b8798e8499f381ff0353ce486cd4a0dde   # lõi NFP trước khi sửa hai lỗi xếp theo hàng (biến thể có "GOC": "cu")
+          path: cu
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Dựng lõi xếp và cài thư viện
+        run: |
+          sh solver_cpp/build.sh
+          (cd cu && sh solver_cpp/build.sh)
+          uv sync
+      - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
+        working-directory: do/giac_so_do
+        run: |
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          "$GITHUB_WORKSPACE/.venv/bin/python" -m benchmarks.train_v1.sinh_train --ra "$RUNNER_TEMP/dl" --train-dir "$RUNNER_TEMP/bt/train"
+          grep -q "$(sha256sum "$RUNNER_TEMP/dl/MANIFEST.json" | cut -d' ' -f1)" benchmarks/train_v1/KET_QUA.md
+      - name: Sinh 1.000 đơn cỡ xưởng và so với MANIFEST
+        if: env.BO == 'xuong'
+        run: |
+          .venv/bin/python benchmarks/don_xuong/sinh_don.py --repo-do do/giac_so_do --v11 "$RUNNER_TEMP/dl" --ra "$RUNNER_TEMP/xuong"
+          cmp "$RUNNER_TEMP/xuong/MANIFEST.json" benchmarks/don_xuong/MANIFEST.json
+      - name: Sinh 1.000 đơn theo cơ cấu sản phẩm và so với MANIFEST
+        if: env.BO == 'co_cau'
+        run: |
+          .venv/bin/python benchmarks/don_xuong/sinh_don.py --repo-do do/giac_so_do --v11 "$RUNNER_TEMP/dl" --co-cau benchmarks/don_xuong/co_cau.json --ra "$RUNNER_TEMP/co_cau"
+          cmp "$RUNNER_TEMP/co_cau/MANIFEST.json" benchmarks/don_xuong/MANIFEST_co_cau.json
+      - name: Đo
+        run: |
+          mkdir -p "$RUNNER_TEMP/ra"
+          if [ "$BO" != v11 ]; then NGUON="$RUNNER_TEMP/$BO --don-xuong"; else NGUON="$RUNNER_TEMP/dl --repo-do do/giac_so_do"; fi
+          .venv/bin/python scripts/do_don_lon.py $NGUON --ra "$RUNNER_TEMP/ra/kq.csv" \
+            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN" $LUONG
+      - name: Ghi bảng số vào phần chú thích của lần chạy
+        if: always()
+        run: |
+          echo "::notice title=kq-${{ matrix.manh }}::$(cut -d, -f1,5- "$RUNNER_TEMP/ra/kq.csv" | tr -d '%\r' | sed -z 's/\n/%0A/g')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ra-${{ matrix.manh }}
+          path: ${{ runner.temp }}/ra

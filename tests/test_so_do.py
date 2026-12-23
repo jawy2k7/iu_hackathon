@@ -4,10 +4,12 @@ from __future__ import annotations
 import copy
 import json
 import math
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts.tao_don import tao_don
 from src.ghep_cpp import tim_hoac_build_cpp
@@ -137,6 +139,12 @@ class LoiCpp(unittest.TestCase):
             with self.subTest(f"{s}+{l}"):
                 self.chay(don("moi_bo", s, l))
 
+    def test_dat_lai_duoi(self) -> None:
+        """KH_DON bật: bản vẽ vẫn qua bộ kiểm (giai tự gọi kiem_tra)."""
+        with mock.patch.dict(os.environ, {"KH_DON": "0.5"}):
+            d = don("moi_bo")
+            self.assertGreater(giai(d, time_s=3, threads=1)["length"], 0)
+
     def test_nfp_trung_phep_thu_truc_tiep(self) -> None:
         """Vùng va chạm tính sẵn phải cho cùng quyết định với phép thử hình học trực tiếp, kể cả sát ngưỡng khe."""
         for ten, huong in (("r01", "moi_bo"), ("r03", "mot_chieu"), ("r02", "manh_180")):
@@ -188,6 +196,14 @@ class LoiCpp(unittest.TestCase):
                     kq = giai(d, 3, 2, extra=["--hang", "1", *co], nest=self.nest)
                     self.assertEqual(kiem_tra(d, kq)["errors"], [])
                     self.assertGreater(kq["density"], 0.6)
+
+    def test_xep_theo_hang_khi_voi(self) -> None:
+        """Lỗi cũ: tọa độ hàng là float 32 bit, hàng dưới cùng thò khỏi mép khổ vài phần trăm nghìn mm nên cả bản vẽ bị loại."""
+        d = tao_don(json.loads(JEAN.read_text(encoding="utf-8")), {"S": 2, "M": 2, "L": 2}, "moi_bo")
+        for seed in range(1, 9):
+            with self.subTest(seed):
+                kq = giai(d, 0.4, 1, seed, extra=["--hang", "1"], nest=self.nest)  # tự ném lỗi nếu bản vẽ không hợp lệ
+                self.assertGreater(kq["density"], 0.6)  # lỗi cũ thứ hai: một mảnh bị hất ra xa, bản vẽ dài gấp sáu lần
 
     def test_phat_can_co_mat_hinh_tron(self) -> None:
         """Hai kiểu phạt chồng (--phat-can 1/0) đều cho bản vẽ hợp lệ khi đơn có cả đa giác và hình tròn."""

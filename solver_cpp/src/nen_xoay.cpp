@@ -61,6 +61,7 @@ struct Problem {
   std::vector<Row> rows;
   std::vector<double> x;  // 3n + 1
   int n = 0;
+  std::vector<size_t> nearb;  // đệm của pair_rows (tránh cấp phát lại)
 
   void push(Row r) {
     double s = r.ap * r.ap * inv_mp;
@@ -108,7 +109,7 @@ struct Problem {
     const size_t first_row = rows.size();
     const size_t na = A.pts.size(), nb = B.pts.size();
     const double gr = G + reach;
-    std::vector<size_t> nearb;
+    nearb.clear();
     for (size_t v = 0; v < nb; ++v) {
       const Box e{B.eb[v].x0 + sh, B.eb[v].y0, B.eb[v].x1 + sh, B.eb[v].y1};
       if (boxes_overlap(inflate(A.box, gr), e)) nearb.push_back(v);

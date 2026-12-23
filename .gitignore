@@ -15,3 +15,4 @@ results/retry_data/*.jsonl
 results/retry_data/outputs/
 results/trial_stats/**/*.jsonl
 results/*.csv.done
+ke_hoach/runs/

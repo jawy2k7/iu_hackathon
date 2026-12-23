@@ -1,0 +1,51 @@
+{
+ "id": "mau-quan-jean",
+ "ten": "Đơn mẫu: 181 quần jean, 3 cỡ",
+ "tao_luc": "2026-12-23T04:32:12+00:00",
+ "trang_thai": "xong",
+ "loi": null,
+ "canh_bao": [
+  "Các cỡ đang được phóng từ một rập, chỉ là ước lượng. Muốn số chắc thì tải rập thật của từng cỡ."
+ ],
+ "giay_toi_da": 300.0,
+ "tong_bo": 181,
+ "so_co": 3,
+ "bat_dau": 1798000332.4,
+ "ket_thuc": 1798000617.9,
+ "don": {
+  "ten": "Đơn mẫu: 181 quần jean, 3 cỡ",
+  "rap": {
+   "ten": "Quần jean"
+  },
+  "co": [
+   {
+    "ten": "S",
+    "so_luong": 37
+   },
+   {
+    "ten": "M",
+    "so_luong": 83
+   },
+   {
+    "ten": "L",
+    "so_luong": 61
+   }
+  ],
+  "cai_dat": {
+   "kho_mm": 1500.0,
+   "dai_ban_mm": 10000.0,
+   "max_lop": 80,
+   "min_lop": 1,
+   "max_bo": 60,
+   "max_lan_cat": 6,
+   "dau_ban_mm": 40.0,
+   "huong": "moi_bo",
+   "co_doc": 0.0,
+   "co_ngang": 0.0,
+   "lop_chan": false,
+   "cat_du": 0.0,
+   "giay": 300.0,
+   "gia_cat_m": 8.0
+  }
+ }
+}

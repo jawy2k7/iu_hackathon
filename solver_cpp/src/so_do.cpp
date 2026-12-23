@@ -259,7 +259,10 @@ std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_
   if (R.items.empty()) return {};
   L.rebuild(R.items, 2 * inst.L);
   Searcher S(inst, P, seed + 11, dl);
-  if (L.n_pairs() > 0 && !S.separate(L)) return {};
+  if (L.n_pairs() > 0) {  // gỡ chồng trong đúng chiều dài các hàng, không thì mảnh bị hất ra cuối tấm vải dài
+    L.rebuild(R.items, 1.02 * L.max_x() + kEdge);
+    if (!S.separate(L)) return {};
+  }
   S.complete_strip(L, R.rest);
   *len = L.max_x() + kEdge;
   return L.items;
@@ -404,9 +407,19 @@ std::vector<Start> coop_starts(const Order& o, const Pairing& pr, const SearchPa
   return out;
 }
 
-void write_order(const std::string& path, const Order& o, const std::vector<Item>& items, double len, double area,
-                 double secs) {
-  // Chia mảnh về bộ: loại xuôi cho các bộ 1..u, loại ngược cho các bộ còn lại của cỡ đó.
+void write_order(const std::string& path, const Order& o, std::vector<Item> items, double len, double area, double secs) {
+  // Chia mảnh về bộ: loại xuôi cho các bộ 1..u, loại ngược cho các bộ còn lại của cỡ đó. Chia theo thứ tự trái sang
+  // phải, nên các mảnh của một bộ nằm gần nhau trên vải: ít lệch màu và dễ gom sau khi cắt.
+  std::vector<std::pair<double, size_t>> key;
+  for (size_t i = 0; i < items.size(); ++i) {
+    Placed q;
+    transform_shape(o.inst.types[items[i].type], items[i].pose, q);
+    key.push_back({q.box.x0 + q.box.x1, i});
+  }
+  std::sort(key.begin(), key.end());
+  std::vector<Item> sorted;
+  for (const auto& k : key) sorted.push_back(items[k.second]);
+  items.swap(sorted);
   std::vector<int> up_sets(o.sets.size(), 0);
   std::vector<int> cnt(o.info.size(), 0), seen(o.info.size(), 0);
   for (const Item& it : items) ++cnt[it.type];
@@ -592,6 +605,14 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
   }
 }
 
+// Bản vẽ dạng thô cho --load-start: "số lần lặp, chiều dài", rồi mỗi mảnh một dòng "loại góc x y".
+void save_items(const std::string& path, int copies, double len, const std::vector<Item>& items) {
+  std::ofstream fo(path);
+  fo.precision(17);
+  fo << copies << ' ' << len << '\n';
+  for (const Item& it : items) fo << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+}
+
 struct Opts {
   double time = 290;
   int threads = 0;
@@ -602,6 +623,7 @@ struct Opts {
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
   std::string save_start, load_start;  // ghi / đọc bản vẽ ban đầu, để so các cách ép trên cùng một xuất phát
+  std::string save_best;  // ghi bản vẽ cuối cùng, lần chạy sau đọc bằng --load-start để ép tiếp
   double win = -1.0;      // phần thời gian của bước ép dành cho "mỗi luồng ép một đoạn" (0: tắt; < 0: tự chọn)
   double win_lo = 1.2, win_hi = 3.0;  // bề rộng đoạn, tính theo mảnh dài nhất
   double win_end = 0.7;   // xác suất chọn đoạn ở một trong hai đầu bản vẽ
@@ -701,6 +723,13 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   apply_config(config_index("fine"), pp, P);
   P.nen = a.nen;
   P.sep_no_improve = a.ni;
+  // Núm thử nghiệm: KH_VET in vết ép, KH_DON xác suất đặt lại mảnh ở đuôi.
+  auto env = [](const char* k, double d) {
+    const char* v = std::getenv(k);
+    return v && *v ? std::atof(v) : d;
+  };
+  P.trace = env("KH_VET", 0) != 0;
+  P.don = env("KH_DON", 0.5);
   // Quét 3 đường: mot_chieu +0,75 +- 0,32, moi_bo +0,20 +- 0,21 điểm (8 đơn kiểm x 2 hạt giống, 40 giây, 4 luồng).
   P.scan_lines = a.scan >= 0 ? a.scan : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 3 : 0);
   P.scan_top = a.scan_top;
@@ -713,14 +742,15 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
 
   // Mảnh ghép: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định.
   const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
-  Pairing pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo,
+  const bool skip_pairs = !a.load_start.empty() && env("KH_NAP", 0) != 0;  // chỉ dùng khi dựng mới
+  Pairing pr = skip_pairs ? Pairing{} : make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo,
                                 std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
   log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
 
   if (a.nfp && o.dir != Dir::TuDo) {
     const bool root = a.root >= 0 ? a.root > 0 : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
     attach_nfp(inst, root);
-    attach_nfp(pr.inst, root);
+    if (!skip_pairs) attach_nfp(pr.inst, root);
   }
   if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
 
@@ -785,12 +815,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
   for (const Start& s : starts) log("khối x%d: dài %.1f, độ phủ %.2f%%", s.copies, s.len, 100 * total / inst.W / s.len);
-  if (!a.save_start.empty() && !starts.empty()) {
-    std::ofstream fo(a.save_start);
-    fo.precision(17);
-    fo << starts[0].copies << ' ' << starts[0].len << '\n';
-    for (const Item& it : starts[0].items) fo << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
-  }
+  if (!a.save_start.empty() && !starts.empty()) save_items(a.save_start, starts[0].copies, starts[0].len, starts[0].items);
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
@@ -852,6 +877,12 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     log("xong: dài %.1f mm, độ phủ %.2f%%%s", len, 100 * total / inst.W / len,
         o.max_L > 0 && len > o.max_L ? " (VƯỢT max_L)" : "");
     write_order(out, o, c, len, total, secs);
+    if (!a.save_best.empty()) {  // dời theo hình dùng khi tìm kiếm, để lần sau nạp lại không chạm mép
+      double x0 = 0;
+      const double ext = extent(inst, c, &x0);
+      for (Item& it : c) it.pose.x -= x0;
+      save_items(a.save_best, 1, ext + 1e-6, c);
+    }
     return 0;
   }
   throw std::runtime_error("không có bản vẽ hợp lệ");
@@ -875,6 +906,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--nen") a.nen = std::atoi(val());
     else if (k == "--save-start") a.save_start = val();
     else if (k == "--load-start") a.load_start = val();
+    else if (k == "--save-best") a.save_best = val();
     else if (k == "--win") a.win = std::atof(val());
     else if (k == "--win-lo") a.win_lo = std::atof(val());
     else if (k == "--win-hi") a.win_hi = std::atof(val());

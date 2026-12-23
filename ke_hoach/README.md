@@ -1,0 +1,100 @@
+# Kế hoạch cắt vải
+
+Nhập đơn (số bộ từng cỡ), khổ vải, bàn cắt; công cụ trả lời: **cần mấy sơ đồ, mỗi sơ đồ mấy bộ từng cỡ, trải mấy lớp, hết
+bao nhiêu mét vải**. Tối đa 5 phút, có phương án tạm sau khoảng 15 giây.
+
+```bash
+sh solver_cpp/build.sh                  # một lần, cần g++ hoặc clang++
+uv run python -m ke_hoach.server        # rồi mở http://127.0.0.1:8770
+```
+
+**Windows, không cần cài gì:** tải gói `KeHoachCat-Windows` ở lần chạy "Goi Windows" mới nhất trong mục Actions, giải nén, bấm đúp
+`MO_KE_HOACH_CAT.bat`.
+
+Ngoài thư viện chuẩn chỉ cần `ezdxf` (MIT) để đọc rập DXF và `ortools` (Apache-2.0) để chọn kế hoạch; `uv run` tự cài. Đóng trình duyệt vẫn tính tiếp; tắt máy chủ giữa chừng thì lần mở sau tự tính lại đơn dở.
+Mở cho máy khác: đặt `MAT_KHAU_DEMO=...` rồi thêm `--host 0.0.0.0`.
+Dòng lệnh, không cần web: `uv run python -m ke_hoach.chay don.json thu_muc_ra` (dạng đơn: thân POST trong `API.md`).
+
+## Hai cách làm, một lần chạy
+"Một lần cắt" là một lần trải chồng vải rồi cắt cả chồng. Hai mục tiêu kéo ngược nhau:
+- **Ít vải nhất:** nhiều sơ đồ hơn, mỗi sơ đồ hợp với phần đơn còn lại.
+- **Ít lần cắt nhất:** gom các cỡ vào ít sơ đồ, trải nhiều lớp.
+
+Công cụ tính phương án tốt nhất cho từng số lần cắt, nên cả hai đầu và các mức ở giữa đều có sẵn. Người dùng kéo thanh "bớt một
+lần cắt đáng bao nhiêu mét vải" là đổi lời khuyên ngay, không phải chạy lại. Luôn kèm **cách thường** (mỗi cỡ một sơ đồ
+riêng), được xếp kỹ ngang phương án của công cụ, để so sánh.
+
+## Cách tính
+1. Xếp nhanh vài khối ngắn của từng cỡ bằng `nest so-do`, để luôn có sẵn một kế hoạch dùng được.
+2. **Trộn cỡ** (`tron_co.py`): từ các sơ đồ đã xếp, học một mô hình "sơ đồ gồm chừng này bộ mỗi cỡ thì dài bao nhiêu". CP-SAT chọn
+   kế hoạch rẻ nhất theo mô hình: mỗi lần cắt mấy bộ từng cỡ, trải mấy lớp. Các sơ đồ mới của kế hoạch đó được xếp thật, đo lại, học
+   lại rồi chọn lại. Mô hình hết ý thì đo thử các sơ đồ hơn kém một bộ, vì chiều dài thật có bậc thang.
+3. Tìm thêm phương án hơn và kém một lần cắt.
+4. Giờ còn lại (hơn nửa) dồn cho các sơ đồ của kế hoạch rẻ nhất: xếp mới xen kẽ với ép tiếp bản đang có. Vài lần trong lúc đó, chọn lại kế hoạch
+   chính xác trên mọi sơ đồ đã xếp, theo chiều dài thật.
+5. Mỗi sơ đồ qua `src.so_do.kiem_tra` (khe, khổ, đủ mảnh, đúng hướng) trước khi ghi. Sai thì bỏ phương án đó.
+
+Không có OR-Tools, hoặc cách trên không ra kế hoạch, thì tự lùi về cách nối khối (`chon.py`): mỗi cỡ vài khối ngắn, nối đuôi nhau
+thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
+
+## Những việc ngoài xếp rập
+- **Wash:** bù co dọc và ngang riêng, tính độ co từ ô mẫu giặt thử, trộn hai mức wash trong một đơn (mỗi mảnh bù theo mức của nó).
+- **Cuộn vải** (`cuon.py`): nhập chiều dài từng cuộn, công cụ chia cuộn nào trải sơ đồ nào mấy lớp để đầu cuộn thừa ít nhất, và gợi ý
+  sơ đồ ngắn cắt vừa đầu cuộn. Mỗi lớp lấy trọn từ một cuộn nên một sản phẩm luôn cùng tông màu.
+- **Sửa tay** (`sua.py`): kéo mảnh trên trang web, mảnh tự dừng khi còn cách mảnh khác 1 mm; lưu thì máy chủ kiểm lại bằng cùng bộ kiểm.
+- **So với kế hoạch xưởng đang dùng:** nhập số mét và số lần cắt cũ, giá vải, số đơn mỗi tháng thì ra số tiền chênh.
+
+| File | Việc |
+|---|---|
+| `don.py` | Đọc và kiểm đơn, phóng cỡ, bù co: kích thước cắt = kích thước xong / (1 − độ co), riêng dọc và ngang |
+| `tron_co.py` | Mô hình chiều dài và bộ chọn kế hoạch bằng CP-SAT |
+| `chon.py` | Bộ chọn dự phòng, không cần OR-Tools |
+| `chay.py` | Chia thời gian, gọi lõi, kiểm và ghi kết quả |
+| `dxf.py` | Đọc rập DXF kiểu AAMA: mọi cỡ trong file, mảnh lật gương, dấu bấm, dấu dùi, đường bên trong, đường may |
+| `xuat.py` | CSV, SVG, DXF, PLT (HPGL, 40 đơn vị = 1 mm) |
+| `sua.py`, `cuon.py` | Sửa sơ đồ bằng tay, chia cuộn vải |
+| `goi_windows.py` | Gói bản Windows bấm đúp là chạy |
+| `server.py`, `API.md` | Máy chủ và hợp đồng với giao diện |
+| `static/` | Giao diện, không cần internet |
+| `mau/` | Đơn mẫu đã tính sẵn |
+| `dong_goi.py` | Đóng giao diện và đơn mẫu thành một file HTML chỉ xem |
+
+Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
+
+## Kết quả đo
+200 đơn cỡ xưởng giữ riêng (`benchmarks/don_xuong`, tập holdout, chưa từng dùng để chỉnh), 431.529 cái, mỗi đơn 300 giây, 4 luồng,
+máy GitHub Actions, đo ngày 23/12/2026. Chi phí = mét vải + 8,33 m cho mỗi lần cắt.
+
+| | Mỗi cỡ cắt riêng (lấy lần tốt hơn trong hai lần chạy) | Bản cũ (nối khối) | Bản này |
+|---|---:|---:|---:|
+| Tổng số lần cắt | 2.191 | 1.314 | **1.170** |
+| Tổng vải (km) | 366,8 | 366,8 | **364,6** |
+| Đơn ra kế hoạch | 200 | 200 | 200 |
+
+- So với bản cũ, trung bình cặp: chi phí −1,8% ± 0,2 mỗi đơn, tổng −0,9%, rẻ hơn ở 155/200 đơn.
+- Độ phủ trung bình: 85,2% khi mỗi bộ một chiều (137 đơn), 81,2% khi tất cả một chiều (63 đơn).
+- Trung bình theo loại hàng từ 78,6% (quần theo rập đề thi) đến 87,1% (sơ mi).
+
+**Lợi ích lớn nhất là bớt lần cắt; vải chỉ bớt nhẹ.** Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng.
+Hai ý được bật sau khi đo trên train và kiểm lại trên val: chọn lại kế hoạch theo chiều dài đã đo (`KH_COT=0` để tắt) và dồn các mảnh
+ở đuôi sơ đồ (`KH_DON=0` để tắt).
+
+## Giới hạn cần nói thật
+- Cỡ phóng từ một rập chỉ là ước lượng. Có rập từng cỡ thì tải file DXF, hoặc JSON `{"sizes": [{"size", "pieces"}]}`.
+- Các mức wash trong danh sách là **số ví dụ**. Phải thử co thật từng loại vải; rập đã bù co thì để 0.
+- Tiền một lần cắt (mặc định bằng 8 m vải) là số tạm, chưa có số thật từ xưởng.
+- Chưa có: tránh lỗi vải, khớp sọc và caro, gom khối ép keo.
+- Gói Windows chưa có chữ ký số nên Windows sẽ hỏi lại ở lần mở đầu.
+- Đọc DXF mới thử với file do đội tự tạo, chưa có file xuất từ phần mềm rập của xưởng. Mỗi mảnh phải là một block có đường cắt ở lớp 1,
+  canh sợi ở lớp 7 và dòng chữ `Size:`. File chỉ có một cỡ kèm bảng nhảy cỡ riêng (.rul) thì chỉ dùng được cỡ đó.
+- Trong DXF, canh sợi không cho biết đầu nào là đầu trên. Công cụ giữ chiều các mảnh như hình vẽ trong file.
+- DXF (R12) và PLT xuất ra chưa thử trên máy cắt thật. Tọa độ PLT làm tròn 0,025 mm.
+- Dấu bấm và đường may chỉ đi theo file tải về, chưa vẽ trên trang web.
+
+## Nguồn ý tưởng
+Đọc DXF và ghi PLT viết lại từ `giac_so_do/giac/doc_rap.py` và `xuat.py` của jawy2k7 (nhánh `giac-so-do`, 664ec41).
+Ý trộn nhiều cỡ trong một sơ đồ và để CP-SAT chọn tỷ lệ cỡ cùng số lớp lấy từ `giac_so_do/giac/ke_hoach.py` của jawy2k7, viết lại cho vòng
+học chiều dài ở đây.
+Cách nghĩ "chọn kế hoạch cắt chứ không chỉ xếp khít một sơ đồ", nhiều mục tiêu và số lớp chẵn lấy từ tài liệu và bài nói công khai của
+Shapeshifter ([Platform](https://www.shapeshifter.com/platform), [Hamish Dean](https://www.youtube.com/watch?v=8s8rZhQY51U)). Không
+dùng mã hay dữ liệu của họ. Lõi xếp rập là `solver_cpp` của repo này.
