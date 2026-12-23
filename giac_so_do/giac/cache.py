@@ -66,6 +66,8 @@ def tao_khoa(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh, gi
     ppj = _truong_ppj(cfg)
     if ppj:  # mọi trường đều mặc định thì khóa y như trước, bản ghi cũ vẫn dùng được
         noi_dung["ppj"] = ppj
+    if cfg.vung_loi_vai or cfg.nhom_canh_soc:
+        noi_dung["wave"] = 2  # trước Wave 2 nest bỏ qua vùng lỗi / sọc: không dùng lại bản ghi cũ
     return hashlib.sha256(json.dumps(noi_dung, sort_keys=True).encode()).hexdigest()
 
 

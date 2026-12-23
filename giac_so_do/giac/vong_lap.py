@@ -24,8 +24,9 @@ from typing import Any, Callable, Iterator, Mapping, Sequence
 
 from .cache import KhoCache, tao_khoa
 from .cau_hinh import CauHinh, CuonVai, NhomDoCo
-from .doc_rap import ChiTiet
+from .doc_rap import ChiTiet, tach_rap_theo_ma_vai
 from .giac import SoDo
+from .hinh_hoc import dien_tich as _dt_da_giac
 from .ke_hoach import (
     UU_TIEN,
     KeHoach,
@@ -396,6 +397,120 @@ def chia_don_theo_nhom_do_co(
         "tong_vai_m": sum(x["vai_m"] for x in ds_kq),
         "tong_so_ban": sum(x["so_ban"] for x in ds_kq),
         "tong_chi_phi_dong": sum(x["chi_phi_dong"] for x in ds_kq),
+    }
+
+
+def _ten_trong_quy_tac(cfg: CauHinh) -> set[str]:
+    """Mọi tên chi tiết được nhắc trong các quy tắc theo tên."""
+    return {*cfg.goc_chi_tiet, *cfg.khe_rieng, *cfg.nhom_ep_keo, *(t for nhom in cfg.nhom_canh_soc for t in nhom)}
+
+
+def _loc_quy_tac_theo_ten(cfg: CauHinh, ten: set[str]) -> CauHinh:
+    """Chỉ giữ các quy tắc theo tên áp cho chi tiết trong `ten` (chi tiết có mặt ở mã vải đang giác).
+
+    >>> _loc_quy_tac_theo_ten(CauHinh(nhom_ep_keo=("CO", "TT"), nhom_canh_soc=(("TT", "TS"),)), {"TT"}).nhom_ep_keo
+    ('TT',)
+    """
+    nhom_soc = (tuple(t for t in nhom if t in ten) for nhom in cfg.nhom_canh_soc)
+    return dataclasses.replace(
+        cfg,
+        goc_chi_tiet={t: g for t, g in cfg.goc_chi_tiet.items() if t in ten},
+        khe_rieng={t: k for t, k in cfg.khe_rieng.items() if t in ten},
+        nhom_ep_keo=tuple(t for t in cfg.nhom_ep_keo if t in ten),
+        nhom_canh_soc=tuple(nhom for nhom in nhom_soc if nhom),
+    )
+
+
+def _toi_uu_mot_ma_vai(ma_vai: str, rap_vai: Mapping[str, Sequence[ChiTiet]], cfg_vai: CauHinh, uu_tien: str,
+                       ham_giac: HamGiac, in_ra: Callable[[str], None]) -> dict[str, Any]:
+    """Tối ưu rồi kiểm định (verifier) đơn hàng của một mã vải; `cfg_vai.don_hang` là số áo phải cắt."""
+    kh: KeHoach = {}
+    da_giac: dict[TyLe, SoDo] = {}
+    xong, loi = True, []
+    if any(cfg_vai.don_hang.values()):
+        in_ra(f"[Vải {ma_vai}] khổ {cfg_vai.kho_vai:g} mm, {sum(cfg_vai.don_hang.values())} áo")
+        kh_tim, da_giac, xong = toi_uu(rap_vai, cfg_vai, uu_tien=uu_tien, ham_giac=ham_giac, in_ra=in_ra)
+        if kh_tim is None:
+            loi = [f"Vải {ma_vai}: không tìm được kế hoạch cắt (thử tăng cat_du, ban_toi_da hoặc giảm buoc_lop)"]
+        else:
+            kh = kh_tim
+            cfg_kiem = dataclasses.replace(cfg_vai, do_co_x=0.0, do_co_y=0.0)
+            loi = [f"Vải {ma_vai}: {e}" for e in kiem_tra(ap_dung_do_co(rap_vai, cfg_vai), kh, da_giac, cfg_kiem)]
+    vai_m = sum(lop * (da_giac[r].dai + cfg_vai.dau_ban) / 1000.0 for r, (lop, _) in kh.items())
+    so_ban = sum(ban for _, ban in kh.values())
+    return {
+        "ke_hoach": kh, "da_giac": da_giac, "xong": xong, "hop_le": not loi, "loi": loi,
+        "ao_cat": {s: sum(r[k] * lop for r, (lop, _) in kh.items()) for k, s in enumerate(cfg_vai.sizes)},
+        "vai_m": vai_m, "so_ban": so_ban, "chi_phi_dong": vai_m * cfg_vai.gia_vai + so_ban * cfg_vai.chi_phi_ban,
+        "cau_hinh": cfg_vai,
+    }
+
+
+def toi_uu_da_ma_vai(
+    rap: Mapping[str, Sequence[ChiTiet]],
+    cfg: CauHinh,
+    cau_hinh_theo_vai: Mapping[str, Mapping[str, Any]] | None = None,
+    uu_tien: str = "re_nhat",
+    *,
+    ma_vai_chinh: str = "CHINH",
+    ham_giac: HamGiac = giac_co_quy_tac,
+    in_ra: Callable[[str], None] = print,
+) -> dict[str, Any]:
+    """Lập kế hoạch cho mọi mã vải của một mã hàng: vải chính trước, vải phụ (lót, keo...) theo số áo thực cắt.
+
+    `cau_hinh_theo_vai` = {mã vải: {trường CauHinh: giá trị}}, ví dụ {"LOT": {"kho_vai": 1500, "gia_vai": 25000}}.
+    Vải phụ thừa hưởng `cfg`, trừ `vung_loi_vai` (vị trí lỗi là của riêng cây vải chính) và các quy tắc theo tên
+    của chi tiết không có trong mã vải đó. Rập không có `ma_vai_chinh` thì lấy mã có tổng diện tích lớn nhất.
+    """
+    if uu_tien not in UU_TIEN:
+        raise ValueError(f"uu_tien phải là một trong {UU_TIEN}")
+    rap_vai = tach_rap_theo_ma_vai(rap)
+    if not rap_vai:
+        raise ValueError("Rập không có chi tiết nào")
+    ghi_de = {ma: dict(gt) for ma, gt in (cau_hinh_theo_vai or {}).items()}
+    if la := set(ghi_de) - set(rap_vai):
+        raise ValueError(f"cau_hinh_theo_vai có mã vải không có trong rập: {sorted(la)} (rập có {sorted(rap_vai)})")
+    hop_le = {f.name for f in dataclasses.fields(CauHinh)} - {"don_hang"}  # don_hang do vải chính quyết định
+    for ma, gt in ghi_de.items():
+        if la := set(gt) - hop_le:
+            raise ValueError(f"cau_hinh_theo_vai['{ma}'] có trường không hỗ trợ: {sorted(la)}")
+    if la := _ten_trong_quy_tac(cfg) - {ct.ten for ds in rap.values() for ct in ds}:
+        raise ValueError(f"Quy tắc theo tên nhắc tới chi tiết không có trong rập: {sorted(la)}")
+
+    if ma_vai_chinh not in rap_vai:
+        def tong_dien_tich(ma: str) -> float:
+            return sum(_dt_da_giac(ct.hinh) * ct.so_luong * cfg.don_hang.get(s, 0)
+                       for s, ds in rap_vai[ma].items() for ct in ds)
+        ma_vai_chinh = max(sorted(rap_vai), key=tong_dien_tich)
+
+    def cau_hinh_vai(ma: str, don: Mapping[str, int]) -> CauHinh:
+        nen = cfg if ma == ma_vai_chinh else dataclasses.replace(cfg, vung_loi_vai=())
+        nen = _loc_quy_tac_theo_ten(nen, {ct.ten for ds in rap_vai[ma].values() for ct in ds})
+        don_vai = {s: don[s] for s in cfg.sizes if rap_vai[ma].get(s) and don[s] > 0}
+        return dataclasses.replace(nen, **{**ghi_de.get(ma, {}), "don_hang": don_vai})
+
+    chinh = _toi_uu_mot_ma_vai(ma_vai_chinh, rap_vai[ma_vai_chinh], cau_hinh_vai(ma_vai_chinh, cfg.don_hang),
+                               uu_tien, ham_giac, in_ra)
+    don_thuc_cat = {s: chinh["ao_cat"].get(s, 0) for s in cfg.sizes}
+    theo_ma_vai = {ma_vai_chinh: chinh}
+    loi = list(chinh["loi"])
+    loi += [f"Vải {ma_vai_chinh}: size {s} đặt {n} áo nhưng không có chi tiết nào ở mã vải này"
+            for s, n in cfg.don_hang.items() if n > 0 and not rap_vai[ma_vai_chinh].get(s)]
+    for ma in sorted(set(rap_vai) - {ma_vai_chinh}) if chinh["ke_hoach"] else ():
+        kq = _toi_uu_mot_ma_vai(ma, rap_vai[ma], cau_hinh_vai(ma, don_thuc_cat), uu_tien, ham_giac, in_ra)
+        if kq["ke_hoach"]:
+            kq["loi"] += [f"Vải {ma}: size {s} cắt {n} áo, ít hơn {don_thuc_cat[s]} áo vải chính đã cắt"
+                          for s, n in kq["ao_cat"].items() if n < don_thuc_cat[s]]
+            kq["hop_le"] = not kq["loi"]
+        theo_ma_vai[ma] = kq
+        loi += kq["loi"]
+
+    return {
+        "hop_le": not loi, "loi": loi, "ma_vai_chinh": ma_vai_chinh,
+        "don_hang_goc": dict(cfg.don_hang), "don_thuc_cat": don_thuc_cat, "theo_ma_vai": theo_ma_vai,
+        "tong_vai_m": sum(k["vai_m"] for k in theo_ma_vai.values()),
+        "tong_so_ban": sum(k["so_ban"] for k in theo_ma_vai.values()),
+        "tong_chi_phi_dong": sum(k["chi_phi_dong"] for k in theo_ma_vai.values()),
     }
 
 

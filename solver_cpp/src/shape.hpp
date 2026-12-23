@@ -1,5 +1,6 @@
 // Problem instance and per-piece-type preprocessing (search outline, poles, feasible rotations).
 #pragma once
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,16 @@ struct PieceType {
   // World rotations (degrees CCW, [0,360), sorted, distinct) this piece may take; empty = the global
   // rotation mode. Angles are those of "rotation" in the output. Never set for circles.
   std::vector<double> allowed_angles;
+  int match_group = -1;  // pieces of one group keep the same phase on the fabric pattern; -1 = free
+};
+
+struct Placed {  // world-frame geometry of one item; new fields: update transform_shape, translated, world_original
+  bool circle = false;
+  bool poles_inside = false;
+  double r = 0;
+  Poly pts;
+  std::vector<Pole> poles;
+  Box box{};
 };
 
 struct Instance {
@@ -49,6 +60,19 @@ struct Instance {
   int demand_sets = 0;        // MR2: "demands": {"sets": N} or N
   bool min_length = false;    // MR2: "objective": "min_length"
   bool has_piece_angles = false;  // some piece has its own allowed_angles
+  // Forbidden zones of the fabric, world frame. Outlines come from the input; preprocess() adds the poles.
+  std::vector<Placed> defects;
+  double defect_gap = 0;          // requested distance to the zones (mm)
+  // Fabric pattern (stripes/plaid): pieces of one match_group must have equal tx mod repeat_x and
+  // ty mod repeat_y, within repeat_tol. A period of 0 leaves that axis free.
+  double repeat_x = 0, repeat_y = 0, repeat_tol = 0;
+  int num_match_groups = 0;
+
+  bool has_pattern_repeat() const {
+    return num_match_groups > 0 && (repeat_x > 0 || repeat_y > 0);
+  }
+  double search_defect_gap() const { return std::max(defect_gap, 1e-2); }
+  double verify_defect_gap() const { return std::max(defect_gap - 1e-7, 1e-4); }
 };
 
 struct PrepParams {
@@ -62,6 +86,8 @@ Instance load_instance(const std::string& path);
 // Overrides allowed_angles by piece id: {"ID": [deg, ...]} or {"pieces": {"ID": {"allowed_angles": [...]}}}.
 // Returns the ids in the file that match no piece of the instance.
 std::vector<std::string> load_piece_rules(Instance& inst, const std::string& path);
+// Replaces the defects by those of a file: [zone, ...] or {"defects": [zone, ...], "defect_gap": g}.
+void load_defects(Instance& inst, const std::string& path);
 // Degrees reduced to [0,360), sorted, duplicates within 1e-6 degree dropped.
 std::vector<double> normalize_angles(std::vector<double> deg);
 void preprocess(Instance& inst, const PrepParams& pp);

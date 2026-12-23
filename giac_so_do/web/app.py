@@ -46,7 +46,7 @@ from giac.hinh_hoc import doi, trong_tam, xoay
 from giac.ke_hoach import KeHoach
 from giac.kiem_tra import kiem_tra
 from giac.quy_tac import ap_dung_do_co, goc_cho_phep
-from giac.rap_mau import tao_rap_mau
+from giac.rap_mau import tao_rap_mau, tao_rap_mau_san_xuat
 from giac.ty_le import TyLe, dien_tich
 from giac.vong_lap import toi_uu
 
@@ -157,7 +157,14 @@ def liet_ke_presets() -> list[dict[str, Any]]:
             "mo_ta": "Thân trước, thân sau, tay trái/phải, viền cổ — hỗ trợ linh hoạt 1–12 size",
             "loai": "builtin",
             "sizes_goi_y": ["S", "M", "L", "XL"],
-        }
+        },
+        {
+            "id": "rap_mau_sx",
+            "ten": "Rập sản xuất mẫu (đa mã vải CHINH / LOT / KEO)",
+            "mo_ta": "Thân vẽ nửa + đường gập, dấu bấm chữ V, dấu dùi, đường may/nội bộ; vải chính, lót và keo",
+            "loai": "builtin",
+            "sizes_goi_y": ["S", "M", "L", "XL"],
+        },
     ]
     if GD3_DXF_DIR.is_dir():
         for p in sorted(GD3_DXF_DIR.glob("*.dxf")):
@@ -283,6 +290,10 @@ def _doc_rap_tu_yeu_cau(payload: Mapping[str, Any], cfg: CauHinh) -> tuple[dict[
                 ten_file = str(tmp_dir / "rap_mau.dxf")
                 tao_rap_mau(ten_file, cfg.sizes)
                 return _doc_file(ten_file, file_rul, 1.0), "rap_mau"
+            if preset_id == "rap_mau_sx":
+                ten_file = str(tmp_dir / "rap_mau_sx.dxf")
+                tao_rap_mau_san_xuat(ten_file, cfg.sizes)
+                return _doc_file(ten_file, file_rul, 1.0), "rap_mau_sx"
 
             if preset_id.startswith("gd3/"):
                 ten_tep = preset_id[4:]
@@ -1107,6 +1118,71 @@ def _xu_ly_multi_roll(payload: Mapping[str, Any]) -> dict[str, Any]:
         raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
 
 
+# Trường không cho ghi đè theo mã vải từ Web: đơn hàng do vải chính quyết định, cache dùng chung một thư mục an toàn
+TRUONG_VAI_BI_CAM = frozenset({"don_hang", "thu_muc_cache"})
+
+
+def _doc_cau_hinh_theo_vai(raw: Any) -> dict[str, dict[str, Any]]:
+    """Kiểm và ép kiểu `cau_hinh_theo_vai` từ JSON bằng cùng bộ kiểm của `doc_don_erp`; giá trị null được bỏ qua."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise LoiYeuCau("Trường 'cau_hinh_theo_vai' phải là bảng {mã vải: {tham số: giá trị}}")
+    ten_truong = {f.name for f in dataclasses.fields(CauHinh)} - TRUONG_VAI_BI_CAM
+    ra: dict[str, dict[str, Any]] = {}
+    for ma, ghi_de in raw.items():
+        if not isinstance(ghi_de, Mapping):
+            raise LoiYeuCau(f"cau_hinh_theo_vai['{ma}'] phải là đối tượng JSON")
+        if la := sorted(set(ghi_de) - ten_truong):
+            raise LoiYeuCau(f"cau_hinh_theo_vai['{ma}'] có trường không hỗ trợ: {la}")
+        co = {k: v for k, v in ghi_de.items() if v is not None}
+        try:
+            cfg_vai, _ = doc_don_erp(co)
+        except ValueError as exc:
+            raise LoiYeuCau(f"cau_hinh_theo_vai['{ma}']: {exc}") from exc
+        ma_chuan = str(ma).strip().upper()
+        if ma_chuan in ra:
+            raise LoiYeuCau(f"cau_hinh_theo_vai có mã vải trùng nhau: '{ma_chuan}'")
+        ra[ma_chuan] = {k: getattr(cfg_vai, k) for k in co}
+    return ra
+
+
+def _hieu_suat_tb_pct(vai: Mapping[str, Any]) -> float | None:
+    """Hiệu suất trung bình (%) của một mã vải, trọng số lớp × dài như `xuat_bao_gia_erp`; None khi không có kế hoạch."""
+    lop_dai = [(lop * vai["da_giac"][ty_le].dai, vai["da_giac"][ty_le].hieu_suat)
+               for ty_le, (lop, _ban) in vai["ke_hoach"].items()]
+    tong = sum(d for d, _ in lop_dai)
+    return round(sum(d * hs for d, hs in lop_dai) / tong * 100.0, 2) if tong > 0 else None
+
+
+def _xu_ly_multi_fabric(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Xử lý `POST /api/plan/multi-fabric`: vải chính trước, lót/keo theo số áo vải chính thực cắt."""
+    try:
+        cfg, uu_tien = doc_don_erp(payload)
+    except ValueError as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    cfg = dataclasses.replace(cfg, thu_muc_cache=_chuan_hoa_cache_web(cfg.thu_muc_cache))
+    theo_vai = _doc_cau_hinh_theo_vai(payload.get("cau_hinh_theo_vai"))
+    ma_vai_chinh = payload.get("ma_vai_chinh") or "CHINH"
+    if not isinstance(ma_vai_chinh, str):
+        raise LoiYeuCau("Trường 'ma_vai_chinh' phải là chuỗi")
+
+    # Cần đủ mọi mã vải nên bỏ bộ lọc `ma_vai` của form
+    rap, ten_rap = _doc_rap_tu_yeu_cau({k: v for k, v in payload.items() if k != "ma_vai"}, cfg)
+    try:
+        kq = vong_lap_mod.toi_uu_da_ma_vai(rap, cfg, theo_vai, uu_tien,
+                                           ma_vai_chinh=ma_vai_chinh.strip().upper(), in_ra=lambda _s: None)
+    except (ValueError, TimeoutError) as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    except RuntimeError as exc:
+        raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
+    ra = _chuan_hoa_json_da_cuon(kq)
+    for ma, vai in ra["theo_ma_vai"].items():
+        vai["cau_hinh"].pop("thu_muc_cache", None)  # không lộ đường dẫn trên máy chủ
+        vai["hieu_suat_tb_pct"] = _hieu_suat_tb_pct(kq["theo_ma_vai"][ma])
+    return {**ra, "ten_rap": ten_rap}
+
+
 class GiacHTTPServer(ThreadingHTTPServer):
     """ThreadingHTTPServer có kho phiên LRU riêng cho mỗi thực thể server."""
 
@@ -1220,6 +1296,10 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
                 self._api_plan()
             elif path == "/api/plan/multi-roll":
                 self._api_plan_multi_roll()
+            elif path == "/api/plan/multi-fabric":
+                self._api_plan_multi_fabric()
+            elif path == "/api/cnc-path":
+                self._api_cnc_path()
             elif path == "/api/precosting":
                 self._api_precosting()
             elif path == "/api/shadow-compare":
@@ -1278,6 +1358,30 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
     def _api_plan_multi_roll(self) -> None:
         payload = self._doc_json()
         self._gui_json(HTTPStatus.OK, _xu_ly_multi_roll(payload))
+
+    def _api_plan_multi_fabric(self) -> None:
+        payload = self._doc_json()
+        self._gui_json(HTTPStatus.OK, _xu_ly_multi_fabric(payload))
+
+    def _api_cnc_path(self) -> None:
+        """Đường chạy không của đầu cắt trước và sau tối ưu, cho sơ đồ trong phiên hoặc `vi_tri` đang sửa tay."""
+        payload = self._doc_json()
+        session_id = payload.get("session_id")
+        if not isinstance(session_id, str) or not session_id:
+            raise LoiYeuCau("Thiếu 'session_id'")
+        phien = self.server.kho_phien.lay(session_id)
+        if phien is None:
+            raise LoiYeuCau("Phiên làm việc không tồn tại hoặc đã hết hạn", HTTPStatus.NOT_FOUND)
+        idx, ty_le = _tim_ty_le_phien(phien, payload)
+        if payload.get("vi_tri") is not None:
+            sd, _ = _dung_so_do_tu_vi_tri(ty_le, payload["vi_tri"], phien.rap_cat, phien.cfg_chay)
+        else:
+            with phien.lock:
+                sd = phien.da_giac[ty_le]
+        self._gui_json(HTTPStatus.OK, {
+            "session_id": phien.session_id, "so_do_index": idx,
+            **xuat_mod.so_sanh_lo_trinh_cnc(sd, phien.rap_cat),
+        })
 
     def _api_recheck(self) -> None:
         payload = self._doc_json()

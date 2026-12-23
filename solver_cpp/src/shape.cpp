@@ -194,6 +194,79 @@ void update_has_piece_angles(Instance& inst) {
   for (const PieceType& t : inst.types) inst.has_piece_angles = inst.has_piece_angles || !t.allowed_angles.empty();
 }
 
+double finite_num(const JVal& v, const std::string& what) {
+  if (v.kind != JVal::Num || !std::isfinite(v.num)) throw std::runtime_error(what + " must be a finite number");
+  return v.num;
+}
+
+double non_negative(const JVal& v, const std::string& what) {
+  const double x = finite_num(v, what);
+  if (x < 0) throw std::runtime_error(what + " must be >= 0");
+  return x;
+}
+
+// One forbidden zone: [x0, y0, x1, y1], {"box": [x0, y0, x1, y1]} or {"vertices": [[x, y], ...]}.
+Placed parse_defect(const JVal& v, size_t index) {
+  const std::string name = "defect " + std::to_string(index);
+  Placed d;
+  const JVal* vs = v.kind == JVal::Obj ? v.get("vertices") : nullptr;
+  if (vs) {
+    if (vs->kind != JVal::Arr || vs->arr.size() < 3) throw std::runtime_error(name + ": bad vertices");
+    for (const JVal& p : vs->arr) {
+      if (p.kind != JVal::Arr || p.arr.size() < 2) throw std::runtime_error(name + ": bad vertex");
+      d.pts.push_back({finite_num(p.arr[0], name + " x"), finite_num(p.arr[1], name + " y")});
+    }
+    const double a = signed_area(d.pts);
+    if (std::fabs(a) <= 0) throw std::runtime_error(name + ": the polygon has no area");
+    if (a < 0) std::reverse(d.pts.begin(), d.pts.end());
+  } else {
+    const JVal* b = v.kind == JVal::Obj ? v.get("box") : &v;
+    if (!b || b->kind != JVal::Arr || b->arr.size() != 4)
+      throw std::runtime_error(name + " must be [x0,y0,x1,y1], {\"box\":[...]} or {\"vertices\":[...]}");
+    double c[4];
+    for (size_t k = 0; k < 4; ++k) c[k] = finite_num(b->arr[k], name);
+    if (c[2] <= c[0] || c[3] <= c[1]) throw std::runtime_error(name + ": needs x1 > x0 and y1 > y0");
+    d.pts = {{c[0], c[1]}, {c[2], c[1]}, {c[2], c[3]}, {c[0], c[3]}};
+  }
+  d.box = bounds(d.pts);
+  return d;
+}
+
+void parse_defects(Instance& inst, const JVal& list) {
+  inst.defects.clear();
+  if (list.kind == JVal::Null) return;
+  if (list.kind != JVal::Arr) throw std::runtime_error("defects must be an array");
+  for (size_t k = 0; k < list.arr.size(); ++k) inst.defects.push_back(parse_defect(list.arr[k], k));
+}
+
+void parse_pattern_repeat(Instance& inst, const JVal& v) {
+  if (v.kind == JVal::Null) return;
+  if (v.kind != JVal::Obj) throw std::runtime_error("pattern_repeat must be an object");
+  if (const JVal* x = v.get("x")) inst.repeat_x = non_negative(*x, "pattern_repeat.x");
+  if (const JVal* y = v.get("y")) inst.repeat_y = non_negative(*y, "pattern_repeat.y");
+  if (const JVal* t = v.get("tol")) inst.repeat_tol = non_negative(*t, "pattern_repeat.tol");
+}
+
+// Poles of a zone for overlap_proxy(): a chain of inscribed circles along a rectangle, the greedy cover
+// otherwise. Without them the proxy would not push pieces out of the zone.
+void prep_defect(Placed& d) {
+  constexpr int kDefectPoles = 16;
+  d.poles.clear();
+  const Box& b = d.box;
+  const double w = b.x1 - b.x0, h = b.y1 - b.y0;
+  if (d.pts.size() == 4 && signed_area(d.pts) >= (1 - 1e-9) * w * h) {
+    const double r = 0.5 * std::min(w, h), len = std::max(w, h) - 2 * r;
+    const int n = 1 + static_cast<int>(std::ceil(std::min(len / (2 * r), kDefectPoles - 1.0)));
+    for (int k = 0; k < n; ++k) {
+      const double s = r + (n > 1 ? len * k / (n - 1) : 0.0);
+      d.poles.push_back({w >= h ? Vec{b.x0 + s, b.y0 + r} : Vec{b.x0 + r, b.y0 + s}, r});
+    }
+    d.poles_inside = true;
+    return;
+  }
+  d.poles = compute_poles(d.pts, kDefectPoles, 0.1, 0, d.poles_inside);
+}
+
 // Rotations at which the outline's bounding box fits the sheet (same tolerance as the search
 // container): 0.5 degree grid, refined to 0.01 degree when the coarse grid finds nothing.
 std::vector<double> fit_angles(const Poly& outline, double L, double W, bool axis[4]) {
@@ -352,6 +425,7 @@ Instance load_instance(const std::string& path) {
     if (o->kind == JVal::Str && o->str == "min_length") inst.min_length = true;
   const JVal* pieces = root.get("pieces");
   if (!pieces || pieces->kind != JVal::Arr) throw std::runtime_error("missing pieces array");
+  std::vector<std::string> groups;  // match_group names in order of appearance
   for (size_t idx = 0; idx < pieces->arr.size(); ++idx) {
     const JVal& pv = pieces->arr[idx];
     PieceType t;
@@ -376,10 +450,37 @@ Instance load_instance(const std::string& path) {
     }
     if (const JVal* aa = pv.get("allowed_angles"))
       if (!t.circle) t.allowed_angles = parse_angles(*aa, t.id);
+    const JVal* mg = pv.get("match_group");
+    if (mg && mg->kind != JVal::Null && mg->kind != JVal::Str)
+      throw std::runtime_error("match_group of " + t.id + " must be a string or null");
+    if (mg && mg->kind == JVal::Str && t.qty > 0) {
+      const auto it = std::find(groups.begin(), groups.end(), mg->str);
+      t.match_group = static_cast<int>(it - groups.begin());
+      if (it == groups.end()) groups.push_back(mg->str);
+    }
     if (t.qty > 0) inst.types.push_back(std::move(t));
   }
   update_has_piece_angles(inst);
+  inst.num_match_groups = static_cast<int>(groups.size());
+  if (const JVal* d = root.get("defects")) parse_defects(inst, *d);
+  if (const JVal* g = root.get("defect_gap"))
+    if (g->kind != JVal::Null) inst.defect_gap = non_negative(*g, "defect_gap");
+  if (const JVal* p = root.get("pattern_repeat")) parse_pattern_repeat(inst, *p);
   return inst;
+}
+
+void load_defects(Instance& inst, const std::string& path) {
+  const std::string text = read_file(path);
+  const JVal root = JsonParser(text).parse();
+  if (root.kind == JVal::Arr) {
+    parse_defects(inst, root);
+    return;
+  }
+  const JVal* list = root.kind == JVal::Obj ? root.get("defects") : nullptr;
+  if (!list) throw std::runtime_error("defects file must be an array or an object with \"defects\"");
+  parse_defects(inst, *list);
+  if (const JVal* g = root.get("defect_gap"))
+    if (g->kind != JVal::Null) inst.defect_gap = non_negative(*g, "defect_gap");
 }
 
 std::vector<double> normalize_angles(std::vector<double> deg) {
@@ -450,4 +551,5 @@ void preprocess(Instance& inst, const PrepParams& pp) {
     inst.set_area += t.qty * t.area;
     inst.pieces_per_set += t.qty;
   }
+  for (Placed& d : inst.defects) prep_defect(d);
 }

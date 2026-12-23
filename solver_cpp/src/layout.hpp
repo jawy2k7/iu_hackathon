@@ -25,15 +25,6 @@ struct Item {
   Pose pose;
 };
 
-struct Placed {  // world-frame geometry of one item; new fields: update transform_shape, translated, world_original
-  bool circle = false;
-  bool poles_inside = false;
-  double r = 0;
-  Poly pts;
-  std::vector<Pole> poles;
-  Box box{};
-};
-
 void transform_shape(const PieceType& t, const Pose& p, Placed& out);
 void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
@@ -83,8 +74,9 @@ class Layout {
   void set_pose(int i, const Pose& p, const Placed& g);
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
-  bool colliding(int i) const { return !coll_[i].empty(); }
-  int n_pairs() const { return npairs_; }
+  int hit_defect(const Placed& cand) const;  // first defect closer than the defect gap, -1 if none
+  bool colliding(int i) const { return !coll_[i].empty() || !def_coll_[i].empty(); }
+  int n_pairs() const { return npairs_; }  // colliding (item, item) and (item, defect) pairs
   double total_overlap() const { return npairs_ ? total_ov_ : 0.0; }
   double max_x() const;
 
@@ -94,7 +86,9 @@ class Layout {
  private:
   const Instance* inst_;
   Grid grid_;
+  double defect_gap_;  // search distance to the defects
   std::vector<std::vector<std::pair<int, double>>> coll_;
+  std::vector<std::vector<std::pair<int, double>>> def_coll_;  // per item: (defect, overlap)
   double total_ov_ = 0;
   int npairs_ = 0;
   std::unordered_map<uint64_t, double> w_;
@@ -122,6 +116,7 @@ class Layout {
 
   uint32_t next_stamp() const;
   double weight(int i, int j) const;
+  double weight_def(int i, int d) const;
   void link(int i);
   void unlink(int i);
 };

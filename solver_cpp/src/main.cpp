@@ -25,7 +25,8 @@ namespace {
 using Clock = std::chrono::steady_clock;
 
 struct Args {
-  std::string in, out = "-", report, piece_rules;
+  std::string in, out = "-", report, piece_rules, defects;
+  double repeat_x = -1, repeat_y = -1, repeat_tol = -1;  // >= 0: overrides pattern_repeat of the input
   double time = 100.0;
   int threads = 0;
   uint64_t seed = 1;
@@ -90,6 +91,9 @@ void usage() {
                "  --one-way  napped fabric: like --grain, but pieces keep their original orientation only (no 180)\n"
                "  --tilt DEG with --grain or --one-way: pieces may also turn by exactly -DEG or +DEG (0 < DEG <= 15)\n"
                "  --piece-rules PATH  JSON file overriding per-piece allowed_angles (degrees CCW)\n"
+               "  --defects PATH  JSON file with the forbidden zones: [[x0,y0,x1,y1], ...] or {\"defects\":[...],\"defect_gap\":G}\n"
+               "  --repeat-x P, --repeat-y P, --repeat-tol T  fabric pattern repeat and tolerance in mm (0 = free axis);\n"
+               "             pieces with the same match_group are kept in phase, override pattern_repeat of the input\n"
                "  --gap G    gap in mm kept between any two written pieces (1.0001 <= G <= 100, up to 1e-7 rounding)\n"
                "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
@@ -126,6 +130,10 @@ bool parse_args(int argc, char** argv, Args& a) {
     }
     else if (s == "--report") { const char* v = next(); if (!v) return false; a.report = v; }
     else if (s == "--piece-rules") { const char* v = next(); if (!v) return false; a.piece_rules = v; }
+    else if (s == "--defects") { const char* v = next(); if (!v) return false; a.defects = v; }
+    else if (s == "--repeat-x") { if (!parse_number(next(), a.repeat_x) || a.repeat_x < 0) return false; }
+    else if (s == "--repeat-y") { if (!parse_number(next(), a.repeat_y) || a.repeat_y < 0) return false; }
+    else if (s == "--repeat-tol") { if (!parse_number(next(), a.repeat_tol) || a.repeat_tol < 0) return false; }
     else if (s == "--grain") { a.params.grain = true; }
     else if (s == "--one-way") { a.params.grain = a.params.one_way = true; }
     else if (s == "--tilt") {
@@ -311,6 +319,7 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
 
 void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, int n_ub, Shared& sh,
                  int id, bool log, bool stats, Clock::time_point t0) {
+  P.pattern_variant = id;
   Searcher S(inst, P, seed, dl);
   Layout L(inst, inst.L);
   int n = -1;
@@ -412,6 +421,7 @@ std::vector<SetCand> sets_stage1(const Instance& inst, const Args& a, int n, int
         SearchParams P = a.params;
         if (sp.zero_tilt) P.tilt = 0.0;
         P.order_mode = ord;
+        P.pattern_variant = k;
         if (P.grain) P.y_dir = (k & 1) ? -1 : 1;
         const uint64_t seed = a.seed * 1000003ULL + k;
         Layout L(inst, inst.L);
@@ -537,6 +547,7 @@ std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::ve
       try {
         SearchParams P = a.params;
         P.order_mode = 0;
+        P.pattern_variant = k;
         if (P.grain) P.y_dir = (k & 1) ? -1 : 1;
         const SetCand* src_ptr = nullptr;
         if (split_tilt) {
@@ -663,9 +674,19 @@ int main(int argc, char** argv) {
       if (!a.quiet && !unknown.empty())
         std::fprintf(stderr, "warning: %zu unknown piece id(s) in %s\n", unknown.size(), a.piece_rules.c_str());
     }
-    if (inst.has_piece_angles) {
+    if (!a.defects.empty()) load_defects(inst, a.defects);
+    if (a.repeat_x >= 0) inst.repeat_x = a.repeat_x;
+    if (a.repeat_y >= 0) inst.repeat_y = a.repeat_y;
+    if (a.repeat_tol >= 0) inst.repeat_tol = a.repeat_tol;
+    if (inst.has_piece_angles || inst.has_pattern_repeat()) {
       a.params.grain = true;
       a.params.free_rotation = false;
+    }
+    if (inst.has_pattern_repeat() || !inst.defects.empty()) {
+      // copied or shifted blocks would land on the defects and leave the phase of the pattern
+      a.periodic = false;
+      a.tile_frac = 0.0;
+      a.block = 0;
     }
     if (a.sets == 0 && inst.min_length && inst.demand_sets > 0) a.sets = inst.demand_sets;
     auto apply_mr2_prep = [&](PrepParams& pp) {
@@ -724,7 +745,7 @@ int main(int argc, char** argv) {
   const int n_ub = impossible ? 0 : static_cast<int>(std::min(1e7, std::floor(inst.L * inst.W / inst.set_area)));
 
   std::vector<Item> best;
-  const bool allow_nudge = !a.params.grain && !inst.has_piece_angles;
+  const bool allow_nudge = !a.params.grain && !inst.has_piece_angles && !inst.has_pattern_repeat();
   if (a.sets > 0) {
     if (impossible) {
       write_solution(a.out, inst, {});

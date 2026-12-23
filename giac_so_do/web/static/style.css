@@ -896,3 +896,83 @@ input[type="file"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* Snap lưới sọc & đường cắt CNC (Wave 2) */
+.toolbar .checkbox-label {
+  margin: 0;
+}
+
+.cnc-label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.cnc-select {
+  width: auto;
+  padding: 3px 6px;
+  font-size: 12.5px;
+}
+
+.cnc-compare {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ok);
+}
+
+.cnc-truoc {
+  --mau-cnc: #c2410c;
+}
+
+.cnc-sau {
+  --mau-cnc: #047857;
+}
+
+.cnc-bay {
+  stroke: var(--mau-cnc);
+  stroke-width: 1.6;
+  stroke-dasharray: 7 5;
+  vector-effect: non-scaling-stroke;
+  animation: cnc-chay 0.8s linear infinite;
+}
+
+.cnc-mui-ten,
+.cnc-vao {
+  fill: var(--mau-cnc);
+}
+
+.cnc-so {
+  fill: var(--mau-cnc);
+  font-weight: 700;
+  stroke: #ffffff;
+  stroke-width: 8;
+  paint-order: stroke;
+}
+
+/* Đồng bộ đa mã vải */
+.hint-warn {
+  color: var(--danger);
+}
+
+.ghi-chu-vai {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.multi-fabric-table tfoot td {
+  border-top: 2px solid var(--border);
+  background: var(--surface-alt);
+  font-weight: 700;
+}
+
+@keyframes cnc-chay {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cnc-bay {
+    animation: none;
+  }
+}

@@ -40,6 +40,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 17 | Bộ chuẩn `PPJ-Bench v1` & sửa 5 điểm nghẽn | Team + AI | 22/12 | ✅ | `318/333 → 333/333` PASS `verifier.py` (PO lớn 48/48, nghiêng nhẹ & cùng chiều áo tiết kiệm 7,2–8,1 tr/8 PO) |
 | 18 | Wave 1 (`C1 + C2 + C3`): góc riêng, đa khổ cuộn/độ co Denim, CAD AAMA/CNC ISO `.cut`, Pre-Costing/Shadow Mode | Team + AI | 23/12 | ✅ | Tích hợp sạch 28 file (0 chồng chéo), build `nest` + `harness` 0 warning |
 | 19 | Kiểm thử tích hợp Wave 1 & đối chứng `PPJ-Bench v1` | Team + AI | 23/12 | ✅ | `205/205` unittest + E2E C1+C2+C3 + `12/12` giấy phép sạch + `285/285` PPJ-Bench v1 PASS |
+| 20 | Wave 2 + 2.1 (`W2-A` + `W2-B`): native vùng lỗi/canh sọc, đồng bộ đa mã vải, snap sọc, overlay CNC, Demo sọc+lỗi & tinh chỉnh `swim`/CCA | Team + AI | 23/12 | ✅ | Tích hợp sạch, vá 3 ghi chú LOW, build `0` warning, `27/27` `test_wave2` (5/5 E2E) + `11/11` `test_web_erp` + `144/144` PPJ-Core PASS (`85,14%` 2c / `85,17%` ±3° / `83,77%` CCA) |
 
 ## Quyết định của team
 
@@ -56,6 +57,8 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 |---|---|---|---|---|---|---|
 | 22/12 | `giac-so-do / sau_toi_uu` (sửa 5 điểm nghẽn) | 333 ca PPJ-Bench v1 | — | 2c: 84,65% · 1c: 81,52% · ±2°: 84,51% · CCA: 83,31% | ~3–4 s/ca | **0/333** |
 | 23/12 | `giac-so-do / Wave 1` (C1+C2+C3, 8 luồng, 3 seed) | 285 ca ESICUP + PPJ-Core | `set_000000` thi gốc: **n=31** | 2c: **85,00%** · 1c: **82,04%** · ±2°: **85,04%** · CCA: **83,72%** | ~2,6–3,5 s/ca | **0/285** |
+| 23/12 | `giac-so-do / Wave 2` (W2-A+W2-B, 8 luồng, 2 seed) | 144 ca PPJ-Core | `set_000000` thi gốc: **n=30** (bit-exact) | 2c: 85,11% · 1c: **82,10%** · ±3°: **85,17%** · CCA: 83,57% | ~2,6 s/ca | **0/144** |
+| 23/12 | `giac-so-do / Wave 2.1` (tinh chỉnh `swim`/CCA + UI) | 144 ca PPJ-Core | `set_000000` thi gốc: **n=30** (bit-exact) | 2c: **85,14%** · 1c: 82,04% · ±1°: **85,00%** · ±3°: **85,17%** · CCA: **83,77%** | ~2,6 s/ca | **0/144** |
 
 ## Nhật ký hằng ngày
 
@@ -70,6 +73,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 - Ngày mai: Triển khai Wave 1 song song 3 nhánh (`C1` lõi C++, `C2` planner/PPJ, `C3` CAD/CNC/ERP/Web)
 
 ### 23/12
-- Đã làm: Hoàn tất & tích hợp sạch 28 file Wave 1 (`C1 + C2 + C3`), build `nest` + `harness` 0 warning; `205/205` unittest + E2E C1+C2+C3 (`14,34s`) + `12/12` giấy phép PASS; `PPJ-Bench v1` (`285/285` PASS) tăng toàn bộ 6/6 chế độ PPJ-Core (`+0,35..+0,53 đ%`) và `swim` (`+1,28/+1,72 đ%`); CNC giảm `58,66–65,42%` chạy không tải; cập nhật `AI_USAGE.md`, `PROGRESS.md`, `giac_so_do/README.md`, commit & push nhánh `giac-so-do`
-- Vướng: Lõi C++ chưa tự né vùng lỗi vải & khóa pha sọc/caro trực tiếp trong GLS (mới có validator vector + UI); chưa kiểm trên file DXF thật của xưởng
-- Ngày mai: Mở Wave 2 (native C++ vùng lỗi/sọc/caro, NFP/edge-sliding cho `shirts`/`swim`/`mot_chieu`, đồng bộ đa mã vải `CHINH/LOT/KEO`, benchmark `PPJ-Full` 60 mã)
+- Đã làm: Hoàn tất & tích hợp sạch 28 file Wave 1 (`C1 + C2 + C3`), build `nest` + `harness` 0 warning; `205/205` unittest + E2E C1+C2+C3 (`14,34s`) + `12/12` giấy phép PASS; `PPJ-Bench v1` (`285/285` PASS) tăng toàn bộ 6/6 chế độ PPJ-Core (`+0,35..+0,53 đ%`) và `swim` (`+1,28/+1,72 đ%`); cập nhật `AI_USAGE.md`, `PROGRESS.md`, `giac_so_do/README.md`, commit `2260b57` & push nhánh `giac-so-do`
+- Đã làm (Wave 2 + 2.1): Tích hợp native C++ `defects`/`--defects` & `pattern_repeat`/`match_group` (khớp đẳng thức tọa độ `tx = p.x - origin_off.x`), 2-pass `compact()` + Tail Re-Seat (ngưỡng `avg_fill < 0,65` tách `swim`), `ruin_recreate()` có rollback; đồng bộ đa mã vải `CHINH/LOT/KEO`, snap lưới sọc, overlay đường bay CNC, UI đa mã vải & nút 1-click `Demo sọc + lỗi`. Đạt `27/27` `test_wave2` (5/5 E2E) + `11/11` `test_web_erp` + `12/12` giấy phép PASS; `PPJ-Core` lập đỉnh mới `85,14%` (2c) / `85,00%` (±1°) / `85,17%` (±3°) / `83,77%` (CCA); `set_000000` thi gốc khớp bit-for-bit (`n=30`); hạn mức Claude Pro dừng an toàn `5h = 72%`, `7d = 70%`
+- Vướng: Chưa mở thử giao diện Wave 2.1 trên trình duyệt thật và chưa kiểm chuẩn file DXF thật của xưởng
+- Ngày mai: Mở demo trình duyệt kiểm trực quan `Demo sọc + lỗi` + `Đa mã vải`, chạy `PPJ-Full` (60 mã) và kiểm thử DXF thật nếu có

@@ -1,7 +1,8 @@
 """Bước 2: rập áo thun giả định để chạy thử khi chưa có rập thật. Có rập DXF của xưởng thì bỏ qua."""
 from __future__ import annotations
 
-from typing import Sequence
+from dataclasses import dataclass
+from typing import Iterable, Sequence
 
 import ezdxf
 
@@ -58,6 +59,86 @@ def tao_rap_mau(ten_file: str, sizes: Sequence[str]) -> None:
             khoi.add_lwpolyline([(-y, x) for x, y in hinh], close=True, dxfattribs={"layer": "1"})
             khoi.add_line((0, 10), (0, 40), dxfattribs={"layer": "7"})
             for i, chu in enumerate([f"Piece Name: {ten}", f"Size: {size}", f"Quantity: {so_luong}"]):
+                khoi.add_text(chu, dxfattribs={"layer": "1", "insert": (0, -20 * i)})
+            doc.modelspace().add_blockref(khoi.name, (0, 0))
+    doc.saveas(ten_file)
+
+
+# --- Rập mẫu sản xuất: đủ loại ký hiệu AAMA và 3 mã vải ---
+
+@dataclass(frozen=True)
+class MauSanXuat:
+    """Một chi tiết của rập mẫu sản xuất, vẽ với canh sợi dọc trục x."""
+    ten: str
+    hinh: list[Diem]
+    so_luong: str = "1"
+    vai: str = "CHINH"
+    gap: tuple[Diem, Diem] | None = None                    # đường gập đôi, layer 11 (hình chỉ vẽ nửa)
+    bam: tuple[list[Diem], ...] = ()                        # dấu bấm chữ V, layer 4
+    dui: tuple[Diem, ...] = ()                              # dấu dùi, layer 13
+    noi_bo: tuple[list[Diem], ...] = ()                     # đường nội bộ, layer 8
+    may: tuple[list[Diem], ...] = ()                        # đường may, layer 14
+
+
+def nua_than(k: int, sau_co: float, cat_gau: float = 0.0) -> list[Diem]:
+    """Nửa thân áo (y >= 0) có cạnh gập nằm trên trục x; `cat_gau` là phần gấu cắt ngắn (dùng cho vải lót).
+
+    >>> nua = nua_than(0, 95); nua[0], nua[-1], min(y for _, y in nua) >= 0
+    ((0, 250.0), (0.0, 0.0), True)
+    """
+    nua = [p for p in than_ao(k, sau_co) if p[1] >= 0]
+    return [(max(0, x - cat_gau), y) for x, y in nua] + [(0.0, 0.0)]
+
+
+def chi_tiet_san_xuat(k: int) -> list[MauSanXuat]:
+    """Các chi tiết của size thứ k: thân vẽ nửa + gập đôi, tay, viền cổ (vải chính), thân lót và keo cổ / nẹp."""
+    rong, nach = (500 + 30 * k) / 2, 475 + 12 * k           # nửa rộng thân; điểm nách tính từ gấu
+    tay = (400 + 18 * k) / 2                                # nửa rộng tay
+    dai_co = 470 + 16 * k
+
+    def than(ten: str, sau_co: float, dui: tuple[Diem, ...]) -> MauSanXuat:
+        nua = nua_than(k, sau_co)
+        bam = [(nach / 2 - 3, rong), (nach / 2, rong - 6), (nach / 2 + 3, rong)]
+        return MauSanXuat(ten, nua, gap=(nua[-1], nua[-2]), bam=(bam,), dui=dui,
+                          noi_bo=([(25, 0), (25, rong - 12)],), may=([(12, rong - 10), (nach - 12, rong - 10)],))
+
+    def than_lot(ten: str, sau_co: float) -> MauSanXuat:
+        nua = nua_than(k, sau_co, cat_gau=30)
+        return MauSanXuat(ten, nua, vai="LOT", gap=(nua[-1], nua[-2]))
+
+    return [
+        than("THAN_TRUOC", 95, ((nach - 60, 70), (nach - 60, 150))),
+        than("THAN_SAU", 25, ()),
+        MauSanXuat("TAY", tay_ao(k), "1,1", bam=([(0, -3), (6, 0), (0, 3)],),
+                   may=([(12, -(tay - 48)), (12, tay - 48)],)),
+        MauSanXuat("VIEN_CO", vien_co(k), noi_bo=([(22.5, 10), (22.5, dai_co - 10)],)),
+        than_lot("LOT_TRUOC", 95),
+        than_lot("LOT_SAU", 25),
+        MauSanXuat("KEO_CO", [(0, 0), (41, 0), (41, dai_co - 4), (0, dai_co - 4)], vai="KEO"),
+        MauSanXuat("KEO_NEP", [(0, 0), (180, 0), (180, 35), (0, 35)], "2", vai="KEO"),
+    ]
+
+
+def tao_rap_mau_san_xuat(ten_file: str, sizes: Sequence[str]) -> None:
+    """Ghi DXF AAMA giống file CAD của xưởng: gập đôi (11), bấm V (4), dùi (13), nội bộ (8), may (14), 3 mã vải."""
+    def quay(ds: Iterable[Diem]) -> list[Diem]:
+        return [(-y, x) for x, y in ds]                     # canh sợi về trục y như `tao_rap_mau`
+
+    doc = ezdxf.new("R2000")
+    for k, size in enumerate(sizes):
+        for ct in chi_tiet_san_xuat(k):
+            khoi = doc.blocks.new(f"{ct.ten}_{size}")
+            khoi.add_lwpolyline(quay(ct.hinh), close=True, dxfattribs={"layer": "1"})
+            khoi.add_line(*quay([(10, 15), (30, 15)]), dxfattribs={"layer": "7"})
+            if ct.gap:
+                khoi.add_line(*quay(ct.gap), dxfattribs={"layer": "11"})
+            for lop, ds_duong in (("4", ct.bam), ("8", ct.noi_bo), ("14", ct.may)):
+                for duong in ds_duong:
+                    khoi.add_lwpolyline(quay(duong), dxfattribs={"layer": lop})
+            for diem in quay(ct.dui):
+                khoi.add_point(diem, dxfattribs={"layer": "13"})
+            for i, chu in enumerate([f"Piece Name: {ct.ten}", f"Size: {size}", f"Quantity: {ct.so_luong}",
+                                     f"Fabric: {ct.vai}"]):
                 khoi.add_text(chu, dxfattribs={"layer": "1", "insert": (0, -20 * i)})
             doc.modelspace().add_blockref(khoi.name, (0, 0))
     doc.saveas(ten_file)

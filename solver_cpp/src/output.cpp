@@ -53,6 +53,18 @@ void world_original(const PieceType& t, const Pose& p, Placed& g) {
   g.box = bounds(g.pts);
 }
 
+bool hits_defect(const Instance& inst, const Placed& g) {
+  for (const Placed& d : inst.defects)
+    if (conflict(g, d, inst.verify_defect_gap())) return true;
+  return false;
+}
+
+// World position of the input origin (0,0) of the piece: the (tx,ty) of world(v) = Rot(phi)*v + (tx,ty).
+Vec input_origin(const PieceType& t, const Pose& p) {
+  const double phi = p.th + t.theta0;
+  return Vec{p.x, p.y} - rotate(t.centroid, std::cos(phi), std::sin(phi));
+}
+
 // Returns indices (into `as`) of placements that must be dropped.
 std::vector<int> violations(const Instance& inst, const std::vector<Assigned>& as) {
   std::vector<Placed> g(as.size());
@@ -75,11 +87,31 @@ std::vector<int> violations(const Instance& inst, const std::vector<Assigned>& a
       is_bad[i] = 1;
       continue;
     }
+    if (hits_defect(inst, g[i])) {
+      is_bad[i] = 1;
+      continue;
+    }
     grid.query(inflate(g[i].box, kVerifyGap), [&](int j) {
       if (!is_bad[i] && !is_bad[j] && conflict(g[i], g[j], kVerifyGap)) is_bad[i] = 1;
       return is_bad[i] != 0;
     });
     if (!is_bad[i]) grid.insert(static_cast<int>(i), g[i].box);
+  }
+  if (inst.has_pattern_repeat()) {
+    // pieces of one set that share a match_group must sit at the same phase of the fabric repeat
+    std::vector<Vec> t0(as.size());
+    for (size_t i = 0; i < as.size(); ++i) t0[i] = input_origin(inst.types[as[i].pl.type], as[i].pl.pose);
+    auto same_phase = [&](double a, double b, double period) {
+      return period <= 0.0 || std::fabs(std::remainder(a - b, period)) <= inst.repeat_tol + 1e-9;
+    };
+    for (size_t i = 0; i < as.size(); ++i) {
+      const int group = inst.types[as[i].pl.type].match_group;
+      if (group < 0) continue;
+      for (size_t j = 0; j < i && !is_bad[i]; ++j) {
+        if (is_bad[j] || as[j].pl.set_id != as[i].pl.set_id || inst.types[as[j].pl.type].match_group != group) continue;
+        if (!same_phase(t0[i].x, t0[j].x, inst.repeat_x) || !same_phase(t0[i].y, t0[j].y, inst.repeat_y)) is_bad[i] = 1;
+      }
+    }
   }
   for (size_t i = 0; i < as.size(); ++i)
     if (is_bad[i]) bad.push_back(static_cast<int>(i));
@@ -203,6 +235,7 @@ void fix_web_parallel_edges(const Instance& inst, std::vector<Assigned>& as) {
           world_original(t, cand_p, cand_g);
         }
         if (!box_inside(cand_g.box, sheet) || cand_g.box.x1 > orig_x1 + 1e-2) continue;
+        if (hits_defect(inst, cand_g)) continue;
         bool bad = false;
         grid.query(inflate(cand_g.box, kVerifyGap), [&](int j) {
           if (j == static_cast<int>(i)) return false;
@@ -233,7 +266,7 @@ std::vector<Placement> finalize(const Instance& inst, std::vector<Item> items, i
     std::vector<Assigned> as = assign_sets(inst, items, n_sets);
     const std::vector<int> bad = violations(inst, as);
     if (bad.empty()) {
-      if (allow_angle_nudge && !inst.has_piece_angles) fix_web_parallel_edges(inst, as);
+      if (allow_angle_nudge && !inst.has_piece_angles && !inst.has_pattern_repeat()) fix_web_parallel_edges(inst, as);
       std::vector<Placement> out;
       out.reserve(as.size());
       for (const Assigned& a : as) out.push_back(a.pl);

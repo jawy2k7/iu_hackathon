@@ -269,6 +269,32 @@ def _cac_buoc(ds: Sequence[_Chang]) -> list[dict]:
              "bien": c.bien[c.vao:] + c.bien[:c.vao], "phu": list(c.phu)} for i, c in enumerate(ds, 1)]
 
 
+def _duong_bay(ds: Sequence[_Chang]) -> list[tuple[Diem, Diem]]:
+    """Các đoạn đầu cắt chạy không (dao đã nhấc) từ (0, 0), theo đúng cách `_chay_khong` cộng độ dài."""
+    ra, nay = [], (0.0, 0.0)
+    for c in ds:
+        for dau, cuoi in [*((d[0], d[-1]) for _, d in c.phu), (c.cuoi, c.cuoi)]:
+            if dau != nay:
+                ra.append((nay, dau))
+            nay = cuoi
+    return ra
+
+
+def so_sanh_lo_trinh_cnc(sd: SoDo, rap: Mapping[str, Sequence[ChiTiet]], chieu_rong_cua_so_mm: float = 1800.0) -> dict:
+    """Lộ trình cắt trước và sau tối ưu để vẽ lên màn hình, cùng cách tính với `xuat_iso_cut`.
+
+    Trả `thong_ke`, `truoc_duong_bay`/`sau_duong_bay` (các đoạn ((x0, y0), (x1, y1)) dao đã nhấc) và
+    `truoc_thu_tu`/`sau_thu_tu` (mỗi mảnh: `thu_tu`, `chi_so`, `ma`, `cua_so`, `diem_vao`).
+    """
+    ra = {}
+    for ten, toi_uu in (("truoc", False), ("sau", True)):
+        ds, thong_ke = _lo_trinh(sd, rap, chieu_rong_cua_so_mm, True, toi_uu)
+        ra[f"{ten}_duong_bay"] = _duong_bay(ds)
+        ra[f"{ten}_thu_tu"] = [{"thu_tu": i, "chi_so": c.chi_so, "ma": c.ma, "cua_so": c.cua_so, "diem_vao": c.cuoi}
+                               for i, c in enumerate(ds, 1)]
+    return {"thong_ke": thong_ke, **ra}
+
+
 def _iso_xy(p: Diem) -> str:
     """Tọa độ ISO theo mm, 4 chữ số thập phân: khe 1,0005 mm vẫn >= 1 mm sau khi làm tròn.
 
@@ -485,7 +511,7 @@ def luu_vet_ke_hoach(file_rap: str | Path | None, cfg: CauHinh) -> dict[str, Any
 
 def xuat(sd: SoDo, rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh,
          ten: str | Path, ghi_plt: bool = True) -> None:
-    """Ghi `<ten>.dxf` (KHO_VAI, CAT, CHU + AAMA layer 4/8/13/14), `<ten>.svg` và `<ten>.plt`.
+    """Ghi `<ten>.dxf` (KHO_VAI, VUNG_LOI, CAT, CHU + AAMA layer 4/8/13/14), `<ten>.svg` và `<ten>.plt`.
 
     Thứ tự `LWPOLYLINE` trên layer `CAT` rồi ngay sau là `TEXT` trên layer `CHU` được giữ nguyên
     để tương thích 100% với `scripts/ve_ke_hoach.py`.
@@ -494,7 +520,7 @@ def xuat(sd: SoDo, rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh,
     mau = {s: MAU[i % len(MAU)] for i, s in enumerate(cfg.sizes)}
     kho = cfg.kho_vai
     doc = ezdxf.new("R2000", units=4)  # 4 = mm
-    for lop, mau_cad in (("KHO_VAI", 8), ("CAT", 7), ("CHU", 2),
+    for lop, mau_cad in (("KHO_VAI", 8), ("CAT", 7), ("CHU", 2), *([("VUNG_LOI", 1)] if cfg.vung_loi_vai else []),
                          (LAYER_DAU_BAM, 1), (LAYER_NOI_BO, 5), (LAYER_DAU_DUI, 6), (LAYER_DUONG_MAY, 3)):
         if lop not in doc.layers:
             doc.layers.add(lop, color=mau_cad)
@@ -503,6 +529,15 @@ def xuat(sd: SoDo, rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh,
 
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 {sd.dai + 20:.0f} {kho + 20:.0f}">',
            f'<rect width="{sd.dai:.1f}" height="{kho}" fill="#fff" stroke="#333" stroke-width="4"/>']
+    # Vẽ vùng lỗi trước mọi chi tiết để không chen vào giữa cặp CAT -> CHU
+    if cfg.vung_loi_vai:
+        svg.append('<defs><pattern id="gach_vung_loi" width="24" height="24" patternUnits="userSpaceOnUse" '
+                   'patternTransform="rotate(45)"><rect width="24" height="24" fill="#fdecea"/>'
+                   '<line x1="0" y1="0" x2="0" y2="24" stroke="#d63031" stroke-width="10"/></pattern></defs>')
+    for x0, y0, x1, y1 in cfg.vung_loi_vai:
+        msp.add_lwpolyline([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], close=True, dxfattribs={"layer": "VUNG_LOI"})
+        svg.append(f'<rect x="{x0:.2f}" y="{kho - y1:.2f}" width="{x1 - x0:.2f}" height="{y1 - y0:.2f}" '
+                   f'fill="url(#gach_vung_loi)" stroke="#d63031" stroke-width="3" data-layer="VUNG_LOI"/>')
     for vt in sd.vi_tri:
         ct = ct_ma[vt.ma]
         diem = dinh_dat(ct.hinh, vt)

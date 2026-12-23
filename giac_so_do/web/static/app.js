@@ -27,8 +27,11 @@
     shadowDxfName: null,
     preCosting: null,
     multiRoll: null,
+    multiFabric: null,
     drag: null,
     recheckSeq: 0,
+    cnc: null,
+    cncSeq: 0,
     busy: false,
   };
 
@@ -383,6 +386,7 @@
         opt.dataset.sizes = JSON.stringify(p.sizes_goi_y || []);
         sel.appendChild(opt);
       }
+      capNhatNhacDaMaVai();
     } catch (err) {
       console.error("Không tải được presets:", err);
     }
@@ -423,7 +427,9 @@
       }
       $("kpi-solver").textContent = `Giác ${data.so_lan_giac} sơ đồ · ${data.thoi_gian_s}s (${data.dung_tu_nhien ? "dừng tự nhiên" : "hết lượt"})`;
       $("cnc-status").classList.add("hidden");
+      $("snap-soc").checked = coLuoiSoc(activeSoDo());
       renderAll();
+      loadCncPath();
     } catch (err) {
       setFormError(err.message || String(err));
     } finally {
@@ -617,6 +623,154 @@
     </tr>`).join("");
   }
 
+  // Rập có đủ CHINH/LOT/KEO; các preset còn lại chỉ có một mã vải
+  const PRESET_DA_MA_VAI = "rap_mau_sx";
+  const MAU_LOT_KEO = {
+    LOT: { kho_vai: 1480, gia_vai: 25000 },
+    KEO: { kho_vai: 1120, gia_vai: 18000 },
+  };
+  // Tên chi tiết phải có trong rập sản xuất (giac/rap_mau.py), tên lạ bị máy chủ từ chối
+  const DEMO_SOC_LOI = {
+    preset: PRESET_DA_MA_VAI,
+    ma_vai: "CHINH",
+    chu_ky_soc_x: 40,
+    chu_ky_soc_y: 30,
+    dung_sai_soc: 1.0,
+    nhom_canh_soc: [["THAN_TRUOC", "THAN_SAU"]],
+    vung_loi_vai: [[0, 0, 120, 160], [900, 700, 1050, 820]],
+    khe_rieng: {},
+    nhom_ep_keo: [],
+    goc_chi_tiet: {},
+  };
+
+  function boFileDxf() {
+    state.dxfText = null;
+    state.dxfFileName = null;
+    $("dxf-file").value = "";
+    $("dxf-file-status").textContent = `Đang dùng preset: ${$("preset-select").value}`;
+  }
+
+  function capNhatNhacDaMaVai() {
+    const donMaVai = !state.dxfText && $("preset-select").value !== PRESET_DA_MA_VAI;
+    const hint = $("multi-fabric-hint");
+    hint.classList.toggle("hint-warn", donMaVai);
+    hint.textContent = donMaVai
+      ? "Rập đang chọn chỉ có một mã vải. Hãy chọn rập sản xuất (rap_mau_sx) để có đủ CHINH/LOT/KEO."
+      : "Lót và keo được cắt theo số áo vải chính thực cắt.";
+    return donMaVai;
+  }
+
+  function chayDemoSocLoi() {
+    if (state.busy) return;
+    applyPayloadToForm(DEMO_SOC_LOI);
+    boFileDxf();
+    // File .rul của rập khác sẽ làm hỏng rập demo
+    state.rulText = null;
+    state.rulFileName = null;
+    $("rul-file").value = "";
+    $("rul-file-status").textContent = "Không dùng .rul (đọc đủ size từ DXF).";
+    capNhatNhacDaMaVai();
+    $("cnc-mode").value = "sau";
+    try {
+      runPlan(buildPayloadFromForm());
+    } catch (err) {
+      setFormError(err.message || String(err));
+    }
+  }
+
+  async function runMultiFabric() {
+    setFormError("");
+    if (capNhatNhacDaMaVai()) {
+      const dongY = window.confirm("Rập đang chọn chỉ có một mã vải. Chuyển sang rập sản xuất (rap_mau_sx) có đủ CHINH/LOT/KEO?");
+      if (!dongY) return;
+      $("preset-select").value = PRESET_DA_MA_VAI;
+      boFileDxf();
+      capNhatNhacDaMaVai();
+    }
+    let payload;
+    try {
+      payload = buildPayloadFromForm();
+      const raw = $("cau-hinh-theo-vai").value.trim();
+      if (raw) {
+        try {
+          payload.cau_hinh_theo_vai = JSON.parse(raw);
+        } catch (err) {
+          throw new Error(`Cấu hình riêng từng mã vải không phải JSON hợp lệ: ${err.message}`);
+        }
+      }
+    } catch (err) {
+      setFormError(err.message || String(err));
+      return;
+    }
+    const btn = $("btn-multi-fabric");
+    btn.disabled = true;
+    btn.textContent = "Đang đồng bộ các mã vải...";
+    try {
+      const res = await fetch("/api/plan/multi-fabric", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi đa mã vải (${res.status})`);
+      state.multiFabric = data;
+      renderMultiFabric(data);
+      $("multi-fabric-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Đồng bộ đa mã vải (CHINH/LOT/KEO)";
+    }
+  }
+
+  function renderMultiFabric(mf) {
+    $("multi-fabric-card").classList.remove("hidden");
+    const cacVai = Object.entries(mf.theo_ma_vai || {});
+    const loi = mf.loi || [];
+    const tongAo = (bang) => Object.values(bang || {}).reduce((a, b) => a + b, 0);
+    const badge = $("multi-fabric-badge");
+    badge.className = mf.hop_le ? "badge badge-ok" : "badge badge-danger";
+    badge.textContent = mf.hop_le ? `PASS (${cacVai.length} mã vải)` : `LỖI (${loi.length})`;
+
+    const chips = [
+      ["Thực cắt / Đặt", `${tongAo(mf.don_thuc_cat)} / ${tongAo(mf.don_hang_goc)} áo`],
+      ["Tổng vải", `${fmtNum(mf.tong_vai_m, 2)} m`],
+      ["Tổng số bàn", `${mf.tong_so_ban} bàn`],
+      ["Tổng chi phí", fmtMoney(mf.tong_chi_phi_dong)],
+    ];
+    $("multi-fabric-summary").innerHTML = chips
+      .map(([lbl, val]) => `<div class="metric-chip"><div class="metric-chip-label">${escapeHtml(lbl)}</div><div class="metric-chip-val">${escapeHtml(val)}</div></div>`)
+      .join("");
+
+    const errBox = $("multi-fabric-errors");
+    errBox.classList.toggle("hidden", !loi.length);
+    errBox.innerHTML = loi.length
+      ? `<strong>Lỗi đồng bộ mã vải:</strong><ul>${loi.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul>`
+      : "";
+
+    $("multi-fabric-body").innerHTML = cacVai.map(([ma, v]) => {
+      const theoSize = Object.entries(v.ao_cat || {}).map(([s, n]) => `${s}: ${n}`).join(" · ");
+      const laChinh = ma === mf.ma_vai_chinh;
+      return `<tr class="${laChinh ? "highlight-row" : ""}">
+        <td><strong>${escapeHtml(ma)}</strong>${laChinh ? ' <span class="ghi-chu-vai">vải chính</span>' : ""}</td>
+        <td><span class="badge ${v.hop_le ? "badge-ok" : "badge-danger"}">${v.hop_le ? "PASS" : "LỖI"}</span></td>
+        <td class="num">${fmtNum(v.cau_hinh.kho_vai, 0)}</td>
+        <td class="num">${tongAo(v.ao_cat)}<div class="ghi-chu-vai">${escapeHtml(theoSize)}</div></td>
+        <td class="num">${v.hieu_suat_tb_pct == null ? "—" : `${fmtNum(v.hieu_suat_tb_pct, 2)}%`}</td>
+        <td class="num">${fmtNum(v.vai_m, 2)}</td>
+        <td class="num">${v.so_ban}</td>
+        <td class="num">${fmtMoney(v.chi_phi_dong)}</td>
+      </tr>`;
+    }).join("");
+    $("multi-fabric-foot").innerHTML = `<tr>
+      <td colspan="5">Tổng cộng toàn đơn</td>
+      <td class="num">${fmtNum(mf.tong_vai_m, 2)}</td>
+      <td class="num">${mf.tong_so_ban}</td>
+      <td class="num">${fmtMoney(mf.tong_chi_phi_dong)}</td>
+    </tr>`;
+  }
+
   async function runShadowCompare() {
     const errBox = $("shadow-error");
     errBox.classList.add("hidden");
@@ -677,6 +831,7 @@
     const sd = activeSoDo();
     if (!state.sessionId || !sd) return;
     const seq = ++state.recheckSeq;
+    boDuongCnc(); // mảnh đã dời: đường cắt cũ không còn đúng
     const body = {
       session_id: state.sessionId,
       so_do_index: state.activeIndex,
@@ -728,9 +883,107 @@
       renderSVG();
       renderErpPanel();
       updateToolbarButtons();
+      loadCncPath();
     } catch (err) {
       showRecheckErrors([err.message || String(err)]);
     }
+  }
+
+  // --- Đường cắt CNC trước/sau tối ưu ---
+  function boDuongCnc() {
+    state.cncSeq++;
+    state.cnc = null;
+    renderCnc();
+  }
+
+  async function loadCncPath() {
+    boDuongCnc();
+    const seq = state.cncSeq;
+    const sd = activeSoDo();
+    if ($("cnc-mode").value === "tat" || !state.sessionId || !sd) return;
+    try {
+      const res = await fetch("/api/cnc-path", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: state.sessionId,
+          so_do_index: state.activeIndex,
+          vi_tri: sd.chi_tiet.map((ct) => ({ ma: ct.ma, goc: ct.goc, tx: ct.tx, ty: ct.ty })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi đường CNC (${res.status})`);
+      if (seq !== state.cncSeq) return; // bỏ qua phản hồi cũ
+      state.cnc = data;
+      renderCnc();
+    } catch (err) {
+      if (seq !== state.cncSeq) return;
+      $("cnc-compare").textContent = err.message || String(err);
+      $("cnc-compare").classList.remove("hidden");
+    }
+  }
+
+  function renderCnc() {
+    const svg = $("marker-svg");
+    for (const cu of svg.querySelectorAll(".cnc-overlay")) cu.remove();
+    const mode = $("cnc-mode").value;
+    const sd = activeSoDo();
+    const strip = $("cnc-compare");
+    strip.classList.toggle("hidden", !state.cnc || mode === "tat");
+    if (!state.cnc || mode === "tat" || !sd) return;
+
+    const tk = state.cnc.thong_ke;
+    const mm = (v) => Math.round(v).toLocaleString("vi-VN");
+    strip.textContent =
+      `Dao chạy không: ${mm(tk.air_travel_truoc_mm)} → ${mm(tk.air_travel_sau_mm)} mm (-${fmtNum(tk.giam_air_travel_pct, 1)}%)`;
+
+    const kho = sd.kho_vai;
+    const overlay = createSvgEl("g", { class: `cnc-overlay cnc-${mode}`, "pointer-events": "none" });
+    for (const [[x0, y0], [x1, y1]] of state.cnc[`${mode}_duong_bay`]) {
+      const line = createSvgEl("line", { x1: x0, y1: kho - y0, x2: x1, y2: kho - y1, class: "cnc-bay" });
+      if (Math.hypot(x1 - x0, y1 - y0) > 60) line.setAttribute("marker-end", `url(#cnc-mui-ten-${mode})`);
+      overlay.appendChild(line);
+    }
+    for (const c of state.cnc[`${mode}_thu_tu`]) {
+      const [x, y] = c.diem_vao;
+      overlay.appendChild(createSvgEl("circle", { cx: x, cy: kho - y, r: 10, class: "cnc-vao" }));
+      const so = createSvgEl("text", { x: x + 14, y: kho - y - 12, class: "cnc-so", "font-size": 40 });
+      so.textContent = `#${c.thu_tu}`;
+      overlay.appendChild(so);
+    }
+    svg.appendChild(overlay);
+  }
+
+  // --- Snap lưới sọc khi sửa tay (server vẫn kiểm lại bằng /api/recheck) ---
+  function coLuoiSoc(sd) {
+    return Boolean(sd) && (sd.chu_ky_soc_x > 0 || sd.chu_ky_soc_y > 0);
+  }
+
+  // Các tên phải cùng pha sọc với `ten`: gộp những nhóm có chi tiết chung, như gop_nhom_canh_soc ở server
+  function nhomCungPha(sd, ten) {
+    const nhom = new Set([ten]);
+    let truoc = 0;
+    while (nhom.size !== truoc) {
+      truoc = nhom.size;
+      for (const g of sd.nhom_canh_soc || []) {
+        if (g.some((t) => nhom.has(t))) g.forEach((t) => nhom.add(t));
+      }
+    }
+    return nhom;
+  }
+
+  // Vị trí gần (tx, ty) nhất nằm trên lưới sọc; lưới lấy pha của mảnh cùng nhóm, cùng size nếu có
+  function hutLuoiSoc(sd, idx, tx, ty) {
+    const ct = sd.chi_tiet[idx];
+    const nhom = nhomCungPha(sd, ct.ten);
+    const coNhom = (sd.nhom_canh_soc || []).some((g) => g.includes(ct.ten));
+    const moc = coNhom && sd.chi_tiet.find((k, i) => i !== idx && k.size === ct.size && nhom.has(k.ten));
+    const hut = (v, chuKy, pha) => (chuKy > 0 ? pha + Math.round((v - pha) / chuKy) * chuKy : v);
+    return [hut(tx, sd.chu_ky_soc_x, moc ? moc.tx : 0), hut(ty, sd.chu_ky_soc_y, moc ? moc.ty : 0)];
+  }
+
+  function dangSnap(sd, ev) {
+    return $("snap-soc").checked && !ev.altKey && coLuoiSoc(sd);
   }
 
   async function exportMarker(fmt) {
@@ -847,10 +1100,12 @@
       btn.addEventListener("click", () => {
         state.activeIndex = idx;
         state.selectedPieceIdx = null;
+        boDuongCnc();
         renderMarkerTabs();
         renderMarkerMeta();
         renderSVG();
         updateToolbarButtons();
+        loadCncPath();
       });
       box.appendChild(btn);
     });
@@ -977,6 +1232,14 @@
     hatch.appendChild(createSvgEl("rect", { width: 24, height: 24, fill: "rgba(220, 38, 38, 0.16)" }));
     hatch.appendChild(createSvgEl("line", { x1: 0, y1: 0, x2: 0, y2: 24, stroke: "#dc2626", "stroke-width": 4 }));
     defs.appendChild(hatch);
+    for (const mode of ["truoc", "sau"]) {
+      const muiTen = createSvgEl("marker", {
+        id: `cnc-mui-ten-${mode}`, class: `cnc-${mode}`, viewBox: "0 0 10 10", refX: 10, refY: 5,
+        markerWidth: 40, markerHeight: 40, markerUnits: "userSpaceOnUse", orient: "auto",
+      });
+      muiTen.appendChild(createSvgEl("path", { d: "M0 0 L10 5 L0 10 z", class: "cnc-mui-ten" }));
+      defs.appendChild(muiTen);
+    }
     svg.appendChild(defs);
 
     // 1. Nền tấm vải [0, maxPieceX] x [0, kho]
@@ -1129,6 +1392,7 @@
       g.addEventListener("pointerdown", (ev) => onPiecePointerDown(ev, idx));
       svg.appendChild(g);
     });
+    renderCnc();
   }
 
   function createSvgEl(tag, attrs) {
@@ -1193,6 +1457,7 @@
     const ct = sd.chi_tiet[state.drag.idx];
     ct.tx = state.drag.origTx + dx;
     ct.ty = state.drag.origTy + dy;
+    if (state.drag.moved && dangSnap(sd, ev)) [ct.tx, ct.ty] = hutLuoiSoc(sd, state.drag.idx, ct.tx, ct.ty);
     ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
 
     const kho = sd.kho_vai;
@@ -1279,6 +1544,8 @@
     $("btn-rot-minus").disabled = !(hasPiece && allowTilt);
     $("btn-rot-plus").disabled = !(hasPiece && allowTilt);
     $("btn-reset-marker").disabled = !hasMarker;
+    $("snap-soc").disabled = !coLuoiSoc(sd);
+    $("cnc-mode").disabled = !hasMarker;
 
     if (hasPiece) {
       const ct = sd.chi_tiet[state.selectedPieceIdx];
@@ -1328,6 +1595,7 @@
         state.dxfText = null;
         state.dxfFileName = null;
         $("dxf-file-status").textContent = "Đang dùng rập preset đã chọn.";
+        capNhatNhacDaMaVai();
         return;
       }
       const reader = new FileReader();
@@ -1335,6 +1603,7 @@
         state.dxfText = String(reader.result || "");
         state.dxfFileName = file.name;
         $("dxf-file-status").textContent = `Đã nạp file: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        capNhatNhacDaMaVai();
       };
       reader.readAsText(file);
     });
@@ -1386,14 +1655,30 @@
       ];
       $("cuon-vai-json").value = JSON.stringify(sampleRolls, null, 2);
     });
+    $("btn-multi-fabric").addEventListener("click", runMultiFabric);
+    $("btn-multi-fabric-sample").addEventListener("click", () => {
+      $("cau-hinh-theo-vai").value = JSON.stringify(MAU_LOT_KEO, null, 2);
+    });
+    $("btn-demo-soc-loi").addEventListener("click", chayDemoSocLoi);
     $("btn-shadow-compare").addEventListener("click", runShadowCompare);
+
+    // Vùng lỗi mẫu: một vết sát đầu bàn (x = 0) và một vết giữa khổ
+    $("btn-vung-loi-sample").addEventListener("click", () => {
+      $("vung-loi-vai").value = "0, 0, 120, 160\n900, 700, 1050, 820";
+    });
+
+    // Snap lưới sọc & đường cắt CNC; bỏ focus để phím mũi tên lại dời được mảnh
+    $("snap-soc").addEventListener("change", (ev) => ev.target.blur());
+    $("cnc-mode").addEventListener("change", (ev) => {
+      ev.target.blur();
+      if (state.cnc) renderCnc();
+      else loadCncPath();
+    });
 
     // Đổi preset thì xóa file upload tạm để tránh nhầm lẫn
     $("preset-select").addEventListener("change", () => {
-      state.dxfText = null;
-      state.dxfFileName = null;
-      $("dxf-file").value = "";
-      $("dxf-file-status").textContent = `Đang dùng preset: ${$("preset-select").value}`;
+      boFileDxf();
+      capNhatNhacDaMaVai();
     });
 
     // Submit chạy chia đơn & giác
@@ -1455,8 +1740,17 @@
       const sd = activeSoDo();
       if (!sd) return;
       const ct = sd.chi_tiet[state.selectedPieceIdx];
-      ct.tx += dx;
-      ct.ty += dy;
+      if (dangSnap(sd, ev)) {
+        // Trục có sọc: mỗi lần bấm dời đúng một chu kỳ; trục không sọc vẫn đi 1/10 mm
+        const [cx, cy] = [sd.chu_ky_soc_x, sd.chu_ky_soc_y];
+        const [hx, hy] = hutLuoiSoc(sd, state.selectedPieceIdx,
+          ct.tx + (cx > 0 ? Math.sign(dx) * cx : dx), ct.ty + (cy > 0 ? Math.sign(dy) * cy : dy));
+        if (dx) ct.tx = hx;
+        if (dy) ct.ty = hy;
+      } else {
+        ct.tx += dx;
+        ct.ty += dy;
+      }
       ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
       renderSVG();
       updateToolbarButtons();

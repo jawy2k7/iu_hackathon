@@ -29,7 +29,10 @@
         <section class="card">
           <h2 class="card-title">1. Rập mẫu &amp; File DXF (AAMA)</h2>
           <div class="field">
-            <label for="preset-select">Chọn rập có sẵn</label>
+            <div class="field-row align-center">
+              <label for="preset-select" class="grow">Chọn rập có sẵn</label>
+              <button type="button" id="btn-demo-soc-loi" class="btn btn-xs btn-secondary" title="Nạp rập sản xuất, sọc 40 × 30 mm và 2 vùng lỗi vải rồi chạy ngay">Demo sọc + lỗi</button>
+            </div>
             <select id="preset-select"></select>
           </div>
           <div class="field-row">
@@ -251,7 +254,10 @@
               </div>
             </div>
             <div class="field">
-              <label for="vung-loi-vai">Vùng lỗi vải (mỗi dòng <code>x0, y0, x1, y1</code> mm hoặc JSON)</label>
+              <div class="field-row align-center">
+                <label for="vung-loi-vai" class="grow">Vùng lỗi vải (mỗi dòng <code>x0, y0, x1, y1</code> mm hoặc JSON)</label>
+                <button type="button" id="btn-vung-loi-sample" class="btn btn-xs btn-ghost">Dùng mẫu</button>
+              </div>
               <textarea id="vung-loi-vai" rows="2" placeholder="vd: 400, 200, 650, 450"></textarea>
             </div>
             <hr class="divider" />
@@ -269,6 +275,19 @@
             </div>
             <button type="button" id="btn-multi-roll" class="btn btn-secondary btn-block btn-sm">
               Chạy chia đơn đa khổ cuộn
+            </button>
+            <hr class="divider" />
+            <div class="field-row align-center">
+              <span class="sub-section-title grow">Đồng bộ đa mã vải</span>
+              <button type="button" id="btn-multi-fabric-sample" class="btn btn-xs btn-ghost">Dùng mẫu LOT/KEO</button>
+            </div>
+            <div class="field">
+              <label for="cau-hinh-theo-vai">Cấu hình riêng từng mã vải (JSON, để trống = dùng chung vải chính)</label>
+              <textarea id="cau-hinh-theo-vai" rows="4" spellcheck="false" placeholder='{"LOT":{"kho_vai":1480,"gia_vai":25000},"KEO":{"kho_vai":1120,"gia_vai":18000}}'></textarea>
+              <div id="multi-fabric-hint" class="hint">Lót và keo được cắt theo số áo vải chính thực cắt.</div>
+            </div>
+            <button type="button" id="btn-multi-fabric" class="btn btn-secondary btn-block btn-sm">
+              Đồng bộ đa mã vải (CHINH/LOT/KEO)
             </button>
           </div>
         </section>
@@ -356,6 +375,20 @@
             <span id="zoom-label" class="zoom-label">100%</span>
             <button type="button" id="btn-zoom-in" class="btn btn-xs btn-ghost" title="Phóng to">+</button>
             <button type="button" id="btn-zoom-fit" class="btn btn-xs btn-ghost" title="Vừa khung">Vừa khung</button>
+          </div>
+          <div class="toolbar-group">
+            <label class="checkbox-label" title="Hút mảnh về lưới sọc khi kéo hoặc bấm mũi tên; giữ Alt để tạm tắt">
+              <input type="checkbox" id="snap-soc" disabled />
+              Snap lưới sọc
+            </label>
+            <span class="sep"></span>
+            <label for="cnc-mode" class="cnc-label">Đường CNC:</label>
+            <select id="cnc-mode" class="cnc-select" disabled>
+              <option value="tat">Tắt</option>
+              <option value="truoc">Trước</option>
+              <option value="sau">Sau</option>
+            </select>
+            <span id="cnc-compare" class="cnc-compare hidden"></span>
           </div>
         </div>
 
@@ -484,6 +517,34 @@
               </tr>
             </thead>
             <tbody id="multi-roll-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Kết quả đồng bộ đa mã vải -->
+      <section id="multi-fabric-card" class="card hidden">
+        <div class="card-head">
+          <h3 class="card-title">Đồng bộ đa mã vải</h3>
+          <span id="multi-fabric-badge" class="badge badge-muted">—</span>
+        </div>
+        <div id="multi-fabric-summary" class="shadow-metrics"></div>
+        <div id="multi-fabric-errors" class="alert alert-danger hidden"></div>
+        <div class="table-scroll">
+          <table class="data-table multi-fabric-table">
+            <thead>
+              <tr>
+                <th>Mã vải</th>
+                <th>Trạng thái</th>
+                <th class="num">Khổ (mm)</th>
+                <th class="num">Áo thực cắt</th>
+                <th class="num">Hiệu suất TB</th>
+                <th class="num">Vải (m)</th>
+                <th class="num">Bàn</th>
+                <th class="num">Chi phí</th>
+              </tr>
+            </thead>
+            <tbody id="multi-fabric-body"></tbody>
+            <tfoot id="multi-fabric-foot"></tfoot>
           </table>
         </div>
       </section>

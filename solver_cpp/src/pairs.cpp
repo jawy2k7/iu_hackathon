@@ -390,7 +390,8 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   pr.n_orig = static_cast<int>(inst.types.size());
   std::vector<int> all_cand;
   for (int t = 0; t < pr.n_orig; ++t)
-    if (!inst.types[t].circle && inst.types[t].qty > 0) all_cand.push_back(t);
+    // pieces locked to the fabric repeat stay single: a rigid composite would fix their relative phase
+    if (!inst.types[t].circle && inst.types[t].qty > 0 && inst.types[t].match_group < 0) all_cand.push_back(t);
   std::sort(all_cand.begin(), all_cand.end(), [&](int a, int b) { return inst.types[a].area > inst.types[b].area; });
   std::vector<int> cand = all_cand;
   if (cand.size() > kMaxTypes) cand.resize(kMaxTypes);
