@@ -292,59 +292,21 @@ struct NfpTable::Shapes {
   std::vector<AxisTemplate> t;
 };
 
-namespace {
-bool turned_copy(const AxisTemplate& a, const AxisTemplate& b) {  // b là a xoay 180 độ quanh gốc
-  auto opposite = [](double u, double v) { return std::fabs(u + v) < 1e-9; };
-  if (a.pts.size() != b.pts.size() || a.poles.size() != b.poles.size() || a.n_poles != b.n_poles) return false;
-  for (size_t k = 0; k < a.pts.size(); ++k)
-    if (!opposite(a.pts[k].x, b.pts[k].x) || !opposite(a.pts[k].y, b.pts[k].y)) return false;
-  for (size_t k = 0; k < a.poles.size(); ++k)
-    if (!opposite(a.poles[k].c.x, b.poles[k].c.x) || !opposite(a.poles[k].c.y, b.poles[k].c.y) || std::fabs(a.poles[k].r - b.poles[k].r) > 1e-9)
-      return false;
-  return true;
-}
-}  // namespace
-
-// Hàm chồng f(a, b)(t) = độ chồng của a và b + t. f(b, a)(t) = f(a, b)(-t); xoay cả hai mảnh 180 độ cũng chỉ đổi dấu t.
-// Vậy bốn cặp (a, b), (b, a), (a', b'), (b', a') dùng chung một NFP, a' là a xoay 180 độ.
-NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root)
-    : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_), twin_(n_, -1), same_(n_ * n_) {
+NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root) : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_) {
   for (size_t a = 0; a < n_; ++a)
-    for (size_t b = a + 1; b < n_ && twin_[a] < 0; ++b)
-      if (twin_[b] < 0 && turned_copy(shapes_->t[a], shapes_->t[b])) {
-        twin_[a] = static_cast<int>(b);
-        twin_[b] = static_cast<int>(a);
-      }
-  for (size_t a = 0; a < n_; ++a)
-    for (size_t b = 0; b < n_; ++b) {
-      size_t best = a * n_ + b;
-      double sign = 1;
-      auto offer = [&](size_t k, double s) {
-        if (k >= best) return;
-        best = k;
-        sign = s;
-      };
-      offer(b * n_ + a, -1);
-      if (twin_[a] >= 0 && twin_[b] >= 0) {
-        offer(static_cast<size_t>(twin_[a]) * n_ + twin_[b], -1);
-        offer(static_cast<size_t>(twin_[b]) * n_ + twin_[a], 1);
-      }
-      same_[a * n_ + b] = static_cast<uint32_t>(best);
-      view_[a * n_ + b].sign = sign;
-    }
+    for (size_t b = 0; b < a; ++b) view_[a * n_ + b].sign = -1;
 }
 
 NfpTable::~NfpTable() {
-  for (size_t k = 0; k < view_.size(); ++k)
-    if (same_[k] == k) delete view_[k].get();
+  for (size_t a = 0; a < n_; ++a)
+    for (size_t b = a; b < n_; ++b) delete view_[a * n_ + b].get();
 }
 
 const Nfp& NfpTable::make(int a, int b) const {
-  const size_t key = same_[static_cast<size_t>(a) * n_ + b];
-  a = static_cast<int>(key / n_);
-  b = static_cast<int>(key % n_);
+  if (a > b) std::swap(a, b);
+  View &fwd = view_[static_cast<size_t>(a) * n_ + b], &rev = view_[static_cast<size_t>(b) * n_ + a];
   std::lock_guard<std::mutex> lk(lock_[(static_cast<size_t>(a) * 31 + b) % 64]);
-  if (const Nfp* p = view_[key].get()) return *p;  // luồng khác vừa tính xong
+  if (const Nfp* p = fwd.get()) return *p;  // luồng khác vừa tính xong
   Placed pa, pb;
   pa.tmpl = &shapes_->t[a];
   pb.tmpl = &shapes_->t[b];
@@ -374,13 +336,8 @@ const Nfp& NfpTable::make(int a, int b) const {
   };
   const Nfp* p = build().release();
   if (!p->ok()) ++bad_;
-  auto put = [&](int u, int v) { view_[static_cast<size_t>(u) * n_ + v].nfp.store(p, std::memory_order_release); };
-  put(a, b);
-  put(b, a);
-  if (twin_[a] >= 0 && twin_[b] >= 0) {
-    put(twin_[a], twin_[b]);
-    put(twin_[b], twin_[a]);
-  }
+  fwd.nfp.store(p, std::memory_order_release);
+  rev.nfp.store(p, std::memory_order_release);
   return *p;
 }
 

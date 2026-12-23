@@ -267,8 +267,12 @@ double direct_cost(const Placed& a, const Placed& b, double limit, bool root) {
 double pair_cost(const Placed& a, const Placed& b, double limit, bool root) {
   if (a.tmpl && b.tmpl && a.tmpl->nfp && a.tmpl->nfp == b.tmpl->nfp) {
     const int ia = a.tmpl->nfp_id, ib = b.tmpl->nfp_id;
-    const double s = a.tmpl->nfp->row(ia)[ib].sign, tx = s * (b.ox - a.ox), ty = s * (b.oy - a.oy);
-    const Nfp& f = a.tmpl->nfp->get(ia, ib);
+    double tx = b.ox - a.ox, ty = b.oy - a.oy;
+    if (ia > ib) {
+      tx = -tx;
+      ty = -ty;
+    }
+    const Nfp& f = ia <= ib ? a.tmpl->nfp->get(ia, ib) : a.tmpl->nfp->get(ib, ia);
     if (!f.ok()) return direct_cost(a, b, limit, root);
     float u, v;
     const Nfp::Cell* c = f.locate(tx, ty, u, v);
