@@ -569,6 +569,14 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
   }
 }
 
+// Bản vẽ dạng thô cho --load-start: "số lần lặp, chiều dài", rồi mỗi mảnh một dòng "loại góc x y".
+void save_items(const std::string& path, int copies, double len, const std::vector<Item>& items) {
+  std::ofstream fo(path);
+  fo.precision(17);
+  fo << copies << ' ' << len << '\n';
+  for (const Item& it : items) fo << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+}
+
 struct Opts {
   double time = 290;
   int threads = 0;
@@ -579,6 +587,7 @@ struct Opts {
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
   std::string save_start, load_start;  // ghi / đọc bản vẽ ban đầu, để so các cách ép trên cùng một xuất phát
+  std::string save_best;  // ghi bản vẽ cuối cùng, lần chạy sau đọc bằng --load-start để ép tiếp
   double win = 0.0;       // phần thời gian của bước ép dành cho "mỗi luồng ép một đoạn" (0: tắt)
   double win_lo = 1.2, win_hi = 3.0;  // bề rộng đoạn, tính theo mảnh dài nhất
   int win_ni = 30;        // số vòng GLS không cải thiện trước khi bỏ một lần ép trong đoạn
@@ -674,12 +683,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
   for (const Start& s : starts) log("khối x%d: dài %.1f, độ phủ %.2f%%", s.copies, s.len, 100 * total / inst.W / s.len);
-  if (!a.save_start.empty() && !starts.empty()) {
-    std::ofstream fo(a.save_start);
-    fo.precision(17);
-    fo << starts[0].copies << ' ' << starts[0].len << '\n';
-    for (const Item& it : starts[0].items) fo << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
-  }
+  if (!a.save_start.empty() && !starts.empty()) save_items(a.save_start, starts[0].copies, starts[0].len, starts[0].items);
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
@@ -739,6 +743,12 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     log("xong: dài %.1f mm, độ phủ %.2f%%%s", len, 100 * total / inst.W / len,
         o.max_L > 0 && len > o.max_L ? " (VƯỢT max_L)" : "");
     write_order(out, o, c, len, total, secs);
+    if (!a.save_best.empty()) {  // dời theo hình dùng khi tìm kiếm, để lần sau nạp lại không chạm mép
+      double x0 = 0;
+      const double ext = extent(inst, c, &x0);
+      for (Item& it : c) it.pose.x -= x0;
+      save_items(a.save_best, 1, ext + 1e-6, c);
+    }
     return 0;
   }
   throw std::runtime_error("không có bản vẽ hợp lệ");
@@ -762,6 +772,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--nen") a.nen = std::atoi(val());
     else if (k == "--save-start") a.save_start = val();
     else if (k == "--load-start") a.load_start = val();
+    else if (k == "--save-best") a.save_best = val();
     else if (k == "--win") a.win = std::atof(val());
     else if (k == "--win-lo") a.win_lo = std::atof(val());
     else if (k == "--win-hi") a.win_hi = std::atof(val());

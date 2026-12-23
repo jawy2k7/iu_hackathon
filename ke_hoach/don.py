@@ -14,15 +14,16 @@ MAU = {"r01_quan_jean": "Quần jean", "r02_quan_jean_nho": "Quần jean nhỏ",
 
 MAC_DINH: dict[str, Any] = {
     "kho_mm": 1500, "dai_ban_mm": 10000, "max_lop": 80, "min_lop": 1, "max_bo": 60, "max_lan_cat": 6,
-    "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": False, "cat_du": 0, "giay": 300}
+    "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": False, "cat_du": 0, "giay": 300, "gia_cat_m": 8}
 GIOI_HAN: dict[str, tuple[float, float]] = {
     "kho_mm": (300, 4000), "dai_ban_mm": (500, 30000), "max_lop": (1, 500), "min_lop": (1, 500), "max_bo": (1, 200),
-    "max_lan_cat": (1, 60), "dau_ban_mm": (0, 1000), "co_doc": (0, 20), "co_ngang": (0, 20), "cat_du": (0, 20),
+    "max_lan_cat": (1, 60), "dau_ban_mm": (0, 1000), "co_doc": (0, 20), "co_ngang": (0, 20), "cat_du": (0, 20), "gia_cat_m": (0, 200),
     "giay": (15, 300), "so_luong": (1, 20000), "so_co": (1, 8)}
 SO_NGUYEN = {"max_lop", "min_lop", "max_bo", "max_lan_cat"}
 TEN_O = {"kho_mm": "Khổ vải", "dai_ban_mm": "Chiều dài bàn", "max_lop": "Số lớp tối đa", "min_lop": "Số lớp tối thiểu",
          "max_bo": "Số bộ tối đa mỗi sơ đồ", "max_lan_cat": "Số lần cắt tối đa", "dau_ban_mm": "Thừa hai đầu",
-         "co_doc": "Co dọc", "co_ngang": "Co ngang", "cat_du": "Cho cắt dư", "giay": "Thời gian tính"}
+         "co_doc": "Co dọc", "co_ngang": "Co ngang", "cat_du": "Cho cắt dư", "giay": "Thời gian tính",
+         "gia_cat_m": "Tiền một lần cắt (tính bằng mét vải)"}
 HUONG = [
     {"id": "mot_chieu", "ten": "Tất cả một chiều", "mo_ta": "Mọi mảnh giữ đúng một hướng. Đều màu nhất, tốn vải nhất."},
     {"id": "moi_bo", "ten": "Mỗi bộ một chiều", "mo_ta": "Các mảnh của một sản phẩm cùng hướng; hai sản phẩm có thể ngược đầu nhau."},

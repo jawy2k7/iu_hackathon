@@ -14,7 +14,9 @@ from pathlib import Path
 
 from ke_hoach import chon as C
 from ke_hoach import don as D
+from ke_hoach import tron_co
 from ke_hoach.chay import Lap
+from ke_hoach.don import tran_cat
 from ke_hoach.server import DangDung, tao_may_chu
 from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, svg_so_do
 from src.ghep_cpp import tim_hoac_build_cpp
@@ -102,7 +104,7 @@ class LapKeHoach(unittest.TestCase):
     def chay(self, that, Q=(37, 83, 61), quy=280.0, **them):
         gio, cd = [0.0], {**D.MAC_DINH, **them}
 
-        def xep(v, giay, phan, seed):
+        def xep(v, giay, phan, seed, tiep=False):
             gio[0] += giay * phan * 1.02
             d = that(v)
             return {"length": d, "placements": []} if d else None
@@ -137,7 +139,7 @@ class LapKeHoach(unittest.TestCase):
         """Đơn 5 phút: có phương án tạm trong nửa phút đầu; cách riêng được xếp liền như phương án của mình."""
         som, gio = [], [0.0]
 
-        def xep(v, giay, phan, seed):
+        def xep(v, giay, phan, seed, tiep=False):
             gio[0] += giay * phan
             return {"length": 60 + 160 * sum(v), "placements": []}
 
@@ -155,6 +157,47 @@ class LapKeHoach(unittest.TestCase):
     def test_khong_lam_duoc(self):
         self.assertFalse(self.chay(lambda v: None)[1])
         self.assertFalse(self.chay(lambda v: 60 + 160 * sum(v), min_lop=50, max_lan_cat=1)[1])
+
+
+@unittest.skipUnless(tron_co.co_san(), "cần OR-Tools")
+class TronCo(unittest.TestCase):
+    """Bộ chọn trộn cỡ (CP-SAT) và mô hình chiều dài."""
+
+    CD = {**D.MAC_DINH, "dai_ban_mm": 5040, "max_lop": 30, "max_bo": 6}
+
+    def test_mo_hinh_hoc_dung(self):
+        that = lambda v: 80 + 500 * v[0] + 700 * v[1]  # noqa: E731
+        mh = tron_co.MoHinhDai({v: that(v) for v in ((1, 0), (0, 1), (2, 1), (1, 3), (4, 2))}, [600000, 840000], 1500)
+        self.assertLess(abs(mh((3, 3)) / that((3, 3)) - 1), 0.01)
+        self.assertGreater(tron_co.MoHinhDai({}, [600000], 1500)((1,)), 400)
+
+    def chon(self, Q, that=None, cam=(), **them):
+        cd = {**self.CD, **them}
+        tren = [tran_cat(q, cd) for q in Q]
+        bo = tron_co.BoChon(Q, tren, cd, 8000.0)
+        mh = tron_co.MoHinhDai({(1,) * len(Q): 700.0 * len(Q)}, [700 * 1500 * 0.8] * len(Q), 1500)
+        kh = bo.chon(mh, that or {}, set(cam), 2.0)
+        if kh:
+            for s, (q, t) in enumerate(zip(Q, tren)):
+                self.assertTrue(q <= sum(v[s] * p for v, p in kh) <= t, (kh, Q))
+            self.assertLessEqual(bo.so_lan(kh), cd["max_lan_cat"])
+            self.assertTrue(all(sum(v) <= cd["max_bo"] for v, _ in kh))
+        return kh
+
+    def test_tron_co_de_bot_lan_cat(self):
+        self.assertEqual(self.chon([30, 30, 60]), [((1, 1, 2), 30)])
+
+    def test_gioi_han(self):
+        self.chon([37, 83, 61], min_lop=5)
+        self.chon([37, 83, 61], lop_chan=True)
+        self.chon([37, 83, 61, 20, 11], cat_du=3)
+        self.chon([900, 700, 400], max_lan_cat=20)
+        self.assertIsNone(self.chon([900, 700, 400], max_lan_cat=2))
+
+    def test_so_do_cam_va_so_do_that(self):
+        self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], cam=[(1, 1, 2)])))
+        # sơ đồ (1,1,2) đo thật rất dài thì phải đổi sang cách khác
+        self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], that={(1, 1, 2): 4900.0})))
 
 
 class DocDon(unittest.TestCase):
