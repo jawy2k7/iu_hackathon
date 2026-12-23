@@ -80,7 +80,8 @@ class Layout {
   double total_overlap() const { return npairs_ ? total_ov_ : 0.0; }
   double max_x() const;
 
-  void reset_weights() { w_.clear(); }
+  // Weights belong to the current item numbering: they are dropped when the number of items changes.
+  void reset_weights();
   void update_weights(double ml, double mu, double decay);
 
  private:
@@ -91,6 +92,12 @@ class Layout {
   std::vector<std::vector<std::pair<int, double>>> def_coll_;  // per item: (defect, overlap)
   double total_ov_ = 0;
   int npairs_ = 0;
+  // Weights that differ from 1. Item pairs use the n x n matrix wm_ (symmetric, allocated by the first
+  // update) while n <= kFlatWeights; larger layouts, and (item, defect) pairs always, use the map w_.
+  static constexpr size_t kFlatWeights = 512;  // 2 MB per layout at most
+  size_t w_items_ = 0;                         // number of items the weights belong to
+  std::vector<double> wm_;
+  std::vector<std::pair<int, int>> heavy_;     // pairs (i < j) with an entry > 1 in wm_
   std::unordered_map<uint64_t, double> w_;
   mutable std::vector<uint32_t> stamp_;
   mutable uint32_t cur_stamp_ = 0;
@@ -115,8 +122,13 @@ class Layout {
   }
 
   uint32_t next_stamp() const;
-  double weight(int i, int j) const;
+  double weight(int i, int j) const {
+    return wm_.empty() ? weight_map(i, j) : wm_[static_cast<size_t>(i) * w_items_ + static_cast<size_t>(j)];
+  }
+  double weight_map(int i, int j) const;
   double weight_def(int i, int d) const;
+  void set_flat_weight(int i, int j, double v);
+  void fit_weights();  // drops the weights if the number of items changed
   void link(int i);
   void unlink(int i);
 };

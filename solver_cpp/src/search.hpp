@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <limits>
+#include <mutex>
 #include <vector>
 
 #include "layout.hpp"
@@ -63,8 +65,40 @@ struct SearchStats {
 
 int count_sets(const Instance& inst, const std::vector<Item>& items);
 
+// Shortest feasible strip found so far by a group of Stage 2 workers. Holds copies only: no pointer or
+// reference to a Layout ever crosses a thread.
+class SharedStrip {
+ public:
+  void offer(const std::vector<Item>& items, double strip) {
+    std::lock_guard<std::mutex> lk(m_);
+    if (strip >= strip_) return;
+    strip_ = strip;
+    items_ = items;
+  }
+  // Copies the shared strip out when it is shorter than `limit`.
+  bool take(double limit, std::vector<Item>& items, double& strip) {
+    std::lock_guard<std::mutex> lk(m_);
+    if (strip_ >= limit) return false;
+    items = items_;
+    strip = strip_;
+    return true;
+  }
+
+ private:
+  std::mutex m_;
+  double strip_ = std::numeric_limits<double>::infinity();
+  std::vector<Item> items_;
+};
+
 class Searcher {
  public:
+  // Publishes every shorter strip to `s`; adopt: a stuck worker jumps to it when it is shorter by `margin`.
+  void share(SharedStrip* s, bool adopt, double margin) {
+    shared_ = s;
+    adopt_ = adopt;
+    adopt_margin_ = margin;
+  }
+
   Searcher(const Instance& inst, const SearchParams& p, uint64_t seed, Deadline dl);
 
   // Packs n_sets sets left-to-right, then keeps the complete sets that fit in [0, L].
@@ -88,6 +122,9 @@ class Searcher {
     Vec origin_off;  // image of the input origin (0, 0) relative to the pose: (tx, ty) = (x, y) - origin_off
   };
 
+  SharedStrip* shared_ = nullptr;
+  bool adopt_ = false;
+  double adopt_margin_ = 0;
   SearchStats st_;
   const Instance& inst_;
   SearchParams P_;

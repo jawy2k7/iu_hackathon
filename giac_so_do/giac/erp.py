@@ -10,7 +10,9 @@ import hashlib
 import json
 import math
 import sys
+import tempfile
 import time
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -25,7 +27,7 @@ from .giac import SoDo, bai_toan, dinh_dat, hinh_theo_ma
 from .hinh_hoc import DaGiac, _nam_trong, dien_tich, hop_bao, lam_sach
 from .ke_hoach import UU_TIEN, KeHoach
 from .kiem_tra import kiem_quy_tac_bo_sung, kiem_tra
-from .quy_tac import NGHIENG_TRAN, ap_dung_do_co, giac_co_quy_tac, goc_cho_phep
+from .quy_tac import NGHIENG_TRAN, ap_dung_do_co, giac_co_quy_tac, goc_cho_phep, goc_duoc_phep, ten_tu_ma
 from .ty_le import TyLe
 from .vong_lap import toi_uu
 
@@ -376,6 +378,18 @@ def _do_khe_nho_nhat_chinh_xac(ds_dinh: Sequence[Sequence[tuple[float, float]]])
     return float(best) if math.isfinite(best) else None
 
 
+def _bo_nghieng_theo_ao(sd: SoDo, cfg: CauHinh) -> SoDo:
+    """Với `cung_chieu_ao` có nghiêng: đưa góc 0° ± t, 180° ± t về đúng 0° hoặc 180° để đếm chiều từng áo.
+
+    Chỉ dùng cho phép đếm chiều áo; góc thật và hình thật đã được kiểm riêng trước đó.
+    """
+    if cfg.che_do_canh_soi != "cung_chieu_ao" or not cfg.nghieng_toi_da > 0:
+        return sd
+    return dataclasses.replace(sd, vi_tri=tuple(
+        vt if ten_tu_ma(vt.ma) in cfg.goc_chi_tiet
+        else dataclasses.replace(vt, goc=180.0 if 90.0 <= vt.goc % 360.0 < 270.0 else 0.0) for vt in sd.vi_tri))
+
+
 def kiem_so_do_chi_tiet(rap: Mapping[str, Sequence[ChiTiet]], sd: SoDo, cfg: CauHinh) -> dict[str, Any]:
     """Kiểm định hình học + góc canh sợi + biên chiều dài cho 1 sơ đồ bằng `src/verifier.py`.
 
@@ -396,8 +410,9 @@ def kiem_so_do_chi_tiet(rap: Mapping[str, Sequence[ChiTiet]], sd: SoDo, cfg: Cau
         loi.append(f"{sd.ty_le}: dài {sd.dai:.2f} mm vượt chiều dài tối đa {cfg.dai_toi_da:.1f} mm")
 
     for idx, vt in enumerate(sd.vi_tri):
-        cho_phep = goc_theo_chi_tiet(vt.ma.split("|", 1)[0], cfg)
-        if min(abs((vt.goc - g + 180.0) % 360.0 - 180.0) for g in cho_phep) > 1e-4:
+        ten = ten_tu_ma(vt.ma)
+        if not goc_duoc_phep(vt.goc, ten, cfg):
+            cho_phep = goc_theo_chi_tiet(ten, cfg)
             loi.append(f"{sd.ty_le}: {vt.ma} xoay {vt.goc:g}° (canh sợi {cfg.che_do_canh_soi} chỉ cho {cho_phep})")
             bad_idx.add(idx)
 
@@ -423,7 +438,7 @@ def kiem_so_do_chi_tiet(rap: Mapping[str, Sequence[ChiTiet]], sd: SoDo, cfg: Cau
     loi.extend(f"{sd.ty_le}: {e['message']}" for e in bc["errors"])
     bad_idx.update(bc["bad_placements"])
 
-    loi_bo_sung, bad_bo_sung = kiem_quy_tac_bo_sung(rap, sd, cfg, ds_dinh)
+    loi_bo_sung, bad_bo_sung = kiem_quy_tac_bo_sung(rap, _bo_nghieng_theo_ao(sd, cfg), cfg, ds_dinh)
     loi.extend(loi_bo_sung)
     bad_idx.update(bad_bo_sung)
 
@@ -872,6 +887,86 @@ def chay_pre_costing(
         "so_do": kq_goc["so_do"],
         "erp": kq_goc["erp"],
     }
+
+
+NHAN_MUC_TIEU = {"it_vai": "Ít vải nhất", "re_nhat": "Rẻ nhất (vải + bàn)", "it_ban": "Ít bàn cắt nhất"}
+
+
+def chay_pareto_ba_muc_tieu(
+    rap: Mapping[str, Sequence[ChiTiet]],
+    cfg: CauHinh,
+    *,
+    giay_moi_muc_tieu: float | None = None,
+) -> dict[str, Any]:
+    """So sánh ba mục tiêu cắt; các lượt dùng chung cache SQLite (tạm, trừ khi `cfg.thu_muc_cache` đã đặt).
+
+    `giay_moi_muc_tieu` là ngân sách giây cho mỗi mục tiêu; None thì giữ nguyên thời gian giác của `cfg`.
+    Mỗi hàng là kế hoạch hợp lệ tốt nhất theo mục tiêu đó trong cả ba lượt, nên ba hàng không mâu thuẫn nhau.
+    Mục tiêu không có kế hoạch: số liệu bằng 0, `hop_le` = False. Chênh lệch bằng 0 nếu thiếu một trong hai vế.
+    """
+    if giay_moi_muc_tieu is not None:
+        giay_moi_muc_tieu = _ep_float("giay_moi_muc_tieu", giay_moi_muc_tieu, min_val=0.0, min_nghiem_ngat=True)
+    t0 = time.monotonic()
+    rap_cat = ap_dung_do_co(rap, cfg) if cfg.do_co_x or cfg.do_co_y else rap
+    ket_qua: dict[str, dict[str, Any]] = {}
+
+    with tempfile.TemporaryDirectory(prefix="pareto_") as tam:
+        cfg_chay = dataclasses.replace(cfg, do_co_x=0.0, do_co_y=0.0, thu_muc_cache=cfg.thu_muc_cache or tam)
+        for muc_tieu in NHAN_MUC_TIEU:
+            bao_gia: dict[str, Any] | None = None
+            loi: list[str] = []
+            if giay_moi_muc_tieu is not None:
+                kq = _chay_mot_kho_pre_costing(rap_cat, cfg, cfg_chay, muc_tieu, giay_moi_muc_tieu, da_kho=False,
+                                               ham_giac=giac_co_quy_tac, in_ra=lambda _s: None)
+                bao_gia, loi = kq["erp"], kq["loi"]
+            else:
+                try:
+                    ke_hoach, da_giac, _ = toi_uu(rap_cat, cfg_chay, muc_tieu, ham_giac=giac_co_quy_tac,
+                                                  in_ra=lambda _s: None)
+                    if ke_hoach:
+                        bao_gia = xuat_bao_gia_erp(rap_cat, ke_hoach, da_giac, cfg, uu_tien=muc_tieu)
+                        loi = bao_gia["loi"]
+                    else:
+                        loi = ["không tìm được kế hoạch cắt hợp lệ"]
+                except (ValueError, RuntimeError, TimeoutError) as exc:
+                    loi = [str(exc)]
+            if loi:  # hợp đồng dữ liệu không có trường lỗi, nên báo lý do qua warnings
+                warnings.warn(f"Pareto '{muc_tieu}': {'; '.join(loi[:3])}", RuntimeWarning, stacklevel=2)
+            if bao_gia is not None:
+                ket_qua[muc_tieu] = bao_gia
+
+    thu_tu = {
+        "it_vai": lambda k: (k["tong_vai_m"], k["tong_chi_phi_dong"]),
+        "re_nhat": lambda k: (k["tong_chi_phi_dong"], k["tong_vai_m"]),
+        "it_ban": lambda k: (k["so_ban"], k["tong_vai_m"]),
+    }
+    hop_le = [k for k in ket_qua.values() if k["hop_le"]]
+    chon = {m: min(hop_le, key=thu_tu[m]) if hop_le else ket_qua.get(m) for m in NHAN_MUC_TIEU}
+    moc = chon["re_nhat"]
+
+    def hang(muc_tieu: str) -> dict[str, Any]:
+        k = chon[muc_tieu]
+        du = k is not None and moc is not None
+
+        def so(truong: str) -> float:
+            return float(k[truong]) if k else 0.0
+
+        return {
+            "uu_tien": muc_tieu,
+            "nhan": NHAN_MUC_TIEU[muc_tieu],
+            "hop_le": bool(k and k["hop_le"]),
+            "tong_vai_m": so("tong_vai_m"),
+            "dinh_muc_moi_ao_m": so("dinh_muc_moi_ao_m"),
+            "so_ban": int(so("so_ban")),
+            "hieu_suat_tb_pct": so("hieu_suat_tb_pct"),
+            "tong_chi_phi_dong": so("tong_chi_phi_dong"),
+            "chi_phi_moi_ao_dong": so("chi_phi_moi_ao_dong"),
+            "chenh_vai_m": round(so("tong_vai_m") - moc["tong_vai_m"], 4) if du else 0.0,
+            "chenh_chi_phi_dong": round(so("tong_chi_phi_dong") - moc["tong_chi_phi_dong"], 2) if du else 0.0,
+        }
+
+    phuong_an = [hang(m) for m in NHAN_MUC_TIEU]
+    return {"thoi_gian_giay": round(time.monotonic() - t0, 3), "phuong_an": phuong_an}
 
 
 def _phan_tich_dxf_xuong(

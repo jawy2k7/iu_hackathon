@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import importlib
 import json
 import math
 import tempfile
@@ -17,12 +18,12 @@ import threading
 import time
 import urllib.parse
 import uuid
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import ezdxf
 
@@ -58,6 +59,8 @@ CACHE_WEB_DIR = (PROJECT_DIR / "ket_qua" / "cache_web").resolve()
 
 MAX_BODY_BYTES = 32 * 1024 * 1024  # 32 MB
 MAX_SESSIONS = 32
+GIAY_SUA_SO_DO = (0.2, 60.0)  # giới hạn `giay` của pin-renest / optimize-marker
+GIAY_PARETO = (0.2, 15.0)  # giới hạn `giay_moi_muc_tieu` của pareto
 
 MIME_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -327,6 +330,97 @@ def _hien_thi_quy_tac_mo_rong(cfg: CauHinh, mo_rong: Mapping[str, Any] | None = 
     }
 
 
+def _ham_tuy_chon(ten_module: str, ten_ham: str) -> Callable[..., Any] | None:
+    """Lấy hàm từ module có thể chưa được tích hợp; thiếu module hoặc thiếu hàm thì trả `None`."""
+    try:
+        mod = importlib.import_module(ten_module)
+    except ModuleNotFoundError as exc:
+        if exc.name != ten_module:  # module có thật nhưng thiếu thư viện con: phải báo lỗi, không giấu
+            raise
+        return None
+    return getattr(mod, ten_ham, None)
+
+
+def _ham_bat_buoc(ten_module: str, ten_ham: str) -> Callable[..., Any]:
+    """Như `_ham_tuy_chon` nhưng báo 501 khi bản cài chưa có chức năng."""
+    ham = _ham_tuy_chon(ten_module, ten_ham)
+    if ham is None:
+        raise LoiYeuCau(f"Bản cài này chưa có chức năng '{ten_module}.{ten_ham}'", HTTPStatus.NOT_IMPLEMENTED)
+    return ham
+
+
+def _goi_bo_giac(ham: Callable[..., Any], *args: Any, **kw: Any) -> Any:
+    """Gọi bộ giác, đổi lỗi dữ liệu thành 400 và lỗi bộ giải thành 422."""
+    try:
+        return ham(*args, **kw)
+    except (ValueError, TimeoutError) as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    except RuntimeError as exc:
+        raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
+
+
+def _doc_giay(payload: Mapping[str, Any], ten: str, thap: float, cao: float) -> float | None:
+    """Đọc ngân sách thời gian tùy chọn (giây) trong đoạn `[thap, cao]`; không gửi thì trả `None`."""
+    v = payload.get(ten)
+    if v is None:
+        return None
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not thap <= v <= cao:
+        raise LoiYeuCau(f"Trường '{ten}' phải là số trong [{thap:g}, {cao:g}] giây, nhận {v!r}")
+    return float(v)
+
+
+def _doc_chi_so_khoa(raw: Any, so_manh: int) -> list[int]:
+    """Kiểm tra danh sách chỉ số mảnh khóa, trả về danh sách tăng dần không trùng."""
+    if not isinstance(raw, list):
+        raise LoiYeuCau("Trường 'chi_so_khoa' phải là danh sách số nguyên")
+    for i in raw:
+        if not isinstance(i, int) or isinstance(i, bool):
+            raise LoiYeuCau(f"'chi_so_khoa' chỉ nhận số nguyên, nhận {i!r}")
+        if not 0 <= i < so_manh:
+            raise LoiYeuCau(f"'chi_so_khoa' = {i} ngoài phạm vi [0, {so_manh - 1}]")
+    return sorted(set(raw))
+
+
+def _tim_manh_khoa(cu: Sequence[ViTri], moi: Sequence[ViTri], khoa: Sequence[int]) -> list[int]:
+    """Chỉ số mới của các mảnh khóa (bộ giác có thể đổi thứ tự); mảnh khóa bị dời thì báo 422."""
+    con_lai = set(range(len(moi)))
+    ra: list[int] = []
+    for i in khoa:
+        a = cu[i]
+        trung = [
+            k for k in con_lai
+            if moi[k].ma == a.ma
+            and math.hypot(moi[k].tx - a.tx, moi[k].ty - a.ty) <= 1e-3
+            and abs((moi[k].goc - a.goc + 180.0) % 360.0 - 180.0) <= 1e-6
+        ]
+        if not trung:
+            raise LoiYeuCau(
+                f"Bộ giác đã làm dời mảnh khóa số {i} ({a.ma}); giữ nguyên sơ đồ cũ",
+                HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
+        j = i if i in trung else trung[0]
+        con_lai.discard(j)
+        ra.append(j)
+    return sorted(ra)
+
+
+def _phan_tich_so_do(sd: SoDo, hinh: Mapping[str, Any], kho_vai: float) -> dict[str, Any]:
+    """Gợi ý điểm nối vải và độ lệch màu theo khổ. Phần nào chưa tính được thì là `None`."""
+    kq: dict[str, Any] = {"noi_vai": None, "lech_mau_y": None}
+    if not sd.vi_tri or not math.isfinite(sd.dai) or sd.dai <= 0.0:
+        return kq
+    try:
+        noi_vai = _ham_tuy_chon("giac.phan_tich", "tinh_vung_noi_vai")
+        if noi_vai is not None:
+            kq["noi_vai"] = noi_vai([(vt.ma, dinh_dat(hinh[vt.ma], vt)) for vt in sd.vi_tri], sd.dai, kho_vai)
+        lech_mau = _ham_tuy_chon("giac.phan_tich", "kiem_lech_mau_ngang_kho")
+        if lech_mau is not None:
+            kq["lech_mau_y"] = lech_mau(sd.vi_tri, hinh, kho_vai)
+    except Exception as exc:  # phân tích chỉ để tham khảo, không được làm mất sơ đồ hợp lệ
+        kq["loi"] = f"Không phân tích được sơ đồ: {exc}"
+    return kq
+
+
 def _dong_goi_so_do(
     idx: int,
     ty_le: TyLe,
@@ -383,6 +477,7 @@ def _dong_goi_so_do(
         "loi": kq_kiem["loi"],
         "bad_placements": kq_kiem["bad_placements"],
         "chi_tiet": ds_ct,
+        "phan_tich": _phan_tich_so_do(sd, hinh, float(cfg_chay.kho_vai)),
     }
 
 
@@ -678,6 +773,75 @@ def _xu_ly_precosting(payload: Mapping[str, Any]) -> dict[str, Any]:
         raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
     kq["ten_rap"] = ten_rap
     return kq
+
+
+def _xu_ly_pareto(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Xử lý `POST /api/pareto`: so 3 mục tiêu ít vải / rẻ nhất / ít bàn trên cùng một đơn."""
+    try:
+        cfg_goc, _ = doc_don_erp(payload)
+    except ValueError as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    giay = _doc_giay(payload, "giay_moi_muc_tieu", *GIAY_PARETO)
+
+    cache_an_toan = _chuan_hoa_cache_web(cfg_goc.thu_muc_cache)
+    if cache_an_toan != cfg_goc.thu_muc_cache:
+        cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
+    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+    ham = _ham_bat_buoc("giac.erp", "chay_pareto_ba_muc_tieu")
+    return {**_goi_bo_giac(ham, rap, cfg_goc, giay_moi_muc_tieu=giay), "ten_rap": ten_rap}
+
+
+def _xu_ly_sua_so_do(payload: Mapping[str, Any], kho_phien: KhoPhien, *, khoa_manh: bool) -> dict[str, Any]:
+    """Phần chung của `/api/pin-renest` (`khoa_manh=True`) và `/api/optimize-marker`.
+
+    Chỉ ghi vào phiên khi sơ đồ mới qua được bộ kiểm khe; nếu không thì báo 422 và giữ sơ đồ cũ.
+    """
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        raise LoiYeuCau("Thiếu 'session_id'")
+    phien = kho_phien.lay(session_id)
+    if phien is None:
+        raise LoiYeuCau("Phiên làm việc không tồn tại hoặc đã hết hạn", HTTPStatus.NOT_FOUND)
+    idx, ty_le = _tim_ty_le_phien(phien, payload)
+    rap_cat, cfg = phien.rap_cat, phien.cfg_chay
+    sd_cu, _ = _dung_so_do_tu_vi_tri(ty_le, payload.get("vi_tri"), rap_cat, cfg)
+    if Counter(vt.ma for vt in sd_cu.vi_tri) != Counter(vt.ma for vt in phien.so_do_goc[ty_le].vi_tri):
+        raise LoiYeuCau("'vi_tri' phải có đủ và đúng các mảnh của sơ đồ trong phiên")
+    khoa = _doc_chi_so_khoa(payload.get("chi_so_khoa"), len(sd_cu.vi_tri)) if khoa_manh else []
+    giay = _doc_giay(payload, "giay", *GIAY_SUA_SO_DO)
+
+    bat_dau = time.perf_counter()
+    if khoa_manh:
+        ham = _ham_bat_buoc("giac.phan_tich", "giac_phan_con_lai")
+        sd_moi = _goi_bo_giac(ham, rap_cat, ty_le, sd_cu.vi_tri, khoa, cfg, giay=giay)
+        khoa = _tim_manh_khoa(sd_cu.vi_tri, sd_moi.vi_tri, khoa)
+    else:
+        ham = _ham_bat_buoc("giac.phan_tich", "nen_chat_so_do")
+        sd_moi = _goi_bo_giac(ham, rap_cat, ty_le, sd_cu.vi_tri, cfg, giay=giay)
+        if sd_moi.dai > sd_cu.dai and kiem_so_do_chi_tiet(rap_cat, sd_cu, cfg)["hop_le"]:
+            sd_moi = sd_cu  # nén không được làm sơ đồ hợp lệ dài ra
+    thoi_gian = time.perf_counter() - bat_dau
+
+    lop, ban = phien.ke_hoach[ty_le]
+    so_do = _dong_goi_so_do(idx, ty_le, lop, ban, sd_moi, rap_cat, cfg, phien.quy_tac_mo_rong)
+    if not so_do["hop_le"]:
+        raise LoiYeuCau(
+            "Không tìm được sơ đồ hợp lệ, giữ nguyên sơ đồ cũ: " + "; ".join(str(x) for x in so_do["loi"][:3]),
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+        )
+    with phien.lock:
+        phien.da_giac[ty_le] = sd_moi
+        da_giac = dict(phien.da_giac)
+    erp = xuat_bao_gia_erp(
+        rap_cat, phien.ke_hoach, da_giac, phien.cfg_goc, uu_tien=phien.uu_tien,
+        meta={"ten_rap": phien.ten_rap, "session_id": phien.session_id, "da_sua_tay": True},
+    )
+    kq = {"session_id": phien.session_id, "so_do_index": idx, "so_do": so_do, "erp": erp,
+          "thoi_gian_giay": round(thoi_gian, 3)}
+    if khoa_manh:
+        return {**kq, "so_manh_khoa": len(khoa), "chi_so_khoa": khoa}
+    return {**kq, "dai_truoc_mm": round(sd_cu.dai, 6), "dai_sau_mm": round(sd_moi.dai, 6),
+            "rut_ngan_mm": round(sd_cu.dai - sd_moi.dai, 6)}
 
 
 def _xu_ly_shadow_compare(payload: Mapping[str, Any], kho_phien: KhoPhien | None = None) -> dict[str, Any]:
@@ -1306,6 +1470,11 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
                 self._api_shadow_compare()
             elif path == "/api/recheck":
                 self._api_recheck()
+            elif path in ("/api/pin-renest", "/api/optimize-marker"):
+                self._gui_json(HTTPStatus.OK, _xu_ly_sua_so_do(
+                    self._doc_json(), self.server.kho_phien, khoa_manh=path == "/api/pin-renest"))
+            elif path == "/api/pareto":
+                self._gui_json(HTTPStatus.OK, _xu_ly_pareto(self._doc_json()))
             elif path == "/api/export":
                 self._api_export()
             elif path == "/api/erp/quote":
@@ -1438,6 +1607,7 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
             "bad_placements": kq_kiem["bad_placements"],
             "vertices": all_verts,
             "chi_tiet": so_do_goi["chi_tiet"],
+            "phan_tich": so_do_goi["phan_tich"],
             "tong_vai_m": erp_moi["tong_vai_m"],
             "tong_chi_phi_dong": erp_moi["tong_chi_phi_dong"],
             "erp": erp_moi,

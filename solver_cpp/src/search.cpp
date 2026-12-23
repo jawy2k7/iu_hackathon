@@ -594,6 +594,10 @@ void Searcher::place_lbf(Layout& L, int type, double& front) {
 void Searcher::compact(Layout& L, bool full) {
   if (P_.grain) y_dir_ = -y_dir_;  // alternate the side the pieces lean on
   const double moved = gravity_pass(L);
+  if (!deep_ && P_.grain && P_.deep_compact && full && !L.periodic) {
+    reseat_tail(L);
+    return;
+  }
   if (!deep_ || !full || L.periodic) return;
   const int first_dir = y_dir_;
   if (moved >= 0.5 && !dl_.expired()) {
@@ -814,7 +818,7 @@ void Searcher::move_item(Layout& L, int i) {
         }
       }
     };
-    if (best_c > 0 && scan) scan_discrete_angles();
+    if (best_c > 0 && (scan || (gc.size() == 2 && !lock))) scan_discrete_angles();
     const Pose before_ref = best;
     refine(L, i, best, best_g_, best_c);
     if (best_c > 0 && scan && (best.x != before_ref.x || best.y != before_ref.y)) scan_discrete_angles();
@@ -1021,6 +1025,7 @@ bool Searcher::shrink_to(Layout& T, double goal, double start_shrink) {
                    ok ? "ok" : "FAIL", T.strip,
                    std::chrono::duration<double>(std::chrono::steady_clock::now() - t_sep).count(), T.items.size());
     if (ok) {
+      if (shared_) shared_->offer(T.items, T.strip);
       step = std::min(max_step, 1.5 * step);
       fails = 0;
       continue;
@@ -1028,6 +1033,15 @@ bool Searcher::shrink_to(Layout& T, double goal, double start_shrink) {
     T.rebuild(saved, saved_strip);
     step = std::max(0.5 * step, min_step);
     if (step > min_step) continue;
+    if (std::vector<Item> items; shared_ && adopt_) {
+      double new_strip = 0;
+      if (shared_->take(T.strip * (1.0 - adopt_margin_), items, new_strip)) {
+        T.rebuild(items, new_strip);
+        sync_phases(T);
+        fails = 0;
+        continue;
+      }
+    }
     if (++fails > P_.max_fails) return false;
     if (fails % P_.disrupt_every == 0) disrupt(T);
   }

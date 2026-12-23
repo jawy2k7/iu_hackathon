@@ -46,6 +46,8 @@ struct Placed {  // world-frame geometry of one item; new fields: update transfo
   bool circle = false;
   bool poles_inside = false;
   double r = 0;
+  Vec o{0, 0};             // centre and radius of a circle that contains the outline;
+  double bound_r = 1e100;  // the default (never rejects, avoids overflow in reach^2) serves untyped outlines
   Poly pts;
   std::vector<Pole> poles;
   Box box{};

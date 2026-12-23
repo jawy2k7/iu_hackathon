@@ -41,6 +41,8 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 18 | Wave 1 (`C1 + C2 + C3`): góc riêng, đa khổ cuộn/độ co Denim, CAD AAMA/CNC ISO `.cut`, Pre-Costing/Shadow Mode | Team + AI | 23/12 | ✅ | Tích hợp sạch 28 file (0 chồng chéo), build `nest` + `harness` 0 warning |
 | 19 | Kiểm thử tích hợp Wave 1 & đối chứng `PPJ-Bench v1` | Team + AI | 23/12 | ✅ | `205/205` unittest + E2E C1+C2+C3 + `12/12` giấy phép sạch + `285/285` PPJ-Bench v1 PASS |
 | 20 | Wave 2 + 2.1 (`W2-A` + `W2-B`): native vùng lỗi/canh sọc, đồng bộ đa mã vải, snap sọc, overlay CNC, Demo sọc+lỗi & tinh chỉnh `swim`/CCA | Team + AI | 23/12 | ✅ | Tích hợp sạch, vá 3 ghi chú LOW, build `0` warning, `27/27` `test_wave2` (5/5 E2E) + `11/11` `test_web_erp` + `144/144` PPJ-Core PASS (`85,14%` 2c / `85,17%` ±3° / `83,77%` CCA) |
+| 21 | Swiss Industrial CAD UI + Wave 3 (Trục 1+2): C++ `--init` (`SS-Opt`), 6 chế độ góc ShapeShifter, `phan_tich.py`, Pareto 3 mục tiêu, API/UI khóa mảnh | Team + AI | 23/12 | ✅ | `255/255` unittest + `14/14` stress + QA trình duyệt thật `1440×900` & `375×812` PASS (`SS-Opt` rút ngắn `13,6 mm` live) |
+| 22 | Wave 4 (`W4-A` + `W4-B`): tăng tốc C++ (`wm_`, coll-first `eval`, `bound_r`) & tổ hợp `CORE` (`FLIP3` + `SEAT` + `SHARE1` `SharedStrip`) | Team + AI | 24/12 | ✅ | `evals/s +13,0%`, ASan/UBSan `6/6`, `15/15` stress+train, `255/255` unittest, `333/333` PPJ-Bench v1 đỉnh mới (`85,26%` ±3° / `84,01%` CCA / `82,41%` 1c, 12 PO `-245,5 m` / `-15,29 tr`) |
 
 ## Quyết định của team
 
@@ -59,6 +61,9 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 23/12 | `giac-so-do / Wave 1` (C1+C2+C3, 8 luồng, 3 seed) | 285 ca ESICUP + PPJ-Core | `set_000000` thi gốc: **n=31** | 2c: **85,00%** · 1c: **82,04%** · ±2°: **85,04%** · CCA: **83,72%** | ~2,6–3,5 s/ca | **0/285** |
 | 23/12 | `giac-so-do / Wave 2` (W2-A+W2-B, 8 luồng, 2 seed) | 144 ca PPJ-Core | `set_000000` thi gốc: **n=30** (bit-exact) | 2c: 85,11% · 1c: **82,10%** · ±3°: **85,17%** · CCA: 83,57% | ~2,6 s/ca | **0/144** |
 | 23/12 | `giac-so-do / Wave 2.1` (tinh chỉnh `swim`/CCA + UI) | 144 ca PPJ-Core | `set_000000` thi gốc: **n=30** (bit-exact) | 2c: **85,14%** · 1c: 82,04% · ±1°: **85,00%** · ±3°: **85,17%** · CCA: **83,77%** | ~2,6 s/ca | **0/144** |
+| 23/12 | `giac-so-do / Wave 2.1` (mốc full đối chứng) | 333 ca PPJ-Bench v1 | — | 2c: 85,18% · 1c: 82,09% · ±1°: 84,96% · ±2°: 85,04% · ±3°: 85,08% · CCA: 83,78% | ~3,0 s/ca | **0/333** |
+| 23/12 | `giac-so-do / Wave 3 + UI` (Trục 1+2 + Swiss CAD UI) | `255` unittest + `14` stress | `set_000000` thi gốc: **n=30** | `SS-Opt` live: `3708,6 → 3695,0 mm` (`-13,6 mm`, `83,76% → 84,07%`) | ~1,7 s (`SS-Opt`) | **0/269** |
+| 24/12 | `giac-so-do / Wave 4` (A1.1+A1.4+`bound_r` + `CORE`) | 333 ca PPJ-Bench v1 | `set_000000`: **n=30** (`+13,0% evals/s`) | 2c: **85,18%** · 1c: **82,41%** · ±1°: **85,14%** · ±2°: **85,17%** · ±3°: **85,26%** · CCA: **84,01%** | ~3,0 s/ca | **0/333** |
 
 ## Nhật ký hằng ngày
 
@@ -77,3 +82,9 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 - Đã làm (Wave 2 + 2.1): Tích hợp native C++ `defects`/`--defects` & `pattern_repeat`/`match_group` (khớp đẳng thức tọa độ `tx = p.x - origin_off.x`), 2-pass `compact()` + Tail Re-Seat (ngưỡng `avg_fill < 0,65` tách `swim`), `ruin_recreate()` có rollback; đồng bộ đa mã vải `CHINH/LOT/KEO`, snap lưới sọc, overlay đường bay CNC, UI đa mã vải & nút 1-click `Demo sọc + lỗi`. Đạt `27/27` `test_wave2` (5/5 E2E) + `11/11` `test_web_erp` + `12/12` giấy phép PASS; `PPJ-Core` lập đỉnh mới `85,14%` (2c) / `85,00%` (±1°) / `85,17%` (±3°) / `83,77%` (CCA); `set_000000` thi gốc khớp bit-for-bit (`n=30`); hạn mức Claude Pro dừng an toàn `5h = 72%`, `7d = 70%`
 - Vướng: Chưa mở thử giao diện Wave 2.1 trên trình duyệt thật và chưa kiểm chuẩn file DXF thật của xưởng
 - Ngày mai: Mở demo trình duyệt kiểm trực quan `Demo sọc + lỗi` + `Đa mã vải`, chạy `PPJ-Full` (60 mã) và kiểm thử DXF thật nếu có
+
+### 23–24/12
+- Đã làm (Swiss CAD UI + Wave 3 Trục 1+2): Thiết kế lại Web Demo chuẩn Swiss Industrial CAD (`#0f172a`/`#1d4ed8`/`#047857`, 100% offline không CDN); hoàn tất C++ `--init` (`SS-Optimiser`), 6 chế độ góc ShapeShifter (`bon_chieu`, `tu_do`, nghiêng độc lập), `phan_tich.py` (`Splice Marks`, `Y-band`, `Pin/Renest`, `nen_chat_so_do`), Pareto 3 mục tiêu, API `/api/{pin-renest,optimize-marker,pareto}` & UI tương tác; kiểm toán vá 4 điểm, QA trình duyệt thật `1440×900` & `375×812` PASS (`SS-Opt` rút ngắn `13,6 mm`).
+- Đã làm (Wave 4): Tích hợp Worker A (`wm_` phẳng `N<=512` fallback map, coll-first `eval()` + guard `i>=0`, `bound_r=1e100`) và Worker B `CORE` (`FLIP3`, `SEAT` 1-pass rập lõm, `SHARE1` `SharedStrip` mutex `margin=0,2%` + `sync_phases`); kiểm toán độc lập `PASS`, ASan/UBSan `6/6`, stress+train `15/15`, Python tests `255/255`, giấy phép `12/12`, **`333/333` PPJ-Bench v1** đỉnh mới (`+13,0% evals/s`, `nghieng_3 85,26%`, `cung_chieu_ao 84,01%`, `mot_chieu 82,41%`, ESICUP `+0,133 pp` vs Wave 2.1, 12 PO tiết kiệm **`-245,5 m` / `-15,29 tr VNĐ`**).
+- Vướng: Còn 3 lỗi CSS nhỏ từ QA trình duyệt (card 05 sticky sát đáy, nhãn `"Ít bàn cắt nhất"` xuống dòng ở `#pareto-card`, khoảng trống SVG mobile 375px); `so_sanh.py` thiếu `matplotlib` trong `.venv`; chưa thử DXF thật từ xưởng.
+- Ngày mai: Cập nhật `giac_so_do/README.md`, làm slide `≤ 12` trang + video `≤ 3` phút trước hạn `25/12`, vá 3 lỗi CSS nhỏ, đánh giá `A2 kDirections=24` nếu cần và chuẩn bị kịch bản 24h Chung kết (`26–27/12`).

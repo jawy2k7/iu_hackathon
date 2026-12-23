@@ -22,7 +22,7 @@ from .cau_hinh import GOC_REPO, CauHinh, CuonVai
 from .doc_rap import ChiTiet
 from .giac import SoDo, ViTri, bai_toan, dinh_dat, hinh_theo_ma
 from .ke_hoach import KeHoach
-from .quy_tac import ap_dung_do_co, chieu_ao, goc_cho_phep_chi_tiet, ten_tu_ma
+from .quy_tac import ap_dung_do_co, chieu_ao, goc_cho_phep_chi_tiet, goc_duoc_phep, ten_tu_ma
 
 if str(GOC_REPO) not in sys.path:
     sys.path.insert(0, str(GOC_REPO))
@@ -138,7 +138,7 @@ def kiem_quy_tac_bo_sung(
             ten, size = vt.ma.split("|", 1) if "|" in vt.ma else (vt.ma, "")
             idx_size.setdefault(size, []).append(i)
             xuoi = (chieu_ao(vt.goc) == 0 if ten in cfg.goc_chi_tiet
-                    else abs((vt.goc + 180.0) % 360.0 - 180.0) <= 1e-4)
+                    else not (90.0 <= vt.goc % 360.0 < 270.0))
             if xuoi:
                 dem_0[(size, ten)] = dem_0.get((size, ten), 0) + 1
         for s, n_ao in zip(cfg.sizes, sd.ty_le):
@@ -197,8 +197,9 @@ def kiem_so_do(rap: Mapping[str, Sequence[ChiTiet]], sd: SoDo, cfg: CauHinh) -> 
         return [f"{sd.ty_le}: sơ đồ rỗng hoặc không vừa {cfg.dai_toi_da} mm"]
     loi = [f"{sd.ty_le}: rập không có chi tiết '{t}' khai trong goc_chi_tiet/nhom_canh_soc" for t in _ten_la(rap, cfg)]
     for vt in sd.vi_tri:
-        cho_phep = goc_cho_phep_chi_tiet(ten_tu_ma(vt.ma), cfg)
-        if min(abs((vt.goc - g + 180.0) % 360.0 - 180.0) for g in cho_phep) > 1e-4:
+        ten = ten_tu_ma(vt.ma)
+        if not goc_duoc_phep(vt.goc, ten, cfg):
+            cho_phep = goc_cho_phep_chi_tiet(ten, cfg)
             loi.append(f"{sd.ty_le}: {vt.ma} xoay {vt.goc}° (canh sợi {cfg.che_do_canh_soi} chỉ cho {cho_phep})")
     de = bai_toan(rap, sd.ty_le, cfg)
     de["L"] = sd.dai  # kiểm trong đúng chiều dài sơ đồ, không phải dai_toi_da

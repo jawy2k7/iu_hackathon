@@ -19,7 +19,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from .cau_hinh import CHE_DO_CANH_SOI, CauHinh, CuonVai
 from .doc_rap import ChiTiet, bien_doi
-from .giac import SoDo, ViTri, co_canh_soc, dinh_dat, giac as _giac_loi, hinh_theo_ma
+from .giac import SoDo, ViTri, _quy_tac_goc, co_canh_soc, dinh_dat, giac as _giac_loi, hinh_theo_ma
 from .hinh_hoc import DaGiac, Diem, dien_tich as _dt_da_giac, doi, hop_bao, noi_da_giac, phong_xy, xoay
 from .ty_le import TyLe, dien_tich
 
@@ -43,16 +43,23 @@ def goc_cho_phep(cfg: CauHinh) -> tuple[float, ...]:
     (0.0,)
     >>> goc_cho_phep(CauHinh(che_do_canh_soi="nghieng_nhe", nghieng_toi_da=2.0))
     (0.0, 2.0, 178.0, 180.0, 182.0, 358.0)
+    >>> goc_cho_phep(CauHinh(che_do_canh_soi="mot_chieu", nghieng_toi_da=2.0))
+    (0.0, 2.0, 358.0)
+
+    `nghieng_toi_da` áp cho mọi chế độ trừ `bon_chieu` và `tu_do` (hai chế độ này bỏ qua nó). Với `tu_do`, bốn góc
+    trả về chỉ là mốc đại diện: mọi góc trong [0, 360) đều hợp lệ, phải kiểm bằng `goc_duoc_phep`.
     """
     if cfg.che_do_canh_soi not in CHE_DO_CANH_SOI:
         raise ValueError(f"che_do_canh_soi '{cfg.che_do_canh_soi}' không thuộc {CHE_DO_CANH_SOI}")
-    if cfg.che_do_canh_soi == "mot_chieu":
-        return (0.0,)
-    if cfg.che_do_canh_soi != "nghieng_nhe" or cfg.nghieng_toi_da == 0:
-        return (0.0, 180.0)
+    if cfg.che_do_canh_soi in ("bon_chieu", "tu_do"):
+        return (0.0, 90.0, 180.0, 270.0)
     t = float(cfg.nghieng_toi_da)
-    if not 0 < t <= NGHIENG_TRAN:
+    if not 0 <= t <= NGHIENG_TRAN:  # NaN cũng rơi vào đây
         raise ValueError(f"nghieng_toi_da = {t}, phải trong [0, {NGHIENG_TRAN}] độ")
+    if cfg.che_do_canh_soi == "mot_chieu":
+        return (0.0, t, 360.0 - t) if t else (0.0,)
+    if t == 0:
+        return (0.0, 180.0)
     return (0.0, t, 180.0 - t, 180.0, 180.0 + t, 360.0 - t)
 
 
@@ -97,13 +104,10 @@ def co_nest(cfg: CauHinh) -> list[str]:
 
     >>> co_nest(CauHinh(che_do_canh_soi="nghieng_nhe", nghieng_toi_da=2.0))
     ['--grain', '--tilt', '2.0']
+    >>> co_nest(CauHinh(che_do_canh_soi="bon_chieu")), co_nest(CauHinh(che_do_canh_soi="tu_do"))
+    ([], ['--free'])
     """
-    goc = goc_cho_phep(cfg)
-    if cfg.che_do_canh_soi == "cung_chieu_ao":
-        raise ValueError("nest không biết chi tiết nào thuộc áo nào: dùng giac_cung_chieu_ao")
-    if len(goc) == 1:
-        return ["--one-way"]
-    return ["--grain"] if len(goc) == 2 else ["--grain", "--tilt", repr(goc[1])]
+    return _quy_tac_goc(cfg)[0]
 
 
 def suy_vi_tri(ma: str, hinh: DaGiac, dinh: Sequence[Sequence[float]], goc_cho: Sequence[float],
@@ -132,16 +136,28 @@ def giac_nest(rap: Rap, ty_le: TyLe, cfg: CauHinh, giay: float | None = None) ->
     return _giac_loi(rap, ty_le, cfg, giay=giay)
 
 
-def _goc_hop_le(goc: float, cho_phep: Sequence[float], tol: float = 1e-4) -> bool:
-    """True nếu `goc` nằm trong dung sai `tol` độ quanh một mốc của `cho_phep`."""
+def _goc_hop_le(goc: float, cho_phep: Sequence[float] | None, tol: float = 1e-4) -> bool:
+    """True nếu `goc` cách một mốc của `cho_phep` không quá `tol` độ; `cho_phep` = None: góc bất kỳ trong [0, 360)."""
+    if cho_phep is None:
+        return 0.0 <= goc < 360.0
     return min(abs((goc - g + 180.0) % 360.0 - 180.0) for g in cho_phep) <= tol
+
+
+def goc_duoc_phep(goc: float, ten_chi_tiet: str, cfg: CauHinh) -> bool:
+    """Chi tiết `ten_chi_tiet` có được đặt ở `goc` độ không, tính cả `goc_chi_tiet` và chế độ `tu_do`.
+
+    >>> tu_do = CauHinh(che_do_canh_soi="tu_do", goc_chi_tiet={"CAP": (0, 180)})
+    >>> goc_duoc_phep(37.5, "THAN", tu_do), goc_duoc_phep(37.5, "CAP", tu_do), goc_duoc_phep(37.5, "THAN", CauHinh())
+    (True, False, False)
+    """
+    bat_ky = cfg.che_do_canh_soi == "tu_do" and ten_chi_tiet not in cfg.goc_chi_tiet
+    return _goc_hop_le(goc, None if bat_ky else goc_cho_phep_chi_tiet(ten_chi_tiet, cfg))
 
 
 def _goi(ham_giac: HamGiac, rap: Rap, ty_le: TyLe, cfg: CauHinh) -> SoDo:
     """Gọi `ham_giac` rồi chặn kết quả sai chiều vải hoặc sai góc riêng (theo dung sai 1e-4°)."""
     sd = ham_giac(rap, ty_le, cfg)
-    cho = {vt.ma: goc_cho_phep_chi_tiet(ten_tu_ma(vt.ma), cfg) for vt in sd.vi_tri}
-    sai = sorted({round(vt.goc, 6) for vt in sd.vi_tri if not _goc_hop_le(vt.goc, cho[vt.ma])})
+    sai = sorted({round(vt.goc, 6) for vt in sd.vi_tri if not goc_duoc_phep(vt.goc, ten_tu_ma(vt.ma), cfg)})
     if sai:
         rieng = " hoặc goc_chi_tiet" if cfg.goc_chi_tiet else ""
         raise ValueError(f"{ty_le}: hàm giác xoay {sai}°, chế độ {cfg.che_do_canh_soi}{rieng} không cho phép")
@@ -271,8 +287,14 @@ def goc_khoi_ep_keo(ten: Iterable[str], cfg: CauHinh) -> tuple[float, ...]:
 
     >>> goc_khoi_ep_keo(["CO", "CAP"], CauHinh(goc_chi_tiet={"CAP": (90, 180)}))
     (180.0,)
+
+    Với `tu_do`, chi tiết không có góc riêng không ràng buộc khối.
     """
     ten = sorted(set(ten))
+    if cfg.che_do_canh_soi == "tu_do":
+        ten = [t for t in ten if t in cfg.goc_chi_tiet]
+        if not ten:
+            return goc_cho_phep(cfg)
     dau, *con_lai = (goc_cho_phep_chi_tiet(t, cfg) for t in ten)
     giao = tuple(g for g in dau if all(_goc_hop_le(g, ds, 1e-6) for ds in con_lai))
     if not giao:

@@ -40,6 +40,7 @@ void world_original(const PieceType& t, const Pose& p, Placed& g) {
   g.circle = t.circle;
   g.r = t.radius;
   g.poles_inside = false;  // exact test only: no pole shortcut in the final check
+  g.bound_r = 1e100;       // exact test only: no bounding-circle shortcut if g is reused
   if (t.circle) {
     g.pts.clear();
     g.poles = {{{p.x, p.y}, t.radius}};

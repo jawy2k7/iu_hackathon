@@ -9,7 +9,7 @@ from pathlib import Path
 GOC_REPO = Path(__file__).resolve().parents[2]  # thư mục gốc repo (có solver_cpp/ và src/)
 NEST = GOC_REPO / "solver_cpp" / "bin" / "nest"
 
-CHE_DO_CANH_SOI = ("hai_chieu", "mot_chieu", "nghieng_nhe", "cung_chieu_ao")
+CHE_DO_CANH_SOI = ("hai_chieu", "mot_chieu", "nghieng_nhe", "cung_chieu_ao", "bon_chieu", "tu_do")
 
 
 def _don_mac_dinh() -> dict[str, int]:
@@ -43,8 +43,9 @@ class CauHinh:
     dung_sai_cong: float = 0.05   # độ lệch tối đa khi đổi đường cong DXF thành đa giác
 
     # --- Bước 9: Quy tắc vải ngành may (mặc định tắt / vải trơn 2 chiều để giữ tương thích GĐ 1) ---
-    che_do_canh_soi: str = "hai_chieu"  # hai_chieu (0/180), mot_chieu (0), nghieng_nhe (±deg), cung_chieu_ao
-    nghieng_toi_da: float = 0.0         # độ nghiêng tối đa (độ) khi che_do_canh_soi == "nghieng_nhe"
+    # hai_chieu / nghieng_nhe (0, 180), mot_chieu (0), cung_chieu_ao (mỗi áo 0 hoặc 180), bon_chieu (bội 90), tu_do
+    che_do_canh_soi: str = "hai_chieu"
+    nghieng_toi_da: float = 0.0         # độ nghiêng ± quanh mỗi chiều, 0..15; bon_chieu và tu_do bỏ qua
     do_co_x: float = 0.0                # độ co chiều dài (vd 0.02 = 2%), phóng 1/(1 - do_co_x) trước khi giác
     do_co_y: float = 0.0                # độ co khổ vải (vd 0.02 = 2%)
     khe_rieng: dict[str, float] = field(default_factory=dict)  # {tên chi tiết: mm nới thêm quanh đường cắt}
