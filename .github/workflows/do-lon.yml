@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: holdout
+  TAP: ""
   BUOC: 1
-  BO: xuong   # xuong: 1.000 đơn cỡ xưởng; v11: 1.027 đơn cũ
-  LUONG: --luong 4 --song-song 1   # như máy người dùng: mỗi lần một đơn, dùng hết 4 nhân
+  BO: v11   # xuong: 1.000 đơn cỡ xưởng; v11: 1.027 đơn cũ
+  LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"cu": {"giay": 300, "KH_TRON": 0, "KH_COT": 0, "KH_DON": 0}, "moi": {"giay": 300}}
+    {"cu": {"giay": 60, "KH_TRON": 0, "KH_COT": 0, "KH_DON": 0}, "moi": {"giay": 60}}
 
 jobs:
   do:
