@@ -188,8 +188,21 @@ class QuanLy:
                 else:
                     j["trang_thai"] = "loi"
                     j["loi"] = loi or ("Tính quá giờ nên đã dừng." if qua_gio else "Bộ tính dừng bất thường, xem log.txt của đơn này.")
+                    if j["loi"].startswith("Không có kế hoạch nào"):
+                        j["loi"] += self._them_lan_cat(tm)
                 j["ket_thuc"] = time.time()
                 self._luu(j)
+
+    @staticmethod
+    def _them_lan_cat(tm: Path) -> str:
+        """Câu nói thêm khi không ra kế hoạch: số lần cắt đang cho và số nên để."""
+        try:
+            vao = doc_json(tm / "don.json")
+            k = D.doc_don(vao)["cai_dat"]["max_lan_cat"]
+            nen = D.goi_y_don(vao)["goi_y"]
+        except D.LoiDon:
+            return ""
+        return f" Số lần cắt tối đa đang là {k}; hãy tăng lên {nen}." if nen > k else ""
 
     @staticmethod
     def _giet(p: subprocess.Popen) -> None:
@@ -472,6 +485,13 @@ class XuLy(BaseHTTPRequestHandler):
             except D.LoiDon as e:
                 return self._loi(400, str(e))
             except (ValueError, RecursionError):
+                return self._loi(400, "Dữ liệu gửi lên không đọc được")
+        if d == "/api/goi-y":
+            try:
+                return self._json(D.goi_y_don(json.loads(than.decode("utf-8"))))
+            except D.LoiDon as e:
+                return self._loi(400, str(e))
+            except (ValueError, TypeError, KeyError, RecursionError):
                 return self._loi(400, "Dữ liệu gửi lên không đọc được")
         if d == "/api/doc-dxf":
             try:

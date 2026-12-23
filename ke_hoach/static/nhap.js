@@ -134,6 +134,7 @@ const Nhap = (() => {
     hienManh();
     veBang();
     capNhatNut();
+    henHoiGoiY();
   }
 
   /* DXF do máy chủ đọc; trả về cùng dạng với file JSON nhiều cỡ */
@@ -314,15 +315,16 @@ const Nhap = (() => {
   const chuSo = (x) => String(Math.round(x * 1000) / 1000).replace('.', ',');
 
   /* ---------- Gửi ---------- */
-  function docDon() {
-    xoaHetLoi();
+  /* im = true: chỉ đọc để hỏi gợi ý, không đánh dấu lỗi, không đụng tới trang */
+  function docDon(im = false) {
+    if (!im) xoaHetLoi();
     let dau = null;
-    const loi = (o, chu) => { datLoi(o, chu); dau = dau || o; };
+    const loi = (o, chu) => { if (!im) datLoi(o, chu); dau = dau || o; };
     const gh = cauHinh.gioi_han;
 
     if (!rap) loi($('o-mau'), 'Chọn một mẫu rập hoặc tải file lên.');
 
-    if (!rap) { dau.focus(); return null; }
+    if (!rap) { if (!im) dau.focus(); return null; }
 
     const co = [], tenDaCo = new Set(), co2 = {};
     if (haiWash()) CO2.forEach((k) => {
@@ -346,7 +348,7 @@ const Nhap = (() => {
       if (!khoaCo()) {
         const tl = [...cacTl[i].querySelectorAll('input')].map((o) => {
           const v = docSo(o.value);
-          if (!(v >= 50 && v <= 200)) { loi(o, 'Tỉ lệ từ 50 đến 200%.'); $('nang-cao').open = true; }
+          if (!(v >= 50 && v <= 200)) { loi(o, 'Tỉ lệ từ 50 đến 200%.'); if (!im) $('nang-cao').open = true; }
           return Math.round(v * 100) / 10000;
         });
         muc.ti_le = tl;
@@ -357,28 +359,29 @@ const Nhap = (() => {
     if (!co.length && !dau) {
       const o = cacDong[0]?.querySelector('.o-sl');
       if (o) loi(o, 'Nhập số lượng cho ít nhất một cỡ.');
-      else { $('loi-gui').textContent = 'Thêm ít nhất một cỡ.'; dau = $('them-co'); }
+      else { if (!im) $('loi-gui').textContent = 'Thêm ít nhất một cỡ.'; dau = $('them-co'); }
     }
 
     const caiDat = { ...cauHinh.mac_dinh };
     for (const [khoa, [id, he, nguyen, donVi]] of Object.entries(O)) {
       const o = $(id), v = docSo(o.value, nguyen);
       const [a, b] = gh[khoa];
+      if (khoa === 'max_lan_cat' && !o.value.trim()) { delete caiDat[khoa]; continue; }  // để trống: máy chủ tự tính
       if (v === null || !(v * he >= a - 1e-9 && v * he <= b + 1e-9)) {
         loi(o, `Nhập số từ ${chuSo(a / he)} đến ${chuSo(b / he)} ${donVi}${nguyen ? ' (số nguyên)' : ''}.`);
-        const d = o.closest('details'); if (d) d.open = true;
+        const d = o.closest('details'); if (d && !im) d.open = true;
       } else caiDat[khoa] = Math.round(v * he * 1000) / 1000;
     }
-    if (caiDat.min_lop > caiDat.max_lop) { loi($('o-min-lop'), 'Số lớp tối thiểu phải nhỏ hơn số lớp tối đa.'); $('tuy-chon').open = true; }
+    if (caiDat.min_lop > caiDat.max_lop) { loi($('o-min-lop'), 'Số lớp tối thiểu phải nhỏ hơn số lớp tối đa.'); if (!im) $('tuy-chon').open = true; }
     caiDat.huong = huongChon();
     caiDat.lop_chan = $('o-lop-chan').checked;
     caiDat.giay = Number($('o-giay').value);
 
     if (!dau && co.length > gh.so_co[1]) {
-      $('loi-gui').textContent = `Tính cả hai mức wash thì đơn có ${co.length} dòng cỡ, tối đa ${gh.so_co[1]}.`;
+      if (!im) $('loi-gui').textContent = `Tính cả hai mức wash thì đơn có ${co.length} dòng cỡ, tối đa ${gh.so_co[1]}.`;
       dau = $('o-hai-wash');
     }
-    if (dau) { dau.focus(); return null; }
+    if (dau) { if (!im) dau.focus(); return null; }
     const thanRap = rap.kieu === 'mau' ? { mau: rap.mau }
       : rap.kieu === 'pieces' ? { pieces: rap.pieces }
       : { sizes: rap.sizes.filter((s) => tenDaCo.has(s.size)) };
@@ -386,6 +389,30 @@ const Nhap = (() => {
     const don = { ten: $('o-ten-don').value.trim() || 'Đơn ' + ngay, rap: thanRap, co, cai_dat: caiDat };
     if (rap.kieu !== 'mau' && rap.tenRap) don.ten_rap = rap.tenRap;
     return don;
+  }
+
+  /* Gợi ý số lần cắt tối đa theo đơn đang nhập: máy chủ tính, ô để trống thì máy chủ dùng đúng số này */
+  let henGoiY = 0, luotGoiY = 0;
+  function henHoiGoiY() {
+    clearTimeout(henGoiY);
+    henGoiY = setTimeout(hoiGoiY, 400);
+  }
+  async function hoiGoiY() {
+    const luot = ++luotGoiY, o = $('o-max-lan'), p = $('goi-y-lan');
+    const don = !window.XEM_THU && cauHinh ? docDon(true) : null;
+    let chu = '', nen = null;
+    if (don) {
+      try {
+        const g = await goi('/api/goi-y', { method: 'POST', body: JSON.stringify(don) });
+        nen = g.goi_y;
+        const tu = don.cai_dat.max_lan_cat;
+        chu = `Đơn này cần ít nhất ${g.it_nhat} lần cắt. ` + (tu === undefined ? `Để trống thì tính tối đa ${g.goi_y} lần.`
+          : tu < g.goi_y ? `Nên để ${g.goi_y}, hoặc để trống.` : '');
+      } catch (e) { chu = e.message; }
+    }
+    if (luot !== luotGoiY) return;
+    p.textContent = chu;
+    o.placeholder = nen === null ? 'Tự tính' : `Tự tính: ${nen}`;
   }
 
   async function gui(e) {
@@ -553,6 +580,7 @@ const Nhap = (() => {
     }
     dong.forEach((d) => { const h = hai.find((x) => String(x.rap_co) === d.ten); d.sl2 = h ? String(h.so_luong) : ''; });
     for (const [khoa, [id, he]] of Object.entries(O)) $(id).value = chuSo(cd[khoa] / he);
+    if (don.cai_dat?.max_lan_cat == null) $('o-max-lan').value = '';
     const huong = document.querySelector(`input[name="huong"][value="${CSS.escape(cd.huong)}"]`);
     if (huong) huong.checked = true;
     $('o-lop-chan').checked = !!cd.lop_chan;
@@ -565,7 +593,8 @@ const Nhap = (() => {
     veBang();
     dongBoCo();
     if (tiLeRieng) $('nang-cao').open = true;
-    if (['max_lan_cat', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan', 'gia_cat_m'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
+    if (['max_lan_cat', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan', 'gia_cat_m'].some((k) => k === 'max_lan_cat' ? don.cai_dat?.[k] != null : cd[k] !== md[k])) $('tuy-chon').open = true;
+    henHoiGoiY();
   }
 
   function datHaiWash(co) {
@@ -632,7 +661,7 @@ const Nhap = (() => {
     });
 
     for (const [khoa, [id, he]] of Object.entries(O)) {
-      $(id).value = chuSo(md[khoa] / he);
+      $(id).value = khoa === 'max_lan_cat' ? '' : chuSo(md[khoa] / he);  // trống = tự tính theo đơn
       $(id).addEventListener('input', () => datLoi($(id), null));
     }
     const khopWash = ch.wash.find((w) => w.co_doc === md.co_doc && w.co_ngang === md.co_ngang);
@@ -678,6 +707,8 @@ const Nhap = (() => {
     $('o-dan').addEventListener('input', () => { daoDan = false; xemDan(); });
     $('dao-dan').addEventListener('click', () => { daoDan = !daoDan; xemDan(); });
     $('dien-dan').addEventListener('click', dienDan);
+    ['input', 'change', 'click'].forEach((k) => $('bieu-mau').addEventListener(k, henHoiGoiY));
+    $('o-max-lan').placeholder = 'Tự tính';
     capNhatNut();
     $('ghi-xem-thu').hidden = !window.XEM_THU;
     if (ch.mau[0]) { chon.value = ch.mau[0].id; chonMau(chon.value); }

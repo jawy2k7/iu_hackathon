@@ -32,6 +32,11 @@ Mảnh có thể kèm `"phu": {"bam": [[x,y]], "dui": [[x,y]], "noi_bo": [[[x,y]
 đường may): không dùng khi xếp, chỉ đi theo file SVG, DXF, PLT tải về.
 Rập tải lên có thể kèm `"ten_rap": "tên file"`. Trả 200 `{"id": "20261222-191500-ab12"}`.
 
+`max_lan_cat` bỏ trống (hoặc `null`) thì máy chủ tự tính theo đơn: 6, đơn lớn thì theo số lần cần khi phủ 75% mặt bàn cộng 3; trên 6 cỡ thì không ít hơn số cỡ.
+
+## POST /api/goi-y  → `{"it_nhat": 5, "goi_y": 10}`
+Thân như POST /api/jobs. `it_nhat` là cận dưới số lần cắt, `goi_y` là số sẽ dùng khi để trống `max_lan_cat`.
+
 ## POST /api/doc-dxf
 `{"b64": "nội dung file DXF, base64", "don_vi": "tu_dong|mm|cm|inch"}` → `{"sizes": [{"size", "pieces"}], "don_vi": "mm", "canh_bao": ["…"]}`.
 `sizes` dùng thẳng cho `rap` của POST /api/jobs. Lỗi 400 kèm câu nói rõ mảnh nào sai.

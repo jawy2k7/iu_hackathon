@@ -19,6 +19,8 @@ GIOI_HAN: dict[str, tuple[float, float]] = {
     "kho_mm": (300, 4000), "dai_ban_mm": (500, 30000), "max_lop": (1, 500), "min_lop": (1, 500), "max_bo": (1, 200),
     "max_lan_cat": (1, 60), "dau_ban_mm": (0, 1000), "co_doc": (0, 20), "co_ngang": (0, 20), "cat_du": (0, 20), "gia_cat_m": (0, 200),
     "giay": (15, 300), "so_luong": (1, 20000), "so_co": (1, 12)}
+PHU_THUC = 0.75  # độ phủ dè dặt, để ước số lần cắt thực sự cần
+DU_LAN_CAT = 3   # số lần cắt dư ra ngoài mức ước, cho bộ chọn có chỗ xoay
 SO_NGUYEN = {"max_lop", "min_lop", "max_bo", "max_lan_cat"}
 TEN_O = {"kho_mm": "Khổ vải", "dai_ban_mm": "Chiều dài bàn", "max_lop": "Số lớp tối đa", "min_lop": "Số lớp tối thiểu",
          "max_bo": "Số bộ tối đa mỗi sơ đồ", "max_lan_cat": "Số lần cắt tối đa", "dau_ban_mm": "Thừa hai đầu",
@@ -60,6 +62,8 @@ def doc_cai_dat(vao: Any) -> dict[str, Any]:
     if la:
         raise LoiDon(f"Cài đặt lạ: {', '.join(sorted(map(str, la)))}")
     cd = {**MAC_DINH, **vao}
+    if cd["max_lan_cat"] is None:  # để trống = tự tính, `doc_don` sẽ điền theo đơn
+        cd["max_lan_cat"] = MAC_DINH["max_lan_cat"]
     for k, ten in TEN_O.items():
         cd[k] = _so(cd[k], ten, k in SO_NGUYEN)
         a, b = GIOI_HAN[k]
@@ -259,22 +263,70 @@ def doc_don(vao: Any) -> dict[str, Any]:
         canh_bao.append("Rập của cả bộ rất nhỏ. Hãy kiểm lại đơn vị: tọa độ trong file phải là mm, không phải cm hay inch.")
     if co_la and len(sizes) > 1:
         canh_bao.append(f"Chưa có tỉ lệ cho cỡ {', '.join(co_la)} nên đang dùng y nguyên rập gốc. Hãy nhập tỉ lệ hoặc tải rập từng cỡ.")
-    can = lan_cat_it_nhat(sizes, cd)
-    if can > cd["max_lan_cat"]:
-        them = "số lần cắt tối đa, " if can <= GIOI_HAN["max_lan_cat"][1] else ""
-        raise LoiDon(f"Đơn này cần ít nhất {can} lần cắt với bàn và số lớp hiện tại, trong khi đang cho tối đa {cd['max_lan_cat']}. "
-                     f"Hãy tăng {them}chiều dài bàn hoặc số lớp tối đa.")
+    lop_it = cd["min_lop"] + cd["min_lop"] % 2 if cd["lop_chan"] else cd["min_lop"]
+    for s in sizes:  # mỗi sơ đồ có cỡ này đều trải ít nhất min_lop lớp, nên cắt ít nhất chừng ấy bộ
+        if tran_cat(s["sets"], cd) < lop_it:
+            raise LoiDon(f"Cỡ {s['size']} đặt {s['sets']} bộ, ít hơn số lớp tối thiểu {lop_it}, nên không cắt đúng số lượng được. "
+                         f"Hãy giảm số lớp tối thiểu xuống không quá {tran_cat(s['sets'], cd)}.")
+    can, nen = lan_cat_it_nhat(sizes, cd), goi_y_lan_cat(sizes, cd)
+    if (vao.get("cai_dat") or {}).get("max_lan_cat") is None:  # người dùng không nhập: tự tính
+        if can > GIOI_HAN["max_lan_cat"][1]:
+            raise LoiDon(_loi_lan_cat(sizes, cd, can, nen))
+        cd["max_lan_cat"] = nen
+    elif can > cd["max_lan_cat"]:
+        raise LoiDon(_loi_lan_cat(sizes, cd, can, nen))
+    elif cd["max_lan_cat"] < min(lan_cat_it_nhat(sizes, cd, PHU_THUC), GIOI_HAN["max_lan_cat"][1]):
+        canh_bao.append(f"Số lần cắt tối đa {cd['max_lan_cat']} khá sát với đơn này. Nếu không ra kế hoạch, hãy tăng lên {nen} "
+                        "hoặc để trống ô đó.")
     if tung_co is None and len(sizes) > 1:
         canh_bao.append("Các cỡ đang được phóng từ một rập, chỉ là ước lượng. Muốn số chắc thì tải rập thật của từng cỡ.")
     return {"ten": (str(vao.get("ten") or "").strip() or "Đơn cắt")[:80], "sizes": sizes, "cai_dat": cd, "canh_bao": canh_bao}
 
 
-def lan_cat_it_nhat(sizes: list[dict[str, Any]], cd: dict[str, Any]) -> int:
-    """Cận dưới chắc chắn của số lần cắt: coi như phủ kín 100% mặt bàn."""
+def _loi_lan_cat(sizes: list[dict[str, Any]], cd: dict[str, Any], can: int, nen: int) -> str:
+    """Câu báo thiếu số lần cắt: nói rõ tăng ô nào lên bao nhiêu."""
+    k, tran = cd["max_lan_cat"], int(GIOI_HAN["max_lan_cat"][1])
+    cach = []
+    if can <= tran:
+        cach.append(f"tăng số lần cắt tối đa lên {nen} (ít nhất {can}), hoặc để trống ô đó cho công cụ tự tính")
+        k_dich = k
+    else:
+        k_dich = tran  # vượt cả giới hạn của công cụ: chỉ còn cách đổi bàn hoặc lớp
+    lop = next((n for n in range(cd["max_lop"] + 1, int(GIOI_HAN["max_lop"][1]) + 1)
+                if lan_cat_it_nhat(sizes, {**cd, "max_lop": n}) <= k_dich), None)
+    if lop:
+        cach.append(f"tăng số lớp tối đa lên ít nhất {lop}")
+    ban = next((b for b in range(int(cd["dai_ban_mm"]) // 500 * 500 + 500, int(GIOI_HAN["dai_ban_mm"][1]) + 1, 500)
+                if lan_cat_it_nhat(sizes, {**cd, "dai_ban_mm": b}) <= k_dich), None)
+    if ban:
+        cach.append(f"tăng chiều dài bàn lên ít nhất {ban / 1000:g} m".replace(".", ","))
+    dang = f"trong khi đang cho tối đa {k}" if can <= tran else f"mà công cụ chỉ lập tối đa {tran}"
+    return (f"Đơn này cần ít nhất {can} lần cắt với bàn {cd['dai_ban_mm'] / 1000:g} m và {cd['max_lop']} lớp, {dang}. "
+            + (f"Hãy {'; hoặc '.join(cach)}." if cach else "Hãy chia đơn thành nhiều đơn nhỏ hơn."))
+
+
+def goi_y_lan_cat(sizes: list[dict[str, Any]], cd: dict[str, Any]) -> int:
+    """Số lần cắt tối đa nên để: mức mặc định; đơn lớn thì theo số lần cần ở độ phủ dè dặt cộng vài lần dư, hoặc số cỡ."""
+    it = lan_cat_it_nhat(sizes, cd, PHU_THUC)
+    # nhiều cỡ thì cần ít nhất chừng ấy lần cắt mới dễ ra đúng số lượng (đơn 12 cỡ: 6 lần không ra, 9 lần ra)
+    return int(min(GIOI_HAN["max_lan_cat"][1], max(MAC_DINH["max_lan_cat"], it + DU_LAN_CAT, len(sizes))))
+
+
+def goi_y_don(vao: Any) -> dict[str, int]:
+    """Cho trang web: số lần cắt ít nhất và số nên để của một đơn (bỏ qua số người dùng đã nhập)."""
+    if not isinstance(vao, dict) or not isinstance(vao.get("cai_dat") or {}, dict):
+        raise LoiDon("Đơn không đúng dạng")
+    cd = {k: v for k, v in (vao.get("cai_dat") or {}).items() if k != "max_lan_cat"}
+    don = doc_don({**vao, "cai_dat": cd})
+    return {"it_nhat": lan_cat_it_nhat(don["sizes"], don["cai_dat"]), "goi_y": don["cai_dat"]["max_lan_cat"]}
+
+
+def lan_cat_it_nhat(sizes: list[dict[str, Any]], cd: dict[str, Any], phu: float = 1.0) -> int:
+    """Số lần cắt ít nhất nếu phủ được `phu` mặt bàn; phu = 1 là cận dưới chắc chắn."""
     lop = cd["max_lop"] // 2 * 2 if cd["lop_chan"] else cd["max_lop"]
-    mot_lan = min(cd["kho_mm"] * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) / min(dien_tich_bo(s["pieces"]) for s in sizes), cd["max_bo"]) * lop
+    mot_lan = min(phu * cd["kho_mm"] * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) / min(dien_tich_bo(s["pieces"]) for s in sizes), cd["max_bo"]) * lop
     dt = sum(s["sets"] * dien_tich_bo(s["pieces"]) for s in sizes)
-    return max(1, math.ceil(dt / (cd["kho_mm"] * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) * lop) - 1e-9),
+    return max(1, math.ceil(dt / (phu * cd["kho_mm"] * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) * lop) - 1e-9),
                math.ceil(sum(s["sets"] for s in sizes) / max(mot_lan, 1e-9) - 1e-9))
 
 
