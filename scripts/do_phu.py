@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+import re
 import subprocess
 import sys
 import tempfile
@@ -77,7 +78,7 @@ def kiem(W, dat, goc, can, che_do):
 
 def chay(lenh, W, sd, che_do, giay, luong, hat):
     vao = {"W": W, "huong": che_do, "sizes": [{"size": n, "sets": k, "pieces": ps} for n, k, ps in sd]}
-    mt = dict(os.environ)
+    mt = dict(os.environ, SASTAT="1")
     while "=" in lenh[0]:  # TEN=giá_trị đứng trước tên chương trình: biến môi trường
         k, _, v = lenh[0].partition("=")
         mt[k], lenh = v, lenh[1:]
@@ -104,7 +105,9 @@ def chay(lenh, W, sd, che_do, giay, luong, hat):
     can = Counter({f"{n}|{p['id']}": k * p["quantity"] for n, k, ps in sd for p in ps})
     dai, ok, khe = kiem(W, [(f"{p['size']}|{p['piece_id']}", p) for p in ra["placements"]], goc, can, che_do)
     A = sum(k * p["quantity"] * dien_tich(p) for _, k, ps in sd for p in ps)
-    return {"dens": 100 * A / (dai * W), "ok": ok, "wall": dt, "len": dai, "khe": khe, "n": len(ra["placements"])}
+    hang = [tuple(map(float, x)) for x in re.findall(r"hàng ([\d.]+), thêm \d+ mảnh nhỏ: ([\d.]+)", r.stderr)]
+    return {"dens": 100 * A / (dai * W), "ok": ok, "wall": dt, "len": dai, "khe": khe, "n": len(ra["placements"]),
+            "hang": min((x for x, _ in hang), default=""), "chen": min((y for _, y in hang), default="")}
 
 
 def cac_don(thu_muc, tap, ho, dung_duoc):
@@ -143,7 +146,7 @@ def main():
     i, n = map(int, o.manh.split("/"))
     with open(o.ra, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow("ten,id,ho,L,mode,cfg,seed,sec,thr,n,len,dens,ok,khe,wall".split(","))
+        w.writerow("ten,id,ho,L,mode,cfg,seed,sec,thr,n,len,dens,ok,khe,wall,hang,chen".split(","))
         for p, d, L, h in viec[i::n]:
             W, sd = so_do(d, rap_cat, L, p.get("tran", 400))
             cfg, c, giay, luong = p["cau_hinh"], p["che_do"], p.get("giay", 60), p.get("luong", 4)
@@ -151,7 +154,7 @@ def main():
             random.Random(f"{d['id']}{L}{c}{h}").shuffle(thu_tu)
             for t in thu_tu:
                 r = chay(cfg[t].split(), W, sd, c, giay, luong, h)
-                w.writerow([p["ten"], d["id"], p.get("ho", "btc"), L, c, t, h, giay, luong, r.get("n"), r.get("len"), round(r["dens"], 3), r["ok"], r.get("khe"), round(r["wall"], 1)])
+                w.writerow([p["ten"], d["id"], p.get("ho", "btc"), L, c, t, h, giay, luong, r.get("n"), r.get("len"), round(r["dens"], 3), r["ok"], r.get("khe"), round(r["wall"], 1), r.get("hang", ""), r.get("chen", "")])
                 f.flush()
                 print(p["ten"], d["id"], c, L, t, round(r["dens"], 2), r["ok"], r.get("loi", ""), flush=True)
 
