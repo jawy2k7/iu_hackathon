@@ -62,17 +62,19 @@ struct Problem {
   std::vector<Row> rows;
   std::vector<double> x;  // 3n + 1
   int n = 0;
-  const std::vector<char>* fix = nullptr;
-  int kind(int i) const { return i >= 0 && fix ? (*fix)[i] : 0; }
   std::vector<size_t> nearb;  // đệm của pair_rows (tránh cấp phát lại)
+  const std::vector<char>* fix = nullptr;
+
+  int side(int i) const { return fix && i >= 0 ? (*fix)[i] : 0; }
 
   void push(Row r) {
-    for (auto [who, a] : {std::pair<int*, double*>{&r.i, r.ai}, {&r.j, r.aj}}) {
-      const int k = kind(*who);
-      if (k == 0) continue;
-      if (k == 2) r.ap += a[0];  // dời theo P
-      a[0] = a[1] = a[2] = 0;
-      *who = -1;
+    if (const int s = side(r.i)) {  // mảnh cố định không có biến; mảnh bên phải dời đúng bằng dP
+      if (s == 2) r.ap += r.ai[0];
+      r.i = -1;
+    }
+    if (const int s = side(r.j)) {
+      if (s == 2) r.ap += r.aj[0];
+      r.j = -1;
     }
     double s = r.ap * r.ap * inv_mp;
     for (int k = 0; k < 3; ++k) s += (r.i >= 0 ? r.ai[k] * r.ai[k] : 0.0) + (r.j >= 0 ? r.aj[k] * r.aj[k] : 0.0);
@@ -110,7 +112,6 @@ struct Problem {
 
   // Ràng buộc giữa thân i và thân j dịch thêm s*P theo x.
   void pair_rows(int i, int j, int s, double P, double reach, bool rot, bool repair = false) {
-    if (kind(i) != 0 && kind(i) == kind(j)) return;
     const Body &A = body[i], &B = body[j];
     const double sh = s * P;
     const double G = kGap + kSlack + A.r + B.r;
@@ -198,7 +199,7 @@ struct Problem {
 
   // sgn * tọa độ(ax) + ap*dP >= -slack cho các đỉnh sát vách.
   void wall_rows(int i, int ax, double sgn, double lim, double ap, double reach, bool rot) {
-    if (kind(i) != 0) return;
+    if (side(i)) return;
     const Body& A = body[i];
     for (const Vec& v : A.pts) {
       const double sl = sgn * ((ax ? v.y : v.x) - lim) - A.r;
@@ -250,7 +251,7 @@ struct Problem {
 
 }  // namespace
 
-bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
+bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<char>* fix) {
   if (T.items.empty() || (T.n_pairs() > 0 && np.limit <= 0)) return false;
   const Instance& inst = T.inst();
   const int n = static_cast<int>(T.items.size());
@@ -262,7 +263,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
   double bestP = dirty ? np.limit : P0, tr = np.tr;
   Problem q;
   q.n = n;
-  q.fix = np.fix;
+  q.fix = fix;
   q.inv_mp = 1.0 / np.p_mass;
   Layout C(inst, P0);
   C.periodic = T.periodic;
@@ -274,7 +275,8 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     q.rows.clear();
     for (const Item& it : cur) q.body.push_back(make_body(T, it));
     for (int i = 0; i < n; ++i) {
-      for (int j = i + 1; j < n; ++j) q.pair_rows(i, j, 0, P, reach, rot, repair);
+      for (int j = i + 1; j < n; ++j)
+        if (!q.side(i) || q.side(i) != q.side(j)) q.pair_rows(i, j, 0, P, reach, np.rotate, repair);
       if (T.periodic)
         for (int j = 0; j < n; ++j)
           if (j != i) {
@@ -288,7 +290,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
       }
     }
     for (int i = 0; i < n; ++i) {  // vùng tin cậy và giới hạn canh sợi
-      if (q.kind(i) != 0) continue;
+      if (q.side(i)) continue;
       const PieceType& t = inst.types[cur[i].type];
       const double R = q.body[i].R;
       const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);
@@ -315,7 +317,11 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (949 lượt đo: không ca nào vượt 0,1 mm rồi lại đạt).
     const double w = q.solve(np.sweeps, repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity());
     for (int i = 0; i < n; ++i) {
-      cur[i].pose.x += q.kind(i) == 2 ? q.x[3 * n] : q.x[3 * i];
+      if (q.side(i)) {
+        if (q.side(i) == 2) cur[i].pose.x += q.x[3 * n];
+        continue;
+      }
+      cur[i].pose.x += q.x[3 * i];
       cur[i].pose.y += q.x[3 * i + 1];
       const PieceType& t = inst.types[cur[i].type];
       if (rot && !t.circle) {
@@ -334,9 +340,8 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     std::vector<Item> w = cur;
     Placed g;
     double x1 = 0;
-    for (size_t i = 0; i < w.size(); ++i) {
-      if (q.kind(static_cast<int>(i)) != 0) continue;
-      Item& it = w[i];
+    for (Item& it : w) {
+      if (q.side(static_cast<int>(&it - w.data()))) continue;
       transform_shape(inst.types[it.type], it.pose, g);
       if (g.box.y0 < kEdge || g.box.y1 > inst.W - kEdge) return false;
       if (T.periodic) {
