@@ -64,6 +64,7 @@ struct Problem {
   int n = 0;
   const std::vector<char>* fix = nullptr;
   int kind(int i) const { return i >= 0 && fix ? (*fix)[i] : 0; }
+  std::vector<size_t> nearb;  // đệm của pair_rows (tránh cấp phát lại)
 
   void push(Row r) {
     for (auto [who, a] : {std::pair<int*, double*>{&r.i, r.ai}, {&r.j, r.aj}}) {
@@ -121,7 +122,7 @@ struct Problem {
     const double gr = G + reach;
     const size_t first = rows.size();
     nrms.clear();
-    std::vector<size_t> nearb;
+    nearb.clear();
     for (size_t v = 0; v < nb; ++v) {
       const Box e{B.eb[v].x0 + sh, B.eb[v].y0, B.eb[v].x1 + sh, B.eb[v].y1};
       if (boxes_overlap(inflate(A.box, gr), e)) nearb.push_back(v);

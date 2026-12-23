@@ -1,0 +1,45 @@
+# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản 23/12, sau vòng cải tiến cuối). Tải ở mục Artifacts của lần chạy.
+name: Goi Windows
+
+on:
+  push:
+    branches: [ghep-hai-ban]
+    paths: [.github/workflows/goi-windows.yml, ke_hoach/goi_windows.py]
+
+permissions:
+  contents: read
+
+jobs:
+  goi:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Dựng lõi xếp
+        run: |
+          sh solver_cpp/build.sh
+          ls -l solver_cpp/bin
+      - name: Lấy Python độc lập và thư viện
+        run: |
+          export UV_PYTHON_INSTALL_DIR="$(cygpath -m "$RUNNER_TEMP")/py"
+          uv python install 3.13
+          P="$(ls -d "$UV_PYTHON_INSTALL_DIR"/cpython-3.13.*-windows* | head -1)"
+          uv export --frozen --no-dev --no-emit-project --no-hashes -o "$RUNNER_TEMP/yc.txt" >/dev/null
+          grep -E "^(ezdxf|ortools|numpy|pandas|protobuf|absl-py|fonttools|pyparsing|typing-extensions|python-dateutil|six|tzdata|immutabledict)==" "$RUNNER_TEMP/yc.txt" > "$RUNNER_TEMP/yc2.txt"
+          cat "$RUNNER_TEMP/yc2.txt"
+          uv pip install --python "$P/python.exe" --break-system-packages -r "$RUNNER_TEMP/yc2.txt"
+          echo "PY_GOC=$P" >> "$GITHUB_ENV"
+      - name: Gom thành một thư mục
+        run: PYTHONUTF8=1 "$PY_GOC/python.exe" ke_hoach/goi_windows.py "$(cygpath -m "$RUNNER_TEMP")/goi" "$PY_GOC"
+      - name: Chạy thử như người dùng
+        run: PYTHONUTF8=1 "$PY_GOC/python.exe" tests/thu_goi_windows.py "$(cygpath -m "$RUNNER_TEMP")/goi/KeHoachCat"
+      - name: Chạy test của phần kế hoạch cắt
+        run: PYTHONUTF8=1 "$PY_GOC/python.exe" -m unittest tests.test_ke_hoach tests.test_dxf_plt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KeHoachCat-Windows
+          path: ${{ runner.temp }}/goi
