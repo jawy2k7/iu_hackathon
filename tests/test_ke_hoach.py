@@ -65,6 +65,13 @@ class ChiaDon(unittest.TestCase):
         self.assertLessEqual(k.vai, 1.01 * sum(a * b for a, b in zip(can, dai)) * 10000 / (10000 - HAO_MM))
 
 
+    def test_nguong_them_ban_ve(self) -> None:
+        """Đơn chia đều chỉ cần một bản vẽ; ngưỡng 0 % thì chọn cách ít vải nhất."""
+        kh = cac_ke_hoach([100, 200, 100], [130.0, 137.0, 145.0], 6000, 12, 2, 1.0)
+        self.assertEqual(len(chon(kh).lop), 1)
+        self.assertEqual(chon(kh, 0).vai, min(k.vai for k in kh.values()))
+
+
 class XepThat(unittest.TestCase):
     """Cả quy trình với lõi C++."""
 

@@ -5,6 +5,7 @@ Yêu cầu (JSON), giống đơn của src/so_do.py nhưng ghi `can` (tổng s�
      "sizes": [{"size": "S", "can": 100, "pieces": [...]}]}
 max_L: chiều dài bàn cắt (mm, mặc định 10000). max_lop: số lớp tối đa một lần trải (bỏ trống: không giới hạn).
 du_toi_da: % bộ cắt dư tối đa trên tổng đơn (mặc định 3). max_ban_ve: số bản vẽ khác nhau tối đa (mặc định 3).
+tiet_kiem_toi_thieu: chỉ thêm một bản vẽ khi bớt được hơn chừng này % vải (mặc định 1).
 Không bao giờ cắt thiếu cỡ nào.
 
 Cách làm: ước lượng chiều dài bản vẽ bằng `hao + diện tích / (W * độ phủ)`, dò số lớp của từng bản để tổng vải ít nhất,
@@ -28,7 +29,7 @@ from typing import Any
 from src.so_do import HUONG, _loai_manh, giai
 
 HAO_MM = 60.0       # vải mất ở hai đầu một bản vẽ (ước lượng, chỉ dùng để so các kế hoạch)
-DANG_THEM = 0.005   # chỉ thêm một bản vẽ khi tiết kiệm được ít nhất chừng này tổng vải
+DANG_THEM = 1.0     # %: chỉ thêm bản vẽ khi tiết kiệm được hơn chừng này tổng vải (mỗi lần cắt đều tốn công)
 BEAM = 24
 
 
@@ -157,10 +158,10 @@ def cac_ke_hoach(can: list[int], dai: list[float], max_L: float, du: int, max_ba
     return ra
 
 
-def chon(kh: dict[int, KeHoach]) -> KeHoach:
-    """Ít bản vẽ nhất trong các kế hoạch tốn không quá `DANG_THEM` so với kế hoạch ít vải nhất."""
+def chon(kh: dict[int, KeHoach], dang_them: float = DANG_THEM) -> KeHoach:
+    """Ít bản vẽ nhất trong các kế hoạch tốn không quá `dang_them` % so với kế hoạch ít vải nhất."""
     it = min(k.vai for k in kh.values())
-    return next(kh[k] for k in sorted(kh) if kh[k].vai <= it * (1 + DANG_THEM))
+    return next(kh[k] for k in sorted(kh) if kh[k].vai <= it * (1 + dang_them / 100))
 
 
 def don_ban_ve(yc: dict[str, Any], bo: tuple[int, ...]) -> dict[str, Any]:
@@ -174,10 +175,10 @@ def lap(yc: dict[str, Any], time_s: float = 290.0, threads: int = 0, nest: str |
     t0 = time.monotonic()
     W, max_L = float(yc["W"]), float(yc.get("max_L") or 10000)
     max_lop, max_ban = int(yc.get("max_lop") or 0), int(yc.get("max_ban_ve") or 3)
-    phan_du = float(yc.get("du_toi_da", 3.0))
+    phan_du, dang_them = float(yc.get("du_toi_da", 3.0)), float(yc.get("tiet_kiem_toi_thieu", DANG_THEM))
     if yc.get("huong", "moi_bo") not in HUONG:
         raise ValueError(f"huong phải là một trong {HUONG}")
-    if any(not isinstance(c["can"], int) or c["can"] < 0 for c in yc["sizes"]) or phan_du < 0 or max_lop < 0 or max_ban < 1:
+    if any(not isinstance(c["can"], int) or c["can"] < 0 for c in yc["sizes"]) or min(phan_du, dang_them, max_lop) < 0 or max_ban < 1:
         raise ValueError("số bộ cần may, % dư, số lớp phải là số không âm; số bản vẽ ít nhất là 1")
     yc = {**yc, "sizes": [c for c in yc["sizes"] if c["can"]]}
     if not yc["sizes"]:
@@ -197,7 +198,7 @@ def lap(yc: dict[str, Any], time_s: float = 290.0, threads: int = 0, nest: str |
         kh = cac_ke_hoach(can, dai, max_L, du, max_ban, min(2.0, 0.02 * time_s))
         if not kh:
             raise ValueError(goi_y(can, dai, max_L, max_ban, phan_du))
-        k = chon(kh)
+        k = chon(kh, dang_them)
         # Xếp nhanh trước để chắc chắn từng bản nằm gọn trên bàn cắt; bản nào quá dài thì hạ độ phủ ước lượng và chia lại
         nhanh = [giai(don_ban_ve(yc, b), max(2.0, 0.1 * time_s / len(k.lop)), threads, nest=nest) for b in k.bo]
         qua = max(r["length"] for r in nhanh) / max_L
