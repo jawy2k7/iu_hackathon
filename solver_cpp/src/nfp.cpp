@@ -136,7 +136,7 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
 
 }  // namespace
 
-Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost) {
+Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root) {
   Poly nb(b);
   for (Vec& v : nb) v = {-v.x, -v.y};
   for (const auto& [p, q] : border_of(convolution(a, nb))) {
@@ -213,13 +213,78 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost) {
         c.c11 = corner_cost(i + 1, j + 1);
       }
     }
+  make_slices();
+}
+
+void Nfp::make_slices() {
+  constexpr double g = 1.0;
+  double lo[2] = {1e300, 1e300}, hi[2] = {-1e300, -1e300};
+  for (const Edge& e : edges_) {
+    lo[0] = std::min({lo[0], e.ax, e.bx});
+    hi[0] = std::max({hi[0], e.ax, e.bx});
+    lo[1] = std::min({lo[1], e.ay, e.by});
+    hi[1] = std::max({hi[1], e.ay, e.by});
+  }
+  double deepest = 1.0;
+  std::vector<double> cross_at;
+  std::vector<std::array<double, 2>> iv;
+  for (int axis = 0; axis < 2; ++axis) {
+    const int o = 1 - axis;
+    s0_[axis] = lo[o] - g;
+    sinv_[axis] = (kSlices - 1) / (hi[o] - lo[o] + 2 * g);
+    for (int k = 0; k < kSlices; ++k) {
+      start_.push_back(static_cast<uint16_t>(span_.size()));
+      const double at = s0_[axis] + k / sinv_[axis];
+      cross_at.clear();
+      iv.clear();
+      for (const Edge& e : edges_) {
+        const double pa = axis == 0 ? e.ax : e.ay, pb = axis == 0 ? e.bx : e.by;    // dọc đường cắt
+        const double qa = (axis == 0 ? e.ay : e.ax) - at, qb = (axis == 0 ? e.by : e.bx) - at;
+        if ((qa > 0) != (qb > 0)) cross_at.push_back(pa - qa * (pb - pa) / (qb - qa));
+        if (std::min(qa, qb) >= g || std::max(qa, qb) <= -g) continue;
+        // giao của đường cắt với dải rộng g quanh cạnh: hai hình tròn đầu mút và hình chữ nhật ở giữa
+        double a = 1e300, b = -1e300;
+        for (const auto& [p, q] : {std::pair{pa, qa}, std::pair{pb, qb}})
+          if (std::fabs(q) < g) {
+            const double r = std::sqrt(g * g - q * q);
+            a = std::min(a, p - r);
+            b = std::max(b, p + r);
+          }
+        const double dp = pb - pa, dq = qb - qa, len = std::sqrt(dp * dp + dq * dq);
+        for (double sg : {-1.0, 1.0}) {  // hai cạnh dài của hình chữ nhật
+          const double op = -sg * g * dq / len, oq = sg * g * dp / len;
+          const double ra = qa + oq, rb = qb + oq;
+          if ((ra > 0) != (rb > 0)) {
+            const double x = pa + op - ra * dp / dq;
+            a = std::min(a, x);
+            b = std::max(b, x);
+          }
+        }
+        if (a <= b) iv.push_back({a, b});
+      }
+      std::sort(cross_at.begin(), cross_at.end());
+      for (size_t c = 0; c + 1 < cross_at.size(); c += 2) iv.push_back({cross_at[c], cross_at[c + 1]});
+      std::sort(iv.begin(), iv.end());
+      const double edge = std::min(k, kSlices - 1 - k) / sinv_[axis];
+      for (size_t c = 0; c < iv.size();) {
+        double a = iv[c][0], b = iv[c][1];
+        for (++c; c < iv.size() && iv[c][0] <= b; ++c) b = std::max(b, iv[c][1]);
+        span_.push_back({static_cast<float>(a), static_cast<float>(b)});
+        deepest = std::max(deepest, std::min(edge, 0.5 * (b - a)));
+      }
+    }
+    start_.push_back(static_cast<uint16_t>(span_.size()));
+  }
+  float top = 0;
+  for (const Cell& c : cells_) top = std::max(top, c.c00);
+  scale_ = static_cast<float>((root_ ? std::sqrt(top) : top) / deepest);
 }
 
 struct NfpTable::Shapes {
   std::vector<AxisTemplate> t;
 };
 
-NfpTable::NfpTable(std::unique_ptr<Shapes> shapes) : n_(shapes->t.size()), shapes_(std::move(shapes)), view_(n_ * n_) {
+NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root) : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_) {
   for (size_t a = 0; a < n_; ++a)
     for (size_t b = 0; b < a; ++b) view_[a * n_ + b].sign = -1;
 }
@@ -243,12 +308,13 @@ const Nfp& NfpTable::make(int a, int b) const {
     pb.oy = ty;
     pb.box = {bb.x0 + tx, bb.y0 + ty, bb.x1 + tx, bb.y1 + ty};
   };
+  const double k_size = root_ ? pair_size(pa, pb) : 1.0;
   auto build = [&]() -> std::unique_ptr<const Nfp> {
     if (built_.fetch_add(1) >= kMaxPairs) return std::make_unique<const Nfp>();
     auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty) {
       shift(tx, ty);
-      return overlap_proxy(pa, pb, kGap);
-    });
+      return k_size * overlap_proxy(pa, pb, kGap);
+    }, root_);
     pa.box = ba;
     for (int k = 1; k <= 64; ++k) {  // tự đối chiếu với phép thử trực tiếp ở các điểm rải đều
       const double u = k * 0.7548776662466927, v = k * 0.5698402909980532;
@@ -267,7 +333,26 @@ const Nfp& NfpTable::make(int a, int b) const {
   return *p;
 }
 
-void attach_nfp(Instance& inst) {
+namespace {
+double hull_area(const Poly& p) {
+  Poly q = p, h;
+  std::sort(q.begin(), q.end(), [](Vec a, Vec b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+  for (int pass = 0; pass < 2; ++pass) {  // nửa dưới rồi nửa trên
+    const size_t base = h.size();
+    for (const Vec& v : q) {
+      while (h.size() >= base + 2 && cross(h.back() - h[h.size() - 2], v - h.back()) <= 0) h.pop_back();
+      h.push_back(v);
+    }
+    h.pop_back();
+    std::reverse(q.begin(), q.end());
+  }
+  double s = 0;
+  for (size_t k = 0; k < h.size(); ++k) s += cross(h[k], h[(k + 1) % h.size()]);
+  return 0.5 * s;
+}
+}  // namespace
+
+void attach_nfp(Instance& inst, bool root) {
   auto shapes = std::make_unique<NfpTable::Shapes>();
   std::vector<AxisTemplate*> owner;
   for (PieceType& t : inst.types) {
@@ -275,11 +360,12 @@ void attach_nfp(Instance& inst) {
     for (int r = 0; r < 4; ++r) {
       if (!t.fit_axis[r]) continue;
       t.axis[r].nfp.reset();
+      t.axis[r].hull = hull_area(t.axis[r].pts);
       owner.push_back(&t.axis[r]);
       shapes->t.push_back(t.axis[r]);
     }
   }
-  const auto table = std::make_shared<const NfpTable>(std::move(shapes));
+  const auto table = std::make_shared<const NfpTable>(std::move(shapes), root);
   for (size_t k = 0; k < owner.size(); ++k) {
     owner[k]->nfp = table;
     owner[k]->nfp_id = static_cast<int>(k);

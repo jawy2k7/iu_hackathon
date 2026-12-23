@@ -27,6 +27,7 @@ struct AxisTemplate {
   Box box{};
   std::shared_ptr<const NfpTable> nfp;  // vùng va chạm tính sẵn với các khuôn cùng bảng (không có: thử trực tiếp)
   int nfp_id = -1;
+  double hull = 0;  // diện tích bao lồi (attach_nfp điền)
 };
 
 struct PieceType {

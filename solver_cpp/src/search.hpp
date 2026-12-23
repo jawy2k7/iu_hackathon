@@ -69,6 +69,9 @@ struct SearchParams {
   int disrupt_every = 3;       // failures at minimum step between two disruptions
   int pool_tries = 20;         // >0: a failed separation at minimum step keeps working at that length (persist)
   bool ruin_lns = false;       // true: alternate vertical-band ruin-and-recreate inside persist() (enabled on portfolio slots)
+  int scan_lines = 0;          // > 0: tìm chỗ bằng cách quét chừng này đường thẳng trên NFP, thay các mẫu ngẫu nhiên
+  int scan_top = 2;            // số vị trí thử thật trên mỗi đường
+  int scan_focused = 0;        // số mẫu ngẫu nhiên quanh vị trí tốt nhất, thử thêm sau khi quét
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
   int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại
@@ -135,6 +138,7 @@ class Searcher {
   bool persist(Layout& T);
   bool nen(Layout& T, Deadline dl, double limit = 0);
   void move_item(Layout& L, int i);
+  bool scan_move(Layout& L, int i, Pose& best, double& best_c);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);
 };

@@ -636,8 +636,12 @@ struct Opts {
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
   int nfp = 1;            // tính sẵn vùng va chạm từng cặp mảnh (0: thử va chạm trực tiếp như cũ)
   int check_nfp = 0;      // > 0: chỉ so phép thử NFP với phép thử trực tiếp ở chừng này vị trí ngẫu nhiên
+  int scan = -1;          // số đường quét trên NFP mỗi lần tìm chỗ (0: lấy mẫu ngẫu nhiên như cũ; < 0: tự chọn)
+  int scan_top = 2, scan_near = 0;  // xem SearchParams
+  int few = 0;            // đơn có không quá chừng này mảnh: nửa số luồng xếp thẳng cả đơn, không lặp khối
+  int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
-  int nen_win = -1;       // 1: khi ép từng đoạn cũng gỡ chồng bằng QP (0: tắt; < 0: chỉ bật cho moi_bo, chế độ đã đo)
+  int nen_win = 0;        // 1: khi ép từng đoạn cũng gỡ chồng bằng QP (tắt: không giúp thêm từ khi có --phat-can)
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
 
@@ -719,6 +723,10 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   apply_config(config_index("fine"), pp, P);
   P.nen = a.nen;
   P.sep_no_improve = a.ni;
+  // Quét 3 đường: mot_chieu +0,75 +- 0,32, moi_bo +0,20 +- 0,21 điểm (8 đơn kiểm x 2 hạt giống, 40 giây, 4 luồng).
+  P.scan_lines = a.scan >= 0 ? a.scan : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 3 : 0);
+  P.scan_top = a.scan_top;
+  P.scan_focused = a.scan_near;
   if (o.dir != Dir::TuDo) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
   preprocess(inst, pp);
   if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
@@ -732,8 +740,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
 
   if (a.nfp && o.dir != Dir::TuDo) {
-    attach_nfp(inst);
-    attach_nfp(pr.inst);
+    const bool root = a.root >= 0 ? a.root > 0 : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
+    attach_nfp(inst, root);
+    attach_nfp(pr.inst, root);
   }
   if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
 
@@ -744,11 +753,14 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   whole.block = o.sets;
   whole.rest.assign(o.sets.size(), 0);
   const double est_len = total / (0.8 * inst.W);
+  long long n_items = 0;
+  for (const TypeInfo& t : o.info) n_items += (t.down ? 0LL : 1LL) * t.per_set * o.sets[t.size];
+  const bool few = n_items <= a.few;
   std::vector<const Plan*> jobs;
   for (int k = 0; k < threads; ++k) {
     // Đơn ngắn: xếp thẳng cả đơn cũng tốt, nên cho cách "không lặp" nhiều luồng hơn.
-    const bool direct = plans.empty() || (est_len < 2.0 * a.target ? k % 2 == 1 : false);
-    jobs.push_back(direct ? &whole : &plans[static_cast<size_t>(k) % plans.size()]);
+    const bool direct = plans.empty() || ((est_len < 2.0 * a.target || few) && k % 2 == 1);
+    jobs.push_back(direct ? &whole : &plans[static_cast<size_t>(few ? k / 2 : k) % plans.size()]);
   }
   const Deadline dl1 = after(a.build * left_s(dl));
   std::vector<Start> starts;
@@ -792,7 +804,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
-  // Mới đo ở hai chế độ khóa góc: +0,18 +- 0,08 điểm (8 đơn chưa dùng để chỉnh x 2 chế độ x 2 hạt giống).
+  // Ép 20 giây từ cùng xuất phát: +0,18 +- 0,08 điểm; chạy cả lượt 75 giây, 8 luồng: 0,00 +- 0,06 (không thấy lợi).
   const double win = a.win >= 0 ? a.win : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 0.5 : 0.0);
   if (win > 0) {
     Marker M;
@@ -810,7 +822,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     Q.pool_tries = a.win_pool;
     Q.sep_no_improve = a.win_ni;
     Q.sep_strikes = a.win_strikes;
-    Q.nen_win = a.nen >= 2 && (a.nen_win < 0 ? o.dir == Dir::MoiBo : a.nen_win > 0);
+    Q.nen_win = a.nen >= 2 && a.nen_win > 0;
     const Deadline dw = after(win * left_s(dl));
     const WindowOpts O{a.win_lo * longest, a.win_hi * longest, a.step_mm, a.win_end};
     parallel([&](int k) {
@@ -887,6 +899,11 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--ni") a.ni = std::atoi(val());
     else if (k == "--nfp") a.nfp = std::atoi(val());
     else if (k == "--thu-nfp") a.check_nfp = std::atoi(val());
+    else if (k == "--quet") a.scan = std::atoi(val());
+    else if (k == "--phat-can") a.root = std::atoi(val());
+    else if (k == "--quet-top") a.scan_top = std::atoi(val());
+    else if (k == "--quet-gan") a.scan_near = std::atoi(val());
+    else if (k == "--it-manh") a.few = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;

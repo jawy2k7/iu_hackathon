@@ -1,6 +1,7 @@
 // Placed items, exact collision tests with the 1 mm kerf, overlap proxy, spatial grid and the
 // incremental collision graph used by the local search.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -102,7 +103,10 @@ double overlap_proxy(const Placed& a, const Placed& b, double g,
                      double limit = std::numeric_limits<double>::infinity());
 
 // Độ chồng của một cặp: 0 nếu cách nhau ít nhất g = kGap, ngược lại > 0. Cặp có NFP thì tra một lần được cả hai.
-double pair_cost(const Placed& a, const Placed& b, double limit = std::numeric_limits<double>::infinity());
+// root: phạt bằng sqrt(độ chồng * pair_size) như sparrow, thay cho độ chồng.
+constexpr double kNoLimit = std::numeric_limits<double>::infinity();
+double pair_cost(const Placed& a, const Placed& b, double limit = kNoLimit, bool root = false);
+double pair_size(const Placed& a, const Placed& b);  // trung bình nhân diện tích bao lồi, đơn vị 100 cm2
 
 class Grid {
  public:
@@ -145,6 +149,9 @@ class Layout {
   int add(int type, const Pose& p, const Placed& g);
   void set_pose(int i, const Pose& p, const Placed& g);
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
+  // Các vị trí ít chồng nhất khi trượt mảnh i (khuôn tm) dọc trục `axis` trong [lo, hi], trục kia giữ ở `at`.
+  // Ước lượng bằng lát cắt NFP; trả về số vị trí (tối đa k), tốt nhất đứng đầu.
+  int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const;
   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }
@@ -164,6 +171,7 @@ class Layout {
   bool use_grid_ = false;
   // Cho phép tra NFP theo lô: chỉ số khuôn (-1: thử trực tiếp) và độ dời của từng mảnh, để liền nhau.
   const NfpTable* tab_ = nullptr;
+  bool root_ = false;  // hàm phạt kiểu căn bậc hai (NfpTable::root)
   std::vector<int> nid_;
   std::vector<double> ox_, oy_;
   std::vector<float> bx0_, by0_, bx1_, by1_;  // flat AABB arrays for fast L1-cache scan when N <= kFlatScanLimit
@@ -178,6 +186,14 @@ class Layout {
   mutable Placed img_;    // periodic image of a candidate
   double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
 
+  struct Near {
+    int j;
+    const Nfp* f;
+    double s, cut, move;
+  };
+  mutable std::vector<Near> near_;                 // bộ nhớ tạm của line_minima
+  mutable std::vector<std::array<double, 2>> bin_;  // tổng hệ số (dốc, chặn) của các đoạn thẳng bắt đầu trong ô
+  mutable std::vector<double> cand_x_;
   void invalidate_row_w() const;
   void prepare_row_w(int i) const;
   void set_box(int i, const Placed& g);

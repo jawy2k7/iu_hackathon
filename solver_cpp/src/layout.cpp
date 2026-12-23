@@ -246,7 +246,25 @@ bool conflict(const Placed& a, const Placed& b, double g) {
   return poles_touch(a, b, g) || poly_poly(a, b, g);
 }
 
-double pair_cost(const Placed& a, const Placed& b, double limit) {
+double pair_size(const Placed& a, const Placed& b) {
+  auto size = [](const Placed& p) {
+    if (p.circle) return kPi * p.r * p.r;
+    return p.tmpl && p.tmpl->hull > 0 ? p.tmpl->hull : 0.7 * (p.box.x1 - p.box.x0) * (p.box.y1 - p.box.y0);
+  };
+  return 1e-4 * std::sqrt(size(a) * size(b));
+}
+
+namespace {
+// Cặp không có NFP: thử trực tiếp, cùng thang đo với các cặp có NFP.
+double direct_cost(const Placed& a, const Placed& b, double limit, bool root) {
+  if (!conflict(a, b, kGap)) return 0.0;
+  if (!root) return overlap_proxy(a, b, kGap, limit);
+  const double k = pair_size(a, b);
+  return std::sqrt(k * overlap_proxy(a, b, kGap, limit * limit / k));
+}
+}  // namespace
+
+double pair_cost(const Placed& a, const Placed& b, double limit, bool root) {
   if (a.tmpl && b.tmpl && a.tmpl->nfp && a.tmpl->nfp == b.tmpl->nfp) {
     const int ia = a.tmpl->nfp_id, ib = b.tmpl->nfp_id;
     double tx = b.ox - a.ox, ty = b.oy - a.oy;
@@ -255,15 +273,15 @@ double pair_cost(const Placed& a, const Placed& b, double limit) {
       ty = -ty;
     }
     const Nfp& f = ia <= ib ? a.tmpl->nfp->get(ia, ib) : a.tmpl->nfp->get(ib, ia);
-    if (!f.ok()) return conflict(a, b, kGap) ? overlap_proxy(a, b, kGap, limit) : 0.0;
+    if (!f.ok()) return direct_cost(a, b, limit, root);
     float u, v;
     const Nfp::Cell* c = f.locate(tx, ty, u, v);
     if (!c) return 0.0;
-    if (c->n == 0) return c->in ? c->cost(u, v) : 0.0;
+    if (c->n == 0) return c->in ? f.cost(*c, u, v) : 0.0;
     const int r = f.near_edge(*c, tx, ty, u, v, kGap);
-    return r == 0 || (r < 0 && !poly_poly(a, b, kGap)) ? 0.0 : c->cost(u, v);
+    return r == 0 || (r < 0 && !poly_poly(a, b, kGap)) ? 0.0 : f.cost(*c, u, v);
   }
-  return conflict(a, b, kGap) ? overlap_proxy(a, b, kGap, limit) : 0.0;
+  return direct_cost(a, b, limit, root);
 }
 
 void Grid::init(double max_x, double max_y, double cell) {
@@ -308,6 +326,8 @@ void Grid::erase(int id, const Box& b) {
 }
 
 Layout::Layout(const Instance& inst, double strip_len) : strip(strip_len), inst_(&inst) {
+  for (const PieceType& t : inst.types)
+    for (const AxisTemplate& x : t.axis) root_ = root_ || (x.nfp && x.nfp->root());
   double sum = 0;
   int cnt = 0;
   for (const PieceType& t : inst.types) {
@@ -381,7 +401,7 @@ void Layout::link(int i) {
   const int n = static_cast<int>(items.size());
   images(geo[i], [&](const Placed& a) {  // a pair touching through two images is recorded twice
     auto visit = [&](int j) {
-      const double o = pair_cost(a, geo[j]);
+      const double o = pair_cost(a, geo[j], kNoLimit, root_);
       if (o <= 0) return false;
       coll_[i].push_back({j, o});
       coll_[j].push_back({i, o});
@@ -476,7 +496,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
       const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
       for (int j = 0; j < i; ++j) {
         if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-        const double o = pair_cost(a, geo[j]);
+        const double o = pair_cost(a, geo[j], kNoLimit, root_);
         if (o <= 0) continue;
         coll_[i].push_back({j, o});
         coll_[j].push_back({i, o});
@@ -493,7 +513,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
         const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
         for (int j = 0; j < i; ++j) {
           if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-          const double o = pair_cost(a, geo[j]);
+          const double o = pair_cost(a, geo[j], kNoLimit, root_);
           if (o <= 0) continue;
           coll_[i].push_back({j, o});
           coll_[j].push_back({i, o});
@@ -620,11 +640,106 @@ bool Layout::hits(int i, const Placed& c, F&& f) const {
 
 // Độ chồng của ứng viên với mảnh h.j; 0 nếu không va chạm.
 double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
-  if (!h.nfp) return pair_cost(c, geo[h.j], limit);
-  if (h.cell->n == 0) return h.cell->in ? h.cell->cost(h.u, h.v) : 0.0;
+  if (!h.nfp) return pair_cost(c, geo[h.j], limit, root_);
+  if (h.cell->n == 0) return h.cell->in ? h.nfp->cost(*h.cell, h.u, h.v) : 0.0;
   const double s = tab_->row(c.tmpl->nfp_id)[nid_[h.j]].sign;
   const int r = h.nfp->near_edge(*h.cell, s * (ox_[h.j] - c.ox), s * (oy_[h.j] - c.oy), h.u, h.v, kGap);
-  return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.cell->cost(h.u, h.v);
+  return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.nfp->cost(*h.cell, h.u, h.v);
+}
+
+int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const {
+  prepare_row_w(i);
+  near_.clear();
+  cand_x_.clear();
+  const NfpTable::View* row = tab_->row(tm.nfp_id);
+  const float* b0 = axis == 0 ? by0_.data() : bx0_.data();
+  const float* b1 = axis == 0 ? by1_.data() : bx1_.data();
+  const std::vector<double>&op = axis == 0 ? oy_ : ox_, &ol = axis == 0 ? ox_ : oy_;
+  const double t0 = axis == 0 ? tm.box.y0 : tm.box.x0, t1 = axis == 0 ? tm.box.y1 : tm.box.x1;
+  const int n = static_cast<int>(items.size());
+  // Bản vẽ tuần hoàn: cộng cả ảnh dời ± chu kỳ. Trục x thì dời khoảng cắt, trục y thì dời vị trí đường cắt.
+  auto collect = [&](double cut) {
+    const float c0 = static_cast<float>(cut + t0 - kGap), c1 = static_cast<float>(cut + t1 + kGap);
+    constexpr int kLane = 8;
+    for (int s = 0; s < n; s += kLane) {
+      const int m = std::min(kLane, n - s);
+      int hit[kLane] = {}, any = 0;
+      if (m == kLane) {
+        for (int q = 0; q < kLane; ++q) hit[q] = -static_cast<int>((b1[s + q] >= c0) & (b0[s + q] <= c1));
+        for (int q = 0; q < kLane; ++q) any |= hit[q];
+        if (!any) continue;
+      } else {
+        for (int q = 0; q < m; ++q) hit[q] = b1[s + q] >= c0 && b0[s + q] <= c1;
+      }
+      for (int q = 0; q < m; ++q) {
+        const int j = s + q;
+        if (!hit[q] || j == i || nid_[j] < 0) continue;
+        const Nfp* f = row[nid_[j]].get();
+        if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
+        __builtin_prefetch(reinterpret_cast<const char*>(f) + 64);
+        near_.push_back({j, f, row[nid_[j]].sign, cut, 0.0});
+      }
+    }
+  };
+  if (periodic && axis == 1) {
+    for (int m = -1; m <= 1; ++m) collect(at + m * strip);
+  } else {
+    collect(at);
+  }
+  // Hàm chồng dọc đường quét là tổng các hình thang; mỗi chỗ gãy cộng (dốc, chặn) vào ô chứa nó rồi cộng dồn.
+  constexpr double kBin = 4.0;
+  const int nb = static_cast<int>((hi - lo) / kBin) + 2;
+  bin_.assign(static_cast<size_t>(nb), {0.0, 0.0});
+  const double off = 1.0 - lo / kBin;
+  auto add = [&](double x, double slope) {
+    const int b = std::max(0, static_cast<int>(x * (1.0 / kBin) + off));
+    if (b >= nb) return;
+    bin_[b][0] += slope;
+    bin_[b][1] -= slope * x;
+  };
+  const int shifts = periodic && axis == 0 ? 1 : 0;
+  for (size_t q = 0; q < near_.size(); ++q) {
+    if (q + 4 < near_.size()) near_[q + 4].f->prefetch_slice(axis, near_[q + 4].s * (op[near_[q + 4].j] - near_[q + 4].cut));
+    const Near& c = near_[q];
+    if (!c.f->ok()) continue;
+    const double w = c.f->scale() * row_w_[c.j];
+    c.f->slice(axis, c.s * (op[c.j] - c.cut), [&](double a, double b, double edge) {
+      const double d = std::min(edge, 0.5 * (b - a));  // sườn lên, đỉnh phẳng, sườn xuống
+      for (int m = -shifts; m <= shifts; ++m) {
+        const double base = ol[c.j] + m * strip, l = c.s > 0 ? base - b : base + a, r = c.s > 0 ? base - a : base + b;
+        if (r < lo || l > hi) continue;
+        add(l, w);
+        add(l + d, -w);
+        add(r - d, -w);
+        add(r, w);
+        if (l >= lo) cand_x_.push_back(l);
+        if (r <= hi) cand_x_.push_back(r);
+      }
+    });
+  }
+  double sl = 0, ic = 0;
+  for (auto& b : bin_) {
+    b[0] = sl += b[0];
+    b[1] = ic += b[1];
+  }
+  cand_x_.push_back(lo);
+  cand_x_.push_back(hi);
+  double best[8];
+  int got = 0;
+  k = std::min(k, 8);
+  for (const double x : cand_x_) {
+    const auto& b = bin_[std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1)];
+    const double val = b[0] * x + b[1];
+    if (got == k && val >= best[k - 1]) continue;
+    int p = got < k ? got++ : k - 1;
+    for (; p > 0 && best[p - 1] > val; --p) {
+      best[p] = best[p - 1];
+      out[p] = out[p - 1];
+    }
+    best[p] = val;
+    out[p] = x;
+  }
+  return got;
 }
 
 double Layout::eval(int i, const Placed& cand, double upper) const {
