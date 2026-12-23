@@ -21,6 +21,7 @@ import subprocess
 import sys
 import threading
 import time
+import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -471,6 +472,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--du-lieu", default=str(Path(__file__).resolve().parent / "runs"), help="nơi lưu các đơn")
     ap.add_argument("--luong", type=int, default=0, help="số luồng cho bộ tính, 0 = mọi nhân")
+    ap.add_argument("--mo", action="store_true", help="mở trình duyệt khi máy chủ sẵn sàng")
     a = ap.parse_args()
     mk = os.environ.get("MAT_KHAU_DEMO", "")
     if a.host not in ("127.0.0.1", "localhost", "::1") and not mk:
@@ -478,11 +480,15 @@ def main() -> None:
     try:
         sv = tao_may_chu(a.host, a.port, Path(a.du_lieu), mk, a.luong)
     except DangDung as e:
+        if a.mo:  # bấm đúp lần nữa khi công cụ đang chạy: chỉ mở lại trang
+            webbrowser.open(f"http://127.0.0.1:{a.port}")
         raise SystemExit(str(e))
     except OSError as e:
         raise SystemExit(f"Không mở được cổng {a.port}: {e.strerror}. Có thể công cụ đang chạy sẵn, thử mở http://{a.host}:{a.port}")
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     print(f"Kế hoạch cắt: http://{a.host}:{a.port}   (Ctrl+C để dừng)", flush=True)
+    if a.mo:
+        threading.Timer(0.5, webbrowser.open, [f"http://127.0.0.1:{a.port}"]).start()
     try:
         sv.serve_forever()
     except KeyboardInterrupt:
