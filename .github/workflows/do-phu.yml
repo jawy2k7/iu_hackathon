@@ -1,0 +1,56 @@
+# Đo độ phủ của `nest so-do` trên đơn Train-v1.1 bằng 20 máy song song: sửa scripts/do_phu_viec.json rồi đẩy lên để chạy.
+# Chỉ chạy trên nhánh claude/day-do-phu. Không dùng secret nào.
+name: Do phu
+
+on:
+  push:
+    branches: [claude/day-do-phu]
+    paths: [scripts/do_phu_viec.json]
+
+permissions:
+  contents: read
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: 50eb6609c9a18c231b98ea09fd407b1d0f5b4042   # mốc so sánh: claude/admiring-ptolemy-usnm4e
+          path: moc
+      - uses: actions/checkout@v7
+        with:
+          ref: 761777f93dee42aeaa516672608bfd24e55606fe   # so-hai-ban: bộ sinh đơn Train-v1.1
+          path: do
+      - name: Dựng hai bản và cài thư viện
+        run: |
+          NATIVE=1 sh solver_cpp/build.sh
+          (cd moc && NATIVE=1 sh solver_cpp/build.sh)
+          pip install --quiet --break-system-packages numpy shapely
+      - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
+        working-directory: do/giac_so_do
+        run: |
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          python3 -m benchmarks.train_v1.sinh_train --ra "$RUNNER_TEMP/dl" --train-dir "$RUNNER_TEMP/bt/train"
+          grep -q "$(sha256sum "$RUNNER_TEMP/dl/MANIFEST.json" | cut -d' ' -f1)" benchmarks/train_v1/KET_QUA.md
+      - name: Đo
+        run: |
+          mkdir -p "$RUNNER_TEMP/ra"
+          lscpu | grep "Model name"
+          python3 scripts/do_phu.py --don "$RUNNER_TEMP/dl/orders" --repo-do do/giac_so_do --viec scripts/do_phu_viec.json \
+            --ra "$RUNNER_TEMP/ra/kq.csv" --manh ${{ matrix.manh }}/20
+      - name: Ghi bảng số vào phần chú thích của lần chạy
+        if: always()
+        run: |
+          echo "::notice title=kq-${{ matrix.manh }}::$(cut -d, -f1,2,4,6-8,12,13 "$RUNNER_TEMP/ra/kq.csv" | tr -d '%\r' | sed -z 's/\n/%0A/g')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ra-${{ matrix.manh }}
+          path: ${{ runner.temp }}/ra

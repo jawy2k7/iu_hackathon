@@ -72,6 +72,7 @@ struct SearchParams {
   int scan_lines = 0;          // > 0: tìm chỗ bằng cách quét chừng này đường thẳng trên NFP, thay các mẫu ngẫu nhiên
   int scan_top = 2;            // số vị trí thử thật trên mỗi đường
   int scan_focused = 0;        // số mẫu ngẫu nhiên quanh vị trí tốt nhất, thử thêm sau khi quét
+  bool swap_trapped = false;   // swap_large: mảnh nhỏ bị mảnh lớn đè thì dời sang chỗ trống vừa để lại
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
   int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại

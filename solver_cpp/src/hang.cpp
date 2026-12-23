@@ -7,7 +7,6 @@
 namespace {
 
 constexpr double kStep = 2.0;   // bước lưới ngang của bảng độ cao (mm); chỉ dùng để dựng, va chạm vẫn thử bằng vector
-constexpr int kLook = 3;        // mỗi mảnh xét chừng này hàng phía dưới
 constexpr int kSamples = 48;    // số cột đo độ cao trên cùng
 constexpr float kNone = -1e9f;
 
@@ -17,11 +16,11 @@ struct Table {
   std::vector<float> w, y0, y1, area;  // khung bao theo gốc mảnh
   std::vector<int> reach;              // số ô mỗi bên của cặp (a, b)
   std::vector<std::vector<float>> up;  // up[a * n + b][ô] = độ cao b trên a
+  std::vector<const float*> mid;       // ô giữa của từng bảng
 
-  float height(int a, int b, float dc) const {  // dc: tâm khung b trừ tâm khung a
-    const size_t k = static_cast<size_t>(a) * n + b;
-    const float u = dc * static_cast<float>(1.0 / kStep) + static_cast<float>(reach[k]) + 0.5f;
-    return u < 0.0f || u >= static_cast<float>(2 * reach[k] + 1) ? kNone : up[k][static_cast<int>(u)];
+  // dc: tâm khung b trừ tâm khung a; |dc| phải nhỏ hơn tổng hai nửa bề rộng
+  float height(int a, int b, float dc) const {
+    return mid[static_cast<size_t>(a) * n + b][static_cast<int>(dc * static_cast<float>(1.0 / kStep) + 4096.5f) - 4096];
   }
 };
 
@@ -32,6 +31,7 @@ double left_s(const Deadline& dl) {
 struct Piece {
   int t;
   float x = 0, y = 0;  // tâm ngang của khung, gốc dọc
+  float h = 0;         // nửa bề rộng khung (kể cả khe)
 };
 
 struct Row {
@@ -58,7 +58,9 @@ double row_share(const Instance& inst, const std::vector<int>& types) {
   return all > 0 ? flat / all : 0.0;
 }
 
-RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_t seed, Deadline dl) {
+RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_t seed, Deadline dl, const RowOpts& ro) {
+  const bool flip = ro.flip;
+  const int kLook = ro.look;
   RowStack out;
   Rng rng(seed);
   double amax = 0;
@@ -70,7 +72,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     const PieceType& p = inst.types[t];
     const int r = static_cast<int>(std::lround(p.fit_angles[0] * 2.0 / kPi)) & 3;
     const Box b = p.axis[r].box;
-    if (p.circle || p.area < 0.25 * amax || b.y1 - b.y0 > 2.0 * (b.x1 - b.x0)) {
+    if (p.circle || p.area < ro.big * amax || b.y1 - b.y0 > ro.tall * (b.x1 - b.x0)) {
       out.rest.push_back(t);
       continue;
     }
@@ -83,6 +85,15 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     pool.push_back(id[t]);
   }
   if (pool.size() < 4) return {};
+  // flip: khuôn i xoay 180 độ là khuôn i + half
+  const int half = flip ? static_cast<int>(big.size()) : 0;
+  for (int i = 0; i < half; ++i) {
+    big.push_back(big[i]);
+    axis.push_back(axis[i] ^ 2);
+    box.push_back(inst.types[big[i]].axis[axis[i] ^ 2].box);
+  }
+  auto turned = [&](int i) { return i < half ? i + half : i - half; };
+  const double t_begin = left_s(dl);
 
   Table T;
   T.n = static_cast<int>(big.size());
@@ -120,7 +131,10 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
         }
       }
     }
+  T.mid.resize(T.up.size());
+  for (size_t k = 0; k < T.up.size(); ++k) T.mid[k] = T.up[k].data() + T.reach[k];
   for (int t : pool) total += T.area[t];
+  out.table_s = t_begin - left_s(dl);
 
   double L = 0;
   const double W = inst.W;
@@ -136,6 +150,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     for (size_t k = 0; k <= r.p.size(); ++k) {
       if (static_cast<int>(k) == r.split) x += slack;
       if (k == r.p.size()) break;
+      r.p[k].h = 0.5f * T.w[r.p[k].t];
       r.p[k].x = static_cast<float>(x + 0.5 * (T.w[r.p[k].t] - kGap));
       x += T.w[r.p[k].t];
     }
@@ -182,11 +197,16 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
           if (!((c[0] & near[0]) | (c[1] & near[1]))) continue;
         }
         float y = -T.y0[p.t];
-        for (int q = std::max(0, r - kLook); q < r; ++q)
-          for (const Piece& s : S.rows[q].p) {
-            const float h = T.height(s.t, p.t, p.x - s.x);
-            if (h > kNone) y = std::max(y, s.y + h);
+        for (int q = std::max(0, r - kLook); q < r; ++q) {  // hàng xếp theo x tăng dần: chỉ xét các mảnh giao theo phương ngang
+          const std::vector<Piece>& below = S.rows[q].p;
+          const float x0 = p.x - p.h, x1 = p.x + p.h;
+          for (size_t j = 0; j < below.size(); ++j) {
+            const Piece& s = below[j];
+            if (s.x + s.h <= x0) continue;
+            if (s.x - s.h >= x1) break;
+            y = std::max(y, s.y + T.height(s.t, p.t, p.x - s.x));
           }
+        }
         if (kept && y == p.y) continue;
         if (!moved) log.push_back({r, static_cast<int>(k), p.y});
         p.y = y;
@@ -239,8 +259,11 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
       }
       to->p.push_back({t});
     }
-    for (Row& r : S.rows) {
+    for (size_t k = 0; k < S.rows.size(); ++k) {
+      Row& r = S.rows[k];
       r.split = static_cast<int>(r.p.size());
+      if (flip && k % 2)  // hàng xuôi xen hàng ngược
+        for (Piece& p : r.p) p.t = turned(p.t);
       lay_x(r);
     }
     drop(S, -1, -1, nullptr, nullptr);
@@ -258,6 +281,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     const double secs = std::max(0.15, 0.12 * span), t_end = left_s(dl) - secs;
     double temp = 8.0 * hot;
     bool fit = cur.over <= 0;
+    Row ra, rb;
     for (long long it = 0; !fit; ++it) {
       if ((it & 255) == 0) {
         const double left = left_s(dl);
@@ -266,11 +290,25 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
       }
       const size_t R = cur.rows.size(), a = rng.below(R);
       size_t b = a;
-      Row ra = cur.rows[a], rb;
-      const double u = rng.uni();
+      ra = cur.rows[a];
+      double u = rng.uni();
       if (ra.p.empty()) continue;
       const size_t i = rng.below(ra.p.size());
-      if (u < 0.45) {  // tráo hai mảnh khác loại
+      if (flip) {
+        const double v = rng.uni();
+        if (v < 0.20) {  // xoay một mảnh, hoặc cả hàng, 180 độ
+          if (v < 0.17) {
+            ra.p[i].t = turned(ra.p[i].t);
+          } else {
+            std::reverse(ra.p.begin(), ra.p.end());
+            for (Piece& p : ra.p) p.t = turned(p.t);
+            ra.split = static_cast<int>(ra.p.size()) - ra.split;
+          }
+          u = 2.0;
+        }
+      }
+      if (u > 1.0) {
+      } else if (u < 0.45) {  // tráo hai mảnh khác loại
         b = rng.below(R);
         rb = cur.rows[b];
         if (rb.p.empty()) continue;
@@ -347,7 +385,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   for (const Row& r : good.rows)
     for (const Piece& p : r.p) {
       const PieceType& t = inst.types[big[p.t]];
-      out.items.push_back({big[p.t], {t.fit_angles[0], p.x - mid(p.t), p.y}});
+      out.items.push_back({big[p.t], {flip ? axis[p.t] * 0.5 * kPi : t.fit_angles[0], p.x - mid(p.t), p.y}});
     }
   return out;
 }

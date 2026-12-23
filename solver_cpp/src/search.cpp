@@ -766,6 +766,29 @@ bool Searcher::swap_large(Layout& T) {
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
       continue;
+    if (P_.swap_trapped) {  // ý tưởng của sparrow (MIT): mảnh nhỏ có tâm nằm trong mảnh lớn vừa đến thì đi theo chỗ trống
+      const int pair[2] = {i, j};
+      for (int q = 0; q < 2; ++q) {
+        const Pose &to = its[pair[q]].pose, &from = T.items[pair[q]].pose;
+        transform_shape(inst_.types[its[pair[q]].type], to, best_g_);
+        if (best_g_.circle) continue;
+        const Poly& pts = best_g_.tmpl ? best_g_.tmpl->pts : best_g_.pts;
+        for (size_t k = 0; k < its.size(); ++k) {
+          if (static_cast<int>(k) == i || static_cast<int>(k) == j || is_fixed(static_cast<int>(k))) continue;
+          const Vec c{T.items[k].pose.x - best_g_.ox, T.items[k].pose.y - best_g_.oy};
+          bool in = false;
+          for (size_t a = 0, b = pts.size() - 1; a < pts.size(); b = a++)
+            if ((pts[a].y > c.y) != (pts[b].y > c.y) &&
+                c.x < (pts[b].x - pts[a].x) * (c.y - pts[a].y) / (pts[b].y - pts[a].y) + pts[a].x)
+              in = !in;
+          if (!in) continue;
+          Pose p = T.items[k].pose;
+          p.x += from.x - to.x;
+          p.y += from.y - to.y;
+          if (fit_container(inst_.types[its[k].type], T, p, cand_)) its[k].pose = p;
+        }
+      }
+    }
     T.rebuild(its, T.strip);
     return true;
   }

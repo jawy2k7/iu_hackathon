@@ -189,6 +189,15 @@ class LoiCpp(unittest.TestCase):
                     self.assertEqual(kiem_tra(d, kq)["errors"], [])
                     self.assertGreater(kq["density"], 0.6)
 
+    def test_tu_do_dung_goc_khoa(self) -> None:
+        """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""
+        for co in ([], ["--hang", "1"], ["--hang", "1", "--hang-lon", "0.1"]):
+            with self.subTest(co=co):
+                d = don("tu_do", 8, 6)
+                kq = giai(d, 3, 2, extra=["--td-nfp", "1", "--win", "0.7", *co], nest=self.nest)
+                self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                self.assertGreater(kq["density"], 0.6)
+
     def test_phat_can_co_mat_hinh_tron(self) -> None:
         """Hai kiểu phạt chồng (--phat-can 1/0) đều cho bản vẽ hợp lệ khi đơn có cả đa giác và hình tròn."""
         d = don("mot_chieu", 6, 5)

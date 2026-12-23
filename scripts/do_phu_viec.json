@@ -1,0 +1,34 @@
+[
+ {
+  "ten": "td60",
+  "che_do": "tu_do",
+  "dai": [
+   5000
+  ],
+  "giay": 60,
+  "cau_hinh": {
+   "moc": "moc/solver_cpp/bin/nest",
+   "N5": "solver_cpp/bin/nest --td-nfp 1",
+   "N7": "solver_cpp/bin/nest --td-nfp 1 --win 0.7",
+   "H12": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang-phan 0.5 --hang 1 --hang-lon 0.12",
+   "H25": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang-phan 0.5 --hang 1",
+   "M12": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang-phan 0.5 --hang 3 --hang-lon 0.12"
+  }
+ },
+ {
+  "ten": "mc60",
+  "che_do": "mot_chieu",
+  "dai": [
+   5000
+  ],
+  "giay": 60,
+  "cau_hinh": {
+   "moc": "moc/solver_cpp/bin/nest",
+   "nhanh": "solver_cpp/bin/nest",
+   "p5": "solver_cpp/bin/nest --hang-phan 0.5",
+   "w7": "solver_cpp/bin/nest --win 0.7",
+   "g12": "solver_cpp/bin/nest --hang-lon 0.12",
+   "dk": "solver_cpp/bin/nest --doi-kep 1"
+  }
+ }
+]
