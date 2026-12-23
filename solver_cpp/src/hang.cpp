@@ -123,7 +123,9 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   for (int t : pool) total += T.area[t];
 
   double L = 0;
-  const double W = inst.W;
+  // Tọa độ ở đây là float (sai tới khoảng 0,0002 mm): chừa hai mép khổ, không thì bản vẽ thò ra ngoài và bị bộ kiểm loại.
+  constexpr double kFloatEdge = 0.002;
+  const double W = inst.W - 2 * kFloatEdge;
   auto width = [&](const Row& r) {
     double s = 0;
     for (const Piece& p : r.p) s += T.w[p.t];
@@ -347,7 +349,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   for (const Row& r : good.rows)
     for (const Piece& p : r.p) {
       const PieceType& t = inst.types[big[p.t]];
-      out.items.push_back({big[p.t], {t.fit_angles[0], p.x - mid(p.t), p.y}});
+      out.items.push_back({big[p.t], {t.fit_angles[0], p.x - mid(p.t), p.y + kFloatEdge}});
     }
   return out;
 }
