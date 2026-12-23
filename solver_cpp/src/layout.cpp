@@ -523,7 +523,57 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
   prepare_row_w(i);
   const int n = static_cast<int>(items.size());
   double cost = 0;
+  // Tăng tốc thuần: thử trước các mảnh đang chồng với i. Ứng viên bị bác ở đây khỏi phải so với mảnh khác;
+  // không bị bác thì dùng lại kết quả và vẫn cộng theo thứ tự cũ, nên giá trị trả về không đổi.
+  const bool pre = i >= 0 && upper < std::numeric_limits<double>::max() && !coll_[i].empty();
+  if (pre && seen_.size() < items.size()) {
+    seen_.resize(items.size(), 0u);
+    val_.resize(items.size(), 0.0);
+  }
   images(cand, [&](const Placed& c) {
+    uint32_t mark = 0;  // 0: không có kết quả lưu
+    if (pre) {
+      if (++seen_cur_ == 0) {
+        std::fill(seen_.begin(), seen_.end(), 0u);
+        seen_cur_ = 1;
+      }
+      mark = seen_cur_;
+      const Box qc = inflate(c.box, kGap);
+      double sum = cost;
+      for (const auto& nb : coll_[i]) {
+        const int j = nb.first;
+        if (seen_[j] == mark) continue;
+        if (!boxes_overlap(qc, geo[j].box) || !conflict(c, geo[j], kGap)) {
+          seen_[j] = mark;
+          val_[j] = -1.0;
+          continue;
+        }
+        const double w = (i == active_row_) ? row_w_[j] : 1.0;
+        const double lim = (upper - sum) / w;
+        const double o = overlap_proxy(c, geo[j], kGap, lim);
+        sum += w * o;
+        if (sum > upper) {
+          cost = sum;
+          return true;
+        }
+        if (o <= lim) {
+          seen_[j] = mark;
+          val_[j] = o;
+        }
+      }
+    }
+    // Cộng phần chồng của cặp (c, j); true khi đã vượt `upper`.
+    auto add_pair = [&](int j) {
+      const double w = (i == active_row_) ? row_w_[j] : 1.0;
+      if (mark && seen_[j] == mark) {
+        if (val_[j] < 0) return false;
+        cost += w * val_[j];
+      } else {
+        if (!conflict(c, geo[j], kGap)) return false;
+        cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
+      }
+      return cost > upper;
+    };
     if (!use_grid_) {
       const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
       const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
@@ -531,10 +581,7 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
       const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
       for (int j = 0; j < n; ++j) {
         if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-        if (!conflict(c, geo[j], kGap)) continue;
-        const double w = (i == active_row_) ? row_w_[j] : 1.0;
-        cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
-        if (cost > upper) return true;
+        if (add_pair(j)) return true;
       }
       return false;
     }
@@ -543,10 +590,7 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
     return grid_.query(qc, [&](int j) {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
-      if (!boxes_overlap(qc, geo[j].box) || !conflict(c, geo[j], kGap)) return false;
-      const double w = (i == active_row_) ? row_w_[j] : 1.0;
-      cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
-      return cost > upper;
+      return boxes_overlap(qc, geo[j].box) && add_pair(j);
     });
   });
   return cost;

@@ -167,6 +167,9 @@ class Layout {
   mutable int active_row_ = -1;
   mutable std::vector<uint32_t> stamp_;
   mutable uint32_t cur_stamp_ = 0;
+  mutable std::vector<uint32_t> seen_;                      // eval: mảnh j đã so trước với ứng viên (theo seen_cur_)
+  mutable std::vector<double> val_;                         // eval: độ chồng đã tính, < 0 nếu không chạm
+  mutable uint32_t seen_cur_ = 0;
   mutable Placed img_;    // periodic image of a candidate
   double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
 
