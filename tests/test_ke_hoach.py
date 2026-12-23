@@ -261,6 +261,22 @@ class DocDon(unittest.TestCase):
         with self.assertRaisesRegex(D.LoiDon, "lần cắt"):
             D.doc_don({**VAO, "co": [{"ten": "M", "so_luong": 20000}], "cai_dat": {"max_lan_cat": 1}})
 
+    def test_so_lan_cat_tu_tinh_theo_don(self):
+        lon = {**VAO, "rap": {"mau": "r01_quan_jean"}, "co": [{"ten": t, "so_luong": 2000} for t in ("S", "M", "L")], "cai_dat": {}}
+        nen = D.doc_don(copy.deepcopy(lon))["cai_dat"]["max_lan_cat"]
+        self.assertGreater(nen, D.MAC_DINH["max_lan_cat"])
+        self.assertEqual(D.doc_don({**lon, "cai_dat": {"max_lan_cat": None}})["cai_dat"]["max_lan_cat"], nen)
+        self.assertEqual(D.doc_don({**lon, "cai_dat": {"max_lan_cat": 40}})["cai_dat"]["max_lan_cat"], 40)
+        nho = D.doc_don({**VAO, "cai_dat": {}})  # đơn nhỏ giữ mức mặc định
+        self.assertEqual(nho["cai_dat"]["max_lan_cat"], D.MAC_DINH["max_lan_cat"])
+        self.assertEqual(D.goi_y_don(lon)["goi_y"], nen)
+        with self.assertRaisesRegex(D.LoiDon, rf"tăng số lần cắt tối đa lên {nen} \(ít nhất \d+\)"):
+            D.doc_don({**lon, "cai_dat": {"max_lan_cat": 1}})
+
+    def test_it_hon_so_lop_toi_thieu(self):
+        with self.assertRaisesRegex(D.LoiDon, "giảm số lớp tối thiểu xuống không quá 7"):
+            D.doc_don({**VAO, "cai_dat": {"min_lop": 60}})
+
     def test_phu_99_phan_tram_khong_bi_chan(self):
         o = {"pieces": [{"id": "a", "vertices": [[0, 0], [495, 0], [495, 900], [0, 900]]}]}
         D.doc_don({"rap": o, "co": [{"ten": "M", "so_luong": 100}],
