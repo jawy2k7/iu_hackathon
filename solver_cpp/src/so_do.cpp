@@ -677,6 +677,7 @@ struct Opts {
   int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
   int hang_all = 0;       // 1: khi tự chọn xếp hàng thì mọi luồng đều xếp hàng (mặc định chừa một phần tư dựng theo khối)
+  double big2 = 0;        // > 0: cứ bốn luồng thì luồng thứ ba xếp hàng với ngưỡng mảnh lớn này thay cho ro.big, để có hai kiểu bản vẽ
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
   int hang_share = 1;     // các luồng dựng theo hàng chia sẻ bản tốt nhất
   double hang_part = 0.25;// phần thời gian dựng dành cho luyện kim hàng
@@ -857,7 +858,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (lock) log("mảnh lớn nằm dài: %.0f%% diện tích, %s", 100 * flat, hang ? "xếp theo hàng" : "xếp theo khối");
   const Deadline dl1 = after(a.build * left_s(dl));
   std::vector<Start> starts(jobs.size());
-  const auto shared = share_rows();
+  const auto shared = share_rows(), shared2 = share_rows();
   auto parallel = [&](auto&& fn) {
     std::vector<std::thread> pool;
     for (int k = 0; k < threads; ++k)
@@ -881,7 +882,11 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
     auto by_rows = [&](Deadline d) {
-      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, ro, a.hang_share ? shared.get() : nullptr);
+      RowOpts r = ro;
+      const bool second = a.big2 > 0 && k % 4 == 2;
+      if (second) r.big = a.big2;
+      RowShared* sh = !a.hang_share ? nullptr : second ? shared2.get() : shared.get();
+      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, r, sh);
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
@@ -1029,6 +1034,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang-chung") a.hang_share = std::atoi(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
+    else if (k == "--hang-lon2") a.big2 = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
     else if (k == "--chi-cot") a.only_columns = true;
     else if (k == "--nghieng") a.tilt = std::clamp(std::atof(val()), 0.0, 5.0);

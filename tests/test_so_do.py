@@ -220,14 +220,15 @@ class LoiCpp(unittest.TestCase):
                     self.assertLessEqual(max(vuot), 1e-6)
 
     def test_moi_luong_xep_hang(self) -> None:
-        """--hang-het 1 --hang-lon 0.12 (mảnh vừa xếp hàng cùng mảnh lớn): bản vẽ hợp lệ, không quá thưa."""
+        """Mảnh vừa xếp hàng cùng mảnh lớn, ở mọi luồng hoặc chỉ một nửa số luồng (--hang-lon2): bản vẽ hợp lệ, không quá thưa."""
         de = json.loads(JEAN.read_text(encoding="utf-8"))
         for huong in ("mot_chieu", "moi_bo"):
             with self.subTest(huong):
                 d = tao_don(de, {"S": 2, "M": 3, "L": 2}, huong)
-                kq = giai(d, 3, 2, extra=["--hang-het", "1", "--hang-lon", "0.12"], nest=self.nest)
-                self.assertEqual(kiem_tra(d, kq)["errors"], [])
-                self.assertGreater(kq["density"], 0.65)
+                for luong, co in ((2, ["--hang-het", "1"]), (4, ["--hang-lon2", "0.25"])):
+                    kq = giai(d, 3, luong, extra=["--hang-lon", "0.12", *co], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                    self.assertGreater(kq["density"], 0.65)
 
     def test_phuong_an_cuoi(self) -> None:
         """Mọi bản vẽ đều hỏng thì vẫn còn bản xếp cột (--chi-cot giả lập việc đó): hợp lệ ở cả bốn chế độ, có hình tròn."""
