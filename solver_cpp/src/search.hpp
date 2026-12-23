@@ -102,7 +102,7 @@ class Searcher {
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
-  // Đặt thêm các mảnh `pool` (lớn trước) vào chỗ trống trái nhất của bản vẽ L hợp lệ, rồi ép ngắn.
+  // Đặt thêm các mảnh `pool` (lớn trước) vào chỗ trống của bản vẽ L hợp lệ, cố giữ nguyên chiều dài, rồi ép ngắn.
   void complete_strip(Layout& L, std::vector<int> pool);
   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
@@ -132,6 +132,7 @@ class Searcher {
   bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);
   bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
   void place_lbf(Layout& L, int type, double& front);
+  void insert_least(Layout& L, int type);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
   void compact(Layout& L);
   void disrupt(Layout& T);

@@ -929,12 +929,49 @@ void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
   continue_strip(L);
 }
 
+// Đặt thêm một mảnh vào chỗ ít chồng nhất trong vài vị trí ngẫu nhiên, không kéo dài dải.
+void Searcher::insert_least(Layout& L, int type) {
+  const PieceType& t = inst_.types[type];
+  double best_c = kInf;
+  Pose best{choose_angle(t), 0, 0};
+  for (int s = 0; s < P_.lbf_samples && best_c > 0; ++s) {
+    Pose p{choose_angle(t), rng_.uni() * L.strip, rng_.uni() * inst_.W};
+    if (!fit_container(t, L, p, cand_)) continue;
+    const double c = L.eval(-1, cand_, best_c);
+    if (c < best_c) {
+      best_c = c;
+      best = p;
+      best_g_ = cand_;
+    }
+  }
+  if (best_c == kInf) transform_shape(t, best, best_g_);
+  L.add(type, best, best_g_);
+}
+
+// Các mảnh lớn trong L đã xếp sát nhau: đặt các mảnh `pool` chồng tạm lên bản đó rồi gỡ chồng ở gần đúng chiều dài
+// đang có, không gỡ được thì nới dải từng chút. Quá nửa thời gian mà chưa xong thì đặt vào chỗ trống trái nhất.
 void Searcher::complete_strip(Layout& L, std::vector<int> pool) {
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
-  double front = L.max_x();
-  L.rebuild(L.items, 2 * inst_.L);
-  for (int t : pool) place_lbf(L, t, front);
-  L.strip = front + kEdge;
+  const std::vector<Item> base = L.items;
+  const double len = L.max_x() + kEdge;
+  const Deadline full = dl_;
+  dl_.t -= (dl_.t - std::chrono::steady_clock::now()) / 2;
+  L.rebuild(base, 1.001 * len);
+  for (int t : pool) insert_least(L, t);
+  bool ok = separate(L);
+  for (double grow = 0.002; !ok && !dl_.expired(); grow *= 1.4) {
+    std::vector<Item> its = L.items;
+    for (Item& it : its) it.pose.x *= 1.0 + grow;
+    L.rebuild(its, L.strip * (1.0 + grow));
+    ok = separate(L);
+  }
+  dl_ = full;
+  if (!ok) {
+    L.rebuild(base, 2 * inst_.L);
+    double front = L.max_x();
+    for (int t : pool) place_lbf(L, t, front);
+    L.strip = front + kEdge;
+  }
   continue_strip(L);
 }
 

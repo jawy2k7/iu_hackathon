@@ -270,6 +270,7 @@ std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_
   if (!ok) return {};
   S.complete_strip(L, R.rest);
   *len = L.max_x() + kEdge;
+  if (std::getenv("SASTAT")) std::fprintf(stderr, "hàng %.1f, thêm %zu mảnh nhỏ: %.1f\n", R.len, R.rest.size(), *len);
   return L.items;
 }
 
