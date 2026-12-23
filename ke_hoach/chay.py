@@ -81,7 +81,6 @@ class Lap:
         self.cam: dict[Vec, float] = {}      # sơ đồ đã xếp mà dài quá bàn
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
         self.cot = os.environ.get("KH_COT") != "0"  # bài chủ tuyến tính trên các sơ đồ đã xếp
-        self.bo_cot = 0                        # số lần bài chủ cột cho kế hoạch rẻ hơn
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
@@ -283,7 +282,6 @@ class Lap:
         do.update({v: self.dai(v) for v, _ in re})
         kh = bo.chon_cot(do, giay, goi_y=re)
         if kh and all(self.dai(v) <= self.D for v, _ in kh) and self.chi_phi(kh) < self.chi_phi(re):
-            self.bo_cot += 1
             self._them(kh)
 
     # ------------------------------------------------------------ cách trộn cỡ

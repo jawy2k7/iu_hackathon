@@ -11,11 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: val
-  BUOC: 2
+  TAP: holdout
+  BUOC: 1
   BO: xuong   # xuong: 1.000 đơn cỡ xưởng; v11: 1.027 đơn cũ
+  LUONG: --luong 4 --song-song 1   # như máy người dùng: mỗi lần một đơn, dùng hết 4 nhân
   BIEN: >-
-    {"goc": {"giay": 60}, "moi": {"giay": 60, "KH_COT": "do", "KH_DON": 0.5}, "goc300": {"giay": 300}, "moi300": {"giay": 300, "KH_COT": "do", "KH_DON": 0.5}}
+    {"cu": {"giay": 300, "KH_TRON": 0, "KH_COT": 0, "KH_DON": 0}, "moi": {"giay": 300}}
 
 jobs:
   do:
@@ -52,7 +53,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ra"
           if [ "$BO" = xuong ]; then NGUON="$RUNNER_TEMP/xuong --don-xuong"; else NGUON="$RUNNER_TEMP/dl --repo-do do/giac_so_do"; fi
           .venv/bin/python scripts/do_don_lon.py $NGUON --ra "$RUNNER_TEMP/ra/kq.csv" \
-            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN"
+            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN" $LUONG
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
