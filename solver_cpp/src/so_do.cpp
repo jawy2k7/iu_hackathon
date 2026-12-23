@@ -268,6 +268,11 @@ std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_
     if ((ok = S.separate(L))) break;
   }
   if (!ok) return {};
+  for (const Item& it : L.items) {  // gỡ chồng không kéo được mảnh nằm ngoài khổ vào: bỏ bản này
+    Placed g;
+    transform_shape(inst.types[it.type], it.pose, g);
+    if (g.box.y0 < -1e-6 || g.box.y1 > inst.W + 1e-6) return {};
+  }
   S.complete_strip(L, R.rest);
   *len = L.max_x() + kEdge;
   return L.items;
@@ -488,6 +493,32 @@ double settle(Instance& inst, std::vector<Item>& items) {
   return layout_ok(inst, items) ? hi - lo : -1.0;
 }
 
+// Phương án cuối, luôn hợp lệ khi mảnh nào cũng lọt khổ: xếp khung bao thành từng cột, mảnh dài trước.
+std::vector<Item> pack_columns(const Instance& inst, const std::vector<int>& types) {
+  std::vector<Box> box(inst.types.size());
+  Placed g;
+  for (size_t t = 0; t < inst.types.size(); ++t) {
+    world_original(inst.types[t], {inst.types[t].fit_angles[0], 0.0, 0.0}, g);
+    box[t] = g.box;
+  }
+  std::vector<int> order = types;
+  std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return box[a].x1 - box[a].x0 > box[b].x1 - box[b].x0; });
+  constexpr double kSafe = 1.001;  // khe giữa hai khung
+  std::vector<Item> out;
+  double x = 0, y = 0, wide = 0;
+  for (int t : order) {
+    const Box& b = box[t];
+    if (y > 0 && y + b.y1 - b.y0 > inst.W) {
+      x += wide + kSafe;
+      y = wide = 0;
+    }
+    out.push_back({t, {inst.types[t].fit_angles[0], x - b.x0, y - b.y0}});
+    y += b.y1 - b.y0 + kSafe;
+    wide = std::max(wide, b.x1 - b.x0);
+  }
+  return out;
+}
+
 // Bản vẽ chung cho bước "mỗi luồng ép một đoạn". Các đoạn ở xa nhau không ảnh hưởng nhau, nên phần rút được
 // của các luồng cộng dồn. Khi ghi kết quả: nếu mảnh liên quan đã bị luồng khác đổi thì bỏ kết quả đó.
 struct Marker {
@@ -653,6 +684,7 @@ struct Opts {
   int free_nfp = 0;       // tu_do: dựng và ép từng đoạn với góc khóa 0/180 theo hộp nhỏ nhất (dùng NFP), chỉ xoay nhẹ ở bước ép cuối
   double rot_min = 0.25;  // tu_do + free_nfp: chỉ giữ hai góc 90/270 khi mô hình gợi ý xoay cho chúng ít nhất chừng này
   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
+  bool only_columns = false;  // chỉ để kiểm phương án cuối: bỏ mọi bản vẽ khác
   double tilt = 0;        // hướng khóa: cho lệch canh sợi tối đa chừng này độ ở bước ép cuối (0: giữ đúng hướng như đề)
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
@@ -770,9 +802,15 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       pool.emplace_back([&, k] {
         const RowStack R = stack_rows(inst, singles(counts_of(o, o.sets)), a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro, shared.get());
         double big = 0;
-        for (const Item& it : R.items) big += inst.types[it.type].area;
+        double out_y = 0;  // mm thò ra ngoài khổ, phải bằng 0
+        Placed g;
+        for (const Item& it : R.items) {
+          big += inst.types[it.type].area;
+          world_original(inst.types[it.type], it.pose, g);
+          out_y = std::max({out_y, -g.box.y0, g.box.y1 - inst.W});
+        }
         std::lock_guard<std::mutex> lk(mx);
-        std::printf("%d %.1f %.3f %.3f %lld\n", k, R.len, 100 * total / inst.W / R.len, 100 * big / inst.W / R.len, R.evals);
+        std::printf("%d %.1f %.3f %.3f %lld %.3f\n", k, R.len, 100 * total / inst.W / R.len, 100 * big / inst.W / R.len, R.evals, out_y);
       });
     for (auto& th : pool) th.join();
     return 0;
@@ -928,6 +966,8 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   std::vector<std::vector<Item>> cands;
   if (!sh.best_items.empty()) cands.push_back(sh.best_items);
   for (const Start& s : starts) cands.push_back(s.items);
+  if (a.only_columns) cands.clear();
+  cands.push_back(pack_columns(inst, singles(counts_of(o, o.sets))));
   for (std::vector<Item>& c : cands) {
     if (c.empty()) continue;
     const double len = settle(inst, c);
@@ -988,6 +1028,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
+    else if (k == "--chi-cot") a.only_columns = true;
     else if (k == "--nghieng") a.tilt = std::clamp(std::atof(val()), 0.0, 5.0);
     else if (k == "--hang-nhin") a.ro.look = std::atoi(val());
     else if (k == "--chi-hang") a.probe_rows = std::atof(val());

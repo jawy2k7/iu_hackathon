@@ -205,6 +205,29 @@ class LoiCpp(unittest.TestCase):
                 kq = giai(d, 0.4, 1, seed, extra=["--hang", "1"], nest=self.nest)  # tự ném lỗi nếu bản vẽ không hợp lệ
                 self.assertGreater(kq["density"], 0.6)  # lỗi cũ thứ hai: một mảnh bị hất ra xa, bản vẽ dài gấp sáu lần
 
+    def test_xep_theo_hang_khong_tho_ra_ngoai(self) -> None:
+        """Lỗi cũ: khi các hàng trên cùng gần rỗng, mảnh ở hàng thấp hơn thò ra ngoài khổ mà luyện kim không biết."""
+        d = tao_don(json.loads(JEAN.read_text(encoding="utf-8")), {"M": 3, "L": 1}, "mot_chieu")
+        with tempfile.TemporaryDirectory() as tam:
+            f = Path(tam) / "don.json"
+            f.write_text(json.dumps(d), encoding="utf-8")
+            for seed in range(1, 9):
+                with self.subTest(seed):
+                    ra = subprocess.run([self.nest, "so-do", str(f), str(Path(tam) / "ra.json"), "--chi-hang", "0.4", "--threads", "2",
+                                         "--seed", str(seed), "--hang", "1", "--hang-lon", "0.05"], capture_output=True, text=True, check=True)
+                    vuot = [float(x.split()[5]) for x in ra.stdout.splitlines() if x[:1].isdigit()]
+                    self.assertEqual(len(vuot), 2)
+                    self.assertLessEqual(max(vuot), 1e-6)
+
+    def test_phuong_an_cuoi(self) -> None:
+        """Mọi bản vẽ đều hỏng thì vẫn còn bản xếp cột (--chi-cot giả lập việc đó): hợp lệ ở cả bốn chế độ, có hình tròn."""
+        de = json.loads(JEAN.read_text(encoding="utf-8"))
+        for huong in ("mot_chieu", "moi_bo", "manh_180", "tu_do"):
+            for d in (don(huong), tao_don(de, {"S": 1, "M": 3}, huong)):
+                with self.subTest(huong, W=d["W"]):
+                    kq = giai(d, 0.5, 2, extra=["--chi-cot"], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""
         for co in ([], ["--hang", "1"], ["--hang", "1", "--hang-lon", "0.1"], ["--win-nen", "3", "--win2", "0.5"]):
