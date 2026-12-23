@@ -76,7 +76,7 @@ class Lap:
         self.kho: list[C.KeHoach] = []       # mọi kế hoạch từng được chọn
         self.kho_rieng: list[C.KeHoach] = []
         self.luot_rieng = True
-        # KH_CHIA (mặc định tắt): chia đơn bằng `nest chia`; =1 thay CP-SAT trong vòng lặp, =2 chạy cả hai, giữ cái rẻ hơn
+        # KH_CHIA (mặc định tắt): chia đơn bằng `nest chia`; =1 thay CP-SAT trong vòng lặp, =2 chạy cả hai, `nest chia` phải rẻ hơn rõ
         self.chia, self.nest = os.environ.get("KH_CHIA", "0"), nest if os.environ.get("KH_CHIA", "0") != "0" else None
         co_bo_chon = T.co_san() or self.nest is not None
         self.luong, self.tron = luong, (co_bo_chon and os.environ.get("KH_TRON") != "0") if tron is None else tron
@@ -301,7 +301,9 @@ class Lap:
                               gia_cat=gia_cat))
         dai = lambda v: that[v] if v in that else mh(v) * (1 - lac_quan)  # noqa: E731
         tien = lambda kh: bo.chi_phi(kh, dai) + ((gia_cat or bo.gia_cat) - bo.gia_cat) * (bo.so_lan(kh) or 0)  # noqa: E731
-        return min((k for k in ra if k), key=tien, default=None)
+        # KH_CHIA=2: ưu tiên kế hoạch của CP-SAT (bám số đo thật, ít đổi sơ đồ); chỉ lấy `nest chia` khi nó rẻ hơn nửa lần cắt
+        tru = 0.5 * bo.gia_cat if self.chia == "2" else 0.0
+        return min((k for k in ra if k), key=lambda k: tien(k) + (tru if k is ra[0] and self.nest else 0.0), default=None)
 
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
