@@ -4,8 +4,10 @@ from __future__ import annotations
 import copy
 import json
 import math
+import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from scripts.tao_don import tao_don
 from src.ghep_cpp import tim_hoac_build_cpp
@@ -134,6 +136,12 @@ class LoiCpp(unittest.TestCase):
         for s, l in ((1, 0), (1, 1), (7, 3), (12, 5)):
             with self.subTest(f"{s}+{l}"):
                 self.chay(don("moi_bo", s, l))
+
+    def test_dat_lai_duoi(self) -> None:
+        """KH_DON bật: bản vẽ vẫn qua bộ kiểm (giai tự gọi kiem_tra)."""
+        with mock.patch.dict(os.environ, {"KH_DON": "0.5"}):
+            d = don("moi_bo")
+            self.assertGreater(giai(d, time_s=3, threads=1)["length"], 0)
 
     def test_max_l(self) -> None:
         self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])
