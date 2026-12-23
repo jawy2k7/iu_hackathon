@@ -592,6 +592,7 @@ struct Opts {
   int check_nfp = 0;      // > 0: chỉ so phép thử NFP với phép thử trực tiếp ở chừng này vị trí ngẫu nhiên
   int scan = -1;          // số đường quét trên NFP mỗi lần tìm chỗ (0: lấy mẫu ngẫu nhiên như cũ; < 0: tự chọn)
   int scan_top = 2, scan_near = 0;  // xem SearchParams
+  int few = 0;            // đơn có không quá chừng này mảnh: nửa số luồng xếp thẳng cả đơn, không lặp khối
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
@@ -703,11 +704,14 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   whole.block = o.sets;
   whole.rest.assign(o.sets.size(), 0);
   const double est_len = total / (0.8 * inst.W);
+  long long n_items = 0;
+  for (const TypeInfo& t : o.info) n_items += (t.down ? 0LL : 1LL) * t.per_set * o.sets[t.size];
+  const bool few = n_items <= a.few;
   std::vector<Plan> jobs;
   for (int k = 0; k < threads; ++k) {
     // Đơn ngắn: xếp thẳng cả đơn cũng tốt, nên cho cách "không lặp" nhiều luồng hơn.
-    const bool direct = plans.empty() || (est_len < 2.0 * a.target ? k % 2 == 1 : false);
-    jobs.push_back(direct ? whole : plans[static_cast<size_t>(k) % plans.size()]);
+    const bool direct = plans.empty() || ((est_len < 2.0 * a.target || few) && k % 2 == 1);
+    jobs.push_back(direct ? whole : plans[static_cast<size_t>(few ? k / 2 : k) % plans.size()]);
   }
   const Deadline dl1 = after(a.build * left_s(dl));
   std::vector<Start> starts(jobs.size());
@@ -841,6 +845,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--quet") a.scan = std::atoi(val());
     else if (k == "--quet-top") a.scan_top = std::atoi(val());
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
+    else if (k == "--it-manh") a.few = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;
