@@ -17,7 +17,7 @@ $P scripts/do_don_lon.py /tmp/s/xuong --don-xuong --ra kq.csv --tap train --moi-
 cmp /tmp/s/xuong/MANIFEST.json benchmarks/don_xuong/MANIFEST.json                                   # giống từng byte
 ```
 
-Hạt giống mặc định 2027. **Không commit các file JSON đơn**: 120 đơn dựng từ rập đề train. Repo chỉ giữ code,
+Hạt giống mặc định 2027 (bộ cũ). **Không commit các file JSON đơn**: 120 đơn dựng từ rập đề train. Repo chỉ giữ code,
 `MANIFEST.json` (sha256 từng đơn) và `splits.csv`.
 
 ## Nguồn rập
@@ -57,3 +57,12 @@ rộng hơn `do_don_lon.py --xuong` cũ, nên không so chi phí giữa hai bộ
 - Tỉ lệ các mức là giả định của đội, chưa đối chiếu được với dữ liệu đơn hàng thật.
 - "Giải được" mới chứng minh bằng phép đếm (cắt riêng từng cỡ, coi xếp được 65% bàn) và chạy thử 10 đơn, không phải cả 1.000.
 - Chạy lại ra đúng từng byte trên cùng máy; chưa thử trên hệ điều hành khác.
+
+## Bộ theo cơ cấu sản phẩm (`--co-cau`)
+Thêm `--co-cau benchmarks/don_xuong/co_cau.json` vào lệnh sinh ở trên để được **1.000 đơn khác** (tên `cc_*`, hạt giống 2028,
+600/200/200). Trọng số là **ước lượng theo công suất công bố, chưa phải số liệu sản lượng thật**: sửa trong `co_cau.json` rồi
+sinh lại. Mặc định denim 27, dệt kim 45, dệt thoi 23, khác (đơn khó `kho_*`) 5; đúng tỉ lệ này ở cả ba tập.
+Họ rập thêm (legging, jogger thun, ba lỗ, bra thể thao, short / áo khoác / váy denim) ở `rap_them.py`.
+Đơn mượn `jeans_that` ưu tiên đơn v1.1 mà bộ cũ chưa dùng, hết mới dùng lại (số lượng luôn bốc mới).
+`meta` và `splits.csv` có thêm `nhom_lon`. Đối chiếu bằng `MANIFEST_co_cau.json` và `splits_co_cau.csv`; kiểm bằng `kiem_don.py`;
+test ở `tests/test_don_co_cau.py`. Không có `--co-cau` thì ra đúng bộ cũ.

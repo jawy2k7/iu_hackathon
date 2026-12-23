@@ -154,6 +154,10 @@ def main() -> None:
     M, C, cd = [d["meta"] for d in dons], [d["co"] for d in dons], [d["cai_dat"] for d in dons]
     print(f"{len(dons)} đơn; mảnh khác nhau: {len(o_tap)}; mảnh ở hơn một tập: {trung}")
     bang("Tập", [m["split"] for m in M])
+    if "nhom_lon" in M[0]:
+        bang("Nhóm lớn", [m["nhom_lon"] for m in M])
+        for t in ("train", "val", "holdout"):
+            bang(f"Nhóm lớn ({t})", [m["nhom_lon"] for m in M if m["split"] == t])
     bang("Nhóm", [m["nhom"] for m in M])
     bang("Họ sản phẩm", [m["ho"] for m in M])
     bang("Nguồn rập", [m["nguon_rap"].split(":")[0] for m in M])
