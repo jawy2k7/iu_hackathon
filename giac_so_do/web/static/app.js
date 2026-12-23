@@ -33,6 +33,7 @@
     cnc: null,
     cncSeq: 0,
     busy: false,
+    markerBusy: false, // đang giác lại / nén: tạm chặn sửa tay
   };
 
   const $ = (id) => document.getElementById(id);
@@ -398,7 +399,9 @@
     const btn = $("btn-run");
     const btnPc = $("btn-precosting");
     btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
     if (btnPc) btnPc.disabled = true;
+    $("btn-pareto").disabled = true;
     btn.textContent = "Đang chia đơn & giác sơ đồ...";
     try {
       const res = await fetch("/api/plan", {
@@ -435,7 +438,9 @@
     } finally {
       state.busy = false;
       btn.disabled = false;
+      btn.removeAttribute("aria-busy");
       if (btnPc) btnPc.disabled = false;
+      $("btn-pareto").disabled = false;
       btn.textContent = "Chạy chia đơn & giác";
     }
   }
@@ -454,7 +459,9 @@
     const btnPc = $("btn-precosting");
     const btnRun = $("btn-run");
     btnPc.disabled = true;
+    btnPc.setAttribute("aria-busy", "true");
     btnRun.disabled = true;
+    $("btn-pareto").disabled = true;
     btnPc.textContent = "Đang báo giá (<60s)...";
     try {
       const res = await fetch("/api/precosting", {
@@ -476,9 +483,77 @@
       setFormError(err.message || String(err));
     } finally {
       btnPc.disabled = false;
+      btnPc.removeAttribute("aria-busy");
       btnRun.disabled = false;
+      $("btn-pareto").disabled = false;
       btnPc.textContent = "Báo giá nhanh (<60s)";
     }
+  }
+
+  // --- So 3 mục tiêu (Pareto) ---
+  async function runPareto() {
+    setFormError("");
+    let payload;
+    try {
+      payload = buildPayloadFromForm();
+    } catch (err) {
+      setFormError(err.message || String(err));
+      return;
+    }
+    const btn = $("btn-pareto");
+    const nutKhac = [$("btn-run"), $("btn-precosting")];
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Đang so 3 mục tiêu...";
+    for (const b of nutKhac) b.disabled = true;
+    try {
+      const res = await fetch("/api/pareto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi so 3 mục tiêu (${res.status})`);
+      renderPareto(data);
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = "So 3 mục tiêu (Pareto)";
+      for (const b of nutKhac) b.disabled = false;
+    }
+  }
+
+  function renderPareto(data) {
+    const NHAN = { it_vai: "Ít vải nhất", re_nhat: "Rẻ nhất", it_ban: "Ít bàn cắt nhất" };
+    const ds = data.phuong_an || [];
+    // Tô theo số liệu thật, chỉ xét phương án hợp lệ
+    const nhoNhat = (khoa) => Math.min(...ds.filter((p) => p.hop_le && Number.isFinite(p[khoa])).map((p) => p[khoa]));
+    const vaiMin = nhoNhat("tong_vai_m");
+    const cpMin = nhoNhat("tong_chi_phi_dong");
+    const dau = (v) => (v > 0 ? "+" : "");
+    $("pareto-body").innerHTML = ds.map((p) => {
+      const itVai = p.hop_le && p.tong_vai_m === vaiMin;
+      const reNhat = p.hop_le && p.tong_chi_phi_dong === cpMin;
+      const o = (txt, tot) => `<td class="num${tot ? " pareto-best" : ""}">${escapeHtml(txt)}</td>`;
+      const loi = p.hop_le ? "" : ` <span class="badge badge-danger">Không hợp lệ</span>`;
+      return `<tr${itVai || reNhat ? ' class="highlight-row"' : ""}>` +
+        `<td>${escapeHtml(NHAN[p.uu_tien] || p.nhan || p.uu_tien)}${loi}</td>` +
+        o(`${fmtNum(p.tong_vai_m, 2)} m`, itVai) +
+        o(`${fmtNum(p.dinh_muc_moi_ao_m, 3)} m/áo`) +
+        o(String(p.so_ban ?? "—")) +
+        o(`${fmtNum(p.hieu_suat_tb_pct, 2)}%`) +
+        o(fmtMoney(p.tong_chi_phi_dong), reNhat) +
+        o(fmtMoney(p.chi_phi_moi_ao_dong)) +
+        o(`${dau(p.chenh_vai_m)}${fmtNum(p.chenh_vai_m, 2)} m`) +
+        o(`${dau(p.chenh_chi_phi_dong)}${fmtMoney(p.chenh_chi_phi_dong)}`) +
+        "</tr>";
+    }).join("");
+    $("pareto-time").textContent = `${fmtNum(data.thoi_gian_giay, 1)} s`;
+    const card = $("pareto-card");
+    card.classList.remove("hidden");
+    card.scrollIntoView({ block: "nearest" });
   }
 
   function renderPreCosting(pc) {
@@ -564,6 +639,7 @@
     }
     const btn = $("btn-multi-roll");
     btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
     btn.textContent = "Đang tối ưu đa khổ cuộn...";
     try {
       const res = await fetch("/api/plan/multi-roll", {
@@ -579,6 +655,7 @@
       setFormError(err.message || String(err));
     } finally {
       btn.disabled = false;
+      btn.removeAttribute("aria-busy");
       btn.textContent = "Chạy chia đơn đa khổ cuộn";
     }
   }
@@ -704,6 +781,7 @@
     }
     const btn = $("btn-multi-fabric");
     btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
     btn.textContent = "Đang đồng bộ các mã vải...";
     try {
       const res = await fetch("/api/plan/multi-fabric", {
@@ -720,6 +798,7 @@
       setFormError(err.message || String(err));
     } finally {
       btn.disabled = false;
+      btn.removeAttribute("aria-busy");
       btn.textContent = "Đồng bộ đa mã vải (CHINH/LOT/KEO)";
     }
   }
@@ -815,6 +894,7 @@
       $("shadow-metrics").innerHTML = chips
         .map(([lbl, val]) => `<div class="metric-chip"><div class="metric-chip-label">${escapeHtml(lbl)}</div><div class="metric-chip-val">${escapeHtml(val)}</div></div>`)
         .join("");
+      renderShadowBars(data);
       const concl = $("shadow-conclusion");
       concl.className = data.tiet_kiem_vai_m >= 0 ? "alert alert-ok" : "alert alert-danger";
       concl.textContent = data.ket_luan;
@@ -825,6 +905,167 @@
       btn.disabled = !(state.sessionId || state.erp);
       btn.textContent = "Đối chứng với xưởng";
     }
+  }
+
+  // Hai thanh đúng tỷ lệ, gốc 0. Trả [{nhan, pct, chu}] hoặc [] khi không đủ số liệu
+  function tinhThanhDoiChung(data) {
+    const duong = (...ds) => ds.find((v) => Number.isFinite(v) && v > 0);
+    const xuong = duong(data.tong_vai_xuong_m, data.vai_xuong_m);
+    const minh = duong(data.tong_vai_he_thong_m, data.vai_ai_m);
+    const hsXuong = duong(data.hieu_suat_xuong_pct);
+    const hsMinh = duong(data.hieu_suat_ai_pct);
+    let cap;
+    if (xuong && minh) {
+      cap = [["Vải xưởng", xuong, `${fmtNum(xuong, 2)} m`], ["Hệ thống mình", minh, `${fmtNum(minh, 2)} m`]];
+    } else if (hsXuong && hsMinh) {
+      // Cùng diện tích rập: lượng vải tỷ lệ nghịch với hiệu suất
+      cap = [["Vải xưởng", 1 / hsXuong, `HS ${fmtNum(hsXuong, 2)}%`], ["Hệ thống mình", 1 / hsMinh, `HS ${fmtNum(hsMinh, 2)}%`]];
+    } else {
+      return [];
+    }
+    const lon = Math.max(cap[0][1], cap[1][1]);
+    return cap.map(([nhan, v, chu]) => ({ nhan, pct: +((v / lon) * 100).toFixed(2), chu }));
+  }
+
+  function renderShadowBars(data) {
+    const thanh = tinhThanhDoiChung(data);
+    const box = $("shadow-bars");
+    box.classList.toggle("hidden", !thanh.length);
+    box.innerHTML = thanh.map((t, i) =>
+      `<div class="shadow-bar-row"><span class="shadow-bar-label">${escapeHtml(t.nhan)}</span>` +
+      `<span class="shadow-bar-track"><span class="shadow-bar-fill ${i ? "bar-minh" : "bar-xuong"}" style="width:${t.pct}%"></span></span>` +
+      `<span class="shadow-bar-val">${escapeHtml(t.chu)}</span></div>`).join("");
+  }
+
+  // --- Khóa mảnh, giác phần còn lại, nén chặt ---
+  function daKhoa(sd, idx) {
+    return Boolean(sd && sd.khoa && sd.khoa.has(idx));
+  }
+
+  function duocSuaTay(sd, idx) {
+    return !state.markerBusy && !daKhoa(sd, idx);
+  }
+
+  function togglePinSelected() {
+    const sd = activeSoDo();
+    const idx = state.selectedPieceIdx;
+    if (!sd || idx === null || state.markerBusy) return;
+    sd.khoa = sd.khoa || new Set();
+    if (!sd.khoa.delete(idx)) sd.khoa.add(idx);
+    renderSVG();
+    updateToolbarButtons();
+  }
+
+  function baoTrangThai(kieu, noiDung) {
+    const box = $("cnc-status");
+    box.className = `alert alert-${kieu}`;
+    box.textContent = noiDung;
+  }
+
+  // Gửi sơ đồ đang xem lên bộ giác rồi thay bằng sơ đồ trả về
+  async function suaSoDoTrenServer(btn, url, them, dangLam, bao) {
+    const sd = activeSoDo();
+    if (!sd || !state.sessionId || state.markerBusy) return;
+    const idx = state.activeIndex;
+    const sessionId = state.sessionId;
+    state.markerBusy = true;
+    btn.setAttribute("aria-busy", "true");
+    updateToolbarButtons();
+    baoTrangThai("info", dangLam);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          so_do_index: idx,
+          vi_tri: sd.chi_tiet.map((ct) => ({ ma: ct.ma, goc: ct.goc, tx: ct.tx, ty: ct.ty })),
+          ...them,
+        }),
+      });
+      const data = await res.json();
+      if (sessionId !== state.sessionId) return; // đã chạy đơn khác trong lúc chờ
+      if (!res.ok) throw new Error(data.loi || `Lỗi máy chủ (${res.status})`);
+      state.recheckSeq++; // phản hồi recheck cũ không được ghi đè sơ đồ mới
+      data.so_do.khoa = new Set(data.chi_so_khoa || []);
+      state.soDoList[idx] = data.so_do;
+      state.erp = data.erp;
+      if (idx === state.activeIndex) state.selectedPieceIdx = null;
+      renderAll();
+      loadCncPath();
+      baoTrangThai("ok", bao(data));
+    } catch (err) {
+      if (sessionId === state.sessionId) baoTrangThai("danger", err.message || String(err));
+    } finally {
+      state.markerBusy = false;
+      btn.removeAttribute("aria-busy");
+      updateToolbarButtons();
+    }
+  }
+
+  function runPinRenest() {
+    const sd = activeSoDo();
+    if (!sd || !sd.khoa || !sd.khoa.size) return;
+    const daiCu = sd.dai_mm;
+    suaSoDoTrenServer($("btn-pin-renest"), "/api/pin-renest", { chi_so_khoa: [...sd.khoa] },
+      `Đang giác phần còn lại, giữ ${sd.khoa.size} mảnh khóa...`,
+      (d) => `Đã giác phần còn lại, giữ nguyên ${d.so_manh_khoa} mảnh khóa. ` +
+        `Dài ${fmtNum(daiCu, 1)} → ${fmtNum(d.so_do.dai_mm, 1)} mm (${fmtNum(d.thoi_gian_giay, 1)} s).`);
+  }
+
+  function runOptimizeMarker() {
+    const sd = activeSoDo();
+    if (!sd) return;
+    const soKhoa = sd.khoa ? sd.khoa.size : 0;
+    suaSoDoTrenServer($("btn-optimize-marker"), "/api/optimize-marker", {}, "Đang nén chặt sơ đồ...", (d) => {
+      const ketQua = d.rut_ngan_mm > 0.05 ? `rút ngắn ${fmtNum(d.rut_ngan_mm, 1)} mm`
+        : d.rut_ngan_mm < -0.05 ? `dài thêm ${fmtNum(-d.rut_ngan_mm, 1)} mm để hết lỗi khe`
+          : "sơ đồ đã chặt, không rút ngắn thêm được";
+      return `Nén chặt: ${ketQua}. Dài ${fmtNum(d.dai_truoc_mm, 1)} → ${fmtNum(d.dai_sau_mm, 1)} mm ` +
+        `(${fmtNum(d.thoi_gian_giay, 1)} s).` + (soKhoa ? ` Đã mở khóa ${soKhoa} mảnh vì nén dời mọi mảnh.` : "");
+    });
+  }
+
+  // --- Phân tích sơ đồ: điểm nối vải và lệch màu theo khổ ---
+  function goiYNoiVai(sd) {
+    return (sd && sd.phan_tich && sd.phan_tich.noi_vai && sd.phan_tich.noi_vai.goi_y) || [];
+  }
+
+  function renderSplice() {
+    const svg = $("marker-svg");
+    for (const cu of svg.querySelectorAll(".splice-overlay")) cu.remove();
+    const sd = activeSoDo();
+    if (!sd || !$("show-splice").checked) return;
+    const lop = createSvgEl("g", { class: "splice-overlay", "pointer-events": "none" });
+    for (const g of goiYNoiVai(sd)) {
+      lop.appendChild(createSvgEl("rect", {
+        x: g.x_trai_mm, y: 0, width: Math.max(g.x_phai_mm - g.x_trai_mm, 0), height: sd.kho_vai, class: "splice-band",
+      }));
+      lop.appendChild(createSvgEl("line", {
+        x1: g.x_noi_mm, y1: -30, x2: g.x_noi_mm, y2: sd.kho_vai + 30, class: "splice-line",
+      }));
+      const chu = createSvgEl("text", { x: g.x_noi_mm, y: sd.kho_vai + 100, class: "splice-label", "font-size": 40 });
+      chu.textContent = `SPLICE #${g.thu_tu}` + (g.sach_hoan_toan ? "" : ` (qua ${g.so_manh_cat_qua} mảnh)`);
+      lop.appendChild(chu);
+    }
+    svg.appendChild(lop);
+  }
+
+  function renderYBand(sd) {
+    const badge = $("meta-yband");
+    const lm = sd.phan_tich && sd.phan_tich.lech_mau_y;
+    badge.classList.toggle("hidden", !lm);
+    if (!lm) return;
+    const [lop, chu] = {
+      TOT: ["badge-ok", "TỐT"],
+      TRUNG_BINH: ["badge-warn", "TB"],
+      CANH_BAO: ["badge-danger", "CẢNH BÁO"],
+    }[lm.muc_do_tong] || ["badge-muted", "—"];
+    badge.className = `badge ${lop}`;
+    badge.textContent = `Lệch Y: ${chu}`;
+    badge.title = (lm.theo_size || []).map((s) =>
+      `${s.size}: ${s.so_manh} mảnh, chênh Y ${fmtNum(s.chenh_lech_y_mm, 0)} mm, ` +
+      `lệch biên–giữa ${fmtNum(s.lech_bien_giua_pct, 1)}%${s.ghi_chu ? ` (${s.ghi_chu})` : ""}`).join("\n");
   }
 
   async function triggerRecheck(options = {}) {
@@ -864,7 +1105,12 @@
       sd.min_gap_mm = data.min_gap_mm;
       sd.loi = data.loi || [];
       sd.bad_placements = data.bad_placements || [];
-      if (Array.isArray(data.chi_tiet)) {
+      sd.phan_tich = data.phan_tich;
+      if (options.datLaiGoc && Array.isArray(data.chi_tiet)) {
+        // Bộ giác lại có thể đã đổi thứ tự mảnh: thay cả danh sách và bỏ khóa
+        sd.chi_tiet = data.chi_tiet;
+        sd.khoa = new Set();
+      } else if (Array.isArray(data.chi_tiet)) {
         // Giữ lại hinh_goc và cập nhật goc, tx, ty, vertices chính xác float64 từ server
         for (let i = 0; i < data.chi_tiet.length; i++) {
           const updated = data.chi_tiet[i];
@@ -1137,6 +1383,7 @@
       badge.className = "badge badge-danger";
       badge.textContent = `KHÔNG HỢP LỆ (${(sd.loi || []).length} lỗi)`;
     }
+    renderYBand(sd);
     showRecheckErrors(sd.loi || []);
   }
 
@@ -1363,9 +1610,11 @@
     // 4. Vẽ từng chi tiết rập
     const badSet = new Set(sd.bad_placements || []);
     sd.chi_tiet.forEach((ct, idx) => {
+      const khoa = daKhoa(sd, idx);
       const g = createSvgEl("g", {
         class: "piece-group" +
           (idx === state.selectedPieceIdx ? " selected" : "") +
+          (khoa ? " pinned" : "") +
           (badSet.has(idx) ? " invalid" : ""),
         "data-idx": String(idx),
       });
@@ -1382,9 +1631,9 @@
         y: (kho - cy).toFixed(1),
         "font-size": 46,
       });
-      text.textContent = `${ct.size}`;
+      text.textContent = `${khoa ? "🔒 " : ""}${ct.size}`;
       const title = createSvgEl("title", {});
-      title.textContent = `${ct.ma} | góc ${ct.goc}° | tx=${ct.tx.toFixed(1)}, ty=${ct.ty.toFixed(1)}`;
+      title.textContent = `${khoa ? "🔒 Đã khóa | " : ""}${ct.ma} | góc ${ct.goc}° | tx=${ct.tx.toFixed(1)}, ty=${ct.ty.toFixed(1)}`;
       g.appendChild(title);
       g.appendChild(poly);
       g.appendChild(text);
@@ -1392,6 +1641,7 @@
       g.addEventListener("pointerdown", (ev) => onPiecePointerDown(ev, idx));
       svg.appendChild(g);
     });
+    renderSplice();
     renderCnc();
   }
 
@@ -1421,8 +1671,9 @@
     state.selectedPieceIdx = idx;
     const ct = sd.chi_tiet[idx];
     const startSvg = clientToSvgPoint(svg, ev.clientX, ev.clientY);
+    const keoDuoc = duocSuaTay(sd, idx); // mảnh khóa vẫn chọn được nhưng không kéo được
 
-    state.drag = {
+    state.drag = !keoDuoc ? null : {
       idx,
       startSvg,
       origTx: ct.tx,
@@ -1435,11 +1686,11 @@
     for (const g of svg.querySelectorAll(".piece-group")) {
       const gi = Number(g.dataset.idx);
       g.classList.toggle("selected", gi === idx);
-      g.classList.toggle("dragging", gi === idx);
+      g.classList.toggle("dragging", gi === idx && keoDuoc);
     }
     const targetGroup = svg.querySelector(`.piece-group[data-idx="${idx}"]`);
     if (targetGroup) svg.appendChild(targetGroup);
-    svg.setPointerCapture(ev.pointerId);
+    if (keoDuoc) svg.setPointerCapture(ev.pointerId);
     updateToolbarButtons();
   }
 
@@ -1498,7 +1749,7 @@
   // --- Xoay mảnh tại chỗ theo quy tắc canh sợi ---
   function rotateSelectedTo(newDeg) {
     const sd = activeSoDo();
-    if (!sd || state.selectedPieceIdx === null) return;
+    if (!sd || state.selectedPieceIdx === null || !duocSuaTay(sd, state.selectedPieceIdx)) return;
     const ct = sd.chi_tiet[state.selectedPieceIdx];
     const [cxOld, cyOld] = tamHopBao(ct.vertices);
     const gocMoi = ((newDeg % 360) + 360) % 360;
@@ -1540,20 +1791,27 @@
     const allow180 = allowed.some((g) => Math.abs(g - 180) < 1e-3);
     const allowTilt = allowed.length > 2;
 
-    $("btn-rot-180").disabled = !(hasPiece && allow180);
-    $("btn-rot-minus").disabled = !(hasPiece && allowTilt);
-    $("btn-rot-plus").disabled = !(hasPiece && allowTilt);
-    $("btn-reset-marker").disabled = !hasMarker;
+    const khoa = hasPiece && daKhoa(sd, state.selectedPieceIdx);
+    const suaDuoc = hasPiece && !khoa && !state.markerBusy;
+    $("btn-rot-180").disabled = !(suaDuoc && allow180);
+    $("btn-rot-minus").disabled = !(suaDuoc && allowTilt);
+    $("btn-rot-plus").disabled = !(suaDuoc && allowTilt);
+    $("btn-reset-marker").disabled = !hasMarker || state.markerBusy;
     $("snap-soc").disabled = !coLuoiSoc(sd);
     $("cnc-mode").disabled = !hasMarker;
+    $("btn-pin-piece").disabled = !hasPiece || state.markerBusy;
+    $("btn-pin-piece").textContent = khoa ? "Mở khóa mảnh" : "Khóa mảnh";
+    $("btn-pin-renest").disabled = !(hasMarker && sd.khoa && sd.khoa.size) || state.markerBusy;
+    $("btn-optimize-marker").disabled = !hasMarker || state.markerBusy;
+    $("show-splice").disabled = !goiYNoiVai(sd).length;
 
     if (hasPiece) {
       const ct = sd.chi_tiet[state.selectedPieceIdx];
       $("selected-info").textContent =
-        `Đang chọn: ${ct.ma} · góc=${ct.goc}° · tx=${ct.tx.toFixed(1)} mm · ty=${ct.ty.toFixed(1)} mm`;
+        `${khoa ? "Đang chọn (đã khóa)" : "Đang chọn"}: ${ct.ma} · góc=${ct.goc}° · tx=${ct.tx.toFixed(1)} mm · ty=${ct.ty.toFixed(1)} mm`;
     } else if (hasMarker) {
       $("selected-info").textContent =
-        `Sơ đồ có ${sd.chi_tiet.length} mảnh. Nhấp chọn 1 mảnh để kéo hoặc xoay (${allowed.map((g) => g + "°").join(", ")}).`;
+        `Sơ đồ có ${sd.chi_tiet.length} mảnh. Nhấp chọn 1 mảnh để kéo hoặc xoay (${allowed.length > 0 && allowed.length <= 12 ? allowed.map((g) => g + "°").join(", ") : "góc tự do"}).`;
     } else {
       $("selected-info").textContent =
         "Nhấp chọn mảnh trên sơ đồ rồi kéo chuột để dời (mũi tên: 1 mm, Shift+mũi tên: 10 mm).";
@@ -1568,6 +1826,7 @@
     } else {
       box.classList.remove("hidden");
       box.textContent = msg;
+      box.focus({ preventScroll: false });
     }
   }
 
@@ -1576,9 +1835,13 @@
     // Tabs Bước 9 / Bước 10
     for (const tabBtn of document.querySelectorAll(".tab")) {
       tabBtn.addEventListener("click", () => {
-        for (const t of document.querySelectorAll(".tab")) t.classList.remove("active");
+        for (const t of document.querySelectorAll(".tab")) {
+          t.classList.remove("active");
+          t.setAttribute("aria-selected", "false");
+        }
         for (const p of document.querySelectorAll(".tab-pane")) p.classList.remove("active");
         tabBtn.classList.add("active");
+        tabBtn.setAttribute("aria-selected", "true");
         $(tabBtn.dataset.tab).classList.add("active");
       });
     }
@@ -1709,6 +1972,13 @@
     $("btn-rot-plus").addEventListener("click", () => cycleAllowedAngle(1));
     $("btn-reset-marker").addEventListener("click", () => triggerRecheck({ datLaiGoc: true }));
 
+    // Khóa mảnh, giác phần còn lại, nén chặt, điểm nối vải, Pareto
+    $("btn-pin-piece").addEventListener("click", togglePinSelected);
+    $("btn-pin-renest").addEventListener("click", runPinRenest);
+    $("btn-optimize-marker").addEventListener("click", runOptimizeMarker);
+    $("show-splice").addEventListener("change", renderSplice);
+    $("btn-pareto").addEventListener("click", runPareto);
+
     // Thu phóng SVG
     $("btn-zoom-in").addEventListener("click", () => {
       state.zoom = Math.min(4.0, +(state.zoom + 0.25).toFixed(2));
@@ -1738,7 +2008,7 @@
 
       ev.preventDefault();
       const sd = activeSoDo();
-      if (!sd) return;
+      if (!sd || !duocSuaTay(sd, state.selectedPieceIdx)) return;
       const ct = sd.chi_tiet[state.selectedPieceIdx];
       if (dangSnap(sd, ev)) {
         // Trục có sọc: mỗi lần bấm dời đúng một chu kỳ; trục không sọc vẫn đi 1/10 mm
@@ -1774,9 +2044,15 @@
       }
     });
 
-    // Modal nhập ERP JSON
-    const closeModal = () => $("erp-modal").classList.add("hidden");
-    $("btn-open-erp").addEventListener("click", () => {
+    // Modal nhập ERP JSON (hỗ trợ Escape, trap Tab & trả focus về nút mở)
+    const erpModal = $("erp-modal");
+    const erpOpener = $("btn-open-erp");
+    const closeModal = () => {
+      if (erpModal.classList.contains("hidden")) return;
+      erpModal.classList.add("hidden");
+      erpOpener.focus();
+    };
+    erpOpener.addEventListener("click", () => {
       $("erp-modal-error").classList.add("hidden");
       if (!$("erp-input-text").value.trim()) {
         try {
@@ -1785,7 +2061,31 @@
           $("erp-input-text").value = "{}";
         }
       }
-      $("erp-modal").classList.remove("hidden");
+      erpModal.classList.remove("hidden");
+      $("erp-input-text").focus();
+    });
+    window.addEventListener("keydown", (ev) => {
+      if (erpModal.classList.contains("hidden")) return;
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closeModal();
+        return;
+      }
+      if (ev.key === "Tab") {
+        const focusable = Array.from(
+          erpModal.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])')
+        );
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+      }
     });
     $("btn-close-erp").addEventListener("click", closeModal);
     $("erp-modal-backdrop").addEventListener("click", closeModal);

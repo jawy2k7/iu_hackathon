@@ -470,8 +470,9 @@ def luu_vet_ke_hoach(file_rap: str | Path | None, cfg: CauHinh) -> dict[str, Any
         "vung_loi_vai": [list(v) for v in getattr(cfg, "vung_loi_vai", ())],
     }
     bat: list[str] = []
-    if cfg.che_do_canh_soi != "hai_chieu":
-        chi_tiet = f"±{cfg.nghieng_toi_da:g}°" if cfg.che_do_canh_soi == "nghieng_nhe" else ""
+    co_nghieng = cfg.nghieng_toi_da > 0 and cfg.che_do_canh_soi not in ("bon_chieu", "tu_do")
+    if cfg.che_do_canh_soi != "hai_chieu" or co_nghieng:
+        chi_tiet = f"±{cfg.nghieng_toi_da:g}°" if co_nghieng else ""
         bat.append(f"canh_soi:{cfg.che_do_canh_soi}{chi_tiet}")
     if cfg.do_co_x or cfg.do_co_y:
         bat.append(f"do_co:{cfg.do_co_x * 100:.2g}%/{cfg.do_co_y * 100:.2g}%")

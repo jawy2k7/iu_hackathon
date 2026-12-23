@@ -9,10 +9,13 @@
 #include <cstring>
 #include <functional>
 #include <mutex>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "json.hpp"
 #include "learned.hpp"
 #include "output.hpp"
 #include "pairs.hpp"
@@ -26,6 +29,7 @@ using Clock = std::chrono::steady_clock;
 
 struct Args {
   std::string in, out = "-", report, piece_rules, defects;
+  std::string init;  // MR2 with one set: valid layout to re-compact instead of packing from scratch
   double repeat_x = -1, repeat_y = -1, repeat_tol = -1;  // >= 0: overrides pattern_repeat of the input
   double time = 100.0;
   int threads = 0;
@@ -97,6 +101,8 @@ void usage() {
                "  --gap G    gap in mm kept between any two written pieces (1.0001 <= G <= 100, up to 1e-7 rounding)\n"
                "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
+               "  --init PATH  with --sets 1: re-compact the valid layout {\"placements\":[{\"piece_id\",\"vertices\"},...]}\n"
+               "             of exactly one set; the result is never longer than that layout\n"
                "  --stats    print per-worker search statistics\n");
 }
 
@@ -150,6 +156,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     }
     else if (s == "--block") { const char* v = next(); if (!v) return false; a.block = std::max(0, std::atoi(v)); }
     else if (s == "--sets") { const char* v = next(); if (!v) return false; a.sets = std::max(1, std::atoi(v)); }
+    else if (s == "--init") { const char* v = next(); if (!v || !*v) return false; a.init = v; }
     else if (s == "--stage1") { const char* v = next(); if (!v) return false; a.stage1_frac = std::clamp(std::atof(v), 0.1, 1.0); }
     else if (s == "--focus-tol") { const char* v = next(); if (!v) return false; a.focus_tol = std::clamp(std::atof(v), 1.0, 2.0); }
     else if (s == "--noimp") { const char* v = next(); if (!v) return false; a.params.sep_no_improve = std::max(10, std::atoi(v)); }
@@ -540,6 +547,7 @@ std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::ve
     }
   }
 
+  SharedStrip shared[2];
   std::vector<SetCand> res(threads);
   std::vector<std::thread> pool;
   for (int k = 0; k < threads; ++k)
@@ -574,6 +582,7 @@ std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::ve
         // from slightly larger steps; already-converged single layouts resume near shrink_min.
         const double s0 = src.paired ? std::min(P.shrink_init, 4.0 * P.shrink_min)
                                      : std::min(P.shrink_init, 2.0 * P.shrink_min);
+        S.share(&shared[P.tilt > 0.0], (k % 2) == 1, 0.002);
         S.continue_strip(L, s0);
         if (L.n_pairs() == 0 && !L.items.empty()) {
           res[k].items = std::move(L.items);
@@ -629,6 +638,165 @@ std::vector<Item> sets_tiled(const Instance& inst, const Args& a, int n, int thr
   return all;
 }
 
+// Right end of a layout measured on the input outlines (the search outlines may stick out a little further).
+double exact_length(const Instance& inst, const std::vector<Item>& items) {
+  double x1 = 0;
+  for (const Item& it : items) {
+    const PieceType& t = inst.types[it.type];
+    if (t.circle) {
+      x1 = std::max(x1, it.pose.x + t.radius);
+      continue;
+    }
+    const double phi = it.pose.th + t.theta0, c = std::cos(phi), s = std::sin(phi);
+    for (const Vec& v : t.orig) x1 = std::max(x1, rotate(v - t.centroid, c, s).x + it.pose.x);
+  }
+  return x1;
+}
+
+// World rotations (radians) the current mode allows for t; empty = any rotation.
+std::vector<double> mode_angles(const PieceType& t, const SearchParams& P) {
+  std::vector<double> r;
+  if (!t.allowed_angles.empty()) {
+    for (double deg : t.allowed_angles) r.push_back(deg * kPi / 180.0);
+    return r;
+  }
+  if (!P.grain) return r;
+  for (double base : {0.0, kPi}) {
+    if (base > 0 && P.one_way) break;
+    r.push_back(base);
+    if (P.tilt > 0) {
+      r.push_back(base - P.tilt);
+      r.push_back(base + P.tilt);
+    }
+  }
+  return r;
+}
+
+constexpr double kInitTol = 1e-4;  // mm
+
+// Rigid pose (rotation + shift, no mirroring) that takes t.orig onto the world vertices w. False if there is
+// none within kInitTol, or if its rotation is not one of `angles` (when that list is not empty).
+bool rigid_pose(const PieceType& t, const Poly& w, const std::vector<double>& angles, Pose& out) {
+  const size_t n = t.orig.size();
+  if (n == 0 || w.size() != n) return false;
+  Vec mo{0, 0}, mw{0, 0};
+  for (size_t k = 0; k < n; ++k) {
+    mo = mo + t.orig[k];
+    mw = mw + w[k];
+  }
+  mo = mo * (1.0 / static_cast<double>(n));
+  mw = mw * (1.0 / static_cast<double>(n));
+  double sc = 0, sd = 0;
+  for (size_t k = 0; k < n; ++k) {
+    sc += cross(t.orig[k] - mo, w[k] - mw);
+    sd += dot(t.orig[k] - mo, w[k] - mw);
+  }
+  auto fits = [&](double phi) {
+    const double c = std::cos(phi), s = std::sin(phi);
+    for (size_t k = 0; k < n; ++k)
+      if (!(norm(rotate(t.orig[k] - mo, c, s) + mw - w[k]) <= kInitTol)) return false;
+    const Vec o = mw - rotate(mo - t.centroid, c, s);
+    out.th = phi - t.theta0;
+    out.x = o.x;
+    out.y = o.y;
+    return true;
+  };
+  const double phi = std::atan2(sc, sd);
+  if (angles.empty()) {
+    // rounded coordinates leave a tiny noise in phi: prefer the exact multiple of 90 degrees
+    return fits(0.5 * kPi * std::round(phi / (0.5 * kPi))) || fits(phi);
+  }
+  double best = angles[0];
+  for (double g : angles)
+    if (std::fabs(std::remainder(g - phi, 2.0 * kPi)) < std::fabs(std::remainder(best - phi, 2.0 * kPi))) best = g;
+  return fits(best);
+}
+
+// Reads the --init layout: exactly one set, each piece a rigid motion of its type in the current rotation mode.
+std::vector<Item> load_init(const Instance& inst, const SearchParams& P, const std::string& path) {
+  std::ifstream f(path, std::ios::binary);
+  if (!f) throw std::runtime_error("cannot open init layout " + path);
+  std::ostringstream ss;
+  ss << f.rdbuf();
+  const std::string text = ss.str();  // the parser keeps a reference to it
+  const JVal root = JsonParser(text).parse();
+  const JVal* pl = root.get("placements");
+  if (!pl || pl->kind != JVal::Arr) throw std::runtime_error("init layout: missing array \"placements\"");
+  auto point = [](const JVal& v, const std::string& id) {
+    if (v.kind != JVal::Arr || v.arr.size() != 2 || v.arr[0].kind != JVal::Num || v.arr[1].kind != JVal::Num ||
+        !std::isfinite(v.arr[0].num) || !std::isfinite(v.arr[1].num))
+      throw std::runtime_error("init layout: bad point in piece " + id);
+    return Vec{v.arr[0].num, v.arr[1].num};
+  };
+  std::vector<int> left;
+  for (const PieceType& t : inst.types) left.push_back(t.qty);
+  std::vector<Item> items;
+  for (const JVal& p : pl->arr) {
+    const JVal* id = p.get("piece_id");
+    if (!id || id->kind != JVal::Str) throw std::runtime_error("init layout: placement without \"piece_id\"");
+    const JVal *vs = p.get("vertices"), *ce = p.get("center");
+    Poly w;
+    if (vs && vs->kind == JVal::Arr)
+      for (const JVal& v : vs->arr) w.push_back(point(v, id->str));
+    bool known = false, free_slot = false, done = false;
+    for (size_t k = 0; k < inst.types.size() && !done; ++k) {  // several types may share one id
+      const PieceType& t = inst.types[k];
+      if (t.id != id->str) continue;
+      known = true;
+      if (left[k] <= 0) continue;
+      free_slot = true;
+      Item it;
+      it.type = static_cast<int>(k);
+      if (t.circle) {
+        if (!ce) continue;
+        const Vec c = point(*ce, t.id);
+        it.pose.th = 0;
+        it.pose.x = c.x;
+        it.pose.y = c.y;
+      } else if (!rigid_pose(t, w, mode_angles(t, P), it.pose)) {
+        continue;
+      }
+      items.push_back(it);
+      --left[k];
+      done = true;
+    }
+    if (done) continue;
+    if (!known) throw std::runtime_error("init layout: unknown piece " + id->str);
+    if (!free_slot) throw std::runtime_error("init layout: too many pieces " + id->str);
+    throw std::runtime_error("init layout: piece " + id->str +
+                             " is not a rotated and shifted copy of the input outline at an allowed angle");
+  }
+  for (size_t k = 0; k < left.size(); ++k)
+    if (left[k] > 0) throw std::runtime_error("init layout: missing piece " + inst.types[k].id);
+  return items;
+}
+
+// Shortens the valid layout `init` (exact length init_len) until the deadline. inst.L must already be relaxed.
+std::vector<Item> recompact(const Instance& inst, const Args& a, const std::vector<Item>& init, double init_len,
+                            int threads, Deadline dl, Clock::time_point t0) {
+  bool tilted = false;
+  for (const Item& it : init) {
+    const double phi = it.pose.th + inst.types[it.type].theta0;
+    tilted = tilted || std::fabs(std::remainder(phi, kPi)) > 1e-9;
+  }
+  // The search keeps slightly wider gaps than the final check, so a layout packed to the limit can start with
+  // a few marginal conflicts: resolve them first, in a strip that is a little longer if need be.
+  const auto rem = std::chrono::duration<double>(dl.t - Clock::now());
+  const Deadline fix{Clock::now() + std::chrono::duration_cast<Clock::duration>(rem * 0.25)};
+  for (const double grow : {1.0, 1.0005, 1.003, 1.01}) {
+    const double len = init_len * grow + kEdge;
+    Layout L(inst, len);
+    L.rebuild(init, len);
+    if (L.n_pairs() > 0) {
+      Searcher S(inst, a.params, a.seed, fix);
+      if (!S.separate(L)) continue;
+    }
+    const std::vector<SetCand> cands{{L.items, len, false, tilted && a.params.tilt > 0}};
+    return sets_stage2(inst, a, cands, threads, dl, t0);
+  }
+  return init;
+}
+
 // Original problem: maximise the number of sets in the fixed sheet (tiles, then global workers).
 std::vector<Item> original_pipeline(const Instance& inst, const Args& a, int n_ub, Clock::time_point t0) {
     const double reserve = 1.5 + 0.02 * a.time;
@@ -667,6 +835,8 @@ int main(int argc, char** argv) {
     return 2;
   }
   Instance inst;
+  std::vector<Item> init;  // --init: the layout to re-compact
+  double init_len = 0;
   try {
     inst = load_instance(a.in);
     if (!a.piece_rules.empty()) {
@@ -694,6 +864,11 @@ int main(int argc, char** argv) {
       if (!a.custom_shrink_min) a.params.shrink_min = 0.0005;
       pp.pole_stop_frac = 0.17;
     };
+    if (!a.init.empty() && a.sets != 1) throw std::runtime_error("--init needs --sets 1");
+    // the grown search outlines of a tight input layout would overlap: search on the exact ones
+    auto apply_init_prep = [&](PrepParams& pp) {
+      if (!a.init.empty()) pp.simplify_frac = 0.0;
+    };
     PrepParams pp;
     const bool direct_mr2_grain = (a.sets > 0 && a.params.grain && (a.ml || a.config >= 0));
     if (direct_mr2_grain) {
@@ -701,10 +876,12 @@ int main(int argc, char** argv) {
       const int c = a.config >= 0 ? a.config : config_index("fine");
       apply_config(c, pp, a.params);
       if (a.config < 0) apply_mr2_prep(pp);
+      apply_init_prep(pp);
       preprocess(inst, pp);
       a.prep = pp;
       if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain +0.0000)\n", config_name(c));
     } else {
+      apply_init_prep(pp);
       preprocess(inst, pp);
       // Both models were trained on features of the default preprocessing; rot_w survives a re-run.
       if (a.ml) apply_rotation_prior(inst);
@@ -713,10 +890,18 @@ int main(int argc, char** argv) {
         const int c = a.config >= 0 ? a.config : (a.sets > 0 ? config_index("fine") : choose_config(inst, &gain));
         apply_config(c, pp, a.params);
         if (a.sets > 0 && a.config < 0) apply_mr2_prep(pp);
+        apply_init_prep(pp);
         if (c != 0) preprocess(inst, pp);
         a.prep = pp;
         if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
       }
+    }
+    if (!a.init.empty()) {
+      init = load_init(inst, a.params, a.init);
+      init_len = exact_length(inst, init);
+      int ok = 0;
+      if (finalize(inst, init, &ok, false).size() != init.size() || ok != 1)
+        throw std::runtime_error("init layout is not valid (outside the fabric, on a defect, gap too small or out of phase)");
     }
   } catch (const std::exception& e) {
     std::fprintf(stderr, "error: %s\n", e.what());
@@ -811,7 +996,9 @@ int main(int argc, char** argv) {
       return nd;
     };
 
-    if (a.block > 0 && req > a.block) {
+    if (!init.empty()) {
+      best = recompact(inst, a, init, init_len, threads, dl, t0);
+    } else if (a.block > 0 && req > a.block) {
       const auto dl_first = Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * a.stage1_frac)};
       best = sets_tiled(inst, a, req, threads, dl_first, t0);
       const double first_need = need_of(best);
@@ -833,15 +1020,20 @@ int main(int argc, char** argv) {
       best = sets_stage2(inst, a, cands, threads, dl, t0);
     }
     inst.L = Lorig;
+    if (!init.empty()) {
+      int ok = 0;  // never return anything worse than the (valid) input layout
+      if (exact_length(inst, best) > init_len || finalize(inst, best, &ok, false).size() != init.size() || ok != 1)
+        best = init;
+    }
     // Keep only pieces inside the real sheet; incomplete sets are dropped by finalize (removing a set keeps validity).
     std::vector<Item> kept;
     Placed g;
     for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); if (g.box.x1 <= Lorig + 1e-9) kept.push_back(it); }
-    const bool fits = kept.size() == best.size();
+    const bool fits = !init.empty() || kept.size() == best.size();
     double need = 0;
     for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); need = std::max(need, g.box.x1); }
     int ns = 0;
-    std::vector<Placement> pl = finalize(inst, fits ? best : kept, &ns, allow_nudge);
+    std::vector<Placement> pl = finalize(inst, fits ? best : kept, &ns, allow_nudge && init.empty());
     write_solution(a.out, inst, pl);
     double used = 0;
     for (const Placement& p : pl) { Placed h; Item tmp; tmp.type = p.type; tmp.pose = p.pose; transform_shape(inst.types[tmp.type], tmp.pose, h); used = std::max(used, h.box.x1); }

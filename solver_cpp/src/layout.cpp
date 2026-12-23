@@ -106,6 +106,8 @@ void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
   out.circle = t.circle;
   out.poles_inside = t.poles_inside;
   out.r = t.radius;
+  out.o = off;
+  out.bound_r = 0.5 * t.size;  // size = 2 * (largest distance from the local origin to the outline)
   out.poles.resize(t.poles.size());
   for (size_t k = 0; k < t.poles.size(); ++k) out.poles[k] = {rotate(t.poles[k].c, c, s) + off, t.poles[k].r};
   if (t.circle) {
@@ -131,6 +133,7 @@ void translate(Placed& g, double dx, double dy) {
   const Vec d{dx, dy};
   for (Vec& v : g.pts) v = v + d;
   for (Pole& p : g.poles) p.c = p.c + d;
+  g.o = g.o + d;
   g.box = {g.box.x0 + dx, g.box.y0 + dy, g.box.x1 + dx, g.box.y1 + dy};
 }
 
@@ -139,6 +142,8 @@ void translated(const Placed& src, double dx, double dy, Placed& out) {
   out.circle = src.circle;
   out.poles_inside = src.poles_inside;
   out.r = src.r;
+  out.o = src.o + d;
+  out.bound_r = src.bound_r;
   out.pts.resize(src.pts.size());
   for (size_t k = 0; k < src.pts.size(); ++k) out.pts[k] = src.pts[k] + d;
   out.poles.resize(src.poles.size());
@@ -164,6 +169,8 @@ bool poles_touch(const Placed& a, const Placed& b, double g) {
 
 bool conflict(const Placed& a, const Placed& b, double g) {
   if (!boxes_overlap(inflate(a.box, g), b.box)) return false;
+  const double reach = a.bound_r + b.bound_r + g + 1e-6;  // 1e-6: rounding of the rotated vertices
+  if (norm2(a.o - b.o) > reach * reach) return false;
   if (a.circle && b.circle) {
     const double r = a.r + b.r + g;
     return norm2(a.poles[0].c - b.poles[0].c) < r * r;
@@ -281,10 +288,30 @@ uint32_t Layout::next_stamp() const {
   return cur_stamp_;
 }
 
-double Layout::weight(int i, int j) const {
+double Layout::weight_map(int i, int j) const {
   if (w_.empty()) return 1.0;
   auto it = w_.find(pair_key(i, j));
   return it == w_.end() ? 1.0 : it->second;
+}
+
+void Layout::set_flat_weight(int i, int j, double v) {
+  const size_t a = static_cast<size_t>(i), b = static_cast<size_t>(j);
+  wm_[a * w_items_ + b] = v;
+  wm_[b * w_items_ + a] = v;
+}
+
+void Layout::fit_weights() {
+  if (w_items_ == items.size()) return;
+  w_items_ = items.size();
+  wm_.clear();
+  heavy_.clear();
+  w_.clear();
+}
+
+void Layout::reset_weights() {
+  for (const auto& p : heavy_) set_flat_weight(p.first, p.second, 1.0);
+  heavy_.clear();
+  w_.clear();
 }
 
 double Layout::weight_def(int i, int d) const {
@@ -353,6 +380,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   strip = new_strip;
   grid_.clear();
   items = its;
+  fit_weights();
   geo.resize(items.size());
   coll_.assign(items.size(), {});
   def_coll_.assign(items.size(), {});
@@ -371,6 +399,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
 int Layout::add(int type, const Pose& p, const Placed& g) {
   const int i = static_cast<int>(items.size());
   items.push_back({type, p});
+  fit_weights();
   geo.push_back(g);
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   coll_.emplace_back();
@@ -402,14 +431,20 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
   }
   images(cand, [&](const Placed& c) {
     const uint32_t s = next_stamp();
-    return grid_.query(inflate(c.box, kGap), [&](int j) {
+    auto visit = [&](int j) {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
       if (!conflict(c, geo[j], kGap)) return false;
-      const double w = weight(i, j);
+      const double w = i >= 0 ? weight(i, j) : 1.0;
       cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
       return cost > upper;
-    });
+    };
+    // The items i collides with now are the likeliest to be hit again, and carry the largest weights:
+    // trying them first crosses `upper` sooner. The set of terms summed does not change.
+    if (i >= 0)  // i = -1: a candidate that is not in the layout has no collisions nor weights yet
+      for (const auto& hit : coll_[i])
+        if (visit(hit.first)) return true;
+    return grid_.query(inflate(c.box, kGap), visit);
   });
   return cost;
 }
@@ -433,6 +468,9 @@ double Layout::max_x() const {
 }
 
 void Layout::update_weights(double ml, double mu, double decay) {
+  fit_weights();
+  const bool flat = w_items_ <= kFlatWeights;
+  if (flat && wm_.empty()) wm_.assign(w_items_ * w_items_, 1.0);
   double maxo = 0;
   for (size_t i = 0; i < coll_.size(); ++i)
     for (const auto& [j, o] : coll_[i])
@@ -454,5 +492,22 @@ void Layout::update_weights(double ml, double mu, double decay) {
     if (it->second <= 1.0) it = w_.erase(it);
     else ++it;
   }
-  for (const auto& [k, v] : hot) w_[k] = v;
+  size_t kept = 0;
+  for (size_t k = 0; k < heavy_.size(); ++k) {
+    const std::pair<int, int> p = heavy_[k];
+    const double v = std::max(1.0, weight(p.first, p.second) * decay);
+    set_flat_weight(p.first, p.second, v);
+    if (v > 1.0) heavy_[kept++] = p;
+  }
+  heavy_.resize(kept);
+  for (const auto& [k, v] : hot) {
+    const bool defect = (k >> 63) != 0;
+    if (!flat || defect) {
+      w_[k] = v;
+      continue;
+    }
+    const int i = static_cast<int>(k >> 32), j = static_cast<int>(k & 0xffffffffu);
+    if (weight(i, j) <= 1.0) heavy_.push_back({i, j});
+    set_flat_weight(i, j, v);
+  }
 }

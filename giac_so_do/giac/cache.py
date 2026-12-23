@@ -68,6 +68,8 @@ def tao_khoa(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh, gi
         noi_dung["ppj"] = ppj
     if cfg.vung_loi_vai or cfg.nhom_canh_soc:
         noi_dung["wave"] = 2  # trước Wave 2 nest bỏ qua vùng lỗi / sọc: không dùng lại bản ghi cũ
+    if cfg.nghieng_toi_da > 0 and cfg.che_do_canh_soi in ("hai_chieu", "mot_chieu", "cung_chieu_ao"):
+        noi_dung["wave"] = 3  # trước Wave 3 các chế độ này bỏ qua độ nghiêng: không dùng lại bản ghi cũ
     return hashlib.sha256(json.dumps(noi_dung, sort_keys=True).encode()).hexdigest()
 
 

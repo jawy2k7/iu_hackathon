@@ -107,7 +107,7 @@ class TestErpModule(unittest.TestCase):
             doc_don_erp({"uu_tien": "nhanh_nhat"})
         # Canh sợi sai
         with self.assertRaises(ValueError):
-            doc_don_erp({"che_do_canh_soi": "tu_do"})
+            doc_don_erp({"che_do_canh_soi": "khong_hop_le"})
         # lop_toi_da < buoc_lop
         with self.assertRaises(ValueError):
             doc_don_erp({"lop_toi_da": 5, "buoc_lop": 10})
@@ -305,9 +305,11 @@ class TestWebServerAndAPIs(unittest.TestCase):
             range(len(chi_tiet)),
             key=lambda i: (max(x for x, _ in chi_tiet[i]["vertices"]), min(x for x, _ in chi_tiet[i]["vertices"])),
         )
-        # Bảo đảm đặt dịch +50 mm theo trục x không đè mảnh nào (nếu có mảnh nằm trong bbox x bên phải thì chọn điểm dịch vừa đủ hoặc kiểm trực tiếp +50 mm)
+        # Chọn mảnh có max_x lớn nhất; nếu mảnh lõm có mảnh nhỏ nằm lọt trong hốc bên phải thì dịch vượt qua dai_goc + 2 mm
+        min_x_phai = min(x for x, _ in chi_tiet[idx_phai]["vertices"])
+        delta_x = 50.0
         vi_tri_dich = [dict(vt) for vt in vi_tri_goc]
-        vi_tri_dich[idx_phai]["tx"] += 50.0
+        vi_tri_dich[idx_phai]["tx"] += delta_x
 
         code, _, body = self._post_json("/api/recheck", {
             "session_id": session_id,
@@ -316,8 +318,19 @@ class TestWebServerAndAPIs(unittest.TestCase):
         })
         self.assertEqual(code, 200, body.decode("utf-8", errors="replace"))
         rc1 = json.loads(body.decode("utf-8"))
-        self.assertTrue(rc1["hop_le"], f"Dịch mảnh biên phải +50 mm phải hợp lệ, lỗi: {rc1['loi']}")
-        self.assertAlmostEqual(rc1["dai_mm"], dai_goc + 50.0, delta=1e-3)
+        if not rc1["hop_le"]:
+            delta_x = max(50.0, dai_goc + 2.0 - min_x_phai)
+            vi_tri_dich = [dict(vt) for vt in vi_tri_goc]
+            vi_tri_dich[idx_phai]["tx"] += delta_x
+            code, _, body = self._post_json("/api/recheck", {
+                "session_id": session_id,
+                "so_do_index": 0,
+                "vi_tri": vi_tri_dich,
+            })
+            self.assertEqual(code, 200, body.decode("utf-8", errors="replace"))
+            rc1 = json.loads(body.decode("utf-8"))
+        self.assertTrue(rc1["hop_le"], f"Dịch mảnh biên phải +{delta_x:.1f} mm phải hợp lệ, lỗi: {rc1['loi']}")
+        self.assertAlmostEqual(rc1["dai_mm"], dai_goc + delta_x, delta=1e-3)
         self.assertLess(rc1["hieu_suat"], sd0["hieu_suat"])
         self.assertGreaterEqual(rc1["min_gap_mm"], 1.0005 - 1e-6)
         self.assertGreater(rc1["tong_vai_m"], plan["erp"]["tong_vai_m"])
@@ -409,7 +422,7 @@ class TestWebServerAndAPIs(unittest.TestCase):
         exp_json = json.loads(raw_json.decode("utf-8"))
         self.assertIn("erp", exp_json)
         self.assertIn("so_do_xuat", exp_json)
-        self.assertAlmostEqual(exp_json["so_do_xuat"]["dai_mm"], dai_goc + 50.0, delta=1e-3)
+        self.assertAlmostEqual(exp_json["so_do_xuat"]["dai_mm"], dai_goc + delta_x, delta=1e-3)
 
         # 4. POST /api/erp/quote trực tiếp từ ERP JSON (kèm upload dxf_text thật)
         with tempfile.TemporaryDirectory() as tmp:
