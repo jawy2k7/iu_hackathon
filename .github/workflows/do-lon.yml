@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: train
-  BUOC: 3
+  TAP: val
+  BUOC: 1
   BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"cu": {"giay": 60, "GOC": "cu"}, "nhanh": {"giay": 60}, "chia3": {"giay": 60, "KH_CHIA": 3}, "chia4": {"giay": 60, "KH_CHIA": 4}, "g12": {"giay": 60, "KH_CO": "--hang-lon 0.12"}}
+    {"nhanh": {"giay": 60}, "chia4": {"giay": 60, "KH_CHIA": 4}, "nhanh5p": {"giay": 300}, "chia4_5p": {"giay": 300, "KH_CHIA": 4}}
 
 jobs:
   do:
