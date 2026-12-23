@@ -25,7 +25,6 @@ PieceMix piece_mix(const Instance& inst, const std::vector<int>& types, double b
 struct RowOpts {
   bool flip = false;  // mảnh nào cũng được xoay 180 độ riêng (tu_do, manh_180), luyện kim tự chọn chiều từng mảnh
   double big = 0.12;  // mảnh có diện tích từ chừng này lần mảnh lớn nhất thì vào luyện kim, nhỏ hơn thì chèn sau
-  bool press = false; // cho hai mảnh liền nhau trong hàng lồng vào nhau theo x
   int look = 3;       // mỗi mảnh xét chừng này hàng phía dưới
   double rest = 1.0;  // các mảnh để chèn sau chiếm tối đa chừng này phần diện tích; nhiều hơn thì cho cả mảnh nhỏ hơn vào
   double slim = 9.0;  // mảnh có cạnh dài từ chừng này lần cạnh dài nhất cũng vào luyện kim, dù diện tích nhỏ

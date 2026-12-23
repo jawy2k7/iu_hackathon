@@ -631,7 +631,6 @@ struct Opts {
   double hang_part = 0.5; // phần thời gian dựng dành cho luyện kim hàng
   double hang_small = 1.0;  // mảnh nhỏ chiếm hơn chừng này phần diện tích thì hướng khóa chỉ dùng 3/4 số luồng dựng theo hàng, tu_do quay về xếp khối
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
-  int row_press = 0;      // cứ chừng này luồng thì một luồng cho mảnh trong hàng lồng nhau (0: không luồng nào)
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
   double probe_rows = 0;  // > 0: chỉ chạy luyện kim xếp hàng chừng này giây mỗi luồng rồi in kết quả
   int free_nfp = -1;      // tu_do: dựng và ép từng đoạn với góc khóa 0/180 theo hộp nhỏ nhất (dùng NFP), chỉ xoay nhẹ ở bước ép cuối
@@ -745,9 +744,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     const auto shared = share_rows();
     for (int k = 0; k < threads; ++k)
       pool.emplace_back([&, k] {
-        RowOpts mine = ro;
-        mine.press = a.row_press > 0 && k % a.row_press == a.row_press - 1;
-        const RowStack R = stack_rows(inst, singles(counts_of(o, o.sets)), a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), mine, shared.get());
+        const RowStack R = stack_rows(inst, singles(counts_of(o, o.sets)), a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro, shared.get());
         double big = 0;
         for (const Item& it : R.items) big += inst.types[it.type].area;
         std::lock_guard<std::mutex> lk(mx);
@@ -806,8 +803,6 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     shared.push_back(share_rows());
     if (g % 2) row_opts[g].rest *= 0.4;
   }
-  // Một phần luồng thử cả cách lồng mảnh trong hàng: có đơn lợi vài %, có đơn chỉ tốn thời gian.
-  auto presses = [&](int k) { return a.row_press > 0 && k % a.row_press == a.row_press - 1; };
   auto parallel = [&](auto&& fn) {
     std::vector<std::thread> pool;
     for (int k = 0; k < threads; ++k)
@@ -831,9 +826,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
     auto by_rows = [&](Deadline d) {
-      RowOpts mine = row_opts[k % groups];
-      mine.press = presses(k);
-      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, mine, shared[k % groups].get());
+      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, row_opts[k % groups], shared[k % groups].get());
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
@@ -975,7 +968,6 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang-nho") a.hang_small = std::atof(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-nhom") a.row_groups = std::atoi(val());
-    else if (k == "--hang-long") a.row_press = std::atoi(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
     else if (k == "--hang-du") a.ro.rest = std::atof(val());
