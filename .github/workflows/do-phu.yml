@@ -22,16 +22,16 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: 50eb6609c9a18c231b98ea09fd407b1d0f5b4042   # mốc so sánh: claude/admiring-ptolemy-usnm4e
-          path: moc
+          ref: 0f497ed2527c869fe68d8f218efcca1c03fd9f78   # để so: claude/admiring-ptolemy-usnm4e lúc 20:51 ngày 23/12
+          path: adm
       - uses: actions/checkout@v7
         with:
           ref: 761777f93dee42aeaa516672608bfd24e55606fe   # so-hai-ban: bộ sinh đơn Train-v1.1
           path: do
-      - name: Dựng hai bản và cài thư viện
+      - name: Dựng và cài thư viện
         run: |
           NATIVE=1 sh solver_cpp/build.sh
-          (cd moc && NATIVE=1 sh solver_cpp/build.sh)
+          (cd adm && NATIVE=1 sh solver_cpp/build.sh)
           pip install --quiet --break-system-packages numpy shapely
       - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
         working-directory: do/giac_so_do
@@ -48,7 +48,9 @@ jobs:
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
-          echo "::notice title=kq-${{ matrix.manh }}::$(cut -d, -f1,2,4,6-8,12,13 "$RUNNER_TEMP/ra/kq.csv" | tr -d '%\r' | sed -z 's/\n/%0A/g')"
+          cut -d, -f1,2,4,6-8,11-13,16,17 "$RUNNER_TEMP/ra/kq.csv" | tr -d '%\r' > kq.csv   # mỗi chú thích chỉ chứa được khoảng 4 KB
+          tail -n +2 kq.csv | split -l 50 - khuc-
+          for f in khuc-*; do echo "::notice title=kq-${{ matrix.manh }}-$f::$( (head -1 kq.csv; cat "$f") | sed -z 's/\n/%0A/g')"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
