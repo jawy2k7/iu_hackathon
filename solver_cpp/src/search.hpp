@@ -101,6 +101,8 @@ class Searcher {
   // Strip packing of exactly n_sets sets until the deadline; L ends feasible with minimal strip.
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
+  // Đặt thêm các mảnh `pool` (lớn trước) vào chỗ trống trái nhất của bản vẽ L hợp lệ, rồi ép ngắn.
+  void complete_strip(Layout& L, std::vector<int> pool);
   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout

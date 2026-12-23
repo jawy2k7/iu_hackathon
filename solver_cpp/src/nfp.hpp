@@ -162,4 +162,6 @@ class NfpTable {
 };
 
 // Gắn bảng NFP vào khuôn các góc được phép của mọi loại mảnh đa giác trong inst.
+// Đường tích chập của a và -b: bao mọi độ dời t làm b + t chồng lên a (có thể thừa đoạn nằm bên trong).
+std::vector<std::pair<Vec, Vec>> contact_curve(const Poly& a, const Poly& b);
 void attach_nfp(Instance& inst, bool root = false);

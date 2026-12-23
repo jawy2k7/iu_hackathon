@@ -176,6 +176,19 @@ class LoiCpp(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
 
+    def test_xep_theo_hang(self) -> None:
+        """Dựng theo hàng (--hang 1) cho bản vẽ hợp lệ ở hai chế độ khóa góc, cả khi đơn ngắn, khi lặp khối và khi
+        đơn không có mảnh nào nằm dài (phải tự quay về cách cũ)."""
+        dung = [{"id": "than", "quantity": 2, "vertices": [[0, 0], [100, 0], [90, 400], [0, 400]]}]
+        ngan = {"W": 850, "sizes": [{"size": "S", "sets": 3, "pieces": dung}]}
+        for huong in ("mot_chieu", "moi_bo"):
+            for ten, d, co in (("vừa", don(huong, 8, 6), []), ("lặp khối", don(huong, 12, 12), ["--hang-dai", "2000"]),
+                               ("dựng đứng", {**ngan, "huong": huong}, [])):
+                with self.subTest(huong=huong, don=ten):
+                    kq = giai(d, 3, 2, extra=["--hang", "1", *co], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                    self.assertGreater(kq["density"], 0.6)
+
     def test_phat_can_co_mat_hinh_tron(self) -> None:
         """Hai kiểu phạt chồng (--phat-can 1/0) đều cho bản vẽ hợp lệ khi đơn có cả đa giác và hình tròn."""
         d = don("mot_chieu", 6, 5)

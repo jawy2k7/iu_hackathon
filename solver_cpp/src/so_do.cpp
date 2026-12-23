@@ -27,6 +27,7 @@
 #include <thread>
 #include <vector>
 
+#include "hang.hpp"
 #include "json.hpp"
 #include "learned.hpp"
 #include "output.hpp"
@@ -249,6 +250,21 @@ std::vector<Item> pack_straight(const Instance& inst, const Pairing* pr, const S
   return L.items;
 }
 
+// Xếp thẳng số mảnh cnt theo hàng: mảnh lớn xếp hàng bằng luyện kim (hang.hpp), rồi đặt mảnh nhỏ vào chỗ trống và
+// ép ngắn. Rỗng nếu đơn không có mảnh nằm ngang.
+std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_t seed, const std::vector<int>& cnt,
+                            Deadline dl, double part, double* len) {
+  const RowStack R = stack_rows(inst, singles(cnt), seed, after(part * left_s(dl)));
+  Layout L(inst, 2 * inst.L);
+  if (R.items.empty()) return {};
+  L.rebuild(R.items, 2 * inst.L);
+  Searcher S(inst, P, seed + 11, dl);
+  if (L.n_pairs() > 0 && !S.separate(L)) return {};
+  S.complete_strip(L, R.rest);
+  *len = L.max_x() + kEdge;
+  return L.items;
+}
+
 struct Start {
   std::vector<Item> items;
   double len = std::numeric_limits<double>::infinity();
@@ -256,20 +272,25 @@ struct Start {
 };
 
 // Khối tuần hoàn của plan rồi lặp lại và nối phần dư thành bản vẽ đầy đủ.
-Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint64_t seed, const Plan& pl, Deadline dl) {
+Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint64_t seed, const Plan& pl, Deadline dl,
+                  double rows = 0.0) {  // rows > 0: xếp theo hàng, luyện kim dùng phần thời gian này
   const Instance& inst = o.inst;
   Start st;
   st.copies = pl.copies;
   const uint64_t variant = seed % 3;
   if (pl.copies <= 1) {
-    st.items = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl, variant, &st.len);
+    if (rows > 0) st.items = pack_rows(inst, P, seed, counts_of(o, pl.block), dl, rows, &st.len);
+    if (st.items.empty()) st.items = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl, variant, &st.len);
     return st;
   }
   const double rest_area = area_of(o, pl.rest);
   const double t_rest = rest_area > 0 ? 0.2 * left_s(dl) : 0.0;
   const Deadline dl_block = after(left_s(dl) - t_rest);
   double len = 0;
-  std::vector<Item> b = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), after(0.5 * left_s(dl_block)), variant, &len);
+  std::vector<Item> b;
+  const Deadline dl_b = after(0.5 * left_s(dl_block));
+  if (rows > 0) b = pack_rows(inst, P, seed, counts_of(o, pl.block), dl_b, rows, &len);
+  if (b.empty()) b = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl_b, variant, &len);
   Layout Q(inst, inst.L);
   Q.periodic = true;
   Q.rebuild(b, len + kGap + 1e-6);
@@ -594,6 +615,9 @@ struct Opts {
   int scan_top = 2, scan_near = 0;  // xem SearchParams
   int few = 0;            // đơn có không quá chừng này mảnh: nửa số luồng xếp thẳng cả đơn, không lặp khối
   int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
+  int hang = -1;          // 1: mọi luồng dựng theo hàng; 0: không luồng nào; < 0: tự chọn theo hình dạng mảnh
+  double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
+  double hang_part = 0.25;// phần thời gian dựng dành cho luyện kim hàng
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
@@ -715,6 +739,15 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     const bool direct = plans.empty() || ((est_len < 2.0 * a.target || few) && k % 2 == 1);
     jobs.push_back(direct ? whole : plans[static_cast<size_t>(few ? k / 2 : k) % plans.size()]);
   }
+  // Xếp theo hàng cần hàng dài nhiều mảnh: xếp thẳng cả đơn, chỉ lặp khối (dài gấp đôi) khi đơn rất dài.
+  std::vector<Plan> row_plans;
+  if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
+  if (row_plans.size() > 1) row_plans.resize(1);
+  // Đơn có mảnh lớn nằm dài chiếm đa số: 3/4 số luồng dựng theo hàng.
+  const bool lock = o.dir == Dir::MotChieu || o.dir == Dir::MoiBo;
+  const double flat = lock ? row_share(inst, singles(counts_of(o, o.sets))) : 0.0;
+  const bool hang = lock && (a.hang > 0 || (a.hang < 0 && flat >= 0.6));
+  if (lock) log("mảnh lớn nằm dài: %.0f%% diện tích, %s", 100 * flat, hang ? "xếp theo hàng" : "xếp theo khối");
   const Deadline dl1 = after(a.build * left_s(dl));
   std::vector<Start> starts(jobs.size());
   auto parallel = [&](auto&& fn) {
@@ -738,8 +771,14 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     starts.assign(1, s);
   } else if (a.coop) starts = coop_starts(o, pr, P, a.seed, jobs, dl1, parallel);
   else parallel([&](int k) {
-    const bool use_pairs = k % 4 != 3 && !pr.parts.empty();
-    starts[k] = build_start(o, use_pairs ? &pr : nullptr, P, a.seed * 1000003ULL + 17ULL * k, jobs[k], dl1);
+    const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
+    auto by_rows = [&](Deadline d) {
+      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part);
+    };
+    auto by_blocks = [&](Deadline d) {
+      return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
+    };
+    starts[k] = hang && (a.hang == 1 || k % 4 != 3) ? by_rows(dl1) : by_blocks(dl1);
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
   for (const Start& s : starts) log("khối x%d: dài %.1f, độ phủ %.2f%%", s.copies, s.len, 100 * total / inst.W / s.len);
@@ -846,6 +885,9 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--thu-nfp") a.check_nfp = std::atoi(val());
     else if (k == "--quet") a.scan = std::atoi(val());
     else if (k == "--phat-can") a.root = std::atoi(val());
+    else if (k == "--hang") a.hang = std::atoi(val());
+    else if (k == "--hang-dai") a.hang_len = std::atof(val());
+    else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--quet-top") a.scan_top = std::atoi(val());
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
     else if (k == "--it-manh") a.few = std::atoi(val());

@@ -900,6 +900,15 @@ void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
   continue_strip(L);
 }
 
+void Searcher::complete_strip(Layout& L, std::vector<int> pool) {
+  std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
+  double front = L.max_x();
+  L.rebuild(L.items, 2 * inst_.L);
+  for (int t : pool) place_lbf(L, t, front);
+  L.strip = front + kEdge;
+  continue_strip(L);
+}
+
 void Searcher::minimize_periodic_strip(Layout& L, int n_sets) {
   minimize_periodic_pool(L, one_set_by_area(inst_, n_sets));
 }
