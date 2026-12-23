@@ -197,6 +197,24 @@ class TronCo(unittest.TestCase):
         kh = tron_co.BoChon([60], [60], self.CD, 8000.0).chon(mh, that, set(), 2.0)
         self.assertEqual(sum(v[0] * p for v, p in kh), 60)
 
+    def test_cot_ghep(self):
+        do = {(1, 0): 500.0, (0, 1): 700.0}
+        gh = tron_co.cot_ghep(do, 3, [4, 4], [1.0, 1.0], 1800.0, 1.0)
+        self.assertEqual(gh[1, 1], (1201.0, [(1, 0), (0, 1)]))
+        self.assertEqual(gh[2, 0][0], 1001.0)
+        self.assertNotIn((2, 2), gh)  # quá số bộ và quá bàn
+        self.assertTrue(all(d <= 1800 and sum(v) <= 3 for v, (d, _) in gh.items()))
+
+    def test_chon_cot(self):
+        bo = tron_co.BoChon([30, 30], [30, 30], self.CD, 8000.0)
+        cot = {(1, 0): 500.0, (0, 1): 700.0, (1, 1): 1100.0}
+        kh = bo.chon_cot(cot, 5.0)
+        self.assertEqual(kh, [((1, 1), 30)])
+        self.assertIsNone(bo.chon_cot({(1, 0): 500.0}, 2.0))  # thiếu cỡ 2
+        loc = tron_co.loc_cot(cot, [1.0, 1.0], nhieu=2, giu=[(0, 1)])
+        self.assertIn((0, 1), loc)
+        self.assertEqual(len(loc), 2)
+
     def chon(self, Q, that=None, cam=(), **them):
         cd = {**self.CD, **them}
         tren = [tran_cat(q, cd) for q in Q]

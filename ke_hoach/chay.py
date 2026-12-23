@@ -83,6 +83,10 @@ class Lap:
         self.gio_manh = os.environ.get("KH_GIO", "0") != "0"  # chia giờ theo số mảnh
         self.da_giay: dict[Vec, float] = {}  # số giây đã xếp cho từng sơ đồ
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
+        self.cot = os.environ.get("KH_COT", "0") != "0"  # bài chủ tuyến tính trên các sơ đồ đã xếp và cột ghép
+        self.bo_cot = 0                        # số lần bài chủ cột cho kế hoạch rẻ hơn
+        self.cho_ep: set[Vec] = set()          # sơ đồ ghép chưa được ép lần nào
+        self.dat_ghep: Callable[[Vec, list[Vec]], None] = lambda v, phan: None  # ghi bản thô để ép tiếp
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
@@ -281,6 +285,37 @@ class Lap:
                 self.chon_lai()
             self.tam(self)
 
+    def _chon_cot(self) -> None:
+        """KH_COT: chọn lại chính xác trên mọi sơ đồ đã xếp và các bản nối đuôi của chúng (chiều dài biết chắc)."""
+        re = self.re_nhat()
+        if not re:
+            return
+        bo = T.BoChon(self.Q, self.tren, self.cd, self.gia_cat, self.luong)
+        giay = max(0.6, 0.017 * self.quy)
+        do = {v: k["length"] for v, k in self.so_do.items()}
+        do.update({v: self.dai(v) for v, _ in re})
+        kh = bo.chon_cot(do, giay, goi_y=re)
+        ten = self.cd.get("ten_co")
+        goc = {v: k["length"] for v, k in self.so_do.items()}
+        gh = T.cot_ghep(goc, self.cd["max_bo"], self.tren, self.A, self.D, C.KHE) if ten else {}
+        if gh:
+            dau = kh if kh and bo.chi_phi(kh, do.__getitem__) < self.chi_phi(re) else re
+            cot = T.loc_cot({**do, **{v: d for v, (d, _) in gh.items()}}, self.A, giu=[v for v, _ in dau])
+            kh2 = bo.chon_cot(cot, giay, goi_y=dau)
+            if kh2 and (not kh or bo.chi_phi(kh2, cot.__getitem__) < bo.chi_phi(kh, do.__getitem__)):
+                kh = kh2
+                for v, _ in kh:
+                    if v in gh and gh[v][0] < self.dai(v):
+                        phan = gh[v][1]
+                        self.so_do[v] = {"length": gh[v][0], "placements": ghep(phan, self.so_do, ten)}
+                        self.dat_ghep(v, phan)
+                        self.cho_ep.add(v)
+                        self.cam.pop(v, None)
+                self.tinh_noi()
+        if kh and all(self.dai(v) <= self.D for v, _ in kh) and self.chi_phi(kh) < self.chi_phi(re):
+            self.bo_cot += 1
+            self._them(kh)
+
     # ------------------------------------------------------------ cách trộn cỡ
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
@@ -426,7 +461,8 @@ class Lap:
         if con - giay < TOI_THIEU:
             giay = con
         n = lan.get(v, 0)
-        tiep = n % 2 == 1 and v in self.so_do
+        tiep = (n % 2 == 1 or v in self.cho_ep) and v in self.so_do
+        self.cho_ep.discard(v)
         self.bao(f"Đang {'ép tiếp' if tiep else 'xếp kỹ'} sơ đồ {self.ten(v)}")
         k = self.xep(v, giay, 1.0, 10 + n, **({"tiep": True} if tiep else {}))
         lan[v] = n + 1
@@ -455,8 +491,15 @@ class Lap:
         gio: dict[Vec, float] = {}
         lan: dict[Vec, int] = {}
         phan: dict[str, float] = {}
+        moc = [0.45 * self.quy, 0.25 * self.quy, 0.08 * self.quy] if self.cot else []
         while self.con() >= TOI_THIEU:
+            if moc and self.con() <= moc[0]:
+                moc.pop(0)
+                self._chon_cot()
+                continue
             self._ep(gio, lan, phan)
+        if self.cot:  # chốt: các sơ đồ đã ngắn đi, chọn lại lần cuối
+            self._chon_cot()
         return True
 
     def chay(self) -> bool:
@@ -593,6 +636,17 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     # mức của sơ đồ khít nhất đã xếp không quá KH_GHEP (ví dụ 0.04 = 4%).
     nguong = float(os.environ.get("KH_GHEP") or 0)
     ban: dict[Vec, G.Ban] = {}  # bản thô ngắn nhất của từng sơ đồ, theo (cỡ, mảnh, ngược)
+    giu_ban = nguong > 0 or os.environ.get("KH_COT", "0") != "0"
+
+    def dat_ghep(v: Vec, phan: list[Vec]) -> None:
+        """KH_COT: ghi bản nối đuôi làm bản thô của sơ đồ v, để lượt xếp sau ép tiếp từ đó."""
+        cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
+        if all(u in ban for u in phan):
+            g = G.noi([ban[u] for u in phan])
+            cu.write_text(G.viet(g, G.bang_loai(v, don["sizes"], cd["huong"])), encoding="utf-8")
+            ban[v], ngan[v] = g, g[0]
+        else:  # thiếu bản thô thì xếp từ đầu; bản cũ (dài hơn) không dùng nữa
+            cu.unlink(missing_ok=True)
 
     def xuat_phat(v: Vec) -> G.Ban | None:
         co, phu = dict(ban), lambda u, d: sum(n * a for n, a in zip(u, A)) / (W * d)
@@ -612,7 +666,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
 
         try:
             k = None
-            loai = G.bang_loai(v, don["sizes"], cd["huong"]) if nguong > 0 else []
+            loai = G.bang_loai(v, don["sizes"], cd["huong"]) if giu_ban else []
             if tiep and cu.exists():
                 k = chay(["--load-start", str(cu)])
             elif nguong > 0 and v not in ngan:
@@ -628,7 +682,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
             if k["length"] < ngan.get(v, math.inf) and moi.exists():
                 ngan[v] = k["length"]
                 os.replace(moi, cu)
-                if nguong > 0:
+                if giu_ban:
                     ban[v] = G.doc(cu.read_text(encoding="utf-8"), loai)
             return k
         except Exception as e:  # một khối hỏng thì bỏ khối đó, các khối khác vẫn dùng được
@@ -641,6 +695,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     manh_bo = [sum(p["quantity"] for p in s["pieces"]) for s in don["sizes"]]
     lap = Lap(xep, Q, A, {**cd, "ten_co": xuat.ten, "manh_bo": manh_bo}, quy,
               bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}), tam=lambda x: xuat.ghi(x, True), luong=luong)
+    lap.dat_ghep = dat_ghep
     if not lap.chay():
         ly_do = "Rập không xếp được lên khổ vải và bàn này." if not all(lap.noi) else (
             "Không có kế hoạch nào thỏa các giới hạn. Hãy thử tăng số lần cắt tối đa, giảm số lớp tối thiểu, "

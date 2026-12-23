@@ -26,6 +26,8 @@ Vec = tuple[int, ...]
 TI_LE = 10          # mô hình nguyên tính bằng 0,1 mm
 BAN_NHIEU = 9       # số sơ đồ khác nhau nhiều nhất trong một kế hoạch
 SUA_NHIEU = 36      # số sơ đồ đã xếp được sửa về chiều dài thật trong mô hình
+COT_NHIEU = 1500    # số cột nhiều nhất đưa vào bài chủ tuyến tính (KH_COT)
+BA_TU = 40          # bộ ba chỉ ghép từ chừng này bản khít nhất
 
 
 def co_san() -> bool:
@@ -48,6 +50,57 @@ def _giai_he(m: list[list[float]], y: list[float]) -> list[float]:
     for i in range(n - 1, -1, -1):
         x[i] = (a[i][n] - sum(a[i][j] * x[j] for j in range(i + 1, n))) / a[i][i]
     return x
+
+
+def cot_ghep(do: Mapping[Vec, float], max_bo: int, tren: Sequence[int], A: Sequence[float], dai_max: float,
+             khe: float) -> dict[Vec, tuple[float, list[Vec]]]:
+    """Cột ghép: nối 2 bản bất kỳ, k bản giống nhau, hoặc 3 bản trong số khít nhất. {v: (chiều dài, [các bản con])}.
+
+    Ví dụ: do = {(1, 0): 500, (0, 1): 700} thì có (1, 1) dài 1200 + khe, (2, 0) dài 1000 + khe.
+    """
+    ds = sorted(do, key=lambda u: -sum(n * a for n, a in zip(u, A)) / do[u])  # khít trước
+    ra: dict[Vec, tuple[float, list[Vec]]] = {}
+
+    def them(phan: list[Vec]) -> bool:
+        d = sum(do[u] for u in phan) + khe * (len(phan) - 1)
+        v = tuple(map(sum, zip(*phan)))
+        if d > dai_max or sum(v) > max_bo or any(n > t for n, t in zip(v, tren)):
+            return False
+        if d < min(do.get(v, math.inf), ra[v][0] if v in ra else math.inf) - 1e-6:
+            ra[v] = d, phan
+        return True
+
+    for i, a in enumerate(ds):
+        k = 2
+        while them([a] * k):
+            k += 1
+        for b in ds[i + 1:]:
+            them([a, b])
+    dau = ds[:BA_TU]
+    for i, a in enumerate(dau):
+        for j in range(i, len(dau)):
+            for c in dau[j:]:
+                them([a, dau[j], c])
+    return ra
+
+
+def loc_cot(cot: Mapping[Vec, float], A: Sequence[float], nhieu: int = COT_NHIEU, giu: Sequence[Vec] = ()) -> dict[Vec, float]:
+    """Giữ tối đa `nhieu` cột: lần lượt cột khít nhất, nhì… của từng tổng số bộ; `giu` luôn được giữ."""
+    if len(cot) <= nhieu:
+        return dict(cot)
+    nhom: dict[int, list[Vec]] = {}
+    for v in cot:
+        nhom.setdefault(sum(v), []).append(v)
+    hang = []
+    for ds in nhom.values():
+        ds.sort(key=lambda v: cot[v] / sum(n * a for n, a in zip(v, A)))
+        hang += [(i, cot[v] / sum(n * a for n, a in zip(v, A)), v) for i, v in enumerate(ds)]
+    ra = {v: cot[v] for v in giu if v in cot}
+    for _, _, v in sorted(hang):
+        if len(ra) >= nhieu:
+            break
+        ra[v] = cot[v]
+    return ra
 
 
 class MoHinhDai:
@@ -236,6 +289,47 @@ class BoChon:
                 v = tuple(g.value(x) for x in n)
                 gop[v] = gop.get(v, 0) + self.b2 * g.value(p)
         kh = sorted(gop.items(), key=lambda x: (-x[1], x[0]))
+        so = self.so_lan(kh)
+        return kh if so is not None and so <= K else None
+
+    def chon_cot(self, cot: Mapping[Vec, float], giay: float, K: int | None = None,
+                 goi_y: KeHoach | None = None) -> KeHoach | None:
+        """Bài chủ tuyến tính (KH_COT): mỗi cột là một sơ đồ biết chắc chiều dài; chọn số lớp và số lần cắt của từng cột."""
+        m = cp_model.CpModel()
+        K = min(K or self.cd["max_lan_cat"], self.cd["max_lan_cat"])
+        cu = dict(goi_y or [])
+        bien = []
+        phu: list[list[Any]] = [[] for _ in range(self.S)]
+        for v, d in cot.items():
+            if d > self.D or sum(v) > self.cd["max_bo"]:
+                continue
+            tran = min([self.mlc * K] + [t // self.b2 // n for t, n in zip(self.tren, v) if n])
+            if tran < self.it:
+                continue
+            p, lan = m.new_int_var(0, tran, ""), m.new_int_var(0, min(K, -(-tran // self.it)), "")
+            m.add(p <= self.mlc * lan)
+            m.add(p >= self.it * lan)
+            for s, n in enumerate(v):
+                if n:
+                    phu[s].append(n * p)
+            bien.append((v, d, p, lan))
+            if goi_y:
+                q = cu.get(v, 0)
+                m.add_hint(p, q // self.b2)
+                m.add_hint(lan, len(chia_lop(q, self.cd["max_lop"], self.cd["min_lop"], self.cd["lop_chan"]) or []))
+        for s in range(self.S):
+            tong = sum(phu[s])
+            m.add(self.b2 * tong >= self.Q[s])
+            m.add(self.b2 * tong <= self.tren[s])
+        m.add(sum(x[3] for x in bien) <= K)
+        m.minimize(sum(self.b2 * round(TI_LE * (d + self.e)) * p + round(TI_LE * self.gia_cat) * lan for _, d, p, lan in bien))
+        g = cp_model.CpSolver()
+        g.parameters.max_time_in_seconds = giay
+        if self.luong:
+            g.parameters.num_workers = self.luong
+        if g.solve(m) not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            return None
+        kh = sorted(((v, self.b2 * g.value(p)) for v, _, p, _ in bien if g.value(p)), key=lambda x: (-x[1], x[0]))
         so = self.so_lan(kh)
         return kh if so is not None and so <= K else None
 
