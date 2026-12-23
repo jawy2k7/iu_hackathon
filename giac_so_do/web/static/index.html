@@ -46,6 +46,26 @@
               </select>
             </div>
           </div>
+          <div class="field-row">
+            <div class="field grow">
+              <label for="rul-file">File nhảy size <code>.rul</code> (tùy chọn)</label>
+              <input type="file" id="rul-file" accept=".rul,.RUL,.txt" />
+              <div id="rul-file-status" class="hint">Không dùng .rul (đọc đủ size từ DXF).</div>
+            </div>
+            <div class="field w-unit">
+              <label for="ma-vai">Mã vải</label>
+              <select id="ma-vai">
+                <option value="">Tất cả</option>
+                <option value="CHINH">CHINH</option>
+                <option value="LOT">LOT</option>
+                <option value="KEO">KEO</option>
+              </select>
+            </div>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="tu-sua-tu-cat" />
+            <span>Tự sửa đa giác tự cắt (phình ra ngoài)</span>
+          </label>
         </section>
 
         <!-- 2. Đơn hàng theo size động (1-12 size) -->
@@ -121,11 +141,12 @@
           </div>
         </section>
 
-        <!-- 4. Tab Quy tắc vải (Bước 9) & Tăng tốc (Bước 10) -->
+        <!-- 4. Tab Quy tắc vải (Bước 9), Tăng tốc (Bước 10) & Nâng cao (Wave 1) -->
         <section class="card">
           <div class="tabs" role="tablist">
-            <button type="button" class="tab active" data-tab="tab-b9" role="tab">Quy tắc vải (B9)</button>
+            <button type="button" class="tab active" data-tab="tab-b9" role="tab">Quy tắc (B9)</button>
             <button type="button" class="tab" data-tab="tab-b10" role="tab">Tăng tốc (B10)</button>
+            <button type="button" class="tab" data-tab="tab-w1" role="tab">Nâng cao</button>
           </div>
 
           <div id="tab-b9" class="tab-pane active">
@@ -205,13 +226,71 @@
               <input type="text" id="thu-muc-cache" placeholder="vd: ket_qua/cache_web" />
             </div>
           </div>
+
+          <div id="tab-w1" class="tab-pane">
+            <div class="field">
+              <label for="goc-chi-tiet">Góc riêng từng chi tiết (<code>TEN:0,90,180; ...</code> hoặc JSON)</label>
+              <input type="text" id="goc-chi-tiet" placeholder="vd: VIEN_CO:0,90,180,270; TAY:0,180" />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="chu-ky-soc-x">Chu kỳ sọc X (mm)</label>
+                <input type="number" id="chu-ky-soc-x" value="0" min="0" step="1" />
+              </div>
+              <div class="field">
+                <label for="chu-ky-soc-y">Chu kỳ sọc Y (mm)</label>
+                <input type="number" id="chu-ky-soc-y" value="0" min="0" step="1" />
+              </div>
+              <div class="field">
+                <label for="dung-sai-soc">Dung sai canh sọc (mm)</label>
+                <input type="number" id="dung-sai-soc" value="1" min="0" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="nhom-canh-soc">Nhóm canh sọc (mỗi nhóm <code>;</code>)</label>
+                <input type="text" id="nhom-canh-soc" placeholder="vd: THAN_TRUOC,THAN_SAU" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="vung-loi-vai">Vùng lỗi vải (mỗi dòng <code>x0, y0, x1, y1</code> mm hoặc JSON)</label>
+              <textarea id="vung-loi-vai" rows="2" placeholder="vd: 400, 200, 650, 450"></textarea>
+            </div>
+            <hr class="divider" />
+            <div class="field-row align-center">
+              <span class="sub-section-title grow">Đa khổ cuộn &amp; Độ co Denim</span>
+              <button type="button" id="btn-multi-roll-sample" class="btn btn-xs btn-ghost">Dùng mẫu</button>
+            </div>
+            <div class="field">
+              <label for="nguong-gom-co">Ngưỡng gom độ co (vd 0.005 = 0.5%)</label>
+              <input type="number" id="nguong-gom-co" value="0.005" min="0" max="0.2" step="0.001" />
+            </div>
+            <div class="field">
+              <label for="cuon-vai-json">Danh sách cuộn vải (JSON)</label>
+              <textarea id="cuon-vai-json" rows="4" spellcheck="false" placeholder='[{"ma_cuon":"C1","kho_vai":1750,"dai_m":200,"lo_mau":"L1","do_co_x":0.02,"do_co_y":0.01}]'></textarea>
+            </div>
+            <button type="button" id="btn-multi-roll" class="btn btn-secondary btn-block btn-sm">
+              Chạy chia đơn đa khổ cuộn
+            </button>
+          </div>
+        </section>
+
+        <!-- 5. Báo giá nhanh Pre-Costing -->
+        <section class="card">
+          <h2 class="card-title">5. Báo giá nhanh Pre-Costing (&lt;60s)</h2>
+          <div class="field">
+            <label for="kho-vai-so-sanh">So sánh nhiều khổ vải (mm, cách nhau bằng dấu phẩy)</label>
+            <input type="text" id="kho-vai-so-sanh" placeholder="vd: 1650, 1750, 1850 (để trống = 1 khổ)" />
+          </div>
+          <div class="action-row">
+            <button type="submit" id="btn-run" class="btn btn-primary grow">
+              Chạy chia đơn &amp; giác
+            </button>
+            <button type="button" id="btn-precosting" class="btn btn-accent">
+              Báo giá nhanh (&lt;60s)
+            </button>
+          </div>
         </section>
 
         <div id="form-error" class="alert alert-danger hidden"></div>
-
-        <button type="submit" id="btn-run" class="btn btn-primary btn-block">
-          Chạy chia đơn &amp; giác sơ đồ
-        </button>
       </form>
     </aside>
 
@@ -256,9 +335,11 @@
             <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="dxf" disabled>DXF</button>
             <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="svg" disabled>SVG</button>
             <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="plt" disabled>PLT</button>
+            <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="cut" disabled>ISO .cut</button>
             <button type="button" class="btn btn-sm btn-secondary export-btn" data-fmt="json" disabled>ERP JSON</button>
           </div>
         </div>
+        <div id="cnc-status" class="alert alert-info hidden"></div>
 
         <!-- Thanh công cụ sửa tay Bước 12 -->
         <div class="toolbar">
@@ -332,6 +413,121 @@
           <pre id="erp-json-view" class="json-box">Chưa có dữ liệu ERP.</pre>
         </section>
       </div>
+
+      <!-- Kết quả Báo giá nhanh Pre-Costing (<60s) -->
+      <section id="precosting-card" class="card hidden">
+        <div class="card-head">
+          <h3 class="card-title">Báo giá nhanh Pre-Costing (&lt;60s)</h3>
+          <span id="precosting-badge" class="badge badge-muted">—</span>
+        </div>
+        <div id="precosting-summary" class="shadow-metrics"></div>
+        <div class="wave1-grid">
+          <div>
+            <h4 class="sub-section-title">Độ nhạy hiệu suất (−1 / +1 / +2 điểm %)</h4>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Chênh HS</th>
+                    <th class="num">Hiệu suất</th>
+                    <th class="num">Tổng vải</th>
+                    <th class="num">Định mức</th>
+                    <th class="num">Chênh chi phí</th>
+                  </tr>
+                </thead>
+                <tbody id="precosting-sensitivity-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h4 class="sub-section-title">So sánh khổ vải</h4>
+            <div id="precosting-width-note" class="hint"></div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Khổ (mm)</th>
+                    <th class="num">Hiệu suất</th>
+                    <th class="num">Tổng vải</th>
+                    <th class="num">Tổng chi phí</th>
+                    <th class="num">So khổ gốc</th>
+                  </tr>
+                </thead>
+                <tbody id="precosting-widths-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kết quả Chia đơn Đa khổ cuộn & Độ co -->
+      <section id="multi-roll-card" class="card hidden">
+        <div class="card-head">
+          <h3 class="card-title">Kế hoạch Đa khổ cuộn &amp; Độ co</h3>
+          <span id="multi-roll-badge" class="badge badge-muted">—</span>
+        </div>
+        <div id="multi-roll-summary" class="shadow-metrics"></div>
+        <div id="multi-roll-errors" class="alert alert-danger hidden"></div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nhóm</th>
+                <th>Lô màu</th>
+                <th class="num">Khổ (mm)</th>
+                <th class="num">Co X/Y</th>
+                <th class="num">Tồn kho (m)</th>
+                <th class="num">Vải dùng (m)</th>
+                <th class="num">Đầu cây dư (m)</th>
+                <th class="num">Bàn</th>
+                <th class="num">Chi phí</th>
+              </tr>
+            </thead>
+            <tbody id="multi-roll-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Đối chứng Shadow Mode với sơ đồ xưởng -->
+      <section id="shadow-card" class="card">
+        <div class="card-head">
+          <h3 class="card-title">Đối chứng Shadow Mode (So trực tiếp với sơ đồ xưởng)</h3>
+          <span class="pill pill-muted">Nhập số liệu hoặc tải DXF xưởng</span>
+        </div>
+        <div class="grid-4">
+          <div class="field">
+            <label for="shadow-vai-m">Tổng vải xưởng (m)</label>
+            <input type="number" id="shadow-vai-m" placeholder="vd: 620.5" min="0" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="shadow-dai-mm">Dài sơ đồ xưởng (mm)</label>
+            <input type="number" id="shadow-dai-mm" placeholder="vd: 5400" min="0" step="1" />
+          </div>
+          <div class="field">
+            <label for="shadow-hs-pct">Hiệu suất xưởng (%)</label>
+            <input type="number" id="shadow-hs-pct" placeholder="vd: 78.5" min="0" max="100" step="0.1" />
+          </div>
+          <div class="field">
+            <label for="shadow-san-luong">Sản lượng năm (sp)</label>
+            <input type="number" id="shadow-san-luong" value="100000" min="0" step="1000" />
+          </div>
+        </div>
+        <div class="field-row align-center">
+          <div class="field grow">
+            <label for="shadow-dxf-file">Hoặc tải file <code>.dxf</code> sơ đồ xưởng đã giác</label>
+            <input type="file" id="shadow-dxf-file" accept=".dxf,.DXF" />
+            <div id="shadow-dxf-status" class="hint">Chưa chọn file DXF xưởng.</div>
+          </div>
+          <button type="button" id="btn-shadow-compare" class="btn btn-secondary" disabled>
+            Đối chứng với xưởng
+          </button>
+        </div>
+        <div id="shadow-error" class="alert alert-danger hidden"></div>
+        <div id="shadow-result" class="hidden">
+          <div id="shadow-metrics" class="shadow-metrics"></div>
+          <div id="shadow-conclusion" class="alert alert-ok"></div>
+        </div>
+      </section>
     </section>
   </main>
 

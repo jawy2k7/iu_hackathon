@@ -8,6 +8,9 @@
 // Outlines may overhang the sheet/container by 1e-7 mm (the checker accepts 1e-6).
 constexpr double kEdge = -1e-7;
 
+// Pole lists up to this length take the fast path of overlap_proxy().
+constexpr int kMaxPoles = 32;
+
 struct Pole {
   Vec c;
   double r;
@@ -32,6 +35,9 @@ struct PieceType {
   std::vector<double> fit_angles;   // local-frame rotations whose bounding box fits the sheet
   bool fit_axis[4] = {false, false, false, false};  // fits at 0, 90, 180, 270 degrees
   double rot_w[4] = {0.35, 0.15, 0.35, 0.15};       // sampling weights of the axis rotations
+  // World rotations (degrees CCW, [0,360), sorted, distinct) this piece may take; empty = the global
+  // rotation mode. Angles are those of "rotation" in the output. Never set for circles.
+  std::vector<double> allowed_angles;
 };
 
 struct Instance {
@@ -42,14 +48,22 @@ struct Instance {
   int pieces_per_set = 0;
   int demand_sets = 0;        // MR2: "demands": {"sets": N} or N
   bool min_length = false;    // MR2: "objective": "min_length"
+  bool has_piece_angles = false;  // some piece has its own allowed_angles
 };
 
 struct PrepParams {
   double simplify_frac = 0.003;  // area each search outline may grow by, relative to the piece area
   int max_poles = 8;
+  double pole_stop_frac = 0.20;  // stop adding poles below pole_stop_frac * poles[0].r
+  int tip_poles = 0;             // extra poles (after the greedy ones) on the farthest uncovered points
 };
 
 Instance load_instance(const std::string& path);
+// Overrides allowed_angles by piece id: {"ID": [deg, ...]} or {"pieces": {"ID": {"allowed_angles": [...]}}}.
+// Returns the ids in the file that match no piece of the instance.
+std::vector<std::string> load_piece_rules(Instance& inst, const std::string& path);
+// Degrees reduced to [0,360), sorted, duplicates within 1e-6 degree dropped.
+std::vector<double> normalize_angles(std::vector<double> deg);
 void preprocess(Instance& inst, const PrepParams& pp);
 Poly simplify_outer(const Poly& ccw, double area_budget);
 // Search-only type from a ready outline (e.g. a pair of pieces): t.centroid and t.theta0 receive the

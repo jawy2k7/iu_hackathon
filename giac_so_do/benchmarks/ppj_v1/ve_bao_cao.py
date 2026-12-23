@@ -97,21 +97,24 @@ def viet_bao_cao_md(thu_muc_kq: Path, tk: dict[str, Any]) -> Path:
             )
 
     if tk["don_hang_po"]:
+        so_chung = next(iter(tk["don_hang_po"].values())).get("so_po_chung", 0)
         dong += [
             "",
-            "## 4. Kết quả đơn hàng doanh nghiệp PPJ End-to-End (12 PO: Bell / Broken / Bulk)",
+            f"## 4. Kết quả đơn hàng doanh nghiệp PPJ End-to-End (đối chiếu ngang hàng trên {so_chung}/12 PO cùng PASS)",
             "",
-            "| Chế độ canh sợi | PO PASS | Tổng vải (m) | Tổng bàn cắt | Tổng chi phí (tr VNĐ) | Hiệu suất TB | Giây TB/PO |",
+            "| Chế độ canh sợi | PO PASS | Tổng vải chung (m) | Tổng bàn chung | Tổng chi phí chung (tr VNĐ) | Hiệu suất TB chung | Giây TB/PO |",
             "|---|---:|---:|---:|---:|---:|---:|",
         ]
         for cd in ("hai_chieu", "nghieng_nhe", "cung_chieu_ao", "mot_chieu"):
             v = tk["don_hang_po"].get(cd)
             if not v:
                 continue
+            hs_c = v.get("hs_tb_chung_pct")
+            hs_s = f"{hs_c:.2f}%" if hs_c is not None else "—"
             dong.append(
-                f"| {TEN_CD.get(cd, cd)} | {v['so_po_pass']}/{v['so_po']} | {v['tong_vai_m']:.1f} m "
-                f"| {v['tong_so_ban']} | **{v['tong_chi_phi_trieu_vnd']:.2f} tr** "
-                f"| {v['hs_tb_pct']:.2f}% | {v['giay_tb']:.1f}s |"
+                f"| {TEN_CD.get(cd, cd)} | {v['so_po_pass']}/{v['so_po']} | {v['tong_vai_chung_m']:.1f} m "
+                f"| {v['tong_ban_chung']} | **{v['tong_chi_phi_chung_trieu_vnd']:.2f} tr** "
+                f"| {hs_s} | {v['giay_tb']:.1f}s |"
             )
 
     out_md = thu_muc_kq / "BAO_CAO_PPJ_BENCH_V1.md"
@@ -191,11 +194,12 @@ def ve_bieu_do(thu_muc_kq: Path, tk: dict[str, Any]) -> Path:
     ax.grid(axis="y", linestyle="--", alpha=0.4)
     ax.legend(fontsize=8, loc="lower left")
 
-    # Panel D: Tổng chi phí 12 đơn hàng PO doanh nghiệp (triệu VNĐ)
+    # Panel D: Tổng chi phí ngang hàng trên tập PO cùng PASS ở mọi chế độ (triệu VNĐ)
     ax = axes[1, 1]
     po_cds = [c for c in ("hai_chieu", "nghieng_nhe", "cung_chieu_ao", "mot_chieu") if c in tk["don_hang_po"]]
-    cp_vals = [tk["don_hang_po"][c]["tong_chi_phi_trieu_vnd"] for c in po_cds]
-    vai_vals = [tk["don_hang_po"][c]["tong_vai_m"] for c in po_cds]
+    so_chung = tk["don_hang_po"][po_cds[0]].get("so_po_chung", 0) if po_cds else 0
+    cp_vals = [tk["don_hang_po"][c]["tong_chi_phi_chung_trieu_vnd"] for c in po_cds]
+    vai_vals = [tk["don_hang_po"][c]["tong_vai_chung_m"] for c in po_cds]
     xp = np.arange(len(po_cds))
     bars = ax.bar(xp, cp_vals, width=0.52, color=[MAU[0], MAU[2], MAU[3], MAU[1]])
     for b, cp, mv in zip(bars, cp_vals, vai_vals):
@@ -203,10 +207,10 @@ def ve_bieu_do(thu_muc_kq: Path, tk: dict[str, Any]) -> Path:
                 f"{cp:.1f} tr\n({mv:,.0f} m)", ha="center", va="bottom", fontsize=8.5, fontweight="bold")
     ax.set_xticks(xp)
     ax.set_xticklabels([TEN_CD[c] for c in po_cds], fontsize=9)
-    ax.set_ylabel("Tổng chi phí cắt 12 PO (triệu VNĐ)")
-    ax.set_title("D. Tác động tài chính trên 12 đơn hàng PO PPJ (vải + bàn)", fontweight="bold", fontsize=10.5)
+    ax.set_ylabel(f"Tổng chi phí {so_chung} PO chung (triệu VNĐ)")
+    ax.set_title(f"D. So sánh ngang hàng chi phí trên {so_chung}/12 PO cùng PASS", fontweight="bold", fontsize=10.5)
     if cp_vals:
-        ax.set_ylim(0, max(cp_vals) * 1.18)
+        ax.set_ylim(min(cp_vals) * 0.85, max(cp_vals) * 1.08)
     ax.grid(axis="y", linestyle="--", alpha=0.4)
 
     fig.suptitle("PPJ-Bench v1 — Chẩn Đoán Baseline 4 Chế Độ Canh Sợi (100% Kiểm Định Hình Học)",

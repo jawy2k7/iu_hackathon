@@ -26,13 +26,25 @@ from typing import Any, Mapping, Sequence
 
 import ezdxf
 
+from giac import cau_hinh as cau_hinh_mod
+from giac import vong_lap as vong_lap_mod
 from giac import xuat as xuat_mod
 from giac.cau_hinh import CauHinh
-from giac.doc_rap import ChiTiet, doc_rap
-from giac.erp import doc_don_erp, kiem_so_do_chi_tiet, xuat_bao_gia_erp
+from giac.doc_rap import ChiTiet, doc_rap, doc_rap_kem_rul, tach_rap_theo_ma_vai
+from giac.erp import (
+    canh_bao_quy_tac_chua_ap_dung,
+    chay_pre_costing,
+    doc_don_erp,
+    doc_quy_tac_mo_rong,
+    doi_chung_shadow_mode,
+    goc_theo_chi_tiet,
+    kiem_so_do_chi_tiet,
+    xuat_bao_gia_erp,
+)
 from giac.giac import SoDo, ViTri, dinh_dat, hinh_theo_ma
 from giac.hinh_hoc import doi, trong_tam, xoay
 from giac.ke_hoach import KeHoach
+from giac.kiem_tra import kiem_tra
 from giac.quy_tac import ap_dung_do_co, goc_cho_phep
 from giac.rap_mau import tao_rap_mau
 from giac.ty_le import TyLe, dien_tich
@@ -82,6 +94,8 @@ class PhienLamViec:
     da_giac: dict[TyLe, SoDo]
     ds_ty_le: list[TyLe]
     so_do_goc: dict[TyLe, SoDo]
+    quy_tac_mo_rong: dict[str, Any] = dataclasses.field(default_factory=dict)
+    ma_vai_co_san: list[str] = dataclasses.field(default_factory=list)
     lock: threading.Lock = dataclasses.field(default_factory=threading.Lock, repr=False, compare=False)
 
 
@@ -160,7 +174,11 @@ def liet_ke_presets() -> list[dict[str, Any]]:
 
 
 def _doc_rap_tu_yeu_cau(payload: Mapping[str, Any], cfg: CauHinh) -> tuple[dict[str, list[ChiTiet]], str]:
-    """Đọc bộ rập từ `dxf_text`, `dxf_base64`, hoặc `preset` (`rap_mau` / `gd3/<file>.dxf`)."""
+    """Đọc bộ rập từ `dxf_text`, `dxf_base64`, hoặc `preset` (`rap_mau` / `gd3/<file>.dxf`).
+
+    Hỗ trợ thêm `rul_text` / `rul_base64` (nhảy size .rul), `ma_vai` (lọc mã vải),
+    `tu_sua_tu_cat` (tự sửa tự cắt phình ra ngoài) và `mo_doi_fold`.
+    """
     raw_ti_le = payload.get("ti_le", 1.0)
     if raw_ti_le is None:
         ti_le = 1.0
@@ -169,18 +187,86 @@ def _doc_rap_tu_yeu_cau(payload: Mapping[str, Any], cfg: CauHinh) -> tuple[dict[
     else:
         raise LoiYeuCau(f"Hệ số đơn vị 'ti_le' không hợp lệ: {raw_ti_le!r}")
 
+    tu_sua = payload.get("tu_sua_tu_cat", False)
+    if not isinstance(tu_sua, bool):
+        raise LoiYeuCau("Trường 'tu_sua_tu_cat' phải là boolean (true/false)")
+    mo_doi = payload.get("mo_doi_fold", True)
+    if not isinstance(mo_doi, bool):
+        raise LoiYeuCau("Trường 'mo_doi_fold' phải là boolean (true/false)")
+
     dxf_text = payload.get("dxf_text")
     dxf_b64 = payload.get("dxf_base64")
+    rul_text = payload.get("rul_text")
+    rul_b64 = payload.get("rul_base64")
     preset = payload.get("preset")
+    raw_ma_vai = payload.get("ma_vai")
+    ma_vai_loc = ""
+    if raw_ma_vai is not None:
+        if not isinstance(raw_ma_vai, str):
+            raise LoiYeuCau("Trường 'ma_vai' phải là chuỗi")
+        ma_vai_loc = raw_ma_vai.strip().upper()
+        if ma_vai_loc in ("", "ALL", "TAT_CA"):
+            ma_vai_loc = ""
+
+    def _doc_file(ten_dxf: str, file_rul: str | None, he_so: float) -> dict[str, list[ChiTiet]]:
+        if file_rul is not None:
+            rap_doc = doc_rap_kem_rul(
+                ten_dxf,
+                file_rul,
+                cfg.sizes,
+                ti_le=he_so,
+                dung_sai=cfg.dung_sai_cong,
+                tu_sua_tu_cat=tu_sua,
+                mo_doi_fold=mo_doi,
+            )
+        else:
+            rap_doc = doc_rap(
+                ten_dxf,
+                cfg.sizes,
+                ti_le=he_so,
+                dung_sai=cfg.dung_sai_cong,
+                tu_sua_tu_cat=tu_sua,
+                mo_doi_fold=mo_doi,
+            )
+        if ma_vai_loc:
+            theo_vai = tach_rap_theo_ma_vai(rap_doc)
+            if ma_vai_loc not in theo_vai:
+                raise LoiYeuCau(
+                    f"Không tìm thấy mã vải '{ma_vai_loc}' trong rập (có sẵn: {sorted(theo_vai)})",
+                    HTTPStatus.BAD_REQUEST,
+                )
+            rap_loc = theo_vai[ma_vai_loc]
+            thieu_size = [s for s in cfg.sizes if not rap_loc.get(s)]
+            if thieu_size:
+                raise LoiYeuCau(
+                    f"Mã vải '{ma_vai_loc}' thiếu chi tiết cho các size: {thieu_size}",
+                    HTTPStatus.BAD_REQUEST,
+                )
+            return rap_loc
+        return rap_doc
 
     try:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
+            file_rul: str | None = None
+            if isinstance(rul_text, str) and rul_text.strip():
+                p_rul = tmp_dir / "grading.rul"
+                p_rul.write_text(rul_text, encoding="utf-8")
+                file_rul = str(p_rul)
+            elif isinstance(rul_b64, str) and rul_b64.strip():
+                try:
+                    raw_r = base64.b64decode(rul_b64.strip(), validate=True)
+                except Exception as exc:
+                    raise LoiYeuCau(f"Nội dung 'rul_base64' không hợp lệ: {exc}") from exc
+                p_rul = tmp_dir / "grading_b64.rul"
+                p_rul.write_bytes(raw_r)
+                file_rul = str(p_rul)
+
             if isinstance(dxf_text, str) and dxf_text.strip():
                 ten_file = str(tmp_dir / "upload.dxf")
                 Path(ten_file).write_text(dxf_text, encoding="utf-8")
                 ten_rap = str(payload.get("ten_file") or "DXF tải lên")
-                return doc_rap(ten_file, cfg.sizes, ti_le=ti_le, dung_sai=cfg.dung_sai_cong), ten_rap
+                return _doc_file(ten_file, file_rul, ti_le), ten_rap
 
             if isinstance(dxf_b64, str) and dxf_b64.strip():
                 try:
@@ -190,13 +276,13 @@ def _doc_rap_tu_yeu_cau(payload: Mapping[str, Any], cfg: CauHinh) -> tuple[dict[
                 ten_file = str(tmp_dir / "upload_b64.dxf")
                 Path(ten_file).write_bytes(raw)
                 ten_rap = str(payload.get("ten_file") or "DXF tải lên (base64)")
-                return doc_rap(ten_file, cfg.sizes, ti_le=ti_le, dung_sai=cfg.dung_sai_cong), ten_rap
+                return _doc_file(ten_file, file_rul, ti_le), ten_rap
 
             preset_id = (preset or "rap_mau").strip() if isinstance(preset, str) else "rap_mau"
             if preset_id == "rap_mau":
                 ten_file = str(tmp_dir / "rap_mau.dxf")
                 tao_rap_mau(ten_file, cfg.sizes)
-                return doc_rap(ten_file, cfg.sizes, ti_le=1.0, dung_sai=cfg.dung_sai_cong), "rap_mau"
+                return _doc_file(ten_file, file_rul, 1.0), "rap_mau"
 
             if preset_id.startswith("gd3/"):
                 ten_tep = preset_id[4:]
@@ -205,13 +291,29 @@ def _doc_rap_tu_yeu_cau(payload: Mapping[str, Any], cfg: CauHinh) -> tuple[dict[
                 path = (GD3_DXF_DIR / ten_tep).resolve()
                 if not path.is_relative_to(GD3_DXF_DIR) or path.suffix.lower() != ".dxf" or not path.is_file():
                     raise LoiYeuCau(f"Không tìm thấy preset '{preset_id}'", HTTPStatus.NOT_FOUND)
-                return doc_rap(str(path), cfg.sizes, ti_le=ti_le, dung_sai=cfg.dung_sai_cong), preset_id
+                return _doc_file(str(path), file_rul, ti_le), preset_id
 
             raise LoiYeuCau(f"Preset không hỗ trợ: {preset_id!r}", HTTPStatus.NOT_FOUND)
     except LoiYeuCau:
         raise
     except (ValueError, ezdxf.DXFError, OSError) as exc:
         raise LoiYeuCau(f"Lỗi đọc rập DXF: {exc}", HTTPStatus.BAD_REQUEST) from exc
+
+
+def _hien_thi_quy_tac_mo_rong(cfg: CauHinh, mo_rong: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Lấy quy tắc mở rộng để vẽ UI/trả API (ưu tiên field trên CauHinh sau merge, fallback `mo_rong`)."""
+    mr = mo_rong or {}
+    goc_ct_raw = getattr(cfg, "goc_chi_tiet", None) or mr.get("goc_chi_tiet") or {}
+    vung_raw = getattr(cfg, "vung_loi_vai", None) or mr.get("vung_loi_vai") or ()
+    nhom_raw = getattr(cfg, "nhom_canh_soc", None) or mr.get("nhom_canh_soc") or ()
+    return {
+        "goc_chi_tiet": {str(k): [float(g) for g in v] for k, v in goc_ct_raw.items()},
+        "chu_ky_soc_x": float(getattr(cfg, "chu_ky_soc_x", mr.get("chu_ky_soc_x", 0.0)) or 0.0),
+        "chu_ky_soc_y": float(getattr(cfg, "chu_ky_soc_y", mr.get("chu_ky_soc_y", 0.0)) or 0.0),
+        "dung_sai_soc": float(getattr(cfg, "dung_sai_soc", mr.get("dung_sai_soc", 1.0)) if getattr(cfg, "dung_sai_soc", None) is not None else mr.get("dung_sai_soc", 1.0)),
+        "nhom_canh_soc": [list(n) for n in nhom_raw],
+        "vung_loi_vai": [[float(x) for x in v] for v in vung_raw],
+    }
 
 
 def _dong_goi_so_do(
@@ -222,10 +324,12 @@ def _dong_goi_so_do(
     sd: SoDo,
     rap_cat: Mapping[str, Sequence[ChiTiet]],
     cfg_chay: CauHinh,
+    quy_tac_mo_rong: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Chuyển 1 sơ đồ sang JSON cho trình duyệt vẽ & kéo thả."""
     hinh = hinh_theo_ma(rap_cat)
     kq_kiem = kiem_so_do_chi_tiet(rap_cat, sd, cfg_chay)
+    mr = _hien_thi_quy_tac_mo_rong(cfg_chay, quy_tac_mo_rong)
     ds_ct = []
     for i, vt in enumerate(sd.vi_tri):
         ten, size = vt.ma.split("|", 1) if "|" in vt.ma else (vt.ma, "")
@@ -239,6 +343,7 @@ def _dong_goi_so_do(
             "goc": float(vt.goc),
             "tx": float(vt.tx),
             "ty": float(vt.ty),
+            "goc_cho_phep": list(goc_theo_chi_tiet(ten, cfg_chay, mr["goc_chi_tiet"] or None)),
             "hinh_goc": [[round(float(x), 6), round(float(y), 6)] for x, y in hinh_goc],
             "vertices": [[round(float(x), 6), round(float(y), 6)] for x, y in verts],
         })
@@ -256,6 +361,12 @@ def _dong_goi_so_do(
         "dai_toi_da": float(cfg_chay.dai_toi_da),
         "bien_khe": float(cfg_chay.bien_khe),
         "goc_cho_phep": list(goc_cho_phep(cfg_chay)),
+        "goc_chi_tiet": mr["goc_chi_tiet"],
+        "chu_ky_soc_x": mr["chu_ky_soc_x"],
+        "chu_ky_soc_y": mr["chu_ky_soc_y"],
+        "dung_sai_soc": mr["dung_sai_soc"],
+        "nhom_canh_soc": mr["nhom_canh_soc"],
+        "vung_loi_vai": mr["vung_loi_vai"],
         "min_gap_mm": round(kq_kiem["min_gap_mm"], 6) if kq_kiem["min_gap_mm"] is not None else None,
         "hop_le": kq_kiem["hop_le"],
         "loi": kq_kiem["loi"],
@@ -361,11 +472,13 @@ def _xuat_tep(
     ty_le: TyLe,
     sd: SoDo,
     dinh_dang: str,
-) -> tuple[bytes, str, str]:
-    """Trả về `(bytes_noi_dung, content_type, filename)` cho 4 định dạng `dxf|svg|plt|json`."""
+    *,
+    toi_uu_cnc: bool = True,
+) -> tuple[bytes, str, str, dict[str, str]]:
+    """Trả về `(bytes_noi_dung, content_type, filename, extra_headers)` cho 5 định dạng `dxf|svg|plt|cut|json`."""
     fmt = dinh_dang.strip().lower()
-    if fmt not in ("dxf", "svg", "plt", "json"):
-        raise LoiYeuCau(f"Định dạng xuất '{dinh_dang}' không hỗ trợ (chỉ nhận: dxf, svg, plt, json)")
+    if fmt not in ("dxf", "svg", "plt", "cut", "json"):
+        raise LoiYeuCau(f"Định dạng xuất '{dinh_dang}' không hỗ trợ (chỉ nhận: dxf, svg, plt, cut, json)")
 
     ten_goc = f"so_do_{idx + 1}"
     if fmt in ("dxf", "svg"):
@@ -377,18 +490,34 @@ def _xuat_tep(
                     (Path(tmp) / f"{ten_goc}.dxf").read_bytes(),
                     "application/dxf",
                     f"{ten_goc}.dxf",
+                    {},
                 )
             return (
                 (Path(tmp) / f"{ten_goc}.svg").read_bytes(),
                 "image/svg+xml; charset=utf-8",
                 f"{ten_goc}.svg",
+                {},
             )
 
     if fmt == "plt":
         with tempfile.TemporaryDirectory() as tmp:
             out_plt = Path(tmp) / f"{ten_goc}.plt"
-            xuat_mod.xuat_plt(sd, phien.rap_cat, phien.cfg_chay, out_plt)
-            return out_plt.read_bytes(), "application/vnd.hp-hpgl; charset=ascii", f"{ten_goc}.plt"
+            xuat_mod.xuat_plt(sd, phien.rap_cat, phien.cfg_chay, out_plt, toi_uu_cnc=toi_uu_cnc)
+            return out_plt.read_bytes(), "application/vnd.hp-hpgl; charset=ascii", f"{ten_goc}.plt", {}
+
+    if fmt == "cut":
+        with tempfile.TemporaryDirectory() as tmp:
+            out_cut = Path(tmp) / f"{ten_goc}.cut"
+            try:
+                _, tk_cnc = xuat_mod.xuat_iso_cut(sd, phien.rap_cat, phien.cfg_chay, out_cut, toi_uu_cnc=toi_uu_cnc)
+            except ValueError as exc:
+                raise LoiYeuCau(str(exc), HTTPStatus.UNPROCESSABLE_ENTITY) from exc
+            extra = {
+                "X-CNC-Air-Travel-Saved-Pct": f"{float(tk_cnc['giam_air_travel_pct']):.2f}",
+                "X-CNC-Air-Travel-Before-Mm": f"{float(tk_cnc['air_travel_truoc_mm']):.2f}",
+                "X-CNC-Air-Travel-After-Mm": f"{float(tk_cnc['air_travel_sau_mm']):.2f}",
+            }
+            return out_cut.read_bytes(), "text/plain; charset=ascii", f"{ten_goc}.cut", extra
 
     # Định dạng JSON: báo giá ERP đầy đủ + thông tin sơ đồ đã cập nhật
     with phien.lock:
@@ -405,16 +534,19 @@ def _xuat_tep(
     lop, ban = phien.ke_hoach[ty_le]
     goi_json = {
         "erp": erp,
-        "so_do_xuat": _dong_goi_so_do(idx, ty_le, lop, ban, sd, phien.rap_cat, phien.cfg_chay),
+        "so_do_xuat": _dong_goi_so_do(
+            idx, ty_le, lop, ban, sd, phien.rap_cat, phien.cfg_chay, phien.quy_tac_mo_rong
+        ),
     }
     raw = json.dumps(goi_json, ensure_ascii=False, indent=2).encode("utf-8")
-    return raw, "application/json; charset=utf-8", f"bao_gia_erp_{ten_goc}.json"
+    return raw, "application/json; charset=utf-8", f"bao_gia_erp_{ten_goc}.json", {}
 
 
 def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict[str, Any], bool, int, float]:
     """Đọc cấu hình ERP + rập, áp bù độ co 1 lần, chạy `toi_uu`, tạo phiên và báo giá ERP."""
     try:
         cfg_goc, uu_tien = doc_don_erp(payload)
+        mo_rong = doc_quy_tac_mo_rong(payload)
     except ValueError as exc:
         raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
 
@@ -423,6 +555,7 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
         cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
 
     rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+    ma_vai_co_san = sorted({ct.ma_vai for ds in rap.values() for ct in ds})
 
     if cfg_goc.do_co_x or cfg_goc.do_co_y:
         rap_cat = ap_dung_do_co(rap, cfg_goc)
@@ -459,6 +592,8 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
         da_giac=dict(da_giac),
         ds_ty_le=ds_ty_le,
         so_do_goc={r: da_giac[r] for r in ds_ty_le},
+        quy_tac_mo_rong=mo_rong,
+        ma_vai_co_san=ma_vai_co_san,
     )
     meta = {
         "ten_rap": ten_rap,
@@ -474,6 +609,502 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
 
     erp = xuat_bao_gia_erp(rap_cat, ke_hoach, da_giac, cfg_goc, uu_tien=uu_tien, meta=meta)
     return phien, erp, bool(xong), len(da_giac), thoi_gian_s
+
+
+def _xu_ly_precosting(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Xử lý `POST /api/precosting` (báo giá nhanh dưới 60 giây, hỗ trợ so sánh nhiều khổ vải)."""
+    try:
+        cfg_goc, uu_tien = doc_don_erp(payload)
+    except ValueError as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+
+    cache_an_toan = _chuan_hoa_cache_web(cfg_goc.thu_muc_cache)
+    if cache_an_toan != cfg_goc.thu_muc_cache:
+        cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
+
+    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+
+    raw_ns = payload.get("ngan_sach_giay", 45.0)
+    if raw_ns is None:
+        ngan_sach_giay = 45.0
+    elif isinstance(raw_ns, (int, float)) and not isinstance(raw_ns, bool) and math.isfinite(float(raw_ns)) and float(raw_ns) > 0:
+        ngan_sach_giay = float(raw_ns)
+    else:
+        raise LoiYeuCau(f"Trường 'ngan_sach_giay' không hợp lệ: {raw_ns!r}")
+
+    raw_kho = payload.get("kho_vai_so_sanh")
+    kho_so_sanh: list[float] | None = None
+    if raw_kho is not None:
+        if isinstance(raw_kho, str):
+            ds_raw = [x.strip() for x in raw_kho.split(",") if x.strip()]
+            try:
+                kho_so_sanh = [float(x) for x in ds_raw] if ds_raw else None
+            except ValueError as exc:
+                raise LoiYeuCau(f"Danh sách 'kho_vai_so_sanh' không hợp lệ: {exc}") from exc
+        elif isinstance(raw_kho, (list, tuple)):
+            kho_so_sanh = []
+            for item in raw_kho:
+                if not isinstance(item, (int, float)) or isinstance(item, bool) or not math.isfinite(float(item)):
+                    raise LoiYeuCau(f"Giá trị khổ vải trong 'kho_vai_so_sanh' không hợp lệ: {item!r}")
+                kho_so_sanh.append(float(item))
+            if not kho_so_sanh:
+                kho_so_sanh = None
+        else:
+            raise LoiYeuCau("Trường 'kho_vai_so_sanh' phải là danh sách số hoặc chuỗi cách nhau bằng dấu phẩy")
+
+    try:
+        kq = chay_pre_costing(
+            rap,
+            cfg_goc,
+            uu_tien,
+            ngan_sach_giay=ngan_sach_giay,
+            kho_vai_so_sanh=kho_so_sanh,
+            in_ra=lambda _s: None,
+        )
+    except ValueError as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    except RuntimeError as exc:
+        raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
+    kq["ten_rap"] = ten_rap
+    return kq
+
+
+def _xu_ly_shadow_compare(payload: Mapping[str, Any], kho_phien: KhoPhien | None = None) -> dict[str, Any]:
+    """Xử lý `POST /api/shadow-compare` (đối chứng kết quả AI với số liệu hoặc file DXF xưởng)."""
+    erp_ai = payload.get("erp_ai")
+    cfg_ref: CauHinh | None = None
+    session_id = payload.get("session_id")
+    if erp_ai is None and isinstance(session_id, str) and session_id.strip():
+        if kho_phien is None:
+            raise LoiYeuCau("Không tìm thấy phiên làm việc", HTTPStatus.NOT_FOUND)
+        phien = kho_phien.lay(session_id.strip())
+        if phien is None:
+            raise LoiYeuCau("Phiên làm việc không tồn tại hoặc đã hết hạn", HTTPStatus.NOT_FOUND)
+        with phien.lock:
+            da_giac_snap = dict(phien.da_giac)
+        erp_ai = xuat_bao_gia_erp(
+            phien.rap_cat,
+            phien.ke_hoach,
+            da_giac_snap,
+            phien.cfg_goc,
+            uu_tien=phien.uu_tien,
+            meta={"ten_rap": phien.ten_rap, "session_id": phien.session_id},
+        )
+        cfg_ref = phien.cfg_goc
+
+    if not isinstance(erp_ai, Mapping):
+        raise LoiYeuCau("Cần truyền 'erp_ai' (kết quả ERP/Pre-Costing) hoặc 'session_id' đang hoạt động")
+
+    if cfg_ref is None and any(k in payload and payload[k] is not None for k in ("gia_vai", "dau_ban", "kho_vai")):
+        cap_nhat: dict[str, Any] = {}
+        if payload.get("gia_vai") is not None:
+            cap_nhat["gia_vai"] = int(payload["gia_vai"])
+        if payload.get("dau_ban") is not None:
+            cap_nhat["dau_ban"] = float(payload["dau_ban"])
+        if payload.get("kho_vai") is not None:
+            cap_nhat["kho_vai"] = float(payload["kho_vai"])
+        cfg_ref = dataclasses.replace(CauHinh(), **cap_nhat)
+
+    san_luong_nam = payload.get("san_luong_nam", 100000)
+    dxf_txt = payload.get("dxf_xuong_text")
+    dxf_b64 = payload.get("dxf_xuong_base64")
+
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            file_dxf: Path | None = None
+            if isinstance(dxf_txt, str) and dxf_txt.strip():
+                file_dxf = Path(tmp) / "xuong.dxf"
+                file_dxf.write_text(dxf_txt, encoding="utf-8")
+            elif isinstance(dxf_b64, str) and dxf_b64.strip():
+                try:
+                    raw = base64.b64decode(dxf_b64.strip(), validate=True)
+                except Exception as exc:
+                    raise LoiYeuCau(f"Nội dung 'dxf_xuong_base64' không hợp lệ: {exc}") from exc
+                file_dxf = Path(tmp) / "xuong_b64.dxf"
+                file_dxf.write_bytes(raw)
+
+            return doi_chung_shadow_mode(
+                erp_ai,
+                dai_xuong_mm=payload.get("dai_xuong_mm"),
+                hieu_suat_xuong_pct=payload.get("hieu_suat_xuong_pct"),
+                tong_vai_xuong_m=payload.get("tong_vai_xuong_m"),
+                file_dxf_xuong=file_dxf,
+                cfg=cfg_ref,
+                san_luong_nam=san_luong_nam if san_luong_nam is not None else 100000,
+            )
+    except LoiYeuCau:
+        raise
+    except (ValueError, TypeError, ezdxf.DXFError, OSError) as exc:
+        raise LoiYeuCau(f"Lỗi đối chứng Shadow Mode: {exc}", HTTPStatus.BAD_REQUEST) from exc
+
+
+def _doc_ds_cuon_vai(raw_cuon: Any) -> list[dict[str, Any]]:
+    """Kiểm định danh sách cuộn vải đầu vào cho `/api/plan/multi-roll`."""
+    if not isinstance(raw_cuon, list) or not raw_cuon:
+        raise LoiYeuCau("Trường 'cuon_vai' phải là danh sách không rỗng các cuộn vải")
+    ds: list[dict[str, Any]] = []
+    for i, item in enumerate(raw_cuon, 1):
+        if not isinstance(item, Mapping):
+            raise LoiYeuCau(f"cuon_vai[{i}] phải là đối tượng JSON")
+        ma = item.get("ma_cuon")
+        if not isinstance(ma, str) or not ma.strip():
+            raise LoiYeuCau(f"cuon_vai[{i}].ma_cuon phải là chuỗi khác rỗng")
+        kho = item.get("kho_vai")
+        dai = item.get("dai_m")
+        if not isinstance(kho, (int, float)) or isinstance(kho, bool) or not math.isfinite(float(kho)) or float(kho) <= 0:
+            raise LoiYeuCau(f"cuon_vai[{i}].kho_vai phải là số dương")
+        if not isinstance(dai, (int, float)) or isinstance(dai, bool) or not math.isfinite(float(dai)) or float(dai) <= 0:
+            raise LoiYeuCau(f"cuon_vai[{i}].dai_m phải là số dương")
+        lo_mau = str(item.get("lo_mau") or "L0").strip() or "L0"
+        raw_co_x = item.get("do_co_x", 0.0)
+        raw_co_y = item.get("do_co_y", 0.0)
+        if not isinstance(raw_co_x, (int, float)) or isinstance(raw_co_x, bool) or not math.isfinite(float(raw_co_x)):
+            raise LoiYeuCau(f"cuon_vai[{i}].do_co_x phải là số hữu hạn")
+        if not isinstance(raw_co_y, (int, float)) or isinstance(raw_co_y, bool) or not math.isfinite(float(raw_co_y)):
+            raise LoiYeuCau(f"cuon_vai[{i}].do_co_y phải là số hữu hạn")
+        co_x, co_y = float(raw_co_x), float(raw_co_y)
+        if not (0.0 <= co_x < 0.5) or not (0.0 <= co_y < 0.5):
+            raise LoiYeuCau(f"cuon_vai[{i}]: do_co_x/do_co_y phải thuộc [0, 0.5)")
+        gia = item.get("gia_vai")
+        if gia is not None:
+            if not isinstance(gia, int) or isinstance(gia, bool) or gia < 0:
+                raise LoiYeuCau(f"cuon_vai[{i}].gia_vai phải là số nguyên >= 0")
+        ds.append({
+            "ma_cuon": ma.strip(),
+            "kho_vai": float(kho),
+            "dai_m": float(dai),
+            "lo_mau": lo_mau,
+            "do_co_x": co_x,
+            "do_co_y": co_y,
+            "gia_vai": gia,
+        })
+    return ds
+
+
+def _chuan_hoa_json_da_cuon(obj: Any) -> Any:
+    """Chuyển cấu trúc trả về của `toi_uu_da_cuon` (C2 hoặc adapter C3) sang JSON sạch."""
+    if isinstance(obj, SoDo):
+        return {
+            "ty_le_tuple": list(obj.ty_le),
+            "dai_mm": round(float(obj.dai), 4) if math.isfinite(obj.dai) else None,
+            "hieu_suat_pct": round(float(obj.hieu_suat) * 100.0, 2),
+            "so_chi_tiet": len(obj.vi_tri),
+        }
+    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+        return _chuan_hoa_json_da_cuon(dataclasses.asdict(obj))
+    if isinstance(obj, Mapping):
+        ra: dict[str, Any] = {}
+        for k, v in obj.items():
+            key_str = ",".join(str(x) for x in k) if isinstance(k, tuple) else str(k)
+            ra[key_str] = _chuan_hoa_json_da_cuon(v)
+        return ra
+    if isinstance(obj, (list, tuple)):
+        return [_chuan_hoa_json_da_cuon(x) for x in obj]
+    return obj
+
+
+def _phan_bo_cuon_fallback(
+    ke_hoach: KeHoach,
+    da_giac: Mapping[TyLe, SoDo],
+    cuon_nhom: Sequence[Mapping[str, Any]],
+    cfg: CauHinh,
+) -> dict[str, Any]:
+    """Phân bổ bàn cắt vào các cuộn vải cùng nhóm bằng Best-Fit Decreasing (adapter tiền-merge C2)."""
+    con_m = [float(c["dai_m"]) for c in cuon_nhom]
+    da_mo = [False] * len(cuon_nhom)
+    phan_bo_ban: list[dict[str, Any]] = []
+    du_ton_kho = True
+    thieu_m = 0.0
+
+    # Sắp bàn theo chiều dài mỗi lớp giảm dần để ghép khít nhất
+    ds_ban = sorted(
+        ke_hoach.items(),
+        key=lambda kv: (da_giac[kv[0]].dai + cfg.dau_ban) if kv[0] in da_giac else 0.0,
+        reverse=True,
+    )
+    dai_lop_ds = []
+    for r, (lop, _ban) in ds_ban:
+        sd = da_giac[r]
+        dai_lop_m = (sd.dai + cfg.dau_ban) / 1000.0
+        dai_lop_ds.append(dai_lop_m)
+        can_lop = int(lop)
+        cuon_sd: list[dict[str, Any]] = []
+        while can_lop > 0:
+            ung_vien = [
+                (i, int((con_m[i] + 1e-9) // dai_lop_m))
+                for i in range(len(cuon_nhom))
+                if int((con_m[i] + 1e-9) // dai_lop_m) >= 1
+            ]
+            if not ung_vien:
+                du_ton_kho = False
+                thieu_m += can_lop * dai_lop_m
+                break
+            vua_du = [(i, k) for i, k in ung_vien if k >= can_lop]
+            if vua_du:
+                chon_i, _ = min(vua_du, key=lambda ik: con_m[ik[0]] - can_lop * dai_lop_m)
+                lay = can_lop
+            else:
+                chon_i, lay = min(ung_vien, key=lambda ik: (con_m[ik[0]] - ik[1] * dai_lop_m, -ik[1]))
+            dai_cat = lay * dai_lop_m
+            con_m[chon_i] = max(0.0, con_m[chon_i] - dai_cat)
+            da_mo[chon_i] = True
+            can_lop -= lay
+            cuon_sd.append({
+                "ma_cuon": cuon_nhom[chon_i]["ma_cuon"],
+                "so_lop": int(lay),
+                "dai_m": round(dai_cat, 4),
+            })
+        phan_bo_ban.append({
+            "ty_le": dict(zip(cfg.sizes, r)),
+            "ty_le_tuple": list(r),
+            "lop": int(lop),
+            "dai_lop_mm": round(sd.dai + cfg.dau_ban, 2),
+            "cuon_su_dung": cuon_sd,
+        })
+
+    vai_dung_m = sum(float(c["dai_m"]) - con_m[i] for i, c in enumerate(cuon_nhom))
+    min_lop_m = min(dai_lop_ds) if dai_lop_ds else 0.0
+    dau_cay_du_m = sum(
+        con_m[i] for i in range(len(cuon_nhom))
+        if da_mo[i] and con_m[i] > 1e-6 and (min_lop_m <= 0.0 or con_m[i] < min_lop_m)
+    )
+    return {
+        "phan_bo_ban": phan_bo_ban,
+        "vai_dung_m": round(vai_dung_m, 4),
+        "dau_cay_du_m": round(dau_cay_du_m, 4),
+        "du_ton_kho": du_ton_kho,
+        "thieu_m": round(thieu_m, 4),
+    }
+
+
+def _chay_da_cuon_fallback(
+    rap: Mapping[str, Sequence[ChiTiet]],
+    cuon_sach: Sequence[Mapping[str, Any]],
+    cfg_goc: CauHinh,
+    uu_tien: str,
+    nguong_gom_co: float,
+) -> dict[str, Any]:
+    """Adapter tiền-merge C2: gom nhóm theo `(lo_mau, kho_vai, do_co)` và chạy `toi_uu` từng nhóm theo đúng Hợp đồng C2↔C3."""
+    # 1. Gom theo (lo_mau, kho_vai_lam_tron) rồi gom cụm độ co theo nguong_gom_co (tất định)
+    theo_lo_kho: dict[tuple[str, float], list[Mapping[str, Any]]] = {}
+    for c in sorted(cuon_sach, key=lambda x: (x["lo_mau"], round(x["kho_vai"], 1), x["do_co_x"], x["do_co_y"], x["ma_cuon"])):
+        theo_lo_kho.setdefault((c["lo_mau"], round(c["kho_vai"], 1)), []).append(c)
+
+    nhom_tho: list[dict[str, Any]] = []
+    for (lo_mau, kho_vai), ds_c in theo_lo_kho.items():
+        cum_list: list[list[Mapping[str, Any]]] = []
+        for c in ds_c:
+            da_vao = False
+            for cum in cum_list:
+                if all(abs(c["do_co_x"] - x["do_co_x"]) <= nguong_gom_co + 1e-9
+                       and abs(c["do_co_y"] - x["do_co_y"]) <= nguong_gom_co + 1e-9 for x in cum):
+                    cum.append(c)
+                    da_vao = True
+                    break
+            if not da_vao:
+                cum_list.append([c])
+        for stt, cum in enumerate(cum_list, 1):
+            ton = sum(float(x["dai_m"]) for x in cum)
+            co_x = sum(float(x["do_co_x"]) * float(x["dai_m"]) for x in cum) / ton
+            co_y = sum(float(x["do_co_y"]) * float(x["dai_m"]) for x in cum) / ton
+            gia_tb = round(sum(float(x["gia_vai"] if x["gia_vai"] is not None else cfg_goc.gia_vai) * float(x["dai_m"]) for x in cum) / ton)
+            nhom_tho.append({
+                "nhom_id": f"{lo_mau}_W{int(round(kho_vai))}_C{stt}",
+                "lo_mau": lo_mau,
+                "kho_vai": float(kho_vai),
+                "do_co_x": round(co_x, 6),
+                "do_co_y": round(co_y, 6),
+                "ton_kho_m": round(ton, 4),
+                "gia_vai": int(gia_tb),
+                "cuon": cum,
+            })
+
+    # Giới hạn số nhóm hoạt động không vượt quá ban_toi_da (ưu tiên nhóm tồn kho lớn nhất)
+    nhom_tho.sort(key=lambda x: (-x["ton_kho_m"], x["nhom_id"]))
+    nhom_chon = nhom_tho[: max(1, cfg_goc.ban_toi_da)]
+    tong_ton = sum(n["ton_kho_m"] for n in nhom_chon)
+
+    # 2. Phân bổ đơn hàng nguyên theo tỷ trọng tồn kho (ưu tiên chia chẵn theo buoc_lop nếu có thể)
+    don_theo_nhom: list[dict[str, int]] = [{s: 0 for s in cfg_goc.sizes} for _ in nhom_chon]
+    buoc = max(1, cfg_goc.buoc_lop)
+    for s in cfg_goc.sizes:
+        tong_s = cfg_goc.don_hang[s]
+        if len(nhom_chon) == 1:
+            don_theo_nhom[0][s] = tong_s
+            continue
+        don_vi = buoc if tong_s % buoc == 0 else 1
+        tong_dv = tong_s // don_vi
+        ly_thuyet = [tong_dv * (n["ton_kho_m"] / tong_ton) for n in nhom_chon]
+        phan = [int(math.floor(x)) for x in ly_thuyet]
+        con_du = tong_dv - sum(phan)
+        thu_tu_du = sorted(range(len(nhom_chon)), key=lambda i: (ly_thuyet[i] - phan[i], nhom_chon[i]["ton_kho_m"]), reverse=True)
+        for i in thu_tu_du[:con_du]:
+            phan[i] += 1
+        for i, v in enumerate(phan):
+            don_theo_nhom[i][s] = v * don_vi
+
+    # Phân bổ giới hạn số bàn sao cho tổng <= cfg_goc.ban_toi_da
+    nhom_hoat_dong = [(n, dh) for n, dh in zip(nhom_chon, don_theo_nhom) if any(v > 0 for v in dh.values())]
+    ban_phan_bo = [1] * len(nhom_hoat_dong)
+    ban_du = max(0, cfg_goc.ban_toi_da - len(nhom_hoat_dong))
+    idx_b = 0
+    while ban_du > 0 and nhom_hoat_dong:
+        ban_phan_bo[idx_b % len(nhom_hoat_dong)] += 1
+        ban_du -= 1
+        idx_b += 1
+
+    # 3. Chạy toi_uu & kiểm định cho từng nhóm (tuyệt đối không trộn lô màu/khổ vải)
+    loi_tong: list[str] = []
+    ds_nhom_kq: list[dict[str, Any]] = []
+    tong_ao_cat = 0
+    tong_vai_m = 0.0
+    tong_dau_cay_du_m = 0.0
+    tong_so_ban = 0
+    tong_chi_phi_dong = 0.0
+
+    for (nhom, dh_full), ban_max in zip(nhom_hoat_dong, ban_phan_bo):
+        dh_nhom = {s: v for s, v in dh_full.items() if v > 0}
+        rap_con = {s: rap[s] for s in dh_nhom}
+        cfg_nhom_goc = dataclasses.replace(
+            cfg_goc,
+            don_hang=dh_nhom,
+            kho_vai=nhom["kho_vai"],
+            do_co_x=nhom["do_co_x"],
+            do_co_y=nhom["do_co_y"],
+            gia_vai=nhom["gia_vai"],
+            ban_toi_da=ban_max,
+        )
+        if cfg_nhom_goc.do_co_x or cfg_nhom_goc.do_co_y:
+            rap_chay = ap_dung_do_co(rap_con, cfg_nhom_goc)
+            cfg_chay = dataclasses.replace(cfg_nhom_goc, do_co_x=0.0, do_co_y=0.0)
+        else:
+            rap_chay = rap_con
+            cfg_chay = cfg_nhom_goc
+
+        ke_hoach, da_giac, _ = toi_uu(rap_chay, cfg_chay, uu_tien, in_ra=lambda _s: None)
+        if not ke_hoach:
+            loi_tong.append(f"Nhóm {nhom['nhom_id']}: không tìm được kế hoạch cắt hợp lệ")
+            ds_nhom_kq.append({
+                "nhom_id": nhom["nhom_id"],
+                "lo_mau": nhom["lo_mau"],
+                "kho_vai": nhom["kho_vai"],
+                "do_co_x": nhom["do_co_x"],
+                "do_co_y": nhom["do_co_y"],
+                "ton_kho_m": nhom["ton_kho_m"],
+                "vai_dung_m": 0.0,
+                "dau_cay_du_m": 0.0,
+                "so_ban": 0,
+                "chi_phi_dong": 0.0,
+                "ke_hoach": {},
+                "da_giac": {},
+                "phan_bo_cuon": {"phan_bo_ban": [], "vai_dung_m": 0.0, "dau_cay_du_m": 0.0, "du_ton_kho": False, "thieu_m": 0.0},
+            })
+            continue
+
+        loi_nhom = kiem_tra(rap_chay, ke_hoach, da_giac, cfg_chay)
+        loi_tong.extend(f"[{nhom['nhom_id']}] {e}" for e in loi_nhom)
+
+        pb = _phan_bo_cuon_fallback(ke_hoach, da_giac, nhom["cuon"], cfg_nhom_goc)
+        if not pb["du_ton_kho"]:
+            loi_tong.append(
+                f"[{nhom['nhom_id']}] Thiếu tồn kho cuộn vải {pb['thieu_m']:.2f} m (tồn {nhom['ton_kho_m']:.2f} m)"
+            )
+
+        ao_nhom = sum(sum(r) * lop for r, (lop, _) in ke_hoach.items())
+        ban_nhom = sum(int(b) for _, b in ke_hoach.values())
+        vai_nhom = sum(lop * (da_giac[r].dai + cfg_nhom_goc.dau_ban) / 1000.0 for r, (lop, _) in ke_hoach.items())
+        cp_nhom = vai_nhom * cfg_nhom_goc.gia_vai + ban_nhom * cfg_nhom_goc.chi_phi_ban
+
+        tong_ao_cat += ao_nhom
+        tong_so_ban += ban_nhom
+        tong_vai_m += vai_nhom
+        tong_dau_cay_du_m += pb["dau_cay_du_m"]
+        tong_chi_phi_dong += cp_nhom
+
+        ds_nhom_kq.append({
+            "nhom_id": nhom["nhom_id"],
+            "lo_mau": nhom["lo_mau"],
+            "kho_vai": nhom["kho_vai"],
+            "do_co_x": nhom["do_co_x"],
+            "do_co_y": nhom["do_co_y"],
+            "ton_kho_m": nhom["ton_kho_m"],
+            "vai_dung_m": round(vai_nhom, 4),
+            "dau_cay_du_m": pb["dau_cay_du_m"],
+            "so_ban": ban_nhom,
+            "chi_phi_dong": round(cp_nhom, 2),
+            "ke_hoach": {
+                ",".join(str(x) for x in r): {"ty_le": dict(zip(cfg_nhom_goc.sizes, r)), "lop": int(lop), "ban": int(ban)}
+                for r, (lop, ban) in ke_hoach.items()
+            },
+            "da_giac": {
+                ",".join(str(x) for x in r): {
+                    "ty_le": dict(zip(cfg_nhom_goc.sizes, r)),
+                    "dai_mm": round(float(da_giac[r].dai), 4),
+                    "hieu_suat_pct": round(float(da_giac[r].hieu_suat) * 100.0, 2),
+                    "so_chi_tiet": len(da_giac[r].vi_tri),
+                }
+                for r in ke_hoach
+            },
+            "phan_bo_cuon": pb,
+        })
+
+    tong_ao_dat = sum(cfg_goc.don_hang.values())
+    return {
+        "hop_le": len(loi_tong) == 0 and bool(ds_nhom_kq),
+        "loi": loi_tong,
+        "nhom": ds_nhom_kq,
+        "tong_ao_dat": int(tong_ao_dat),
+        "tong_ao_cat": int(tong_ao_cat),
+        "tong_vai_m": round(tong_vai_m, 4),
+        "tong_dau_cay_du_m": round(tong_dau_cay_du_m, 4),
+        "tong_so_ban": int(tong_so_ban),
+        "tong_chi_phi_dong": round(tong_chi_phi_dong, 2),
+        "che_do": "c3_adapter",
+    }
+
+
+def _xu_ly_multi_roll(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Xử lý `POST /api/plan/multi-roll`: gọi `vong_lap.toi_uu_da_cuon` khi đã merge C2, ngược lại dùng adapter sạch."""
+    try:
+        cfg_goc, uu_tien = doc_don_erp(payload)
+    except ValueError as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+
+    cache_an_toan = _chuan_hoa_cache_web(cfg_goc.thu_muc_cache)
+    if cache_an_toan != cfg_goc.thu_muc_cache:
+        cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
+
+    cuon_sach = _doc_ds_cuon_vai(payload.get("cuon_vai"))
+    raw_nguong = payload.get("nguong_gom_co", 0.005)
+    if raw_nguong is None:
+        nguong_gom_co = 0.005
+    elif isinstance(raw_nguong, (int, float)) and not isinstance(raw_nguong, bool) and math.isfinite(float(raw_nguong)) and float(raw_nguong) >= 0:
+        nguong_gom_co = float(raw_nguong)
+    else:
+        raise LoiYeuCau(f"Trường 'nguong_gom_co' không hợp lệ: {raw_nguong!r}")
+
+    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+
+    fn_da_cuon = getattr(vong_lap_mod, "toi_uu_da_cuon", None)
+    cls_cuon = getattr(cau_hinh_mod, "CuonVai", None)
+    try:
+        if callable(fn_da_cuon) and cls_cuon is not None:
+            ds_cuon_obj = [cls_cuon(**c) for c in cuon_sach]
+            kq_raw = fn_da_cuon(rap, ds_cuon_obj, cfg_goc, uu_tien, nguong_gom_co=nguong_gom_co, in_ra=lambda _s: None)
+            kq = _chuan_hoa_json_da_cuon(kq_raw)
+            if isinstance(kq, dict):
+                kq.setdefault("che_do", "c2_native")
+                kq["ten_rap"] = ten_rap
+            return kq
+        kq = _chay_da_cuon_fallback(rap, cuon_sach, cfg_goc, uu_tien, nguong_gom_co)
+        kq["ten_rap"] = ten_rap
+        return kq
+    except LoiYeuCau:
+        raise
+    except (ValueError, TimeoutError) as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    except RuntimeError as exc:
+        raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
 
 
 class GiacHTTPServer(ThreadingHTTPServer):
@@ -569,6 +1200,9 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
             if path.startswith("/static/"):
                 self._phuc_vu_tinh(path[len("/static/"):])
                 return
+            if path == "/api/health":
+                self._gui_json(HTTPStatus.OK, {"ok": True, "phien_ban": xuat_mod._phien_ban()})
+                return
             if path == "/api/presets":
                 self._gui_json(HTTPStatus.OK, {"presets": liet_ke_presets()})
                 return
@@ -584,6 +1218,12 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
         try:
             if path == "/api/plan":
                 self._api_plan()
+            elif path == "/api/plan/multi-roll":
+                self._api_plan_multi_roll()
+            elif path == "/api/precosting":
+                self._api_precosting()
+            elif path == "/api/shadow-compare":
+                self._api_shadow_compare()
             elif path == "/api/recheck":
                 self._api_recheck()
             elif path == "/api/export":
@@ -606,7 +1246,9 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
         for idx, ty_le in enumerate(phien.ds_ty_le):
             lop, ban = phien.ke_hoach[ty_le]
             sd = phien.da_giac[ty_le]
-            ds_so_do.append(_dong_goi_so_do(idx, ty_le, lop, ban, sd, phien.rap_cat, phien.cfg_chay))
+            ds_so_do.append(_dong_goi_so_do(
+                idx, ty_le, lop, ban, sd, phien.rap_cat, phien.cfg_chay, phien.quy_tac_mo_rong
+            ))
 
         ten_ct = sorted({ct.ten for ds in phien.rap_cat.values() for ct in ds})
         self._gui_json(HTTPStatus.OK, {
@@ -614,13 +1256,28 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
             "ten_rap": phien.ten_rap,
             "sizes": phien.cfg_chay.sizes,
             "ten_chi_tiet": ten_ct,
+            "ma_vai_co_san": phien.ma_vai_co_san,
             "goc_cho_phep": list(goc_cho_phep(phien.cfg_chay)),
+            "quy_tac_mo_rong": _hien_thi_quy_tac_mo_rong(phien.cfg_goc, phien.quy_tac_mo_rong),
+            "quy_tac_chua_ap_dung": canh_bao_quy_tac_chua_ap_dung(payload),
             "erp": erp,
             "dung_tu_nhien": dung_tu_nhien,
             "so_lan_giac": so_lan_giac,
             "thoi_gian_s": round(thoi_gian_s, 3),
             "so_do": ds_so_do,
         })
+
+    def _api_precosting(self) -> None:
+        payload = self._doc_json()
+        self._gui_json(HTTPStatus.OK, _xu_ly_precosting(payload))
+
+    def _api_shadow_compare(self) -> None:
+        payload = self._doc_json()
+        self._gui_json(HTTPStatus.OK, _xu_ly_shadow_compare(payload, kho_phien=self.server.kho_phien))
+
+    def _api_plan_multi_roll(self) -> None:
+        payload = self._doc_json()
+        self._gui_json(HTTPStatus.OK, _xu_ly_multi_roll(payload))
 
     def _api_recheck(self) -> None:
         payload = self._doc_json()
@@ -660,7 +1317,9 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
         )
 
         lop, ban = phien.ke_hoach[ty_le]
-        so_do_goi = _dong_goi_so_do(idx, ty_le, lop, ban, sd_moi, phien.rap_cat, phien.cfg_chay)
+        so_do_goi = _dong_goi_so_do(
+            idx, ty_le, lop, ban, sd_moi, phien.rap_cat, phien.cfg_chay, phien.quy_tac_mo_rong
+        )
 
         self._gui_json(HTTPStatus.OK, {
             "session_id": phien.session_id,
@@ -692,7 +1351,7 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
         idx, ty_le = _tim_ty_le_phien(phien, payload)
         dinh_dang = payload.get("dinh_dang")
         if not isinstance(dinh_dang, str) or not dinh_dang.strip():
-            raise LoiYeuCau("Thiếu 'dinh_dang' (dxf | svg | plt | json)")
+            raise LoiYeuCau("Thiếu 'dinh_dang' (dxf | svg | plt | cut | json)")
 
         if payload.get("vi_tri") is not None:
             sd, _ = _dung_so_do_tu_vi_tri(ty_le, payload["vi_tri"], phien.rap_cat, phien.cfg_chay)
@@ -700,12 +1359,18 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
             with phien.lock:
                 sd = phien.da_giac[ty_le]
 
-        raw, content_type, filename = _xuat_tep(phien, idx, ty_le, sd, dinh_dang)
+        toi_uu_cnc = payload.get("toi_uu_cnc", True)
+        if not isinstance(toi_uu_cnc, bool):
+            raise LoiYeuCau("Trường 'toi_uu_cnc' phải là boolean (true/false)")
+        raw, content_type, filename, extra_headers = _xuat_tep(
+            phien, idx, ty_le, sd, dinh_dang, toi_uu_cnc=toi_uu_cnc
+        )
+        headers = {"Content-Disposition": f'attachment; filename="{filename}"', **extra_headers}
         self._gui_bytes(
             HTTPStatus.OK,
             raw,
             content_type,
-            extra_headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+            extra_headers=headers,
         )
 
     def _api_erp_quote(self) -> None:

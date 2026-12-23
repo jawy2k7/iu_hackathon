@@ -171,7 +171,7 @@ bool conflict(const Placed& a, const Placed& b, double g) {
 // Smooth penetration measure between the pole covers (sparrow-style decay keeps it positive).
 // Single precision relative to a's first pole, laid out so the inner loop vectorises.
 double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
-  constexpr size_t kMax = 32;
+  constexpr size_t kMax = kMaxPoles;
   const size_t na = a.poles.size(), nb = b.poles.size();
   if (na == 0 || nb == 0) return 0.0;
   if (nb > kMax) {

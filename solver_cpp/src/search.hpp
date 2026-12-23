@@ -49,6 +49,8 @@ struct SearchParams {
   bool one_way = false;        // with grain: napped fabric, the 180 degree turn is forbidden too
   double tilt = 0.0;           // with grain: > 0 also allows the grain angles turned by exactly +-tilt (radians)
   bool compaction = true;      // left-bottom gravity pass after every successful separation
+  int y_dir = 1;               // with grain: +1 pieces lean on y = 0, -1 on y = W (varied between workers)
+  int order_mode = 0;          // MR2 BLF placement order: 0 area, 1 height, 2 width, 3 perim/fill, 4+ noisy area
 };
 
 struct SearchStats {
@@ -74,21 +76,41 @@ class Searcher {
   const SearchStats& stats() const { return st_; }
 
  private:
+  struct GrainPose {
+    double th = 0;
+    Placed base;
+    double w = 0, h = 0;
+    bool fits_w = false;
+  };
+
   SearchStats st_;
   const Instance& inst_;
   SearchParams P_;
   Rng rng_;
   Deadline dl_;
+  int y_dir_;                 // side the pieces currently lean on (P_.y_dir, alternated by compact)
+  std::vector<double> fill_;  // grain: area / bounding-box area per type
   Placed tmp_, best_g_, cand_;
+  std::vector<std::vector<GrainPose>> grain_cache_;
 
+  bool own_angles(int type) const { return !inst_.types[type].allowed_angles.empty(); }
+  bool can_rotate(const PieceType& t) const { return !t.circle && P_.free_rotation && t.allowed_angles.empty(); }
+  double y_cost(double y0, double y1) const { return y_dir_ > 0 ? 0.01 * y0 : 0.01 * (inst_.W - y1); }
   double choose_angle(const PieceType& t);
+  int choose_grain_idx(int type);
+  int find_grain_idx(int type, double th) const;
+  int other_angle_idx(int type, int ai);
+  int flip_180_idx(int type, int ai);
+  int change_tilt_idx(int type, int ai);
   bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);
   bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
+  void contact_candidates(const Layout& L, int type, double front, Pose& best, double& best_obj);
   void place_lbf(Layout& L, int type, double& front);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
   void compact(Layout& L);
   void disrupt(Layout& T);
   bool swap_large(Layout& T);
+  bool ruin_recreate(Layout& T);
   bool persist(Layout& T);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);

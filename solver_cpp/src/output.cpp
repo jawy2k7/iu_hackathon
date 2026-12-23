@@ -233,7 +233,7 @@ std::vector<Placement> finalize(const Instance& inst, std::vector<Item> items, i
     std::vector<Assigned> as = assign_sets(inst, items, n_sets);
     const std::vector<int> bad = violations(inst, as);
     if (bad.empty()) {
-      if (allow_angle_nudge) fix_web_parallel_edges(inst, as);
+      if (allow_angle_nudge && !inst.has_piece_angles) fix_web_parallel_edges(inst, as);
       std::vector<Placement> out;
       out.reserve(as.size());
       for (const Assigned& a : as) out.push_back(a.pl);

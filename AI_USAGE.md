@@ -12,7 +12,8 @@ Mỗi khi dùng AI để sinh code, viết tài liệu hoặc phân tích, hãy 
 | Gemini (Google) | | Phân tích EDA |
 | Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code công cụ kiểm tra và lõi solver C++ (`solver_cpp/`) |
 | Claude Code (Anthropic) | Claude Sonnet 5.5 | Phát triển chế độ MR2 (`--sets`), công cụ MR2, benchmark và báo cáo |
-| Antigravity (Google) | Gemini | Tóm tắt, sửa lỗi MR2, tương thích web checker, tinh chỉnh GLS, tối ưu hình học & test tự động |
+| Antigravity (Google) | Gemini Neon (XHigh) | Điều phối đa agent, kiểm duyệt độc lập, dựng benchmark PPJ-Bench v1, sửa 5 điểm nghẽn, hoàn thiện & tích hợp Wave 1 |
+| Claude Code (Anthropic) | Claude Opus 5.6 | Phối hợp song song Wave 1 (lõi C++ `solver_cpp`, quy tắc & lập kế hoạch PPJ, CAD AAMA/CNC/ERP) |
 
 ## Nhật ký sử dụng
 
@@ -38,6 +39,9 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 15/12/2026 | solver_cpp/src/main.cpp, shape.*, search.*, solver_cpp/tools/ (bench_mr2, mr2_table, mr2_stock, mr2_multi, mr2_defects), docs/mr2/demo.html | Claude Code (Sonnet 5.5) | Sinh toàn bộ | Chế độ MR2 `--sets N`, `--grain`, `--block`, cầu nối đề gốc, bảng L(N), kho khúc tồn, đa size, vải lỗi và trang demo | |
 | 16/12/2026 | solver_cpp/tools/ (mr2_cutplan, mr2_quote, mr2_knife, mr2_predict, mr2_compose, mr2_ab_compose, mr2_split.json), results/mr2/, solver_cpp/EXPERIMENTS.md | Claude Code (Sonnet 5.5) | Sinh toàn bộ | Công cụ kế hoạch/đường dao/dự đoán ML, chạy 1000 đề N=5/10/20, A/B `fine`, đính chính T3, so sánh sparrow và chia dữ liệu cố định | |
 | 17/12/2026 | solver_cpp/src/ (main, output, shape, layout, search, pairs), solver_cpp/build.sh, solver_cpp/tools/ (mr2_run, mr2_multi, mr2_defects, mr2_predict), tests/test_mr2.py, docs/mr2/README.md, solver_cpp/EXPERIMENTS.md | Antigravity (Gemini) | Sinh một phần | Sửa lỗi `--report` khi n=0, sửa lỗi bỏ phí 60% thời gian & tách cặp Stage 2, xuất `piece_ref`/`rotation`/`x`/`y` + bảo vệ cạnh song song web checker, tối ưu `poly_poly` & ghép cặp hốc lõm, tinh chỉnh bước co mịn MR2 (A/B 80 cặp: −2,09%, thắng 71/74), tích hợp công cụ đa size/vải lỗi/dự đoán thuần NumPy và bộ test tự động | |
+| 22/12/2026 | giac_so_do/benchmarks/ppj_v1/*, giac_so_do/tests/test_ppj_bench.py | Antigravity (Gemini Neon XHigh) | Sinh toàn bộ | Dựng bộ benchmark chuẩn doanh nghiệp PPJ-Bench v1 (12 mã Core / 60 mã Full, 7 ESICUP SOTA, 12 PO xuất khẩu) kèm kiểm định SHA-256 và công cụ so sánh trước/sau | |
+| 22/12/2026 | solver_cpp/src/{main,pairs,search,shape}.{hpp,cpp}, giac_so_do/giac/{ke_hoach,vong_lap,quy_tac}.py, giac_so_do/tests/test_{quy_tac,toi_uu}.py | Antigravity (Gemini Neon XHigh) | Sinh một phần | Phân tích và sửa 5 điểm nghẽn từ PPJ-Bench v1 (nghiêng canh sợi, vải 1 chiều, cùng chiều áo song song, ghép cặp hốc lõm, CP-SAT marker-slot PO lớn 8–10 size), nâng từ 318/333 lên 333/333 PASS verifier.py | |
+| 23/12/2026 | solver_cpp/src/{shape,layout,pairs,search,output,main}.{hpp,cpp}, giac_so_do/giac/*, giac_so_do/web/*, giac_so_do/tests/test_{ppj_wave1,cad_cnc_wave1}.py | Claude Code (Opus 5.6) + Antigravity (Gemini Neon XHigh) | Sinh một phần | Hoàn tất & tích hợp Wave 1 đa nhánh (C1: góc riêng allowed_angles/--piece-rules, lồng hốc lõm, contact LBF, density squeeze, đảo chiều Y + ablation; C2: goc_chi_tiet, phân nhóm độ co Denim, chia đơn đa khổ cuộn & lô màu CP-SAT, kiểm vector vùng lỗi & canh sọc; C3: CAD V/T-notch, mở đôi fold-line, ma_vai, .rul, tự sửa tự cắt phình ngoài, tối ưu CNC NN+2-opt & ISO .cut, Pre-Costing <60s, Shadow Mode & Web API/UI); 205/205 unittest + E2E + 285/285 PPJ-Bench v1 PASS | |
 | | src/io_json.py | | | | |
 | | src/geometry.py | | | | |
 | | scripts/benchmark.py | | | | |

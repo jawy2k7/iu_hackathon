@@ -410,7 +410,7 @@ def chay_track_po(
                 "nghieng_toi_da": ngh,
                 "tong_vai_m": round(tong_vai, 3) if math.isfinite(tong_vai) else None,
                 "so_ban": so_ban,
-                "so_so_do": len(ke_hoach),
+                "so_so_do": len(ke_hoach) if ke_hoach else 0,
                 "chi_phi_vnd": round(chi_phi) if math.isfinite(chi_phi) else None,
                 "hieu_suat_tb": round(hs_tb, 6),
                 "so_lan_giac": len(da_giac),
@@ -530,16 +530,25 @@ def tong_hop_ket_qua(
                 "lech_vai_ppj_vs_hai_chieu_pct": round(tu_lech / tong_w, 2),
             }
 
-    # 3. Tổng hợp PO doanh nghiệp (tổng chi phí VNĐ & tổng mét vải theo từng chế độ)
+    # 3. Tổng hợp PO doanh nghiệp (tổng chung trên tập PO cùng PASS ở mọi chế độ — tránh lệch mẫu)
     po_theo_cd: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for r in po_rows:
         po_theo_cd[r["che_do_canh_soi"]].append(r)
+    po_ok_theo_cd = {cd: {x["ma_po"] for x in ds if x["hop_le"] and x["chi_phi_vnd"] is not None}
+                     for cd, ds in po_theo_cd.items()}
+    po_chung = set.intersection(*po_ok_theo_cd.values()) if po_ok_theo_cd else set()
     po_summary: dict[str, Any] = {}
     for cd, ds in sorted(po_theo_cd.items()):
         ok = [x for x in ds if x["hop_le"] and x["chi_phi_vnd"] is not None]
+        ok_chung = [x for x in ok if x["ma_po"] in po_chung]
         po_summary[cd] = {
             "so_po": len(ds),
             "so_po_pass": len(ok),
+            "so_po_chung": len(po_chung),
+            "tong_vai_chung_m": round(sum(x["tong_vai_m"] for x in ok_chung), 1),
+            "tong_ban_chung": sum(x["so_ban"] for x in ok_chung),
+            "tong_chi_phi_chung_trieu_vnd": round(sum(x["chi_phi_vnd"] for x in ok_chung) / 1e6, 2),
+            "hs_tb_chung_pct": round(statistics.fmean(x["hieu_suat_tb"] for x in ok_chung) * 100.0, 2) if ok_chung else None,
             "tong_vai_m": round(sum(x["tong_vai_m"] for x in ok), 1),
             "tong_so_ban": sum(x["so_ban"] for x in ok),
             "tong_chi_phi_trieu_vnd": round(sum(x["chi_phi_vnd"] for x in ok) / 1e6, 2),

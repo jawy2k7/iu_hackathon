@@ -301,6 +301,100 @@ class TestSinhCot(unittest.TestCase):
                       f"{time.perf_counter() - t:.1f} s tính kế hoạch")
                 self.kiem_ke_hoach(kh, lambda r: da[r].dai, cfg)
 
+    def test_po_bulk_nhieu_ban_va_so_moi_toi_da(self) -> None:
+        """Hồi quy Điểm nghẽn #5: PO đại trà 8 & 10 size nhiều bàn (25..27 bàn) tìm kế hoạch gọn trong < 2s."""
+        po_8 = dict(zip(DON_8, (250, 600, 750, 1150, 1050, 900, 650, 300)))
+        po_10 = dict(zip(DON_10, (200, 300, 550, 700, 1050, 950, 800, 600, 400, 250)))
+        for don, ban_max in ((po_8, 26), (po_10, 27)):
+            rap = rap_mau(don)
+            cfg = CauHinh(don_hang=don, lop_toi_da=50, buoc_lop=10, ban_toi_da=ban_max,
+                          ao_toi_da=6, cat_du=0.01, dai_toi_da=10000.0)
+            dai = lambda r: giac_gia(rap, r, cfg).dai  # noqa: E731
+            with self.subTest(so_size=len(don), ban_toi_da=ban_max):
+                t = time.perf_counter()
+                kh, _ = chon_ke_hoach_lon(rap, {}, dai, cfg, "re_nhat", so_moi_toi_da=8)
+                giay = time.perf_counter() - t
+                self.assertLess(giay, 2.0)
+                self.kiem_ke_hoach(kh, dai, cfg)
+                self.assertLessEqual(len(kh), 8)
+
+    def test_tai_dung_cot_da_giac_voi_so_moi_toi_da(self) -> None:
+        """Hồi quy: `chon_ke_hoach_lon` tái dùng cột đã giác hợp lệ, cấm cột `inf` và giới hạn đúng `so_moi_toi_da`."""
+        don_6 = dict(zip(["XS", "S", "M", "L", "XL", "2XL"], (100, 300, 550, 550, 350, 150)))
+        rap = rap_mau(don_6)
+        cfg = CauHinh(don_hang=don_6, lop_toi_da=50, buoc_lop=10, ban_toi_da=11,
+                      ao_toi_da=6, cat_du=0.0, dai_toi_da=10000.0)
+        dai = lambda r: giac_gia(rap, r, cfg).dai  # noqa: E731
+        cot_hop_le = (0, 1, 2, 2, 1, 0)
+        cot_qua_dai = (0, 0, 0, 0, 6, 0)
+        da_giac = {cot_hop_le: dai(cot_hop_le), cot_qua_dai: math.inf}
+        kh, _ = chon_ke_hoach_lon(rap, da_giac, dai, cfg, "re_nhat", so_moi_toi_da=3)
+        self.kiem_ke_hoach(kh, dai, cfg)
+        self.assertNotIn(cot_qua_dai, kh)
+        moi = [r for r in kh if r != cot_hop_le]
+        self.assertLessEqual(len(moi), 3)
+
+    def test_vong_lap_khong_bo_cuoc_som_tren_po_lon_va_so_do_inf(self) -> None:
+        """Hồi quy: `toi_uu` với ngân sách hẹp (`so_lan_giac=10`) luôn ra kế hoạch hợp lệ kể cả khi có sơ đồ `inf`."""
+        po_8 = dict(zip(DON_8, (250, 600, 750, 1150, 1050, 900, 650, 300)))
+        rap_8 = rap_mau(po_8)
+        cfg_8 = CauHinh(don_hang=po_8, lop_toi_da=50, buoc_lop=10, ban_toi_da=26,
+                        ao_toi_da=6, cat_du=0.01, dai_toi_da=10000.0,
+                        so_lan_giac=10, dung_uoc_tinh_thong_minh=True)
+        kh8, da8, _ = toi_uu(rap_8, cfg_8, ham_giac=giac_gia, in_ra=im_lang)
+        self.assertLessEqual(len(da8), 10)
+        self.kiem_ke_hoach(kh8, lambda r: da8[r].dai, cfg_8)
+
+        # Trường hợp 6 size (kiểu DN01): một sơ đồ giữa vòng trả `inf`, vòng lặp vẫn tái dùng và chốt kế hoạch
+        don_6 = dict(zip(["XS", "S", "M", "L", "XL", "2XL"], (100, 300, 550, 550, 350, 150)))
+        rap_6 = rap_mau(don_6)
+        cfg_6 = CauHinh(don_hang=don_6, lop_toi_da=50, buoc_lop=10, ban_toi_da=11,
+                        ao_toi_da=6, cat_du=0.0, dai_toi_da=10000.0,
+                        so_lan_giac=10, dung_uoc_tinh_thong_minh=True)
+        goi_6: list[TyLe] = []
+
+        def giac_co_inf(rap, r: TyLe, c: CauHinh) -> SoDo:
+            goi_6.append(r)
+            if len(goi_6) == 2:
+                return SoDo(r, math.inf, 0.0, ())
+            return giac_gia(rap, r, c)
+
+        kh6, da6, _ = toi_uu(rap_6, cfg_6, ham_giac=giac_co_inf, in_ra=im_lang)
+        self.assertLessEqual(len(da6), 10)
+        self.assertEqual(da6[goi_6[1]].dai, math.inf)
+        self.kiem_ke_hoach(kh6, lambda r: da6[r].dai, cfg_6)
+        self.assertNotIn(goi_6[1], kh6)
+
+    def test_it_vai_uu_tien_vai_va_so_ban_truoc_tie_break_cot_moi(self) -> None:
+        """Hồi quy: ở `it_vai`, phạt phá hòa cột mới không bao giờ lấn át `vai` hay `so_ban`."""
+        from giac.ke_hoach import _chon_tu_cot
+
+        hinh = ((0.0, 0.0), (600.0, 0.0), (600.0, 1000.0), (0.0, 1000.0))
+        sizes = list("ABCDEF")
+        rap = {s: [ChiTiet("T", s, hinh, 1)] for s in sizes}
+        cfg = CauHinh(don_hang=dict.fromkeys(sizes, 20), dau_ban=0.0, ban_toi_da=3, ao_toi_da=6)
+        r_a, r_b, r_full = (1, 1, 1, 0, 0, 0), (0, 0, 0, 1, 1, 1), (1, 1, 1, 1, 1, 1)
+
+        # Cùng tổng vải (72.000 mm), cột mới r_full chỉ tốn 1 bàn < 2 bàn của cặp cột cũ -> phải chọn r_full
+        dai_bang_vai = {r_a: 1800.0, r_b: 1800.0, r_full: 3600.0}
+        kh1 = _chon_tu_cot(dai_bang_vai, {r_a, r_b}, so_moi_toi_da=2, cfg=cfg, uu_tien="it_vai")
+        self.assertEqual(kh1, {r_full: (20, 1)})
+        kh1_lon, _ = chon_ke_hoach_lon(
+            rap, {r_a: 1800.0, r_b: 1800.0}, lambda r: 600.0 * sum(r), cfg, "it_vai", so_moi_toi_da=2,
+        )
+        self.assertEqual(kh1_lon, {r_full: (20, 1)})
+
+        # Cặp cột mới tốn ít vải hơn cột cũ (72.000 < 72.020 mm) dù thêm 2 cột mới -> phải chọn cặp cột mới
+        dai_it_vai = {r_full: 3601.0, r_a: 1800.0, r_b: 1800.0}
+        kh2 = _chon_tu_cot(dai_it_vai, {r_full}, so_moi_toi_da=2, cfg=cfg, uu_tien="it_vai")
+        self.assertEqual(kh2, {r_a: (20, 1), r_b: (20, 1)})
+
+        # Hòa cả tổng vải (72.000 mm) lẫn số bàn (2 bàn) -> ưu tiên tái dùng cặp cột cũ {r_a, r_b}
+        r_a2, r_b2 = (2, 2, 2, 0, 0, 0), (0, 0, 0, 2, 2, 2)
+        dai_hoa = {r_a: 1800.0, r_b: 1800.0, r_a2: 3600.0, r_b2: 3600.0}
+        kh3 = _chon_tu_cot(dai_hoa, {r_a, r_b}, so_moi_toi_da=2, cfg=cfg, uu_tien="it_vai")
+        self.assertEqual(kh3, {r_a: (20, 1), r_b: (20, 1)})
+
 
 class TestGiac(unittest.TestCase):
     RAP = {"S": [ChiTiet("A", "S", ((0.0, 0.0), (100.0, 0.0), (100.0, 50.0), (0.0, 40.0)), 2)]}

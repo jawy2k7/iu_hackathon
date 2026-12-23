@@ -37,9 +37,19 @@ class SoDo:
     vi_tri: tuple[ViTri, ...]
 
 
+def _goc_chi_tiet(ten: str, cfg: CauHinh) -> tuple[float, ...]:
+    """`quy_tac.goc_cho_phep_chi_tiet`; import tại chỗ vì `quy_tac` đã import module này."""
+    from .quy_tac import goc_cho_phep_chi_tiet
+    return goc_cho_phep_chi_tiet(ten, cfg)
+
+
 def bai_toan(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh) -> dict:
-    """Đề JSON cho nest (cũng dùng để kiểm tra lại bằng verifier)."""
-    pieces = [{"id": ct.ma, "quantity": n * ct.so_luong, "vertices": [list(p) for p in ct.hinh]}
+    """Đề JSON cho nest (cũng dùng để kiểm tra lại bằng verifier).
+
+    Có `goc_chi_tiet` thì mỗi chi tiết kèm `allowed_angles` (độ); không có thì đề giữ nguyên như trước.
+    """
+    pieces = [{"id": ct.ma, "quantity": n * ct.so_luong, "vertices": [list(p) for p in ct.hinh],
+               **({"allowed_angles": list(_goc_chi_tiet(ct.ten, cfg))} if cfg.goc_chi_tiet else {})}
               for s, n in zip(cfg.sizes, ty_le) if n for ct in rap[s]]
     return {"L": cfg.dai_toi_da, "W": cfg.kho_vai, "objective": "min_length", "demands": {"sets": 1},
             "pieces": pieces}
@@ -136,8 +146,14 @@ def giac(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh,
             return khong_vua
         dat = json.loads(ra.read_text(encoding="utf-8"))["placements"]
     hinh = hinh_theo_ma(rap)
-    vi_tri = tuple(tu_dinh(p["piece_id"], hinh[p["piece_id"]], p["vertices"], goc_cho_phep=goc_cho_phep,
-                           nghieng=nghieng) for p in dat)
+    # Chi tiết có góc riêng: đúng tập góc của nó, không cộng thêm độ nghiêng chung
+    rieng = {ct.ma: (_goc_chi_tiet(ct.ten, cfg), 0.0) for ds in rap.values() for ct in ds if ct.ten in cfg.goc_chi_tiet}
+    vi_tri = []
+    for p in dat:
+        ma = p["piece_id"]
+        goc, lech = rieng.get(ma, (goc_cho_phep, nghieng))
+        vi_tri.append(tu_dinh(ma, hinh[ma], p["vertices"], goc_cho_phep=goc, nghieng=lech))
+    vi_tri = tuple(vi_tri)
     # Chiều dài = mép phải xa nhất, tính từ đỉnh thật; "length" trong báo cáo chỉ in 4 chữ số thập phân
     dai = max(x for vt in vi_tri for x, _ in dinh_dat(hinh[vt.ma], vt))
     return SoDo(ty_le, dai, dien_tich(rap, ty_le, cfg) / (dai * cfg.kho_vai), vi_tri)

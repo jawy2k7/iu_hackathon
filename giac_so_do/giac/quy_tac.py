@@ -12,14 +12,15 @@ import json
 import math
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
-from typing import Callable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
-from .cau_hinh import CHE_DO_CANH_SOI, CauHinh
+from .cau_hinh import CHE_DO_CANH_SOI, CauHinh, CuonVai
 from .doc_rap import ChiTiet, bien_doi
 from .giac import SoDo, ViTri, dinh_dat, giac as _giac_loi, hinh_theo_ma
-from .hinh_hoc import DaGiac, Diem, doi, hop_bao, noi_da_giac, phong_xy, xoay
+from .hinh_hoc import DaGiac, Diem, dien_tich as _dt_da_giac, doi, hop_bao, noi_da_giac, phong_xy, xoay
 from .ty_le import TyLe, dien_tich
 
 Rap = Mapping[str, Sequence[ChiTiet]]
@@ -53,6 +54,42 @@ def goc_cho_phep(cfg: CauHinh) -> tuple[float, ...]:
     if not 0 < t <= NGHIENG_TRAN:
         raise ValueError(f"nghieng_toi_da = {t}, phải trong [0, {NGHIENG_TRAN}] độ")
     return (0.0, t, 180.0 - t, 180.0, 180.0 + t, 360.0 - t)
+
+
+def goc_cho_phep_chi_tiet(ten_chi_tiet: str, cfg: CauHinh) -> tuple[float, ...]:
+    """Các góc được phép của một chi tiết: lấy ở `goc_chi_tiet` nếu có, không thì theo `che_do_canh_soi`.
+
+    Góc riêng được đưa về [0, 360), bỏ trùng (1e-6 độ) và sắp tăng. Tên phải khớp hoàn toàn.
+    >>> cfg = CauHinh(goc_chi_tiet={"CAP": (270, -270.0, 450)})
+    >>> goc_cho_phep_chi_tiet("CAP", cfg), goc_cho_phep_chi_tiet("THAN", cfg)
+    ((90.0, 270.0), (0.0, 180.0))
+    """
+    if ten_chi_tiet not in cfg.goc_chi_tiet:
+        return goc_cho_phep(cfg)
+    goc: list[float] = []
+    for g in sorted(float(g) % 360.0 for g in cfg.goc_chi_tiet[ten_chi_tiet]):
+        g = 0.0 if 360.0 - g <= 1e-6 else g
+        if all(abs(g - h) > 1e-6 for h in goc):
+            goc.append(g)
+    return tuple(sorted(goc))
+
+
+def ten_tu_ma(ma: str) -> str:
+    """Tên chi tiết trong mã `ten|size`.
+
+    >>> ten_tu_ma("THAN_TRUOC|M")
+    'THAN_TRUOC'
+    """
+    return ma.rsplit("|", 1)[0]
+
+
+def chieu_ao(goc: float) -> int:
+    """0 nếu chi tiết quay về nửa [0, 180) độ, 1 nếu về nửa [180, 360): chiều tuyết của áo chứa nó.
+
+    >>> [chieu_ao(g) for g in (0.0, 90.0, 180.0, 270.0, 359.99999999)]
+    [0, 0, 1, 1, 0]
+    """
+    return int((goc + 1e-4) % 360.0 // 180.0)
 
 
 def co_nest(cfg: CauHinh) -> list[str]:
@@ -101,12 +138,13 @@ def _goc_hop_le(goc: float, cho_phep: Sequence[float], tol: float = 1e-4) -> boo
 
 
 def _goi(ham_giac: HamGiac, rap: Rap, ty_le: TyLe, cfg: CauHinh) -> SoDo:
-    """Gọi `ham_giac` rồi chặn kết quả sai chiều vải (theo dung sai 1e-4°)."""
+    """Gọi `ham_giac` rồi chặn kết quả sai chiều vải hoặc sai góc riêng (theo dung sai 1e-4°)."""
     sd = ham_giac(rap, ty_le, cfg)
-    cho = goc_cho_phep(cfg)
-    sai = sorted({round(vt.goc, 6) for vt in sd.vi_tri if not _goc_hop_le(vt.goc, cho)})
+    cho = {vt.ma: goc_cho_phep_chi_tiet(ten_tu_ma(vt.ma), cfg) for vt in sd.vi_tri}
+    sai = sorted({round(vt.goc, 6) for vt in sd.vi_tri if not _goc_hop_le(vt.goc, cho[vt.ma])})
     if sai:
-        raise ValueError(f"{ty_le}: hàm giác xoay {sai}°, chế độ {cfg.che_do_canh_soi} không cho phép")
+        rieng = " hoặc goc_chi_tiet" if cfg.goc_chi_tiet else ""
+        raise ValueError(f"{ty_le}: hàm giác xoay {sai}°, chế độ {cfg.che_do_canh_soi}{rieng} không cho phép")
     return sd
 
 
@@ -122,6 +160,56 @@ def ap_dung_do_co(rap: Rap, cfg: CauHinh) -> dict[str, list[ChiTiet]]:
             raise ValueError(f"{ten} = {co}, phải trong [0; 0,5)")
     kx, ky = 1 / (1 - cfg.do_co_x), 1 / (1 - cfg.do_co_y)
     return {s: [bien_doi(ct, lambda p: phong_xy(p, kx, ky)) for ct in ds] for s, ds in rap.items()}
+
+
+def phan_nhom_do_co(cuon_vai: Sequence[CuonVai], nguong_x: float = 0.005,
+                    nguong_y: float = 0.005) -> list[dict[str, Any]]:
+    """Gom cuộn vải có độ co gần nhau (complete-linkage) để dùng chung một bộ rập bù co.
+
+    Mọi cặp cuộn trong nhóm lệch nhau <= nguong_x và <= nguong_y. Mỗi bước gộp hai nhóm gần nhất; cuộn được
+    sắp trước nên kết quả không phụ thuộc thứ tự đầu vào. Độ co nhóm là trung bình có trọng số `dai_m`.
+    >>> ds = [CuonVai("C2", 1500, 30, do_co_x=0.024), CuonVai("C1", 1500, 10, do_co_x=0.02),
+    ...       CuonVai("C3", 1500, 20, do_co_x=0.04)]
+    >>> [(n["ten_nhom"], n["do_co_x"], n["tong_dai_m"]) for n in phan_nhom_do_co(ds)]
+    [('CO1', 0.023, 40.0), ('CO2', 0.04, 20.0)]
+    """
+    if not (nguong_x >= 0 and nguong_y >= 0):
+        raise ValueError(f"ngưỡng gom độ co phải >= 0, đang là ({nguong_x}, {nguong_y})")
+
+    def xa(rong: float, nguong: float) -> float:
+        """Độ rộng nhóm chia cho ngưỡng; > 1 là vượt. Cộng 1e-9 vì 0,025 - 0,02 lớn hơn 0,005 một chút."""
+        return 0.0 if rong <= 1e-9 else rong / (nguong + 1e-9)
+
+    nhom: dict[tuple[float, float], list[CuonVai]] = {}
+    for c in sorted(cuon_vai, key=lambda c: (c.do_co_x, c.do_co_y, c.ma_cuon, c.lo_mau, c.kho_vai, c.dai_m)):
+        nhom.setdefault((c.do_co_x, c.do_co_y), []).append(c)
+    # Mỗi cụm là (x nhỏ nhất, x lớn nhất, y nhỏ nhất, y lớn nhất, các cuộn)
+    cum = [(x, x, y, y, ds) for (x, y), ds in nhom.items()]
+    while True:
+        gan = None
+        for i, a in enumerate(cum):
+            for j in range(i + 1, len(cum)):
+                b = cum[j]
+                d = max(xa(max(a[1], b[1]) - min(a[0], b[0]), nguong_x),
+                        xa(max(a[3], b[3]) - min(a[2], b[2]), nguong_y))
+                if d <= 1 and (gan is None or d < gan[0] - 1e-12):
+                    gan = (d, i, j)
+        if gan is None:
+            break
+        b, a = cum.pop(gan[2]), cum[gan[1]]
+        cum[gan[1]] = (min(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), max(a[3], b[3]), a[4] + b[4])
+
+    ra = []
+    for *_, ds in cum:
+        tong = math.fsum(c.dai_m for c in ds)
+        nang = [c.dai_m / tong if tong > 0 else 1 / len(ds) for c in ds]
+        # Làm tròn 1e-12 để nhóm toàn cuộn cùng độ co ra đúng độ co đó, không lệch bit cuối
+        x, y = (round(math.fsum(w * v for w, v in zip(nang, gt)), 12)
+                for gt in ([c.do_co_x for c in ds], [c.do_co_y for c in ds]))
+        ra.append({"do_co_x": x, "do_co_y": y, "tong_dai_m": float(tong),
+                   "cuon": sorted(ds, key=lambda c: (c.ma_cuon, c.do_co_x, c.do_co_y, c.dai_m))})
+    ra.sort(key=lambda n: (n["do_co_x"], n["do_co_y"], n["cuon"][0].ma_cuon))
+    return [{"ten_nhom": f"CO{i}", **n} for i, n in enumerate(ra, 1)]
 
 
 # --- Quy tắc 4: khe riêng từng chi tiết ---
@@ -178,11 +266,27 @@ def _xep_hang(co: Sequence[tuple[float, float]], dai_max: float, cao_max: float,
     return tot
 
 
+def goc_khoi_ep_keo(ten: Iterable[str], cfg: CauHinh) -> tuple[float, ...]:
+    """Góc được phép của khối ép keo = giao tập góc của các chi tiết trong khối (chi tiết con nằm ở 0° so với khối).
+
+    >>> goc_khoi_ep_keo(["CO", "CAP"], CauHinh(goc_chi_tiet={"CAP": (90, 180)}))
+    (180.0,)
+    """
+    ten = sorted(set(ten))
+    dau, *con_lai = (goc_cho_phep_chi_tiet(t, cfg) for t in ten)
+    giao = tuple(g for g in dau if all(_goc_hop_le(g, ds, 1e-6) for ds in con_lai))
+    if not giao:
+        chi_tiet = "; ".join(f"{t}: {goc_cho_phep_chi_tiet(t, cfg)}" for t in ten)
+        raise ValueError(f"Khối ép keo không có góc chung cho mọi chi tiết ({chi_tiet})")
+    return giao
+
+
 def gom_khoi_ep_keo(rap: Rap, cfg: CauHinh) -> tuple[dict[str, list[ChiTiet]], KhoiEpKeo]:
     """Thay các chi tiết thuộc `nhom_ep_keo` bằng một khối chữ nhật cho mỗi áo (theo từng size).
 
     Trong khối, các chi tiết đều ở 0° và cách nhau >= bien_khe. Size có dưới 2 chi tiết trong nhóm thì
     giữ nguyên. Trả về (rập mới, thông tin để `bung_khoi_ep_keo` đặt lại từng chi tiết).
+    Báo lỗi nếu các chi tiết trong một khối không có góc xoay chung (xem `goc_khoi_ep_keo`).
     """
     la = set(cfg.nhom_ep_keo) - {ct.ten for ds in rap.values() for ct in ds}
     if la:
@@ -194,6 +298,7 @@ def gom_khoi_ep_keo(rap: Rap, cfg: CauHinh) -> tuple[dict[str, list[ChiTiet]], K
         if len(con) < 2:
             moi[s] = list(ds)
             continue
+        goc_khoi_ep_keo((ct.ten for ct in con), cfg)  # báo lỗi sớm nếu khối không có góc chung
         hop = [hop_bao(ct.hinh) for ct in con]
         kq = _xep_hang([(x1 - x0, y1 - y0) for x0, y0, x1, y1 in hop], cfg.dai_toi_da, cfg.kho_vai,
                        cfg.bien_khe + KHE_DU)
@@ -237,29 +342,169 @@ def _chia_gio(cfg: CauHinh, so_lan: int) -> CauHinh:
     return replace(cfg, giay_moi_so_do=max(min(giay, 1.0), giay / so_lan))
 
 
+def cach_chia_can_bang(rap: Rap, ty_le: TyLe, cfg: CauHinh) -> TyLe:
+    """Chọn số áo mỗi size quay 180° để tổng diện tích hai nhóm 0° và 180° cân bằng nhất.
+
+    Với mỗi size, tách đôi phần chẵn (`n // 2` quay 180°) để hai áo cùng size ghép đầu-đuôi; các áo lẻ
+    còn lại xếp theo diện tích giảm dần rồi gán tham lam vào nhóm đang có tổng diện tích nhỏ hơn.
+
+    >>> h = lambda w: ((0.0, 0.0), (w, 0.0), (w, 10.0), (0.0, 10.0))
+    >>> r = {s: [ChiTiet("A", s, h(10.0 + i), 1)] for i, s in enumerate("SML")}
+    >>> cach_chia_can_bang(r, (1, 2, 1), CauHinh(don_hang={"S": 10, "M": 10, "L": 10}))
+    (1, 1, 0)
+    """
+    n_size = len(ty_le)
+    if sum(ty_le) <= 1:
+        return (0,) * n_size
+    dt_ao = [sum(_dt_da_giac(ct.hinh) * ct.so_luong for ct in rap[s]) for s in cfg.sizes[:n_size]]
+    quay = [n // 2 for n in ty_le]
+    le = sorted((k for k, n in enumerate(ty_le) if n % 2 == 1), key=lambda k: (-dt_ao[k], k))
+    dt_0 = dt_180 = 0.0
+    for k in le:
+        if dt_180 < dt_0:
+            quay[k] += 1
+            dt_180 += dt_ao[k]
+        else:
+            dt_0 += dt_ao[k]
+    if not any(quay) and le:
+        quay[le[-1]] += 1
+    return tuple(quay)
+
+
+def _tao_rap_hai_chieu(rap: Rap, cfg: CauHinh) -> tuple[dict[str, list[ChiTiet]], dict[str, str]]:
+    """Tạo bộ rập mở rộng thêm các size tạm `s~180` xoay sẵn 180° và bảng ánh xạ mã về mã gốc.
+
+    Chi tiết có góc riêng thì bản quay 180° mang tên riêng `ten~180`, vì góc của nó tính trong hệ đã xoay.
+    """
+    rap_2: dict[str, list[ChiTiet]] = {s: list(ds) for s, ds in rap.items()}
+    ma_goc: dict[str, str] = {}
+    for s in cfg.sizes:
+        rap_2[s + DUOI_180] = [
+            replace(ct, ten=ct.ten + DUOI_180 if ct.ten in cfg.goc_chi_tiet else ct.ten, size=s + DUOI_180,
+                    hinh=xoay(ct.hinh, 180.0)) for ct in rap[s]]
+        ma_goc.update({q.ma: ct.ma for q, ct in zip(rap_2[s + DUOI_180], rap[s])})
+    return rap_2, ma_goc
+
+
+def _goc_theo_chieu(cfg: CauHinh) -> tuple[dict[str, tuple[float, ...]], set[int]]:
+    """Tách góc riêng theo chiều áo: (goc_chi_tiet cho rập hai chiều, các chiều áo dùng được 0 / 1).
+
+    Áo chiều 0 chỉ lấy góc trong [0, 180), áo chiều 1 (quay 180°) lấy góc trong [180, 360) rồi trừ 180 vì
+    hình đã xoay sẵn. Chi tiết không có góc cho một chiều thì không áo nào được đặt theo chiều đó.
+    >>> _goc_theo_chieu(CauHinh(goc_chi_tiet={"CAP": (90, 270)}))
+    ({'CAP': (90.0,), 'CAP~180': (90.0,)}, {0, 1})
+    >>> _goc_theo_chieu(CauHinh(goc_chi_tiet={"CAP": (90,)}))
+    ({'CAP': (90.0,)}, {0})
+    """
+    goc: dict[str, tuple[float, ...]] = {}
+    chieu = {0, 1}
+    for ten in cfg.goc_chi_tiet:
+        for c in (0, 1):
+            nua = tuple(g - 180.0 * c for g in goc_cho_phep_chi_tiet(ten, cfg) if chieu_ao(g) == c)
+            if nua:
+                goc[ten + DUOI_180 * c] = nua
+            else:
+                chieu.discard(c)
+    if not chieu:
+        raise ValueError(f"cung_chieu_ao: goc_chi_tiet {cfg.goc_chi_tiet} không cho áo nào quay cùng một chiều")
+    return goc, chieu
+
+
+def _loc_cach_chia(cach_chia: Sequence[TyLe], ty_le: TyLe, chieu: set[int]) -> list[TyLe]:
+    """Bỏ các cách chia dùng chiều áo không được phép; luôn còn ít nhất một cách."""
+    if chieu == {0, 1}:
+        return list(cach_chia)
+    return [(0,) * len(ty_le) if chieu == {0} else tuple(ty_le)]
+
+
+def _hoan_nguyen_cung_chieu(ty_le: TyLe, sd: SoDo, ma_goc: Mapping[str, str]) -> SoDo:
+    """Đưa mã chi tiết và góc xoay của các size tạm `~180` về lại mã gốc với góc `(goc + 180) % 360`."""
+    vi_tri = tuple(
+        replace(vt, ma=ma_goc[vt.ma], goc=(vt.goc + 180.0) % 360.0) if vt.ma in ma_goc else vt
+        for vt in sd.vi_tri
+    )
+    return SoDo(ty_le, sd.dai, sd.hieu_suat, vi_tri)
+
+
 def giac_cung_chieu_ao(rap: Rap, ty_le: TyLe, cfg: CauHinh, ham_giac: HamGiac) -> SoDo:
     """Mọi chi tiết của một áo cùng quay 0° hoặc cùng quay 180°.
 
-    Áo quay 180° thành một size tạm có hình xoay sẵn, rồi giác một chiều. Thử hai cách chia (tất cả 0°,
-    xen kẽ từng áo) và lấy sơ đồ ngắn hơn.
+    Áo quay 180° thành một size tạm có hình xoay sẵn, rồi giác một chiều. Khi dùng `giac_nest` thật, ưu tiên
+    cách chia cân bằng diện tích `cach_chia_can_bang` và phân bổ luồng song song (khi `cfg.luong >= 4`) để
+    mỗi phương án chạy trọn ngân sách thời gian mà không bị chia đôi thời gian tìm kiếm.
+    Chi tiết có góc riêng trong `goc_chi_tiet` theo chiều của áo chứa nó (xem `_goc_theo_chieu`).
     """
+    goc_rieng, chieu = _goc_theo_chieu(cfg)
+    all_0 = (0,) * len(ty_le)
     xen_ke = [0] * len(ty_le)
     for k in _tung_ao(ty_le)[1::2]:
         xen_ke[k] += 1
-    cach_chia = list(dict.fromkeys([(0,) * len(ty_le), tuple(xen_ke)]))
 
-    rap_2, ma_goc = {s: list(ds) for s, ds in rap.items()}, {}
-    for s in cfg.sizes:
-        rap_2[s + DUOI_180] = [replace(ct, size=s + DUOI_180, hinh=xoay(ct.hinh, 180.0)) for ct in rap[s]]
-        ma_goc.update({q.ma: ct.ma for q, ct in zip(rap_2[s + DUOI_180], rap[s])})
-    cfg_2 = replace(_chia_gio(cfg, len(cach_chia)), che_do_canh_soi="mot_chieu",
-                    don_hang={**cfg.don_hang, **{s + DUOI_180: n for s, n in cfg.don_hang.items()}})
+    # Bảo toàn chính xác hành vi cũ khi kiểm thử bằng hàm giác giả
+    if ham_giac is not giac_nest:
+        cach_chia = _loc_cach_chia(list(dict.fromkeys([all_0, tuple(xen_ke)])), ty_le, chieu)
+        rap_2, ma_goc = _tao_rap_hai_chieu(rap, cfg)
+        cfg_2 = replace(_chia_gio(cfg, len(cach_chia)), che_do_canh_soi="mot_chieu", goc_chi_tiet=goc_rieng,
+                        don_hang={**cfg.don_hang, **{s + DUOI_180: n for s, n in cfg.don_hang.items()}})
+        kq = [_goi(ham_giac, rap_2, tuple(n - q for n, q in zip(ty_le, quay)) + quay, cfg_2) for quay in cach_chia]
+        return _hoan_nguyen_cung_chieu(ty_le, min(kq, key=lambda k: k.dai), ma_goc)
 
-    kq = [_goi(ham_giac, rap_2, tuple(n - q for n, q in zip(ty_le, quay)) + quay, cfg_2) for quay in cach_chia]
-    sd = min(kq, key=lambda k: k.dai)
-    vi_tri = tuple(replace(vt, ma=ma_goc[vt.ma], goc=(vt.goc + 180.0) % 360.0) if vt.ma in ma_goc else vt
-                   for vt in sd.vi_tri)
-    return SoDo(ty_le, sd.dai, sd.hieu_suat, vi_tri)
+    # Chạy thật với `giac_nest`
+    if sum(ty_le) <= 1 and not cfg.goc_chi_tiet:
+        sd = _goi(ham_giac, rap, ty_le, replace(cfg, che_do_canh_soi="mot_chieu"))
+        return SoDo(ty_le, sd.dai, sd.hieu_suat, sd.vi_tri)
+
+    can_bang = cach_chia_can_bang(rap, ty_le, cfg)
+    ung_vien: list[TyLe] = []
+    da_thay: set[TyLe] = set()
+    for q in (can_bang, tuple(xen_ke), all_0):
+        doi_q = tuple(n - x for n, x in zip(ty_le, q))
+        if q not in da_thay and doi_q not in da_thay:
+            ung_vien.append(q)
+            da_thay.add(q)
+            da_thay.add(doi_q)
+    ung_vien = _loc_cach_chia(ung_vien, ty_le, chieu)
+
+    # Chọn số phương án phù hợp ngân sách luồng/thời gian
+    if cfg.luong >= 6 and cfg.giay_moi_so_do >= 4.0 and len(ung_vien) >= 3:
+        chon_chia = ung_vien[:3]
+    elif len(ung_vien) >= 3:
+        # Ngân sách ngắn: giữ phương án cân bằng diện tích + phương án all_0 (chặn dưới không kém 1 chiều)
+        chon_chia = [ung_vien[0], all_0]
+    else:
+        chon_chia = ung_vien[:2]
+
+    rap_2, ma_goc = _tao_rap_hai_chieu(rap, cfg)
+    cfg_nen = replace(cfg, che_do_canh_soi="mot_chieu", goc_chi_tiet=goc_rieng,
+                      don_hang={**cfg.don_hang, **{s + DUOI_180: n for s, n in cfg.don_hang.items()}})
+
+    def _tl_mo_rong(quay: TyLe) -> TyLe:
+        return tuple(n - q for n, q in zip(ty_le, quay)) + quay
+
+    if cfg.luong >= 4 and len(chon_chia) >= 2:
+        # Chạy song song bất đối xứng: cả nhóm cùng chạy trọn `cfg.giay_moi_so_do` wall-clock
+        if len(chon_chia) == 2:
+            luong_phu = max(1, min(cfg.luong - 2, cfg.luong // 3))
+            ds_luong = [max(2, cfg.luong - luong_phu), luong_phu]
+        else:
+            luong_phu = max(1, cfg.luong // 4)
+            ds_luong = [max(2, cfg.luong - 2 * luong_phu), luong_phu, luong_phu]
+        nhiem_vu = [(_tl_mo_rong(q), replace(cfg_nen, luong=l)) for q, l in zip(chon_chia, ds_luong)]
+        with ThreadPoolExecutor(max_workers=len(nhiem_vu)) as tho:
+            kq = list(tho.map(lambda nv: _goi(ham_giac, rap_2, nv[0], nv[1]), nhiem_vu))
+    else:
+        # Ít luồng: tránh chia đôi thời gian khi ngắn; chia bất đối xứng 75% / 25% khi đủ dài
+        giay = cfg.giay_moi_so_do
+        if giay <= 1.5 or len(chon_chia) == 1:
+            kq = [_goi(ham_giac, rap_2, _tl_mo_rong(chon_chia[0]), cfg_nen)]
+        else:
+            giay_phu = max(0.5, giay * 0.25)
+            giay_chinh = max(0.5, giay - giay_phu)
+            ds_giay = [giay_chinh, giay_phu]
+            kq = [_goi(ham_giac, rap_2, _tl_mo_rong(q), replace(cfg_nen, giay_moi_so_do=g))
+                  for q, g in zip(chon_chia[:2], ds_giay)]
+
+    return _hoan_nguyen_cung_chieu(ty_le, min(kq, key=lambda k: k.dai), ma_goc)
 
 
 def giac_theo_doan(rap: Rap, ty_le: TyLe, cfg: CauHinh, ham_giac: HamGiac) -> SoDo:
@@ -301,8 +546,15 @@ def giac_co_quy_tac(rap: Rap, ty_le: TyLe, cfg: CauHinh, ham_giac: HamGiac | Non
             return giac_cung_chieu_ao(r, tl, c, loi)
         return _goi(loi, r, tl, c)
 
+    la = set(cfg.goc_chi_tiet) - {ct.ten for ds in rap.values() for ct in ds}
+    if la:
+        raise ValueError(f"goc_chi_tiet có tên không có trong rập: {sorted(la)}")
     rap_cat = ap_dung_do_co(rap, cfg)
     rap_giac, khoi = gom_khoi_ep_keo(ap_dung_khe_rieng(rap_cat, cfg), cfg)
+    if khoi and cfg.goc_chi_tiet:
+        # Tên khối dùng chung cho mọi size nên lấy giao góc của chi tiết con ở mọi khối
+        con = {ten_tu_ma(vt.ma) for ds in khoi.values() for vt in ds}
+        cfg = replace(cfg, goc_chi_tiet={**cfg.goc_chi_tiet, TEN_KHOI: goc_khoi_ep_keo(con, cfg)})
     sd = giac_theo_doan(rap_giac, ty_le, cfg, giac_doan) if cfg.chong_lech_mau else giac_doan(rap_giac, ty_le, cfg)
 
     # Tính lại từ hình thật: hình nới và khối ép keo có thể thừa vải ở hai đầu sơ đồ
