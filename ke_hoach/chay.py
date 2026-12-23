@@ -297,7 +297,7 @@ class Lap:
         kh = bo.chon_cot(do, giay, goi_y=re)
         ten = self.cd.get("ten_co")
         goc = {v: k["length"] for v, k in self.so_do.items()}
-        gh = T.cot_ghep(goc, self.cd["max_bo"], self.tren, self.A, self.D, C.KHE) if ten else {}
+        gh = T.cot_ghep(goc, self.cd["max_bo"], self.tren, self.A, self.D, C.KHE) if ten and os.environ.get("KH_COT") != "do" else {}  # "do": chỉ cột đã xếp, không ghép
         if gh:
             dau = kh if kh and bo.chi_phi(kh, do.__getitem__) < self.chi_phi(re) else re
             cot = T.loc_cot({**do, **{v: d for v, (d, _) in gh.items()}}, self.A, giu=[v for v, _ in dau])
