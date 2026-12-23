@@ -39,7 +39,7 @@ def don_cua(bai: dict[str, Any], them: dict[str, Any]) -> dict[str, Any]:
             "co": [{"ten": s["size"], "so_luong": s["sl"]} for s in bai["sizes"]],
             "cai_dat": {"kho_mm": bai["W"], "dai_ban_mm": bai["maxL"], "max_lop": bai["lop"], "max_bo": bai["max_n"],
                         "max_lan_cat": bai["max_cat"], "dau_ban_mm": bai["dau_ban"], "huong": bai["huong"],
-                        "gia_cat_m": round(M_MOI_LAN_CAT, 4), **bai.get("them", {}), **{k: v for k, v in them.items() if not k.startswith("KH_")}}}
+                        "gia_cat_m": round(M_MOI_LAN_CAT, 4), **bai.get("them", {}), **{k: v for k, v in them.items() if not k.startswith("KH_") and k != "GOC"}}}
 
 
 def cho_xuong(don: dict[str, Any], bai: dict[str, Any], dien_tich_bo: Any) -> dict[str, Any]:
@@ -80,7 +80,8 @@ def mot(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong:
     with tempfile.TemporaryDirectory() as tam:
         vao = Path(tam) / "don.json"
         vao.write_text(json.dumps(don_cua(bai, them)), encoding="utf-8")
-        r = subprocess.run([sys.executable, "-m", "ke_hoach.chay", str(vao), tam, "--luong", str(luong)], cwd=GOC, capture_output=True,
+        r = subprocess.run([sys.executable, "-m", "ke_hoach.chay", str(vao), tam, "--luong", str(luong)],
+                           cwd=Path(them.get("GOC", GOC)).resolve(), capture_output=True,
                            text=True, encoding="utf-8", env={**os.environ, **{k: str(v) for k, v in them.items() if k.startswith("KH_")}})
         dong["giay_that"] = round(time.monotonic() - t0, 1)
         if r.returncode:
