@@ -42,7 +42,6 @@ CO_LOI = "--hang 1 --hang-lon 0.12 --hang-phan 0.5"  # lõi luôn thử dựng t
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
 TOI_THIEU = 3.0      # giây ít nhất cho một lần xếp
 KHOI_DAI = 2600.0    # khối một cỡ dài hơn mức này thì để bước xếp liền lo
-QUY_DOI_RIENG = 1000.0  # cách cắt riêng: một lần cắt tính như 1 m vải
 BOT_IT_NHAT = 5e-4   # phương án thêm lần cắt phải bớt ít nhất 0,05% vải mới đáng hiện
 
 
@@ -152,7 +151,7 @@ class Lap:
             r = self._chon(F, [s], max(self.K, 4))
             if not r:
                 return
-            rieng += min(r, key=lambda k: self.vai(k) + QUY_DOI_RIENG * self.so_lan(k))
+            rieng += min(r, key=self.chi_phi)
         if rieng not in self.kho_rieng:
             self.kho_rieng.append(rieng)
 
@@ -174,8 +173,8 @@ class Lap:
         return min(self.phuong_an(), key=self.chi_phi, default=None)
 
     def rieng(self) -> C.KeHoach | None:
-        """Cách thường: mỗi cỡ một sơ đồ riêng."""
-        return min(self.kho_rieng, key=lambda k: self.vai(k) + QUY_DOI_RIENG * self.so_lan(k), default=None)
+        """Cách thường: mỗi cỡ một sơ đồ riêng, chọn theo cùng giá cắt với các phương án khác."""
+        return min(self.kho_rieng, key=self.chi_phi, default=None)
 
     # ------------------------------------------------------------ các bước
     def ten(self, v: Vec) -> str:
@@ -441,6 +440,8 @@ class Lap:
         for kh in co[t][1]:
             for v, p in kh:
                 nang[v] = nang.get(v, 0.0) + p * self.dai(v)
+        if t == "rieng":  # cách riêng: sơ đồ nào còn là các khối nối đuôi thì xếp liền trước, so sánh mới công bằng
+            nang = {v: x for v, x in nang.items() if v not in self.da_thu} or nang
         tong = sum(x ** 0.7 for x in nang.values())
         con = self.con()
         v = max(nang, key=lambda v: nang[v] ** 0.7 / (gio.get(v, 0.0) + 0.02 * self.quy))

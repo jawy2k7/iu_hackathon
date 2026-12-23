@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: ""
+  TAP: holdout
   BUOC: 1
-  BO: v11   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
+  BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"cu": {"giay": 60, "GOC": "cu"}, "moi": {"giay": 60}}
+    {"tach": {"giay": 300, "TACH": 1}, "moi": {"giay": 300}}
 
 jobs:
   do:

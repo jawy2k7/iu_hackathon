@@ -11,6 +11,7 @@ Bộ 1.000 đơn cỡ xưởng (sinh bằng benchmarks/don_xuong/sinh_don.py) th
     python scripts/do_don_lon.py /tmp/s/xuong --don-xuong --ra kq.csv --tap train --moi-buoc 20 --bien '{"moi": {"giay": 60}}'
 
 Mỗi biến là phần cài đặt ghi đè lên đơn; khóa bắt đầu bằng KH_ là biến môi trường (dùng khi thử nghiệm thuật toán).
+"TACH": 1 là mốc mỗi cỡ cắt riêng: lập kế hoạch từng cỡ như một đơn riêng, cùng tổng thời gian (ít nhất 15 giây mỗi cỡ).
 """
 from __future__ import annotations
 
@@ -39,7 +40,7 @@ def don_cua(bai: dict[str, Any], them: dict[str, Any]) -> dict[str, Any]:
             "co": [{"ten": s["size"], "so_luong": s["sl"]} for s in bai["sizes"]],
             "cai_dat": {"kho_mm": bai["W"], "dai_ban_mm": bai["maxL"], "max_lop": bai["lop"], "max_bo": bai["max_n"],
                         "max_lan_cat": bai["max_cat"], "dau_ban_mm": bai["dau_ban"], "huong": bai["huong"],
-                        "gia_cat_m": round(M_MOI_LAN_CAT, 4), **bai.get("them", {}), **{k: v for k, v in them.items() if not k.startswith("KH_") and k != "GOC"}}}
+                        "gia_cat_m": round(M_MOI_LAN_CAT, 4), **bai.get("them", {}), **{k: v for k, v in them.items() if not k.startswith("KH_") and k not in ("GOC", "TACH")}}}
 
 
 def cho_xuong(don: dict[str, Any], bai: dict[str, Any], dien_tich_bo: Any) -> dict[str, Any]:
@@ -72,8 +73,26 @@ def don_xuong(thu_muc: Path, dien_tich_bo: Any) -> list[tuple[dict[str, Any], di
     return ra
 
 
+def mot_tach(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong: int) -> dict[str, Any]:
+    """Mốc "mỗi cỡ cắt riêng" (biến có "TACH": 1): lập kế hoạch từng cỡ như một đơn riêng, tổng thời gian bằng biến thường."""
+    don, bai, ten, them = viec
+    n = len(bai["sizes"])
+    dt = bai["dien_tich"] / sum(s["sl"] for s in bai["sizes"])  # chỉ để điền do_phu của từng cỡ, tính lại ở dưới
+    ra = [mot((don, {**bai, "sizes": [s], "dien_tich": dt * s["sl"]}, ten, {**{k: v for k, v in them.items() if k != "TACH"},
+                                                                            "giay": max(15, them["giay"] / n)}), luong) for s in bai["sizes"]]
+    dong = {"id": don["id"], "split": don["split"], "che_do": bai["huong"], "bien": ten, "giay_that": round(sum(x["giay_that"] for x in ra), 1)}
+    loi = [x["loi"] for x in ra if x.get("loi")]
+    if loi:
+        return {**dong, "loi": f"{len(loi)}/{n} cỡ: {loi[0]}"}
+    vai, lan = sum(x["tong_vai_m"] for x in ra), sum(x["so_lan_cat"] for x in ra)
+    return {**dong, "tong_vai_m": round(vai, 3), "so_lan_cat": lan, "chi_phi": round(vai + M_MOI_LAN_CAT * lan, 3),
+            "chi_phi_1m": round(sum(x["chi_phi_1m"] for x in ra), 3), "do_phu": round(bai["dien_tich"] / (vai * 1000 * bai["W"]), 4)}
+
+
 def mot(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong: int) -> dict[str, Any]:
     """Chạy một đơn với một cấu hình trong tiến trình riêng."""
+    if viec[3].get("TACH"):
+        return mot_tach(viec, luong)
     don, bai, ten, them = viec
     dong = {"id": don["id"], "split": don["split"], "che_do": bai["huong"], "bien": ten}
     t0 = time.monotonic()
