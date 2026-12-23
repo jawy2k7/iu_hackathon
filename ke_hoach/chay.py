@@ -63,7 +63,8 @@ class Lap:
 
     def __init__(self, xep: Xep, Q: list[int], A: list[float], cd: dict[str, Any], quy: float,
                  bao: Callable[[str], None] = lambda s: None, tam: Callable[["Lap"], None] = lambda s: None,
-                 dong_ho: Callable[[], float] = time.monotonic, luong: int = 0, tron: bool | None = None) -> None:
+                 dong_ho: Callable[[], float] = time.monotonic, luong: int = 0, tron: bool | None = None,
+                 nest: str | None = None) -> None:
         self.xep, self.Q, self.A, self.cd, self.quy = xep, Q, A, cd, quy
         self.bao, self.tam, self.dong_ho = bao, tam, dong_ho
         self.t0 = dong_ho()
@@ -75,12 +76,15 @@ class Lap:
         self.kho: list[C.KeHoach] = []       # mọi kế hoạch từng được chọn
         self.kho_rieng: list[C.KeHoach] = []
         self.luot_rieng = True
-        self.luong, self.tron = luong, (T.co_san() and os.environ.get("KH_TRON") != "0") if tron is None else tron
+        # KH_CHIA (mặc định tắt): chia đơn bằng `nest chia`; =1 thay CP-SAT trong vòng lặp, =2 chạy cả hai, giữ cái rẻ hơn
+        self.chia, self.nest = os.environ.get("KH_CHIA", "0"), nest if os.environ.get("KH_CHIA", "0") != "0" else None
+        co_bo_chon = T.co_san() or self.nest is not None
+        self.luong, self.tron = luong, (co_bo_chon and os.environ.get("KH_TRON") != "0") if tron is None else tron
         self.gia_cat = 1000.0 * cd.get("gia_cat_m", 8.0)  # mét vải bằng tiền một lần cắt
         self.da_thu: set[Vec] = set()
         self.cam: dict[Vec, float] = {}      # sơ đồ đã xếp mà dài quá bàn
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
-        self.cot = os.environ.get("KH_COT") != "0"  # bài chủ tuyến tính trên các sơ đồ đã xếp
+        self.cot = os.environ.get("KH_COT") != "0" and T.co_san()  # bài chủ tuyến tính trên các sơ đồ đã xếp
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
@@ -285,6 +289,20 @@ class Lap:
             self._them(kh)
 
     # ------------------------------------------------------------ cách trộn cỡ
+    def _chon_mo_hinh(self, bo: T.BoChon, mh: T.MoHinhDai, giay: float, K: int | None = None, lac_quan: float = 0.0,
+                      goi_y: C.KeHoach | None = None, uu_tien: Any = (), gia_cat: float | None = None) -> C.KeHoach | None:
+        """Kế hoạch rẻ nhất theo mô hình chiều dài: CP-SAT, `nest chia` (KH_CHIA=1) hoặc cả hai (KH_CHIA=2)."""
+        that = {v: k["length"] for v, k in self.so_do.items()}
+        ra = []
+        if self.nest:
+            ra.append(bo.chon_chia(self.nest, mh, that, set(self.cam), giay, K=K, lac_quan=lac_quan, gia_cat=gia_cat))
+        if T.co_san() and (not self.nest or self.chia == "2" or ra[0] is None):
+            ra.append(bo.chon(mh, that, set(self.cam), giay, K=K, lac_quan=lac_quan, goi_y=goi_y, uu_tien=uu_tien,
+                              gia_cat=gia_cat))
+        dai = lambda v: that[v] if v in that else mh(v) * (1 - lac_quan)  # noqa: E731
+        tien = lambda kh: bo.chi_phi(kh, dai) + ((gia_cat or bo.gia_cat) - bo.gia_cat) * (bo.so_lan(kh) or 0)  # noqa: E731
+        return min((k for k in ra if k), key=tien, default=None)
+
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
         def lam(v: Vec) -> dict[str, Any] | None:
@@ -314,8 +332,8 @@ class Lap:
             mau = {**self.so_do, **{v: {"length": d} for v, d in self.cam.items() if d < math.inf}}
             mh = T.MoHinhDai({v: k["length"] for v, k in mau.items()}, self.A, self.cd["kho_mm"])
             re = self.re_nhat()
-            kh = bo.chon(mh, {v: k["length"] for v, k in self.so_do.items()}, set(self.cam),
-                         giay_chon * (2 if vong == 0 or yen else 1), lac_quan=mh.lech * (0.6 if yen == 0 else 1.2), goi_y=re, uu_tien=dung)
+            kh = self._chon_mo_hinh(bo, mh, giay_chon * (2 if vong == 0 or yen else 1),
+                                    lac_quan=mh.lech * (0.6 if yen == 0 else 1.2), goi_y=re, uu_tien=dung)
             moi = [v for v, _ in kh or [] if v not in self.so_do]
             if not moi and yen >= 1 and re:  # mô hình hết ý: đo thử các sơ đồ hơn kém một bộ quanh kế hoạch đang có
                 ke = self._lan_can(re, mh)
@@ -341,8 +359,8 @@ class Lap:
         re = self.re_nhat()
         if re:
             for K in {self.so_lan(re), self.so_lan(re) - 1} - {0}:
-                kh = bo.chon(mh, {v: k["length"] for v, k in self.so_do.items()}, set(self.cam), giay_chon, K=K,
-                             lac_quan=-0.03, uu_tien=dung, goi_y=re if K == self.so_lan(re) else None)
+                kh = self._chon_mo_hinh(bo, mh, giay_chon, K=K, lac_quan=-0.03, uu_tien=dung,
+                                        goi_y=re if K == self.so_lan(re) else None)
                 if kh:
                     self._them(kh)
 
@@ -382,8 +400,7 @@ class Lap:
                     return
                 mau = {**{v: k["length"] for v, k in self.so_do.items()}, **{v: d for v, d in self.cam.items() if d < math.inf}}
                 mh = T.MoHinhDai(mau, self.A, self.cd["kho_mm"])
-                kh = bo.chon(mh, {v: k["length"] for v, k in self.so_do.items()}, set(self.cam), giay_chon, K=K,
-                             lac_quan=0.5 * mh.lech, gia_cat=gia)
+                kh = self._chon_mo_hinh(bo, mh, giay_chon, K=K, lac_quan=0.5 * mh.lech, gia_cat=gia)
                 if not kh:
                     break
                 moi = [v for v, _ in kh if v not in self.so_do]
@@ -616,7 +633,8 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     xuat = Xuat(don, ra)
     quy = 0.96 * cd["giay"] - 2 - (time.monotonic() - t0)
     lap = Lap(xep, Q, A, {**cd, "ten_co": xuat.ten}, quy,
-              bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}), tam=lambda x: xuat.ghi(x, True), luong=luong)
+              bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}), tam=lambda x: xuat.ghi(x, True), luong=luong,
+              nest=nest)
     if not lap.chay():
         ly_do = "Rập không xếp được lên khổ vải và bàn này." if not all(lap.noi) else (
             "Không có kế hoạch nào thỏa các giới hạn. Hãy thử tăng số lần cắt tối đa, giảm số lớp tối thiểu, "

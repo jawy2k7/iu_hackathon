@@ -48,6 +48,7 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 |---|---|
 | `don.py` | Đọc và kiểm đơn, phóng cỡ, bù co: kích thước cắt = kích thước xong / (1 − độ co), riêng dọc và ngang |
 | `tron_co.py` | Mô hình chiều dài và bộ chọn kế hoạch bằng CP-SAT |
+| `solver_cpp/src/chia.cpp` | `nest chia`: chia đơn theo véc-tơ số lớp. Bật bằng `KH_CHIA=1` (mặc định tắt) |
 | `chon.py` | Bộ chọn dự phòng, không cần OR-Tools |
 | `chay.py` | Chia thời gian, gọi lõi, kiểm và ghi kết quả |
 | `dxf.py` | Đọc rập DXF kiểu AAMA: mọi cỡ trong file, mảnh lật gương, dấu bấm, dấu dùi, đường bên trong, đường may |

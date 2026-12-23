@@ -15,7 +15,7 @@ if [ "$NATIVE" = "1" ]; then
 fi
 PROXY_OBJ="$(dirname "$OUT_BIN")/proxy.o"
 $CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o "$PROXY_OBJ"
-SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/win_qos.cpp src/main.cpp"
+SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/chia.cpp src/win_qos.cpp src/main.cpp"
 if [ "${STATIC+x}" = "x" ]; then
   $CXX_BIN $BASE_FLAGS $STATIC -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ"
 elif [ "$(uname -s 2>/dev/null || echo unknown)" = "Darwin" ]; then
