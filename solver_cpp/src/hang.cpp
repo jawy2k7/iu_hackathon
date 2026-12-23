@@ -395,6 +395,7 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
     Cells d{0, 0};
     double rise = 0;
     Row& row = S.rows[r];
+    if (moved) row.top = old->top;  // hai hàng giống hệt nhau đổi chỗ: không mảnh nào phải thả lại
     int from[16] = {};  // mảnh đầu tiên của mỗi hàng dưới còn có thể giao với mảnh đang xét
     bool left = false;  // mảnh ngay bên trái vừa đổi chỗ
     for (int k = 0; k < row.n; ++k) {
