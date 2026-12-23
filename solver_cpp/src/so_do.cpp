@@ -676,6 +676,7 @@ struct Opts {
   int few = 0;            // đơn có không quá chừng này mảnh: nửa số luồng xếp thẳng cả đơn, không lặp khối
   int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
+  int hang_all = 0;       // 1: khi tự chọn xếp hàng thì mọi luồng đều xếp hàng (mặc định chừa một phần tư dựng theo khối)
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
   int hang_share = 1;     // các luồng dựng theo hàng chia sẻ bản tốt nhất
   double hang_part = 0.25;// phần thời gian dựng dành cho luyện kim hàng
@@ -885,7 +886,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
     };
-    const bool in_rows = a.hang == 1 || (a.hang == 3 ? k % 2 == 0 : k % 4 != 3);
+    const bool in_rows = a.hang == 1 || (a.hang < 0 && a.hang_all) || (a.hang == 3 ? k % 2 == 0 : k % 4 != 3);
     starts[k] = hang && in_rows ? by_rows(dl1) : by_blocks(dl1);
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
@@ -1023,6 +1024,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--quet") a.scan = std::atoi(val());
     else if (k == "--phat-can") a.root = std::atoi(val());
     else if (k == "--hang") a.hang = std::atoi(val());
+    else if (k == "--hang-het") a.hang_all = std::atoi(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
     else if (k == "--hang-chung") a.hang_share = std::atoi(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
