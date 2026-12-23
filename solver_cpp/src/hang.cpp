@@ -26,6 +26,7 @@ const double kEarly = env("SA_EARLY", 1.0), kEarly0 = env("SA_EARLY0", 1.0);
 const double kFlip = env("SA_FLIP", 0.20);
 const double kSlide = env("SA_SLIDE", 0.5), kPart = env("SA_PART", 0.5);
 const double kQuarter = env("SA_QUARTER", 0.4), kQuarterArea = env("SA_QAREA", 0.3), kQuarterLong = env("SA_QLONG", 1.6), kQuarterMost = env("SA_QMOST", 2.0);
+const double kDown = env("SA_DOWN", 0.5), kCutMin = env("SA_CUTMIN", 0.0008), kHotFail = env("SA_HOTF", 0.15);
 const double kLap = env("SA_LAP", 60.0), kLapPart = env("SA_LAPPART", 0.3), kSnug = env("SA_SNUG", 0.5);
 const double kTemper = env("SA_PT", 0), kCut = env("SA_CUT", 0.002), kCold = env("SA_COLD", 0.3), kWarm = env("SA_WARM", 4.0);
 const int kRungs = static_cast<int>(env("SA_K", 10)), kSlice = static_cast<int>(env("SA_SLICE", 5000));
@@ -833,8 +834,8 @@ void Annealer::run(Deadline end) {
   const double span = left_s(dl);
   double hot = 1.0;
   int n_fill = 0, n_keep = 0, n_adopt = 0;
-  const float most = static_cast<float>(1.0);
-  (void)most;
+  double cut = kShrink;  // phần rút ngắn của lượt tới: hỏng thì nhắm gần hơn, được thì nới lại
+  int fails = 0;
   while (left_s(dl) > 0) {
     // Một lượt luyện kim ở chiều dài L; đạt "vừa khổ" thì dừng sớm và rút ngắn.
     Stack best = cur;
@@ -858,9 +859,27 @@ void Annealer::run(Deadline end) {
     }
     if (!fit && !other) {
       cur = best;
-      hot = hot < 0.7 ? 1.0 : 0.5;
+      if (kDown >= 1 && good_len > 0) {
+        hot = hot < 0.7 ? 1.0 : 0.5;
+        continue;
+      }
+      ++fails;
+      const double from = kCoop > 0 ? std::min(good_len > 0 ? good_len : 1e300, sh_.len.load()) : good_len;
+      if (!good_len) {  // chưa có bản nào vừa khổ: nới dài ra
+        resize(cur, L_ * 1.03);
+        hot = 0.5;
+        continue;
+      }
+      cut = std::max(kCutMin, cut * kDown);
+      hot = fails % 3 == 0 ? 1.0 : kHotFail;
+      if (!resize(cur, from * (1.0 - cut))) {
+        cur = fill(from * (1.0 - cut));
+        hot = 1.0;
+      }
       continue;
     }
+    if (fit) cut = std::min(kShrink, cut * 1.5);
+    fails = 0;
     if (fit) {
       tighten(cur);
       good = cur;
@@ -873,7 +892,7 @@ void Annealer::run(Deadline end) {
       good_len = sh_.len.load();
       ++n_adopt;
     }
-    const double L = good_len * (1.0 - kShrink * (kCoop > 0 ? 0.6 + 0.8 * rng_.uni() : 1.0));
+    const double L = good_len * (1.0 - cut * (kCoop > 0 ? 0.6 + 0.8 * rng_.uni() : 1.0));
     hot = kHot;
     if (resize(cur, L)) {
       ++n_keep;

@@ -1,29 +1,75 @@
 [
  {
-  "ten": "h_mc",
+  "ten": "s_mc",
+  "ho": "syn",
   "che_do": "mot_chieu",
   "giay": 60,
-  "tu": 1,
-  "buoc": 2,
+  "tu": 3,
+  "buoc": 10,
   "cau_hinh": {
-   "v0": "solver_cpp/bin/nest",
-   "w9": "solver_cpp/bin/nest --win 0.9",
-   "s8w7": "solver_cpp/bin/nest --hang-phan 0.8 --win 0.7",
-   "s8w9": "solver_cpp/bin/nest --hang-phan 0.8 --win 0.9",
-   "b6s8w9": "solver_cpp/bin/nest --build 0.6 --hang-phan 0.8 --win 0.9"
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "h_td",
+  "ten": "s_td",
+  "ho": "syn",
   "che_do": "tu_do",
   "giay": 60,
-  "tu": 1,
+  "tu": 3,
+  "buoc": 10,
+  "cau_hinh": {
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "s_mb",
+  "ho": "syn",
+  "che_do": "moi_bo",
+  "giay": 60,
+  "tu": 3,
+  "buoc": 10,
+  "cau_hinh": {
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "k_td",
+  "che_do": "tu_do",
+  "giay": 60,
   "buoc": 2,
   "cau_hinh": {
-   "v0": "solver_cpp/bin/nest",
-   "w9": "solver_cpp/bin/nest --win 0.9",
-   "s8w9": "solver_cpp/bin/nest --hang-phan 0.8 --win 0.9",
-   "b6s8w9": "solver_cpp/bin/nest --build 0.6 --hang-phan 0.8 --win 0.9"
+   "khoi": "solver_cpp/bin/nest --hang 0",
+   "coop": "solver_cpp/bin/nest --hang 0 --coop 1",
+   "xa16": "solver_cpp/bin/nest --hang 0 --target 1700"
+  }
+ },
+ {
+  "ten": "hang_mc",
+  "che_do": "mot_chieu",
+  "giay": 600,
+  "tu": 2,
+  "buoc": 8,
+  "cau_hinh": {
+   "goc": "SA_DOWN=1 solver_cpp/bin/nest --chi-hang 120",
+   "buoc": "solver_cpp/bin/nest --chi-hang 120",
+   "pt8": "SA_PT=0.85 SA_K=8 solver_cpp/bin/nest --chi-hang 120",
+   "pt12": "SA_PT=0.85 SA_K=12 solver_cpp/bin/nest --chi-hang 120"
+  }
+ },
+ {
+  "ten": "hang_td",
+  "che_do": "tu_do",
+  "giay": 600,
+  "tu": 2,
+  "buoc": 8,
+  "cau_hinh": {
+   "goc": "SA_DOWN=1 solver_cpp/bin/nest --chi-hang 120",
+   "buoc": "solver_cpp/bin/nest --chi-hang 120",
+   "pt8": "SA_PT=0.85 SA_K=8 solver_cpp/bin/nest --chi-hang 120",
+   "pt12": "SA_PT=0.85 SA_K=12 solver_cpp/bin/nest --chi-hang 120"
   }
  }
 ]
