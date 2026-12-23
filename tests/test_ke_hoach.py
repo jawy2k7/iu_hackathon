@@ -213,6 +213,34 @@ class TronCo(unittest.TestCase):
         self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], that={(1, 1, 2): 4900.0})))
 
 
+class GhepBan(unittest.TestCase):
+    """KH_GHEP: đổi số loại đúng theo lõi, nên bản ghép nạp lại được và không chồng nhau."""
+
+    def test_ghep_va_bot_bo(self):
+        from ke_hoach import ghep_ban as G
+        from src.so_do import giai
+
+        vuong = lambda a, b: [[0, 0], [a, 0], [a, b], [0, b]]  # noqa: E731
+        sizes = [{"size": "S", "pieces": [{"id": "a", "quantity": 2, "vertices": [[0, 0], [300, 0], [0, 400]]}]},
+                 {"size": "M", "pieces": [{"id": "b", "quantity": 1, "vertices": vuong(350, 420)},
+                                          {"id": "c", "quantity": 1, "radius": 90}]}]
+        with tempfile.TemporaryDirectory() as tam:
+            def chay(v, ban=None):
+                d = {"W": 1000, "huong": "moi_bo", "sizes": [{**c, "sets": n} for c, n in zip(sizes, v) if n]}
+                loai, them = G.bang_loai(v, sizes, "moi_bo"), ["--save-best", f"{tam}/ra"]
+                if ban:
+                    Path(f"{tam}/vao").write_text(G.viet(ban, loai))
+                    them += ["--load-start", f"{tam}/vao"]
+                k = giai(d, 1.0, 1, 1, them)
+                return k, G.doc(Path(f"{tam}/ra").read_text(), loai)
+
+            kho = {v: chay(v)[1] for v in ((0, 2), (3, 0), (4, 2))}
+            for v in ((3, 2), (3, 4), (4, 1)):  # nối hai bản, nối ba bản, bỏ một bộ
+                g = G.ghep_tot_nhat(v, kho, sizes)
+                k, _ = chay(v, g)  # giai tự kiểm số mảnh, khe và biên
+                self.assertLessEqual(k["length"], g[0] + 1e-3, v)
+
+
 class DocDon(unittest.TestCase):
     """Đơn sai phải bị chặn với câu dễ hiểu."""
 
