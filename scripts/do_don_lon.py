@@ -6,6 +6,10 @@ Chi phí = mét vải + 8,333 m cho mỗi lần cắt; cot `chi_phi_1m` tính 1 
     python scripts/do_don_lon.py DU_LIEU --repo-do ../do/giac_so_do --ra kq.csv --tap train --manh 0/20 \
         --bien '{"moi60": {"giay": 60}, "moi285": {"giay": 300}}'
 
+Bộ 1.000 đơn cỡ xưởng (sinh bằng benchmarks/don_xuong/sinh_don.py) thì thêm `--don-xuong`, không cần `--repo-do`:
+
+    python scripts/do_don_lon.py /tmp/s/xuong --don-xuong --ra kq.csv --tap train --moi-buoc 20 --bien '{"moi": {"giay": 60}}'
+
 Mỗi biến là phần cài đặt ghi đè lên đơn; khóa bắt đầu bằng KH_ là biến môi trường (dùng khi thử nghiệm thuật toán).
 """
 from __future__ import annotations
@@ -35,7 +39,7 @@ def don_cua(bai: dict[str, Any], them: dict[str, Any]) -> dict[str, Any]:
             "co": [{"ten": s["size"], "so_luong": s["sl"]} for s in bai["sizes"]],
             "cai_dat": {"kho_mm": bai["W"], "dai_ban_mm": bai["maxL"], "max_lop": bai["lop"], "max_bo": bai["max_n"],
                         "max_lan_cat": bai["max_cat"], "dau_ban_mm": bai["dau_ban"], "huong": bai["huong"],
-                        "gia_cat_m": round(M_MOI_LAN_CAT, 4), **{k: v for k, v in them.items() if not k.startswith("KH_")}}}
+                        "gia_cat_m": round(M_MOI_LAN_CAT, 4), **bai.get("them", {}), **{k: v for k, v in them.items() if not k.startswith("KH_")}}}
 
 
 def cho_xuong(don: dict[str, Any], bai: dict[str, Any], dien_tich_bo: Any) -> dict[str, Any]:
@@ -51,6 +55,21 @@ def cho_xuong(don: dict[str, Any], bai: dict[str, Any], dien_tich_bo: Any) -> di
     dt = sum(s["sl"] * dien_tich_bo(s["pieces"]) for s in sizes)
     it_nhat = math.ceil(dt / (bai["W"] * (ban - dau) * 0.75 * lop))
     return {**bai, "sizes": sizes, "maxL": ban, "lop": lop, "dau_ban": dau, "max_n": 60, "dien_tich": dt, "max_cat": min(60, it_nhat + 6)}
+
+
+def don_xuong(thu_muc: Path, dien_tich_bo: Any) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Đọc bộ đơn cỡ xưởng thành các cặp (đơn, bài chung) giống cách cũ."""
+    ra = []
+    for f in sorted((thu_muc / "orders").glob("*.json")):
+        d = json.loads(f.read_text(encoding="utf-8"))
+        cd, m = d["cai_dat"], d["meta"]
+        sizes = [{"size": s["size"], "sl": c["so_luong"], "pieces": s["pieces"]} for s, c in zip(d["rap"]["sizes"], d["co"])]
+        bai = {"W": cd["kho_mm"], "maxL": cd["dai_ban_mm"], "dau_ban": cd["dau_ban_mm"], "lop": cd["max_lop"], "max_n": cd["max_bo"],
+               "max_cat": cd["max_lan_cat"], "huong": cd["huong"], "sizes": sizes,
+               "dien_tich": sum(s["sl"] * dien_tich_bo(s["pieces"]) for s in sizes),
+               "them": {k: cd[k] for k in ("min_lop", "lop_chan", "cat_du")}}
+        ra.append(({"id": m["id"], "split": m["split"], "nhom": m["nhom"]}, bai))
+    return ra
 
 
 def mot(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong: int) -> dict[str, Any]:
@@ -79,7 +98,7 @@ def mot(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("thu_muc", type=Path)
-    ap.add_argument("--repo-do", type=Path, required=True)
+    ap.add_argument("--repo-do", type=Path, help="bắt buộc, trừ khi dùng --don-xuong")
     ap.add_argument("--ra", type=Path, required=True)
     ap.add_argument("--bien", default='{"moi": {"giay": 60}}')
     ap.add_argument("--tap", default="", help="train, val hoặc holdout; trống là tất cả")
@@ -88,21 +107,33 @@ def main() -> None:
     ap.add_argument("--luong", type=int, default=2)
     ap.add_argument("--song-song", type=int, default=2)
     ap.add_argument("--xuong", action="store_true", help="đổi thành đơn cỡ xưởng (bỏ nhóm đơn biên và đơn quá to so với bàn)")
+    ap.add_argument("--don-xuong", action="store_true", help="thư mục là bộ 1.000 đơn của benchmarks/don_xuong")
     a = ap.parse_args()
-    sys.path[:0] = [str(a.repo_do.resolve()), str(GOC)]
-    from benchmarks.train_v1.do_chuan import nhom
-    from benchmarks.train_v1.so_hai_nhanh import bai_chung, moi_don
+    if a.don_xuong and a.xuong:
+        ap.error("--don-xuong đã là đơn cỡ xưởng, không dùng cùng --xuong")
+    if not a.don_xuong and not a.repo_do:
+        ap.error("thiếu --repo-do")
+    sys.path.insert(0, str(GOC))
     from ke_hoach.don import dien_tich_bo
-    dons = [d for d in moi_don(a.thu_muc) if not a.tap or d["split"] in a.tap.split(",")]
     i, n = map(int, a.manh.split("/"))
-    if a.xuong:
-        dons = [d for d in dons if nhom(d) not in ("bien", "tron_wash")]
-    de = lambda d: cho_xuong(d, bai_chung(d), dien_tich_bo) if a.xuong else bai_chung(d)  # noqa: E731
-    viec = [(d, de(d), ten, them) for d in dons[::a.moi_buoc][i::n] for ten, them in json.loads(a.bien).items()]
+    tap = lambda d: not a.tap or d["split"] in a.tap.split(",")  # noqa: E731
+    if a.don_xuong:
+        cap = [(d, b) for d, b in don_xuong(a.thu_muc, dien_tich_bo) if tap(d)][::a.moi_buoc][i::n]
+        ten_nhom = {d["id"]: d["nhom"] for d, _ in cap}
+    else:
+        sys.path.insert(0, str(a.repo_do.resolve()))
+        from benchmarks.train_v1.do_chuan import nhom
+        from benchmarks.train_v1.so_hai_nhanh import bai_chung, moi_don
+        dons = [d for d in moi_don(a.thu_muc) if tap(d)]
+        if a.xuong:
+            dons = [d for d in dons if nhom(d) not in ("bien", "tron_wash")]
+        de = lambda d: cho_xuong(d, bai_chung(d), dien_tich_bo) if a.xuong else bai_chung(d)  # noqa: E731
+        cap = [(d, de(d)) for d in dons[::a.moi_buoc][i::n]]
+        ten_nhom = {d["id"]: nhom(d) for d in dons}
+    viec = [(d, bai, ten, them) for d, bai in cap for ten, them in json.loads(a.bien).items()]
     with a.ra.open("w", newline="", encoding="utf-8") as fh, ThreadPoolExecutor(a.song_song) as ex:
         w = csv.DictWriter(fh, fieldnames=COT)
         w.writeheader()
-        ten_nhom = {d["id"]: nhom(d) for d in dons}
         for t in as_completed([ex.submit(mot, v, a.luong) for v in viec]):
             x = t.result()
             w.writerow({**x, "nhom": ten_nhom[x["id"]]})

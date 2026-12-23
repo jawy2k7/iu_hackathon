@@ -1,0 +1,8007 @@
+{
+"seed": 2027,
+"n": 1000,
+"muon_rap_v11": true,
+"files": [
+{
+"id": "xg_000000",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000065",
+"sha256": "be7d328dc3b61e06a51582918fedf48fb554faee2f63077af95c03d204d1cefe"
+},
+{
+"id": "xg_000001",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1ee2ce21927860ac4810b45fb89d6c22361c52fe5c96ace99878610a72bd00be"
+},
+{
+"id": "xg_000002",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aa091b6eceb2df3c7ce7ba8dc426ea189cb763bf22b86225d4f0a566c570da9b"
+},
+{
+"id": "xg_000003",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000536",
+"sha256": "aa529e6022027d5bce8d66a0d43dd580c17ff74c2f2088194c6e5569f6ea7343"
+},
+{
+"id": "xg_000004",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "16dfeaaba4e05273d8b02811fd45fbc35825ad667ae2d9616e9c207e2c785d84"
+},
+{
+"id": "xg_000005",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3263451aaf60355dad2c0137ff146ebb2249197d00488fd74de248e0ec0e587b"
+},
+{
+"id": "xg_000006",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e9d4792fe5ee4f0b60363e811b3659ceffe233a2f59f12c4ef4abd47f02375a6"
+},
+{
+"id": "xg_000007",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "227bc32884fc693e9e4588fdc21771f19ee801fdde4a4ef94077a73d0a3e1c8f"
+},
+{
+"id": "xg_000008",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e5e86ad282d33a6802d5f8c4dbb7a2723a3ec142ad35181e39aa347adeeb0088"
+},
+{
+"id": "xg_000009",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "847576bf42e5175034abf670360f8b7a905f13104981f50186ae252242b9ebe9"
+},
+{
+"id": "xg_000010",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "acb4239341205052c3bc42b552f86f01f6d6e15fd06bc4f0434af5448c3b1f25"
+},
+{
+"id": "xg_000011",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dd6eed0d12d91f2bb61195cc24b102077307ba1f199b64338f801975a2b99b70"
+},
+{
+"id": "xg_000012",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aa29f80b18ef83fa269c7d8569fdef70c5a1ab064aca504e5b8daaaaecbc93a8"
+},
+{
+"id": "xg_000013",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000267",
+"sha256": "e3c58dcad117fdea89a568dfae96a69a2713bac9ee8a19b577687192f37381cf"
+},
+{
+"id": "xg_000014",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "36e8e44c15437627df9fb581958cd495781fb666955c1344d87db6bb52c11adb"
+},
+{
+"id": "xg_000015",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9b78155b051fbfd8ddf1911a36c204540d221652b7646967513b0995bf72f7cf"
+},
+{
+"id": "xg_000016",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "08fbc99a189cfbe2e6c35dcdf100a46191067365a3b264aa17ba4ca900016e6c"
+},
+{
+"id": "xg_000017",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "847d8ab61a7c9b7bfe4db06de8109b58067ca12e65a8d556340c7d5e35a9cf7f"
+},
+{
+"id": "xg_000018",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3443fba8446741f20ca31ba653f0307b072adfc1fe14362e401b64c6770b1589"
+},
+{
+"id": "xg_000019",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c2957edafb557e3111d5b386f328c3b670f1a0b7548cccca40675cfee73c8c1e"
+},
+{
+"id": "xg_000020",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "34a891e04959ec69e5d9dcbda4866e563eb304d1b4eefb6fe3dd864e778e37d3"
+},
+{
+"id": "xg_000021",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000318",
+"sha256": "88a78c0217e165454fec9effb80185276bcff83b7f4d3f341b8499761af55163"
+},
+{
+"id": "xg_000022",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7dbcb0fdc5c78376f81304b894f9c53f711fa17ee4144c71dc811c6b5359aa36"
+},
+{
+"id": "xg_000023",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "87537e9548588655bad734922730af6c32cbee258a7c803ef43d2e8c8ea8a14c"
+},
+{
+"id": "xg_000024",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7e9094647fe1d69ad7c4b10955d41c4233e238122d3097d0fe4b45bfb030cfe3"
+},
+{
+"id": "xg_000025",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "50f4190a8d1109cde769ae163f247f20f104a1154fe2bfb979d3fe544a7a4e1f"
+},
+{
+"id": "xg_000026",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000329",
+"sha256": "e258064a8e6380ee0cf72452007baecd9a50e6b3cb2488ae24b130d9f2b71076"
+},
+{
+"id": "xg_000027",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a4a869056f5dc82a750750b1e1ec38455c7d96aebe8fd699daa42f87729e6bc6"
+},
+{
+"id": "xg_000028",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4b440aa77adff80824994a6df20634cd607c58464b2e180874ab89a00112c040"
+},
+{
+"id": "xg_000029",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "04e7370563d3d46a3bbab1b5731ac32b37bff38d72d375834dc3ba44b570a8f9"
+},
+{
+"id": "xg_000030",
+"split": "holdout",
+"nhom": "kho_ban_ngan",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3a7d6b3f976917c87944c4ff6bd6ab0cbfc8f0d2b11d5365ac1283b59d5318df"
+},
+{
+"id": "xg_000031",
+"split": "val",
+"nhom": "kho_co_vai_cai",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "962d0502904df30351e5ddc3c0f8f4a545041106972ac1dabfa0f9abadae80dc"
+},
+{
+"id": "xg_000032",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "acb361852f01b57815758730e63dadaeb0dc31c59e9160b72578fd40ffd99c34"
+},
+{
+"id": "xg_000033",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "61a7db604eaa91feec0f148ad2edd4e3ae5187dfbadce50a3105664271e2e5a5"
+},
+{
+"id": "xg_000034",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4c4cbadebd1feb2b389a6e54c5087d47c68af1a10f41454991d76f8835a6da47"
+},
+{
+"id": "xg_000035",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ebd24c6cc70ed0046c3e9e789f898cdf3f6186518b3ffe898feba51b8efac2c0"
+},
+{
+"id": "xg_000036",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b2b4d6d63a352043679543c6e5d46539f9d3aa13ff2025cd2bc008826828ced7"
+},
+{
+"id": "xg_000037",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "69fa549284800029f756f5c0bf87548fc204a07cc72b7cbd24719ece6ce1b86a"
+},
+{
+"id": "xg_000038",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b0fb95bf73be9b5304bc69785d5cda948d220de28dcd6a5f9ff2d41abcf6472f"
+},
+{
+"id": "xg_000039",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2f0ec7f271892820a3c4cca7435ea748c734690eefadc77e4d3b402db60b798e"
+},
+{
+"id": "xg_000040",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "96ae054200f4066900bbb333d2689a35bc308c20bcf38ff4e1b05f7e854be55b"
+},
+{
+"id": "xg_000041",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "276b029e0566269d53f597519ab65c31764be43b10adc619414042116991782c"
+},
+{
+"id": "xg_000042",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d5ca12d3a3832b12ba21620ea3e7870e24f64cb34edfc07bc8a1ec52b029350b"
+},
+{
+"id": "xg_000043",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "38752f074a1839205e8be23e4a106a4cedc9b817e38d2bcb06851f5f59c31ade"
+},
+{
+"id": "xg_000044",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a8eb813fcb0a462c53a8ab96bd4e50fda7fe8e3dffcb7428f9ab7f4bae934309"
+},
+{
+"id": "xg_000045",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "48546623eb773efb3aa53c911b600dadfcf14bb1a8bcb6435ad7245d2d9466bb"
+},
+{
+"id": "xg_000046",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b40bce9abb339442de0fca24d86c9e9abeb525cf43218be3ccf05a1024c571b8"
+},
+{
+"id": "xg_000047",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "18aa6ada9957968b9662ba04935e588399e88a79691fad90f80a187a76aa8c36"
+},
+{
+"id": "xg_000048",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3fc9db3fb2991a91979d13ba921d4b5aac86c8de7eb84110c772f5f9d1b109db"
+},
+{
+"id": "xg_000049",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aa2858b308fda76bc6cad8d109fe75ad3cdf83c1b979e9724aaaf2b7b4119823"
+},
+{
+"id": "xg_000050",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d2dfee2ad55080fe55b44f301288132382ac1044c1a9252e2d0ec881cd945871"
+},
+{
+"id": "xg_000051",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e899045607d5d6479d3164eba6e3e0a16b58a2b4acaf20cba3ed2e15f0e41a13"
+},
+{
+"id": "xg_000052",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000229",
+"sha256": "9d8f026d507e3dd97b03adb9d222357e69090c1b3791d195f2999ea9a4a71c8a"
+},
+{
+"id": "xg_000053",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a856d0269ac900a2846a64047a7653590cc0b0387a83ba089ca542672f4cd371"
+},
+{
+"id": "xg_000054",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e43e018099f7e71383eb1dd449cb6a21a61c63ca80fa23f2c233fc202ccc6c29"
+},
+{
+"id": "xg_000055",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "37e5f9b6b1e6e9a4e4cf80f4742f8369e7f9fb474f617baaf75bf720d9d4bb06"
+},
+{
+"id": "xg_000056",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eba153dc337e17e7f5a480011050d7eaf93904dd459ea4ea18586bd3e9898e58"
+},
+{
+"id": "xg_000057",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "212e6bc8685f29614137ff4b67d377486858978c0b2d84f2364394ba2cc2bae6"
+},
+{
+"id": "xg_000058",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6700d571fa59aa8194436c513f6141b18e16776d95d3344ff0f1edd0b5ba32e8"
+},
+{
+"id": "xg_000059",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000599",
+"sha256": "cc80cb2359f456c4b057828687ca912756aa751e22e9b6283464501ea46fa593"
+},
+{
+"id": "xg_000060",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5ff2f793eabe103dd8f5ac8f980a687e2a0eddede0a5661f18f7a1b49ace7736"
+},
+{
+"id": "xg_000061",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "41beeb16d6804c38665238a4d743dc2b6c00f37fdcbe5e48521f4b3f6687e8aa"
+},
+{
+"id": "xg_000062",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c3c7bde6298fc6ecef406353c4715d4a98a2ab45b75fc3fc5f89f484d1732311"
+},
+{
+"id": "xg_000063",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "73d4ee50115ce31e95a64e0df53d515c3d1f2cf0a53f00d4703da662abbc1ea5"
+},
+{
+"id": "xg_000064",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b2ed917f7c59a01a9219ce1dc42583605a41407d205e59505bc129ff482c894e"
+},
+{
+"id": "xg_000065",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aad5989b204686d4de4ace01c5cc58117e9ab2a439df15f0e126a13da29b3e57"
+},
+{
+"id": "xg_000066",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5c3b7829654b56d5c5b4341aa0a4ec5e5ee2a59931f0431d67c4afea2e0ed532"
+},
+{
+"id": "xg_000067",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b287d27ede72fb44d8bc19a85fcdddc44d4e57a01155807a7e10fc3519dd0e03"
+},
+{
+"id": "xg_000068",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "be8ee382bd6ed28378e114d9eb0d032a5468ad588ac831d25d15ad6c26134bee"
+},
+{
+"id": "xg_000069",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "81338288a7f13b9a415a467b8dc33e15b6cda2f7d837f73f98a0dcf4f3e728a8"
+},
+{
+"id": "xg_000070",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1d1fd98c3411a55dadc88cc5bfa8aa3bd8c6a101b43c3d804cd7bd8e3ced1814"
+},
+{
+"id": "xg_000071",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7eadd0d67c1d4c492c5ac441fb1e507014a744334587edac3444bb88c6836421"
+},
+{
+"id": "xg_000072",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9afeff9d56ea553ad35de3d5fbda6a2641ce4c35c4a021b35df016632d2a1d03"
+},
+{
+"id": "xg_000073",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "10635289e124b8826bd3037102901328ceafedc7fa36ddaba3b74a58c61ab593"
+},
+{
+"id": "xg_000074",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "df2d5e7f00ee625aa59a997abbc877d6a80014d517c000747d818620855564f3"
+},
+{
+"id": "xg_000075",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d3e5e21772ba4a4dc85252a97c243af21e2c952783b80aace51b395383794c77"
+},
+{
+"id": "xg_000076",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "15293a13078b49fd19ca3e39b0c0596590467a76a28a71c7a3c23fd03de7806f"
+},
+{
+"id": "xg_000077",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9823b83d63825a9f0de17037da90f8182f570d7f6a249d4ba38ddb449c008c94"
+},
+{
+"id": "xg_000078",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "810ffdcbbd513cb1151833cb9e8071fe4f3e953c5242d4d3c0d0a171dea1468d"
+},
+{
+"id": "xg_000079",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9f0828d8698a77ea6e9811f2b103261672dbb0cde867c9ec6c718b0374f9fbd7"
+},
+{
+"id": "xg_000080",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000125",
+"sha256": "02ecb972237fab502cb0ae114527ba0d02f54a83f9753c180f1f24d00d40cbe3"
+},
+{
+"id": "xg_000081",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "de556ca3a0e5fc5460c0d2a739c01db3392256234d8ba895eb800cc923d47aee"
+},
+{
+"id": "xg_000082",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "52ca85141cee66c9e32f80b2e3e7587c6d1ad4fef01807e8533d509411520fbf"
+},
+{
+"id": "xg_000083",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2ed92d66017e7a1eb91f6e1f4dc27a3ed5dc4259065d47395821837eb27019ea"
+},
+{
+"id": "xg_000084",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000744",
+"sha256": "001dd1805b5b7fe4264c028b318ac7766e0f13eafcaf61be0a169abd8e75cc25"
+},
+{
+"id": "xg_000085",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6830ebb7061835c140279a4de17e1b7c287fb262ab4aa382ae55f0b5d08ef495"
+},
+{
+"id": "xg_000086",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "318be6d36c265808b4ae0c6d7bacb937cd6c599c98fc93ebc9a028cda44b156f"
+},
+{
+"id": "xg_000087",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1acbcc76f1c13f629ebe22dd5d2a342b7084eaea7377f2a946a4df04090c7253"
+},
+{
+"id": "xg_000088",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000218",
+"sha256": "b8cf0e58dbd56cb5f28eea88f0e8d26848e5150b43ffb0c49f0d4bfcb94a9c10"
+},
+{
+"id": "xg_000089",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c8f4db1173b4223334379fcc6f3cbfcd31ec05a7e24367b8998c619829e10733"
+},
+{
+"id": "xg_000090",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4ef84bd29f5a72999160c0f149d967a2b4a81ed1e4b7711aeb3971954b176936"
+},
+{
+"id": "xg_000091",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ca6a140b0c303f2a061cc197e5b1f66aa44f927a0926211afbde4749766cfbc7"
+},
+{
+"id": "xg_000092",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "214981368b49963fccb7d2d9dd86db7943cf1c81aee805e9f5e1769934043489"
+},
+{
+"id": "xg_000093",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8e9e6c0f97780ac89f5bc99b4452ac6a95c22f3959ce14135b9a43db34f03294"
+},
+{
+"id": "xg_000094",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d79694dd29cc3e0cb2d2657ab8819076bca1e093bbdd391a2c6d12140d85d8eb"
+},
+{
+"id": "xg_000095",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "da71dfbca3066be5ae0ebe5910425f6cc46f400161064259af6269132796b095"
+},
+{
+"id": "xg_000096",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e439967960ceeebcf857f12af504e68252cb6a0a8068013d5c1db17841a40cae"
+},
+{
+"id": "xg_000097",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2b5414c8c528f03e0ab8c51f7654fe6d4b6963e919d6905fe69135bcbcef73c5"
+},
+{
+"id": "xg_000098",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000293",
+"sha256": "23a5328ff6578f18d15785382fbe01030077fa66fa762f03b0965567959c6040"
+},
+{
+"id": "xg_000099",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2b1ed5c4f975e7d7a7e69225f2164d956af2bb9a6d0aca8b2aa881a09f36f366"
+},
+{
+"id": "xg_000100",
+"split": "val",
+"nhom": "kho_so_nguyen_to",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "659ed452a517d6767f2194f3eb3929822d52fe795fe8110a5a9e7eed20df642d"
+},
+{
+"id": "xg_000101",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000706",
+"sha256": "b98c9d7e1d9bb315d4b0ca19110cee52550f56756e00fabda123dd8545e260df"
+},
+{
+"id": "xg_000102",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ef444a74b71fb7dd7331aa084bbc4a36f4b808633dc66e87c15442858d12b9fc"
+},
+{
+"id": "xg_000103",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "49824ae79d81d7410ff175c99d94c64f0d2c0f04e1b2e82c7220376cfdab11b7"
+},
+{
+"id": "xg_000104",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "82ce37cda835fb2d19ff39de09f369c24d29a98b378bd0bb0c3d9d65ef7f1bd6"
+},
+{
+"id": "xg_000105",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "18acbecf883411c33fbca8aa66e656a285bb1db56d85628f3c04b3c9bd73f47a"
+},
+{
+"id": "xg_000106",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3f9e77ab2f4570fdb02bf7a5a433a1bf0fe8c7c6073a67e4499b3e6548faf31e"
+},
+{
+"id": "xg_000107",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000921",
+"sha256": "b433c0167af69e90c1c2e5166905225e9986b50b28508313e7c740057f9aaf24"
+},
+{
+"id": "xg_000108",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "78ebcc23f71df902bc63f47b77d16087b4e1aaf81e52be9f9925ec61ebe50950"
+},
+{
+"id": "xg_000109",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eb7afdbe3544da87a45b1eaf36461a9d866c2450cfeef48ee901e7ea08a60121"
+},
+{
+"id": "xg_000110",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8767d0332845c218d6d90d0d2fde6eea95af378da02e0db6ab6b043d0867c133"
+},
+{
+"id": "xg_000111",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8d7df6060a194d131e6f8076d7cad481e2987580df5d6d2f5d2d54b3e1312eee"
+},
+{
+"id": "xg_000112",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9826b62194b73ba4473ffc4c4540438813c3606441602feb0f094b4638ea86bb"
+},
+{
+"id": "xg_000113",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "327bdd2afd9ba055530b05b9f660b735e6184a7e311890456c8b993395a023b2"
+},
+{
+"id": "xg_000114",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4302d286ae0bddfa75044518d8d66eada7b77cfa4bbe27686d756c482ae31b5e"
+},
+{
+"id": "xg_000115",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2c71e98b1c46ddbd80869a882810509804e35cc01d8b59a295c700d924b51270"
+},
+{
+"id": "xg_000116",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "05352217c040162a864ccb13d3cc6d444996ec5a54cded77fe56c52a0d686b78"
+},
+{
+"id": "xg_000117",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000955",
+"sha256": "19ed42e002ac1b6fa11d48388e7cfe18e4d5ede2deb4af21f19551ea46d4c7e7"
+},
+{
+"id": "xg_000118",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "086e840060a1c5fb8dfdd1157aba42f5de79fa7978d3b57e0e94a0f9100f3ff3"
+},
+{
+"id": "xg_000119",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000875",
+"sha256": "0a53fd71c432ff02db8d5ed25cca20eb259ce7a2879a333c37a18c51f264275b"
+},
+{
+"id": "xg_000120",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1183e9b6404c5bd05935ce693b058f99fa85360e3c4e43e0a0e82c7ee10b00c6"
+},
+{
+"id": "xg_000121",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6370103cfd684b37aa54969004a879f1c5b3a517a028cb4f2fcefc0423d283ff"
+},
+{
+"id": "xg_000122",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2eab5525bc61dfc7154d8214eb55b482a844396825fd57b1a55dd1ffa39dddf3"
+},
+{
+"id": "xg_000123",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "96c1692a8353873baf4162122d727e7528cb9118e9223e3a49b8814742460661"
+},
+{
+"id": "xg_000124",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aaf618eef7648a0c7dd2682ad9965f48b07644f337506e3ff3f58c546c9dd013"
+},
+{
+"id": "xg_000125",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0b4b148ef6b772711c20bbde7bffe63134586a68025ce346470a4439207da19e"
+},
+{
+"id": "xg_000126",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000352",
+"sha256": "3c9755153d4766405a902a28c36b4a8f5ee5436856cf16c3604b37123eaa7ce3"
+},
+{
+"id": "xg_000127",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "26560e43128ffd34f956e5beeb60aeb45a279add17ad05a688ff127816e1d9bb"
+},
+{
+"id": "xg_000128",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9107166f0531c6340b2eac781479e06ade9265af9551a6a2be0cef88e57d51d6"
+},
+{
+"id": "xg_000129",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000092",
+"sha256": "1f9adecdc0ec33d708424a89687798d7bc7901f41f73971ea81ea8bac23122ed"
+},
+{
+"id": "xg_000130",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4c1b7e257c34ec585077234c3101f8bba481595276e88a832ec079400654149c"
+},
+{
+"id": "xg_000131",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "22d2106c627eda957086e45456b33022c43934cf0c82957cfd4e2c1c26411ca0"
+},
+{
+"id": "xg_000132",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000670",
+"sha256": "9ffd2b1dd0aaf99c3a0ac29cc16af88b48859f63343c9cc75246788a0dd1d98f"
+},
+{
+"id": "xg_000133",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4abcc2624a977abf5cdece06db20e9e12b18def6065112b703a63c6215d880b5"
+},
+{
+"id": "xg_000134",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4b014c0bb7611bedeba676ad74c3c9a34ec9ce81267ccbdf12e7f4fed31e988c"
+},
+{
+"id": "xg_000135",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e0cc6935d2b13b510d24cf7bb64250d247883a0b2f685f49d7a2dcb407efe2cb"
+},
+{
+"id": "xg_000136",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ba2770313b478821ab4c517786f5aeb8a1a5999237e61c4a51f6e006e9591403"
+},
+{
+"id": "xg_000137",
+"split": "val",
+"nhom": "kho_so_nguyen_to",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b66438bd6b27036e9287e81108a678d6894bd8b294d9b0f134bd760a70ee2cf3"
+},
+{
+"id": "xg_000138",
+"split": "holdout",
+"nhom": "kho_co_vai_cai",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bb7e34f898412dbb0fd574c5518702b6edde1df27aed38bec8da52bb7f2396c2"
+},
+{
+"id": "xg_000139",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3143d2de8aea3aa65d16ec1ad23dea827202894cb363581b439284028655f434"
+},
+{
+"id": "xg_000140",
+"split": "val",
+"nhom": "kho_ban_ngan",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4e49d21111914f5a9ba26b14deca4f4d197dc3d8f207eaed88438ac2515a4fd4"
+},
+{
+"id": "xg_000141",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "30611e088bba43e338127b51d0677aed8dc26b0b9192475dca2482c1b3e38436"
+},
+{
+"id": "xg_000142",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "da9cff4969551ae91d28bc4060f1275b47a99d2937423ec8b3037ffc471665f6"
+},
+{
+"id": "xg_000143",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "62ec99da017d1ab828cbbb433d0b627e19a8c9478cc098911200fb0d37d361ae"
+},
+{
+"id": "xg_000144",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000071",
+"sha256": "c5792a5ec0dd96cf32abb6bd5cc6df0321982797ad285a99d4963b23590d36db"
+},
+{
+"id": "xg_000145",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7234f9e35ae55e6b29915b3d6d6702592d3598129d51790715bd3b5b75117e3c"
+},
+{
+"id": "xg_000146",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1b742b0566c4eeb1630cb3f194a748974899443544c697720934d8c6cddee1a2"
+},
+{
+"id": "xg_000147",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c63deaa6540f293c928692725c88f950bdec813864cd13e76ba5c957f4351b94"
+},
+{
+"id": "xg_000148",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "025e94486dd471b7303c21742311a14e9378ee6a5bffde08b0bd25ee4232e8f8"
+},
+{
+"id": "xg_000149",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000201",
+"sha256": "7c9bf846b947b378b8256504408edfaa34ff68cd90b6a729ad80990361cf33c4"
+},
+{
+"id": "xg_000150",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "060417f7d51fe4618f961a2fd6cfe64903df5cf136da8f687edd527f9d0f3f25"
+},
+{
+"id": "xg_000151",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ba9e8131e67dc0a74fc2913d71372bdda258a1d19051ae5343badd2bb320bb7b"
+},
+{
+"id": "xg_000152",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6cc85431d691560b9fad19ad7123ad0e2b200796f399717ea33fc5e1db4b14fb"
+},
+{
+"id": "xg_000153",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b1698ad3cff75f0f813253116aaae7a41b810a21ee4bb6f4b3677d76d0aac266"
+},
+{
+"id": "xg_000154",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aadb0237af6514d81a9cae02956a8ae3cf3f98ee2f054da9b8db7410777a5c1c"
+},
+{
+"id": "xg_000155",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "07d415be3d8f967f90c18bef392cf049795c958e321c1e3f883a6c66d5abca10"
+},
+{
+"id": "xg_000156",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000835",
+"sha256": "febf860c6b00d72101d66261c84680a30d45fdf5935ce96d327381931e265392"
+},
+{
+"id": "xg_000157",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "50e273885cc587c6f0e36ac2eae023f9111a6dd2a6efe897ee9b496af6c8b0d4"
+},
+{
+"id": "xg_000158",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "37308aae07b1b195bf7282201b0e40f6f76e111b987cf3c5ac7aa736e64bcc4c"
+},
+{
+"id": "xg_000159",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000328",
+"sha256": "ff0386828e485bfead04f683b6562e6c855462ad5d8ad4cf2e3a7b912844db0e"
+},
+{
+"id": "xg_000160",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "68e1577e189209d7eb6b24d371096f46b6f73dcdc54cbb6b905609f6b4d8e6bf"
+},
+{
+"id": "xg_000161",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "443ec5fc8405ee8e5d8f65bedf7e29c63b9206a07c3b5fa89cab91df534e04fd"
+},
+{
+"id": "xg_000162",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000612",
+"sha256": "4443a57e3196e20dd41e29943605d4ec9f32ab4d7cf177025b6585eeac647613"
+},
+{
+"id": "xg_000163",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "305b5994cd741297546b6a67eb76a11900e6783048a3c5f5e45d02957ae49ddf"
+},
+{
+"id": "xg_000164",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b64a9033f8bfe7545c942a6292a59e33568515d50df48268ba1e3fc9b00b782c"
+},
+{
+"id": "xg_000165",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "48dbc00cedc1884df2210a9fee90fbd9a085d1c73f3302b66187c2fadaaba699"
+},
+{
+"id": "xg_000166",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c303817ad4aec5da67a2ff97931c044b6577b89b54f8fe965af653f14594997e"
+},
+{
+"id": "xg_000167",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4da92a31499aaf963a62f4c042b937ca47fe8eb59119ac596bcc345c9fcb079b"
+},
+{
+"id": "xg_000168",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "edb5ec8dc205132a8ce8d22cc05ff8dfcacab604f2172424cde77f058de643af"
+},
+{
+"id": "xg_000169",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8d04c9b917632cd94199e45c506ca7b3b383789a061f66c79a855b29c79250ed"
+},
+{
+"id": "xg_000170",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000138",
+"sha256": "1a5b939fef8c2aaeb7d473a826bab16f12d72f793821973797effc6797a53b9c"
+},
+{
+"id": "xg_000171",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3c018d64bca84cd527ca5ac11c9b47b0242cd6746a8b9fb0c4ee7a261acc0f08"
+},
+{
+"id": "xg_000172",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000525",
+"sha256": "f6354c10ec7b0a50c5216b122297aeddc81cd108dd240fa6463049370e030f8f"
+},
+{
+"id": "xg_000173",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2d95cea9ddfbc3877f0c8889f3b0d8dee3b103a920a4641f7a14cbb148c56e6f"
+},
+{
+"id": "xg_000174",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3481d2170ca8a219e80002de74b9220041a12c441547eca1ec73b25efe4a4f9e"
+},
+{
+"id": "xg_000175",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000113",
+"sha256": "5e843f881051668e1112c9c080bd6f60d58d2fe1c37ca571c96ebd1ea12a0ec5"
+},
+{
+"id": "xg_000176",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "711ed910b335074c0c7e405e2891cb17550416d566542c37f5792792faa433a3"
+},
+{
+"id": "xg_000177",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "05e2b29b57f898b51046f5ac0c63f251883f35655ec753f6f2eb94dd56431655"
+},
+{
+"id": "xg_000178",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7c21b20b7c6b1e3f630fd7526749ee295a862f918cf97bbe2e467b3ae78b2b5f"
+},
+{
+"id": "xg_000179",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8215b8df45e41a9ff6ff0aba9b2661a14a17364812f43f17807c07e4a2db6df2"
+},
+{
+"id": "xg_000180",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bba775e7c2fdf75a5408e2deac63d5543cfccb675b27a9c2d65aca70f8ce51ea"
+},
+{
+"id": "xg_000181",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9f924f95efb243ce7f422da56e54ad55d2261540396822f6d3b33d4a3eae451a"
+},
+{
+"id": "xg_000182",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6a31584b56237a0e9cc95eb44812f5f14c0839bcd7bb139cec556cba5e688a8c"
+},
+{
+"id": "xg_000183",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "70aea2f1e9a0008ddef6a10a9b5a6d0bbaa578a6a644027888092033faf846e4"
+},
+{
+"id": "xg_000184",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "042c4135f92e1ca1692be027f4681b7f17a3560762d35204b6f9dc7a3742168c"
+},
+{
+"id": "xg_000185",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1e25efb771045cadf31445946d4ac78e8e1543b3a8f55f71e04f5439967dd0f0"
+},
+{
+"id": "xg_000186",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aec1936fc085236fec4bb1d83717c8e574f3efaec536f387e2f78329a792ebb1"
+},
+{
+"id": "xg_000187",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "265c1ccf41212e5707f7255178a4abff16cdf79fdcab3c2a82c9d545123d5659"
+},
+{
+"id": "xg_000188",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b733721afd96e13d0357553821fa3a00cdbc1b21c92c41a6df7cf2f6292d4260"
+},
+{
+"id": "xg_000189",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d2612fcdd4c4597f8987d10d5f6003e11c3bb5dbb9105f45d5791136c60a77ac"
+},
+{
+"id": "xg_000190",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5da410aff7b5e686a923100fc4606c50ffd70e10c7b15a326c654ee11b8036c1"
+},
+{
+"id": "xg_000191",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "713f487ef0e881a07ee4a00eb9bed850dde52e19cbb1124b65430129161525a2"
+},
+{
+"id": "xg_000192",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0803964007716004426ff70fa17504dbc58273afc92d11332cc97ebee695236d"
+},
+{
+"id": "xg_000193",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a4832b8fbb1cadb44b1f7fb84bad7393877ad1519da81f501c93aa8dd23e326b"
+},
+{
+"id": "xg_000194",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c5d47e651771f4a7f03faa14a855797151097c265986931e81a3d4f3f2437893"
+},
+{
+"id": "xg_000195",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f7f491961a7dc8c747df92fa87230cd0e908b196b4ac0f820119cab58358d6c0"
+},
+{
+"id": "xg_000196",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "25c0d6ed1a9fbaed1f14a3dd898e29e5c653006e6f88761f74f4be1a7a7769a3"
+},
+{
+"id": "xg_000197",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000818",
+"sha256": "5e77859998ede0aedae132aaaaa454840cb8a8e20400384f7d527322f4da194f"
+},
+{
+"id": "xg_000198",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8d13db7028e3b9839ffe18cae5ec03ca9878c07a9dd9401d6229edd7808aec0d"
+},
+{
+"id": "xg_000199",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3d7272d33f5690ffce78afd8c40939807b527e85f6078d2ca0690173c9f6fcf6"
+},
+{
+"id": "xg_000200",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "281ca0fe223899067992ec4e57e26c81efa6a84fc29dd3017b62ded685a00af3"
+},
+{
+"id": "xg_000201",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b2d7204822b7b3ffac319b94ad7855047d8478c9faafc9547239dea2d328b2d9"
+},
+{
+"id": "xg_000202",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f29dacd1c85f291604ffa7ef1af55f81bb8ad1265f75aab45527d1f330791ca6"
+},
+{
+"id": "xg_000203",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "40f1f94f33a0409815f2a0b3fc335bd2bffbeee8ffdf69f62c796b197a857323"
+},
+{
+"id": "xg_000204",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e2b2346602edc3231e044436b23ab05ae35d31300785e8174b1dcf31d3b24d5d"
+},
+{
+"id": "xg_000205",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "764a8af0d4cd2bc61528a8ac897deadc1ed53c8aa91d591337ba234f3277df77"
+},
+{
+"id": "xg_000206",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fa2d2bf591c55a7d75f2fec615e6f14f696ea3ce2e53325cc5c5b124c0a24777"
+},
+{
+"id": "xg_000207",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "56edce7a7c0693aa60547776f861a328957750197a0649f85aef22e43222104f"
+},
+{
+"id": "xg_000208",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000111",
+"sha256": "d09110ffc4f379b60189ea05359f0feb30f98987ce45fbb3ca0ba038b3a7c3c7"
+},
+{
+"id": "xg_000209",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7bc0eac16dd39a53f5e13ff4026deb60b4503a88399df3110fea00ea80bee0b0"
+},
+{
+"id": "xg_000210",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000618",
+"sha256": "241a5f851e89605546d7fff59abd7e618a281e23c43a54ee51d32516b023e717"
+},
+{
+"id": "xg_000211",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5db35b0ddbbc4071178d745628d6bb0cc703e30d4c0d33e5b1b229f59cff7c58"
+},
+{
+"id": "xg_000212",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7189d2a50d8f500b6d01088c2eca9880d18a892aea4ab80da48145e0dd1e2186"
+},
+{
+"id": "xg_000213",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f0e7f8f07fdcc2d684a93080e2241f333cf23047cd0b9b4873bebceb214c6ee7"
+},
+{
+"id": "xg_000214",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000314",
+"sha256": "974377cac0bf959b1fbec724cf0fa56cd1ade50eb584e08f03ee8cb127a4c4d1"
+},
+{
+"id": "xg_000215",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "837e9cf3c1ccb6ee222e8e15ae76a79cf660a552ff682a8929d05ae30ac8d6a2"
+},
+{
+"id": "xg_000216",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bb75e7a44617f6f908890fc2b7140ffc27e1f878b6c196ce84b777201ce0d6c9"
+},
+{
+"id": "xg_000217",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f31d9e27952b8e67106406b0aa5791e010ae0ffb9a1eb63f1a8293a62af1e20c"
+},
+{
+"id": "xg_000218",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "afc759ce5db9142b285508aa5806f3b93f0abc57a922203e948e8ab945fff78b"
+},
+{
+"id": "xg_000219",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "71c61dc5e76e1cd06660ecf2827f708179a6db832511e879638240cc5c77f4df"
+},
+{
+"id": "xg_000220",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d6984b84bc796db1c897ed4d5a0f1c9770d2143333ff6a3263ccbe16aae69b26"
+},
+{
+"id": "xg_000221",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f91a5abc60cdf803b630ee2bd3a49b99bb4580699e8f52b8aa6bff63f647f8fb"
+},
+{
+"id": "xg_000222",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2a469d6e82813f655243ce5ce91a5846109e891429280f0ab4ecd5946777c63b"
+},
+{
+"id": "xg_000223",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4aa503ceeb417ec785fe14705158fc4e3f0e13a7b0f75208eb4cb5a34c48f556"
+},
+{
+"id": "xg_000224",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6799b201979008894063280d050b6b3f209dde75d481adad84eb6b7ca158b629"
+},
+{
+"id": "xg_000225",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6686940e21295146a30189d25158196a12dd842769fa8ec562edbe24223aa9bf"
+},
+{
+"id": "xg_000226",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "914adaeda3306f07b34f34c97d40e97914335c1a6cfe7829f5c35b1942bc5dd6"
+},
+{
+"id": "xg_000227",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0583b3f2064c6602f878ccf1874f330380aefade7397abfe549253d7743a33ee"
+},
+{
+"id": "xg_000228",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6865b82150c42a5c3ec86a8997c763404889c3b0a5eda123d2c71834492a0edd"
+},
+{
+"id": "xg_000229",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000414",
+"sha256": "2732b2899a9d33d4f3ebb83d7b16735ef380c0162b940e217ce3795fce1be8f3"
+},
+{
+"id": "xg_000230",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a7bd47d20b018f4410e9c8d560cc61c8b27eaabd92f785f5156a11064bc8c7da"
+},
+{
+"id": "xg_000231",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b7de0064899334d824f69662349060ccfa65f6674c142dc1881d1fdff4ab636c"
+},
+{
+"id": "xg_000232",
+"split": "holdout",
+"nhom": "kho_co_vai_cai",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "372bb7b4dc87d3ee6d361abcf0a4d84453aaf11a2bf872365117c393bade91cb"
+},
+{
+"id": "xg_000233",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fb3cccc45e7c2f3c70ef6f9fd687d97ed5b591db1ac1a72e47054163ddbd2b77"
+},
+{
+"id": "xg_000234",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f685efc100448198855af9113d4aaf0bbfa22e9e705ff274108f859e4500e9b5"
+},
+{
+"id": "xg_000235",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b55d3c62a940a972b32dc5260dc614147d362eacb32761cb4a7faea1f68a4335"
+},
+{
+"id": "xg_000236",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b038c83da55a5140fa11b938c9f55329e20c755a9c23f4cdd0efd2eb598f39d1"
+},
+{
+"id": "xg_000237",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "08686bc5461307ced31c530bf4e0640d07754e6acd7ff8c8629a09c1cac1ea09"
+},
+{
+"id": "xg_000238",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b61a86c63cdf2ecba22f866762adb9e4a49400d1022acade65f92bd602de9a7c"
+},
+{
+"id": "xg_000239",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eac404ea6d1d2ef246bc0758372e8f45c52e9e64186933012114b1419b7ba45a"
+},
+{
+"id": "xg_000240",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c9359144448f9970d71d4352fe8fc5e404716c6c829637fdcc9778107eeb2f95"
+},
+{
+"id": "xg_000241",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "58f4397440ba4bb6fa8500670629f41bf2e25f12269bfc20c6d00a19ace0573d"
+},
+{
+"id": "xg_000242",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1a4119d18d00290276226b37d0f2519003d4477731e2853bf02168ecd144d799"
+},
+{
+"id": "xg_000243",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6ecc54747c1f0fb3b6fcdc3fbbb31b4278858d3f2ad838f1bc2da968bdf6bc00"
+},
+{
+"id": "xg_000244",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "777c8b9b4fb53d1e9e5509e4a66277c389a2644dee6caefd9f4d31a51cdc9557"
+},
+{
+"id": "xg_000245",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "228acb40dd1458f050b47f61c6155c8b860902c37b598b6cf021178ad077d4c9"
+},
+{
+"id": "xg_000246",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d48d397505b5ba058d2b2e87c067f5bc76d22bfa9c108135de5a1262e9f054c4"
+},
+{
+"id": "xg_000247",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "da957bf35e917f4aaf57650d73cc8c7a0ce496ca88f695180da1b135c3e54fc2"
+},
+{
+"id": "xg_000248",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "252bd466b211377b245c0c36f1f0f1a8766d917e0ab1d882f56cfbb4100af235"
+},
+{
+"id": "xg_000249",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c411d1c1099fd67b0ddd67464eef9811675d63e29298ac991886a987f39198dc"
+},
+{
+"id": "xg_000250",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f2e85062ccf15062d34fb49b3068bcdea15292cd2cca8a5a7e23fb79a8e7aa9f"
+},
+{
+"id": "xg_000251",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c0cbfb769d6505983500c43c478721930999e87114d1509c92f53369842ff29d"
+},
+{
+"id": "xg_000252",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "722900d8be8006ee9ce58e8d2f6b91c52c99c3e02d0e21dcb80efaea4f45bc54"
+},
+{
+"id": "xg_000253",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d721c2548025efde04fd5907ef34b383cdab257431385343fa106ac6d83ee386"
+},
+{
+"id": "xg_000254",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000878",
+"sha256": "812897e1dcc55dc817f29d6831b0c599962cfe6798fd8d9cfe61e9e4dc388d4d"
+},
+{
+"id": "xg_000255",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ce7839b7e89635bc2600e9d7052cb3250688324323daa842fcab205ccd1fe12a"
+},
+{
+"id": "xg_000256",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8d8ac5ddb0de5f7bb75a216658f4170a570ddc1e61316b371c8b1a8bdff05af2"
+},
+{
+"id": "xg_000257",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5174f9f54e25146ca154c8cdc0b3b8dce4d17eabbb90ad6562b71f3819eb17e9"
+},
+{
+"id": "xg_000258",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f9dbb7686a8f6b7386864aaea86a70a63e42fadd888e75269cbd6cf5de10feff"
+},
+{
+"id": "xg_000259",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000436",
+"sha256": "502f851d2b19eea5f0a252622fe0522998451b100d12a60b1a792fb5ebceaf1d"
+},
+{
+"id": "xg_000260",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cc214becb26f10cb00bef01cd8e8c39308a391ffaba3bb3ccb5f3f496fd25bbd"
+},
+{
+"id": "xg_000261",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b8116c3250f3af5dd53da10e5def6cb44ee4b8dfe148a78fa087e49307ee8199"
+},
+{
+"id": "xg_000262",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7f839d472671e9f4eb8c1eae0926a9cc35fef18f73837070fe227664b095d9be"
+},
+{
+"id": "xg_000263",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "abe51993be086b035c227a97685b7f08d587641c400b2148dfa6c0e883b7a146"
+},
+{
+"id": "xg_000264",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "357c0a3ea161bcacc885e7e03d97bc9bd1cbf2928ce4cdfce8138b207828af3d"
+},
+{
+"id": "xg_000265",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "afe57ce4467e45912c654309820af4a7ddc4d8f66fc1953f3f50f32956eafb97"
+},
+{
+"id": "xg_000266",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e525666134de65df8fadea660214deaaa304a2638d405bdd280d734b8cf10a13"
+},
+{
+"id": "xg_000267",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fe8c1b9bdc8f891a90077a2a8ed40c39134946ae5287046120eba3e01e4a1ce5"
+},
+{
+"id": "xg_000268",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f6f29b81a7b27184739b3f4ff08a611b6547a85f03ef32eba9d62ee990ecc2e6"
+},
+{
+"id": "xg_000269",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6129b1f9107fb54585e864b016d0f66ea24fa9501e1ccc3b48b2efc822e4236a"
+},
+{
+"id": "xg_000270",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "22832752fe9c1ef96a72e4baf309cc2f3b5c734a349e94e15d1160af15955b78"
+},
+{
+"id": "xg_000271",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bb53e910e78aad4efa2199220b360d5e1dbc79483aaabdbd3e97e767a0a6aecb"
+},
+{
+"id": "xg_000272",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "341747f76973b60a220bc5a096a6be4837b2c458fe421f3aa8ebf3fa64105097"
+},
+{
+"id": "xg_000273",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0edf92d638b398f048385ed3ea40bb83d538a2945dd2fa0475b18a0cbd22c2b2"
+},
+{
+"id": "xg_000274",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "10cdeedf3487c4ef428418a4c733927d733df486960ea450b41dfecbcdf5b765"
+},
+{
+"id": "xg_000275",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6dba4a926c65c330103ea7c33397ca50e8795c86d747776e656a0f38fc3e9c6a"
+},
+{
+"id": "xg_000276",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8bcf262704c485169356d7f136c0ac1f4b31abc405e619f8aa1f004945a25f5a"
+},
+{
+"id": "xg_000277",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000830",
+"sha256": "38673ee4ae6700b1472a98eaed64f0dcc80a21aa61058629568d96c53697ce37"
+},
+{
+"id": "xg_000278",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3fe019fbdf2d732d333298edbe5fb5c11e0afcc7ad901483238f6215d284fde9"
+},
+{
+"id": "xg_000279",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1b2d3d04d49d194829cf5d4a3b11b6b1d462489aaf04068613c67894a0bca302"
+},
+{
+"id": "xg_000280",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fc796d483309c4be955171e0e1e6d48feaac8e1f9d38803f0532bca5313191f5"
+},
+{
+"id": "xg_000281",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bd7306ca520761316cef58718e244903ae43b24a00bf0ee096551f3cbaf6ef28"
+},
+{
+"id": "xg_000282",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "84183e39a7f91725eda05802bb320aa9a3d5a8c88af4ca0af2fef8131437564c"
+},
+{
+"id": "xg_000283",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "72bf4afc499d3d34e1df724612fe234d45671f79abe4f50e0cb8654c6fc42d11"
+},
+{
+"id": "xg_000284",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8438a0facb1f4f1acc4eef1c6ed34ee4016474c717a790fde8a7463e0f401eaf"
+},
+{
+"id": "xg_000285",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6f8f2f585c67096bc968602a0192560b83d543dce7b9fd4092532d2db6113b16"
+},
+{
+"id": "xg_000286",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "809da89299d9a4795422391cb60b2df4e10025010e73038272fe58b5dad8bb48"
+},
+{
+"id": "xg_000287",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fe6ed8ae5fbdbc1e3d80e2e986f6f706332317d233d1ce41f44ab7515183b39a"
+},
+{
+"id": "xg_000288",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3a920032151ff6d3a3ffdbed7fa02b92cc67fee82020905838f0d35319141449"
+},
+{
+"id": "xg_000289",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000261",
+"sha256": "deb347430939c58c3e663d8d09007905a3cc2a599abdc05ab92229e29e31c181"
+},
+{
+"id": "xg_000290",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1c84a156e1fa1c9bf2f7fa202928d61c92fa916040578698cdc760a3c7d24773"
+},
+{
+"id": "xg_000291",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9dff448a9374c52e45c4dc2757d853162c63232d54a71c06950c5ff218a85c26"
+},
+{
+"id": "xg_000292",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "41891f38680134ec27dd1c8211b0ebf85911f2c70abbef84b7bab9994e3dcf68"
+},
+{
+"id": "xg_000293",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "25b694158ca6f58a588654ede12315bb3b3fd527d09ff0e55b1152fe17d53f0e"
+},
+{
+"id": "xg_000294",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5ba407b722667ca2d15353b2671c8816a48c0ad58383871149d087fa10b371cb"
+},
+{
+"id": "xg_000295",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d8af86cb9aaf950a547fbb8da9b4c5c45241179671debc710bd5db4b33ffae9c"
+},
+{
+"id": "xg_000296",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "564f51d1d50b7ac7262e320a0d0a23158cb70107979161fad981f30c9b0aa136"
+},
+{
+"id": "xg_000297",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "06d6179ad1817c6bce92704c7a34c11442d386cb6fe49f8e9b0f83a18c84ba1d"
+},
+{
+"id": "xg_000298",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "21f1668d90f822d6993b5517bacc444c2e11c56a6581bb7d630c44fff6053e1d"
+},
+{
+"id": "xg_000299",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b0c265a822e88d32e06fd4db9510a80299a0afa74593b0411e12e072af61de13"
+},
+{
+"id": "xg_000300",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7aeef49dc65c7fd415ef721b5a30100c4116455b7c5ff13bf16c8e601fa7d4e6"
+},
+{
+"id": "xg_000301",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b2bd6784a5e6a41b1e76ead37579f6424efb0f86d5884d70c3ddd5ef85ad7d13"
+},
+{
+"id": "xg_000302",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "10ed754508cc9b4591283d7b17d37859ae43e58ea701b102936a8fa70ec47aac"
+},
+{
+"id": "xg_000303",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000022",
+"sha256": "e27c9d54921cf333cfd4ba7cf7f7598725ea63ea012b40829e61c61640545ebc"
+},
+{
+"id": "xg_000304",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "02b35b112396c923ee7eaa9590502477d97d7238e56b8ca1fc806eb3a6651c8e"
+},
+{
+"id": "xg_000305",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7736a4a5fa0df1e3c190c2c0d785358f6f4d8a2371e513b2a1860454dffae90d"
+},
+{
+"id": "xg_000306",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9ad8b5afd788164c1822bbb967906332f4fa539c8c0b86bcdd4106918ad4400b"
+},
+{
+"id": "xg_000307",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f09379afd2140349bd7e82c1aaeeab9cc200fb0d4198b2c0867b05b8b44636b7"
+},
+{
+"id": "xg_000308",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ef7910f074334eda4f728009f411f69739bc9394087ca123c5c4fb600670b392"
+},
+{
+"id": "xg_000309",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "745e59e01a708c5069634be11dbc549b7eb7db111f6ad369561101ced8eca889"
+},
+{
+"id": "xg_000310",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0f8812ed66e689e73ef409d547f76fef18c4a3c9b3e1a5c37dfd2ad136088196"
+},
+{
+"id": "xg_000311",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c0614dab0150b8410e2db86f78bd0c6e3ca6a5106f6f1a040a424bf1e95be4f1"
+},
+{
+"id": "xg_000312",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8e367de88dcfa862ecf8f8927734e83adee54e5769fc9f4a681254d4575c3efd"
+},
+{
+"id": "xg_000313",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7e98e0590ca2e96ad03709da387955d56071d58b0c376332a5ffca0578b7766e"
+},
+{
+"id": "xg_000314",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "138cb097b9a18ecfc47a90d3cccf1dbe826641953244c5c016a2a1e246c82340"
+},
+{
+"id": "xg_000315",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6331a7c70dc2fe470bc0b08481cdb0f84a2fcd7bbdc5d1c53cf7ce708ddcd76b"
+},
+{
+"id": "xg_000316",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "79ce7da47e1289bc809bafe407cf5a2885f145428100a9cfa9b8fc203d8ffb5f"
+},
+{
+"id": "xg_000317",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "78f6a94dfc237fae22cac7ab6ae60b6a0a004c09a40a00519fc0c6496d1a5385"
+},
+{
+"id": "xg_000318",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4ad96db3fb7f2e7fe0bc2bbaadc98d447412d7ed5640d457b72010908891409a"
+},
+{
+"id": "xg_000319",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2c5d2b5e2b95b6bf2dbe272a9d1b32daeb5851bc04e89cade0b0649e954783f2"
+},
+{
+"id": "xg_000320",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a671f0cc21cc73ca7699995c99ccb1dc81727a1adca553bb65521d4ad621090a"
+},
+{
+"id": "xg_000321",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a7c6f66b3508fa47d8a8a8d834a6102fcad699126c76672733fe2946a1016322"
+},
+{
+"id": "xg_000322",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "423088dd97e578eac1c1aff03cd3a87c850d6969d6c5279734442c0d71764483"
+},
+{
+"id": "xg_000323",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "46165324e8599331c3092369c6393d58d562395c1307567cf72f3c44bd613e95"
+},
+{
+"id": "xg_000324",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9f54a1bc48de467f4865d075f4648831de60d86039186d2f044f08c95bb9047f"
+},
+{
+"id": "xg_000325",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d1c6dfc7d0e74ab3a9f45e5e31b66e43c8f51264ee4c6f11670c5a3f5222e697"
+},
+{
+"id": "xg_000326",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7e4a09a6aa2406a345ec84862a12b813e1459548f96d0d5cf97f7bb28c6b00e9"
+},
+{
+"id": "xg_000327",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "150c6eb5adaea7b10128be133a296c3d7b003cec466806fab5e51e17e2dbcf26"
+},
+{
+"id": "xg_000328",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "109a11650764a77ad679f5b46e8dbadb9ba3706696fe9b4b23d18663a67b8b4d"
+},
+{
+"id": "xg_000329",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "561f1025f9101ebb3b7a426c2eac5fd377898fc0243d8868c43307f8e2f217fc"
+},
+{
+"id": "xg_000330",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "63292b7dcf911e18e2a35113f0dc77810db595a32c0be8055f83d944839fef05"
+},
+{
+"id": "xg_000331",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0019b237f231b3d6729c474c22822c38c04d8b00ae8a0fe70fc89873785b6c00"
+},
+{
+"id": "xg_000332",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "051c41de928723fb975402922facaeff775487817710672f230f140c7f1683a5"
+},
+{
+"id": "xg_000333",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "94b26207c62e951c856cb894ea0499c7f562f6efcc51d22b581e463a3f61e50e"
+},
+{
+"id": "xg_000334",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000610",
+"sha256": "4ce0ab001f996e9a744409af63c0169ec7a2355c731cccc87ffe8144055de7da"
+},
+{
+"id": "xg_000335",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "71bb500d16d2e50a1cca18bee1b4b6a293641fdd8d6f96056f9266643a1b68cc"
+},
+{
+"id": "xg_000336",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5994cce015edc3d603b07f9ac50fb88d1ed282384f1fa8af87558a1fbc27c9d2"
+},
+{
+"id": "xg_000337",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000569",
+"sha256": "daa4523f0d05a21b24a04fab428fb646de4c163f341a188fa9979be3f850d9ad"
+},
+{
+"id": "xg_000338",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "96d6751a328134f11fd69118714c0ad5ec62f1811f2ebec15adaac0a22ce811d"
+},
+{
+"id": "xg_000339",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000740",
+"sha256": "fd7c2b05cfad7c6c26a17acd65f75a4ce60d2f8ce4adc7e223dd8fd2e494c8b0"
+},
+{
+"id": "xg_000340",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000855",
+"sha256": "2f0a2ac0d622ece74999932856e3b8f2c78b325f71f28ebb8054934c73a6fd05"
+},
+{
+"id": "xg_000341",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dc132b17136a41327f0f22a1aea8da67de1af2a6dac9057909a480708def8918"
+},
+{
+"id": "xg_000342",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ce1121c4d57285835280e2e5276e811ebc3290be431d8d398f4fba978c75cd94"
+},
+{
+"id": "xg_000343",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0c1a34be53a3b1e556bd6af8b7e575f1eb8b29e23cff99701b863d9bbf45eb89"
+},
+{
+"id": "xg_000344",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ec8bcb2f13f529b381c6803f1afc9b09a429e7d06f66db16e4eb949cb187379d"
+},
+{
+"id": "xg_000345",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "60df7d1ab1be9aa4419b64e3f9ba7a4bebb60ec629361a09dcf39e07d88c4e6e"
+},
+{
+"id": "xg_000346",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f1360832b4cde7617f05d7472f4ddcb05dcee094a3e5cdf4878ef43354735728"
+},
+{
+"id": "xg_000347",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b20719bbe80667b5a33fb68f3493a9585e4f624a40fee179608e384051a43a2d"
+},
+{
+"id": "xg_000348",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d64b4885b91204cb97b137cd7ae365e682ea16a63b01158a1c4bab47ada5bfa8"
+},
+{
+"id": "xg_000349",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f71e08d2a4e1563492c4fd566beb79fad24c14997c746a979214364e7f17f99d"
+},
+{
+"id": "xg_000350",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000590",
+"sha256": "c01f009dce38f4e2e464543f754fbdbb30bcf5e81f210605a8af5d647e9c1a0b"
+},
+{
+"id": "xg_000351",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "11a1992cbb92056f201d26574cf95ad8856b0793a43e47f6c6a82bf1a7e83da7"
+},
+{
+"id": "xg_000352",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b027f4f61729e7b19dd022ae5348ee912d4bf5c7d69744b28a36eb0894ef039a"
+},
+{
+"id": "xg_000353",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "be581f294206428f966f06b2e16738a02244ad0cd264136f9e6a2c3356c7633f"
+},
+{
+"id": "xg_000354",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "96cf00e0b7707c14a30e7681a64e1cfe3b28936e37f574bd56b9b5ee02a605f4"
+},
+{
+"id": "xg_000355",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3253937548928a4e498664995ca3e5476db118021409cbc1ff5e8feee79b3e64"
+},
+{
+"id": "xg_000356",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d7b09ac733eeb1aad1bd858fe570b127b2358e0d59a94a5d1b713aeaf30adf83"
+},
+{
+"id": "xg_000357",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "79dd0b34b1c511edb90f93f4e5b9511989f156929c118358364b27f4c107ca85"
+},
+{
+"id": "xg_000358",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "31f083af363204dbc35f448988cca511790b0c397afe4dfb16c40502ae01034b"
+},
+{
+"id": "xg_000359",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fb1be566d1e159fa362337f82a9bad79b87ccbd2050c83aa745ae26fcdd6f0f8"
+},
+{
+"id": "xg_000360",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "30028e6aadc06900994ff26813fb2c5251950e2584564062a17d0da7f01729e5"
+},
+{
+"id": "xg_000361",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000425",
+"sha256": "1154695433c035b747d6d2fb009a1ff10aa7b34a950aebae7789049e2aaedcc7"
+},
+{
+"id": "xg_000362",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000594",
+"sha256": "bdfd64689ae9b289665518aec4497741fdfd0424921504685241423b7a4a69c1"
+},
+{
+"id": "xg_000363",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "164f0fdb16bf1fb0a16d57cd253a9537c487835b28fff90856c35c4635ae59ec"
+},
+{
+"id": "xg_000364",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a29aaf1f06651ad96353f173689195eae620826af66e8773ef58f03681db19d9"
+},
+{
+"id": "xg_000365",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d4dcf2ac6c6e99dde85919ae95320a4ac56dfc5f43866a47293217326e9fb0e2"
+},
+{
+"id": "xg_000366",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c24659948044163155fb468433beb1e382f1a1babc62aabbf9c965a27a70d3a5"
+},
+{
+"id": "xg_000367",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c3460cee99dd3226fdfeffb886e66f9f6033ac457e266627213f01ec7d58846c"
+},
+{
+"id": "xg_000368",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9bd2e0dabe9632cb45d21e8ad4c942c5c3d40c44c711381d98e2aac8d0859f9d"
+},
+{
+"id": "xg_000369",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "798abe974ca5867cb9f5c80b9b6de184798a7621fc1ea2b94f02393c4ead357a"
+},
+{
+"id": "xg_000370",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "595742a244c691b0d72e11710a124595e0c24f06bb2de83a4ac5606f74f4bc37"
+},
+{
+"id": "xg_000371",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "54441c5b132e84ad22d4725afa6980c3eff78e0380eeda0a77c851ad1324c340"
+},
+{
+"id": "xg_000372",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "db793e2f6d37255650aeffaca515fc9cdfa7c2af86775a792057270981069689"
+},
+{
+"id": "xg_000373",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000076",
+"sha256": "d52ba951bcf087784bdd677f1335b5ce7e21b3d93bb14be5f67a2963ba2be54a"
+},
+{
+"id": "xg_000374",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "47001ac37c4b018280e1788aa01c45affec941a8a8c66cc2c2ba0a209f87e4cf"
+},
+{
+"id": "xg_000375",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "efcd2f1c89a523a1596b2a7e34a24ff617227c1191ae18ec132e3c2f6d9c450f"
+},
+{
+"id": "xg_000376",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d0e1b31acb6ea9a33f5f5b21fef0f4c17337847ea193d02ddea5846673dc0111"
+},
+{
+"id": "xg_000377",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6006c6daeffd9e7db88196bc6786fd7adb3dbdc1fe3b44537ec8f3073432f48c"
+},
+{
+"id": "xg_000378",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6d2c5deb5477fca6289b363aa24d4563e6f0d3238525835aa106fc86025908a7"
+},
+{
+"id": "xg_000379",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "428858060460c94e74020bfa6847aada33dfa459c342983ccb1107a924307d48"
+},
+{
+"id": "xg_000380",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "37404e20ba6f0c577e84cddd4777ca96cd332996224ba0fc16e8f46f7ac1df1c"
+},
+{
+"id": "xg_000381",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a5f24c2a8b3d4aeaf4d0e8fe51c0eb859a2f512209acb49d44504aee51df0deb"
+},
+{
+"id": "xg_000382",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0f49397d45165cff0926dd429fc7a69cec5575e06bec5a8586166f3db6485567"
+},
+{
+"id": "xg_000383",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fa794c763b83b01ff3c7e3f9f41249f6ac5f8bf0c25cb8d9fc6c1726dee21622"
+},
+{
+"id": "xg_000384",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0cfaa3703cd2b7f2b2a7ba1113152eae9d10281767ee1fb10a9b353a61812116"
+},
+{
+"id": "xg_000385",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bccf6f94e11aad6178ab33ca6ed44a3b0a8bc0d15ba77fa9c4a3544a8d9b37f9"
+},
+{
+"id": "xg_000386",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fa0c872efbe078be476468b0dd32f5b53945fe08128b4fca18d2c720e73fab76"
+},
+{
+"id": "xg_000387",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8888ef00a023b34451d4846e7534ad29bc4c2a567316517f42ce07ac337b4f71"
+},
+{
+"id": "xg_000388",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e3dbe46c5a44b8c0d93e0ba6320bcb9fe97f37f515b610e71588677ec2355a80"
+},
+{
+"id": "xg_000389",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000024",
+"sha256": "8f594cb8c58fd5d3c7035539af98fb02bd41fbf0849d5d500d598f7994fae922"
+},
+{
+"id": "xg_000390",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000731",
+"sha256": "4e1a0ff37ec68dc21efbf915abbab3e1231c02cf78f79ba6527b63e0ca00690e"
+},
+{
+"id": "xg_000391",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000057",
+"sha256": "82f3399bcaa4ed8312fb66999233eb20a0f9524dcbd46d097293db9bc83e0d73"
+},
+{
+"id": "xg_000392",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c8b4c1417c54f3a1a6ad3fdfd2900b2895047d2515656a719aed0557194aaa0f"
+},
+{
+"id": "xg_000393",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "584af98c6082869beb76d3b00ffc4df2962385546e5ec53a109a8d81ad930a5d"
+},
+{
+"id": "xg_000394",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dfe63661a4fb2e6f06dde71b76b16011a7a7ebb2a469a2a8442a153a8a089a31"
+},
+{
+"id": "xg_000395",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f4d0760fcb146922a09ca96e828ec411759a0c8eab8798552e114521d11e92ce"
+},
+{
+"id": "xg_000396",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6d400dc2b52cc8da024ebd925de98585710ca11dde715e51e55711cbe8e1de0b"
+},
+{
+"id": "xg_000397",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000474",
+"sha256": "5b5873f4e8480fb08ec4817c59a0f0f0211a5d04f78472bef6577755a2281c40"
+},
+{
+"id": "xg_000398",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "03f1416ffb426009f2df95fa2cad59727cd4c7a0f063c75d3b612e96285c2544"
+},
+{
+"id": "xg_000399",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5269cc760076b965464f6a64ab7f9c4b7ed181150145540d1bec91a6764e90fe"
+},
+{
+"id": "xg_000400",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c8edc2e90e90a92c85bce0cdf3ad9e437b8a61e8091b3ae35bfeb4e8db0eef9d"
+},
+{
+"id": "xg_000401",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9834a3c112c0524e2af650834dba89f735c9b87829f15dd2bbe6c9bd6a50554b"
+},
+{
+"id": "xg_000402",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "234fdb738d9c9661c2f69aebddfe9a3f6899694a6acc17941eb19fbf4b2e4c86"
+},
+{
+"id": "xg_000403",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "71ef5c463d222850337ba93698f23c7b6198778ea5dd5c9ff027176150272611"
+},
+{
+"id": "xg_000404",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3cf2a5d543968590ea27c447204b5d8c30e11c748d18cc18b34bdef305dbf330"
+},
+{
+"id": "xg_000405",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6c14e4d6e89be72b48c1c491a62e19db02bb7c010f374f971f62933774b90aac"
+},
+{
+"id": "xg_000406",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "930d32318a1bf025967318050272fd5505abfd906a44a2c7c0ab875051b9e97b"
+},
+{
+"id": "xg_000407",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e8be5aab7279d128ba4b36a552c3f78693aece1187e67666d59f98d30efd939e"
+},
+{
+"id": "xg_000408",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ac6f5ef07362cdf242d9fe8facbe42d113e451334269557c71caaedadbeec430"
+},
+{
+"id": "xg_000409",
+"split": "holdout",
+"nhom": "kho_ban_ngan",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e30f253c6ac9777b503cd6f8c9a9cd1a96e4f2a44667c6dc1262eb8763a7bf04"
+},
+{
+"id": "xg_000410",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000497",
+"sha256": "93688d33e0f48f002771e58ed971448d18337b2933d5440e2f8329ce1c42020e"
+},
+{
+"id": "xg_000411",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fcebb3d00f38e64ad316b3c43f0f03c464c100c8e16626537d4694b014c76458"
+},
+{
+"id": "xg_000412",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000665",
+"sha256": "81c7f11d8ee8cb81956af282d44ba07e221a85ebfef78853b972ff1adf041951"
+},
+{
+"id": "xg_000413",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "190abc97ba83b9c449f96d994e074d694b7cf01c6fb31d694bb70b7c7f9da71a"
+},
+{
+"id": "xg_000414",
+"split": "holdout",
+"nhom": "kho_so_nguyen_to",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "941179e9694d7446e0012faf4954c1feba5d71855c891d06153b5d177d53b22f"
+},
+{
+"id": "xg_000415",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c7059c35908128faaf781c34aad21d42dd6062aed08aa3b0512a06c9a291fec9"
+},
+{
+"id": "xg_000416",
+"split": "holdout",
+"nhom": "kho_so_nguyen_to",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d847c945d82af4b0c3a1bee89c6d7b066e4c1898ccf59d3c989e09bd5e542e19"
+},
+{
+"id": "xg_000417",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2758321a57d0a5a38279f459e95b6431074d56ba5a1b3790a357040424d36167"
+},
+{
+"id": "xg_000418",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d811990126e1e34158fc11c7a1bc3298355ff40431e0894a08ba40ffb5e95ddd"
+},
+{
+"id": "xg_000419",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000516",
+"sha256": "9c35c55784ef167224cae954c20fa665a12e16a6e41d72f0c4ed705cf46d9d22"
+},
+{
+"id": "xg_000420",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000766",
+"sha256": "2853520c2accbd6da7f2327959b4fb54bb8d0fd80fe964d8e2949e2e52389dfd"
+},
+{
+"id": "xg_000421",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0151dc4fdaf06ff1c10be6e98a99438f7cd626135f47104cc44cdc615425520c"
+},
+{
+"id": "xg_000422",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "87102929aadada0a31ff039ff55bd6d77eaf73faefab408e2013bfe95661efe8"
+},
+{
+"id": "xg_000423",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "62e6708ae45557a00ef0f6a20c8a2a1bb75c05670be0e8a7b628fd106eb4f524"
+},
+{
+"id": "xg_000424",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000045",
+"sha256": "6b3c3910fd20f7f7149bc90817dca29e9ef1e256b34cd3e3a5c6b981ee44e9cf"
+},
+{
+"id": "xg_000425",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000735",
+"sha256": "b34bd58f3dbfe96c87be9731af1f8c1e0a01ee7c53250942ff237b725dbee695"
+},
+{
+"id": "xg_000426",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bd094d5611b345c84806dd7f654e95b2ad7e3df0684b41091eada7ec3b9a3e41"
+},
+{
+"id": "xg_000427",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6d900fe810d9fd88ddf59baa124d6af595478105999d945fe72801ae6c1ea130"
+},
+{
+"id": "xg_000428",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a61fb8d26c2aa3a2b699a4c00a9a582665fa4d1fb7974b3ce3eca269ab5eb9db"
+},
+{
+"id": "xg_000429",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "436a8c76fabd93c4fd24c17ee651561fb84499d7bc12cf769557b0f292d41fe6"
+},
+{
+"id": "xg_000430",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e85bb4d3469c5b032e44e941c9b841d7c8d1cc8235562c508530510328f085a1"
+},
+{
+"id": "xg_000431",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4ca527e0170ca0f5b6bc5cbc6753618e690d08a19b2771124c2c6934baeb8642"
+},
+{
+"id": "xg_000432",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ff1150c94f4ad01812db46af626c2bcc3a90910c0d704f9fd6f5d28586d2c2af"
+},
+{
+"id": "xg_000433",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9bdd8b145143466e5f41b46dfa66bb578a541ba188db6ec41da9c6bba698d100"
+},
+{
+"id": "xg_000434",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "131116216f66aad7a31b6b7b5eabbc5fd6ff5e81d3f8a38df849853c26d9d31f"
+},
+{
+"id": "xg_000435",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d764a8f74b3d23cd1a45f3f99860012e2c22a3224a52378564fa8e732507efa9"
+},
+{
+"id": "xg_000436",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "235f83b18d479384904a0b7097660addac8c9f3bf5d071a3ba91ceb9f1c51bbb"
+},
+{
+"id": "xg_000437",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2b8d1cf4cf4da0d3e491a403c2a4dc699ed630769c8fd8589663b18c4582221c"
+},
+{
+"id": "xg_000438",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4c3cb404f317344b759a751f2f308241cc65f8a2efb3124a6edc1dbea8212bb7"
+},
+{
+"id": "xg_000439",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1d615572c5b8bb0a791de289e65d761ab0ef58be821afea4b3925af29a4edf42"
+},
+{
+"id": "xg_000440",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c31380759651f91955939c56a94ad4497c63cb9e3bad0e4de540c372105544c0"
+},
+{
+"id": "xg_000441",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2a40cecc511997afd248a3a18f63dd7a54ef6c34680a051b545ecda500938d26"
+},
+{
+"id": "xg_000442",
+"split": "holdout",
+"nhom": "kho_ban_ngan",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2610ab456e4c586a14a4a2f55ed98dcdaf179ba5e087f90494fff29996324723"
+},
+{
+"id": "xg_000443",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a557b14f2a911400278dae1e64af609c48412a744f1fb346baedd5834f11ae15"
+},
+{
+"id": "xg_000444",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7d0673b6d0b9083edacc685314a1309eb375a78ac92b7c1ae9b193e8ea017600"
+},
+{
+"id": "xg_000445",
+"split": "val",
+"nhom": "kho_so_nguyen_to",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c87070cdfbcd0b2d1e758211ce723dda9d48d3db069034fcfe99a3121a2b69b6"
+},
+{
+"id": "xg_000446",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000062",
+"sha256": "b57cf72f57ee9e0fba75cbc7b61a18421e4a3f819253c9236f304c090dc3a00a"
+},
+{
+"id": "xg_000447",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "44566e7922edeb33c4bcc7b64afc27d159879961b1cb20e1165fd6286f36fa97"
+},
+{
+"id": "xg_000448",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "99a183164553c67ca4561119fa974e22f95a9363143cda59e972c66561888f44"
+},
+{
+"id": "xg_000449",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b66ba9a2dff7d4f7e5a3d7473439653713ae4ef9a4a05a7cae9785505ddd2512"
+},
+{
+"id": "xg_000450",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000225",
+"sha256": "2a888c14d695fa56ad7f15382b079305497b05e6446793d57e9c12a8943518a6"
+},
+{
+"id": "xg_000451",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eb6df18de0b001cbe57ed164dd5a0fd8e1fe5009ddcd60a96efb7e773c677491"
+},
+{
+"id": "xg_000452",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "da11cff3bcb5f50f023fe53b5b17a8ce4b30314dd7ad581a8f5f425986dccf88"
+},
+{
+"id": "xg_000453",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7bd45533ba5cfb82a245bb9918d0e3bd45a1dd5e4f9825e8a49f907c3e5956cf"
+},
+{
+"id": "xg_000454",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f5fa4eb6ba06fdb240ee1bfb1d6b375b343bb27128722ef62ad3a78e10b8b6bf"
+},
+{
+"id": "xg_000455",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "376f6d9d9dc40c0d44773494c1fd5f44a4d08cc900432407795c0f6e91b534a0"
+},
+{
+"id": "xg_000456",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "97005ef2fa543fa2ebee223641d0db91d3de7c30de7202d013ed216b833759d1"
+},
+{
+"id": "xg_000457",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1a69ba4a19a0667280b5707054d97b29dc55a51b8ae9fdf2f2366bc9c61d00d0"
+},
+{
+"id": "xg_000458",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2598a28bd233f58f1e13620ed67ec0aca7f54504122c733ad99f7be768e79e6b"
+},
+{
+"id": "xg_000459",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "085b1bf30d57bacfe82f0e2d739031256e75b94cffe03afd3cdbd31f5b173573"
+},
+{
+"id": "xg_000460",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5e9e0743e074ba13b79e912302428300fcd8f097d5addd660b095cbfc108c205"
+},
+{
+"id": "xg_000461",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000297",
+"sha256": "0b9044541cc5bd020970424ee43c60a1d4d731ee0073d3963de91a091c8af7f1"
+},
+{
+"id": "xg_000462",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f27239e138b2e1c30c719af1ae838b59062b56a16b25d42b2bd29f6396cf5385"
+},
+{
+"id": "xg_000463",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d58a4ce290b113fb1dabc6842fe671995cf4fae117c8813b6c4ec7ede1f2c195"
+},
+{
+"id": "xg_000464",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d191cb5fbebd74561d8ddc4aad83f2e450855b1699267120004c9987239296a1"
+},
+{
+"id": "xg_000465",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "19febb991557766c8be239dcc2c35f1fead35a2fe9dc02fe99483c1d64590a3f"
+},
+{
+"id": "xg_000466",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "24a0445597e1c713afb19b6692031e678156f2e9965954e36a239c99145c48ed"
+},
+{
+"id": "xg_000467",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1546d54c7cd36ab50439f00d399524b95a9c4025ba3415fc6e71a04c7c89e417"
+},
+{
+"id": "xg_000468",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000726",
+"sha256": "a1993bbdd42a9ce037bb0f3a493898bb8ab8e161b0f23141b1f93cbdbafb2a50"
+},
+{
+"id": "xg_000469",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "586410bc36b3188f74513307ce3cdba441651c5f5dc8745365b01888b8ceb95e"
+},
+{
+"id": "xg_000470",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "46d60b5003d1f87c1ffc0aa382553f8c83559b72d6241d7fd0b330bd4af18052"
+},
+{
+"id": "xg_000471",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "44aaf1144988ba889dcbf3c79e25b9c5e6c6356e28fb38cf189a16821d853c90"
+},
+{
+"id": "xg_000472",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4b29075e237c1fae198967f70e9f7c2f00f74a384a1d4c7c157d4c8f01caa50d"
+},
+{
+"id": "xg_000473",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "adeaf99bfc3849c3642cb6ae957d37d9869e5e8ecaabf6be7b78f04f0c6fb3a6"
+},
+{
+"id": "xg_000474",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bb387e049e081b34f53790e4aa4613fd78a3184a2cfb38409950cb0cb95b669b"
+},
+{
+"id": "xg_000475",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "601536ba019a1e6a3308f823242bbb85b2bd44d0d9eae4b78e5dd7e0e2380c4d"
+},
+{
+"id": "xg_000476",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "13b45fb6b86135d1882fb7b08d72ee5f27adc52156cf7f8ca4a518db0615ae41"
+},
+{
+"id": "xg_000477",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0c1a75e6c07d9b3022f6ab63edbdfe0883350d44cb3260b87776a97c6c245209"
+},
+{
+"id": "xg_000478",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ca804e5e665761982d721b5ff9784f28dd30e35d143de4cf4418d30fc05ec010"
+},
+{
+"id": "xg_000479",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "abf07b92127e3f0a267382278eecc4d90c9b3311d52fa4613561e681f864b6d2"
+},
+{
+"id": "xg_000480",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bedff6361b1e61438c0e648e1e17b89ac960b0aed5803c683e82fd22127f1b53"
+},
+{
+"id": "xg_000481",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d11d32b376a207acd306f5723f328eb3024ae99bad29cb961c6d85083f4c511f"
+},
+{
+"id": "xg_000482",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000769",
+"sha256": "66d67f05872d419291a2a697fd8a8f57bb6a6355e2b52654151aca80259ad8b5"
+},
+{
+"id": "xg_000483",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000254",
+"sha256": "a5f8a90c03a1a213300b571f2ad4556aae09f72cf204b3356c0a684f8c89ecd5"
+},
+{
+"id": "xg_000484",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "938d69166b8ab4d59029e17c0bfe26f32b084161a7afa3729ba1faf449e9274a"
+},
+{
+"id": "xg_000485",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8e8636b3f96e8e21ccf4c04c8bf54d693583c3c4ecb5e25b6a1f776b0b7e49a1"
+},
+{
+"id": "xg_000486",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000073",
+"sha256": "8e0a8903456637335a6bb69642ff2644a3a9ec6b7250265165dc853554eae269"
+},
+{
+"id": "xg_000487",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4b14a845c135f54b50e974565eeab75acb7ca3669538ec3980e5bce267446689"
+},
+{
+"id": "xg_000488",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "088fa6a057b158340ed4577db0c99bead97001bcaa29280237a8985348ebf534"
+},
+{
+"id": "xg_000489",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "06d8102a31487c9d362325a304a17a10faf794c2f02b944b948b35efc3d73e64"
+},
+{
+"id": "xg_000490",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e7edbb9a7f5d9c02cb102ad50ac6613f0b1626192fe355b080d634f9bb850eb4"
+},
+{
+"id": "xg_000491",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8110155e808c6a6696c2d83a9625d306e82088338e41ab0ba00d99172ca86277"
+},
+{
+"id": "xg_000492",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4bc43e28d323bbd96d991ad95987ce5321a01b8ada59a6a4912622837aa037eb"
+},
+{
+"id": "xg_000493",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0a59e7906cec541e7e67ecc7c5dc21b62d5970b7c916b2666b4fa6d17604e672"
+},
+{
+"id": "xg_000494",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5ba1e4e582427ed58a5461df6fea283f149dd9f472a5c60d38126eef0480d0d6"
+},
+{
+"id": "xg_000495",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bdca52582597354ba4789b39bea0102c9348da278b63f5523a3de04b8b30bb48"
+},
+{
+"id": "xg_000496",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "77cbcc3117c7d6d0cd8b3473ada4c4ab1a5a1a5ef55a426a20cd0b83e32d154f"
+},
+{
+"id": "xg_000497",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c7f2c36f8490f8c5c1448b69e0c7ef34c7d0438dc29569b4f9e5c2e7164000ba"
+},
+{
+"id": "xg_000498",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "56ad4cf9213a994a21f15e780705a6f1d3115f1803844a6aa1b2b3798cb1ac1a"
+},
+{
+"id": "xg_000499",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000443",
+"sha256": "49c4bcf092dc6c14022c3ec023a67808bfbe5b3d86e95f3c5e8b17ae6fa9d047"
+},
+{
+"id": "xg_000500",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a6da0312db17d0c9c6102a4924a6ee2588995d1644041f31c572db47e60db6f5"
+},
+{
+"id": "xg_000501",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4dedf86d8fe5b7387503f659b4c06df7fb2c21ed8a16679575102c1d02b7e92d"
+},
+{
+"id": "xg_000502",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eafa6c5da77ba9fcb65780c67d42b8980114f7f36c53f86958f9ab0bf3342c2c"
+},
+{
+"id": "xg_000503",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "58c95db3de1875887df992721b0794d3cb62a677ac3ab463493071e329942016"
+},
+{
+"id": "xg_000504",
+"split": "val",
+"nhom": "kho_co_vai_cai",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e5e9b18322bd16a099f82ee08137f1ecd45c88d9891b177b7ce621c5c0d09d6f"
+},
+{
+"id": "xg_000505",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000416",
+"sha256": "f67862c3a3323b44d7fdee5f48cd067d17710b47cb42069edca5984924234830"
+},
+{
+"id": "xg_000506",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b74a9956b638afd4d6b71b5961ac554f7c4cbae2dc0248c53bab9fd4c6fb5b47"
+},
+{
+"id": "xg_000507",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d8abe2b9780626ed9f52c6ff5794181ecab5c0cdded1ee8acb72f3c53f3b972b"
+},
+{
+"id": "xg_000508",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000430",
+"sha256": "444baa4db668eb3484381e80a13bbcb763bf849862d57cb832c1ff8bd12ec310"
+},
+{
+"id": "xg_000509",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9be68e40579016a93523f165ab6529621b5f70b0b0980db613fb6e70543346ae"
+},
+{
+"id": "xg_000510",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3a3133a7d43ef16f2bddfb47f44d745d3a7662dbc981830657e913cda70897e5"
+},
+{
+"id": "xg_000511",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e493befe429a211287417ffe8a0462299d344ae862ab5b59f9652b91f8a1951b"
+},
+{
+"id": "xg_000512",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "add0daf9c53b68852a74038659c48130314ce09405a0ff2fa4e7a64143209b24"
+},
+{
+"id": "xg_000513",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4f34068980bb15601fe7a5794c5c79d8b0f23a75c5d2a41c52c1306304f89d55"
+},
+{
+"id": "xg_000514",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "caf66be9476bf94140e5ecef4ec8def1d67874d3bbe382f1f9e0bd5699eb45a0"
+},
+{
+"id": "xg_000515",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cc6f898f611979bf9a45a5454ff4f141829587bfc3929253a99866094db442ee"
+},
+{
+"id": "xg_000516",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "734292ed45cc0a9b9279c8df7efe39397de221c862befa2903e69c0c9307e5df"
+},
+{
+"id": "xg_000517",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4a90660cbeb245bdf3eecc57be91e89c6bdc46f980490ac10df80ea5265bba08"
+},
+{
+"id": "xg_000518",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f977760776432350d3b389d4eea5abfc9fdd09ecbddea7c4d475ced5a2f6de54"
+},
+{
+"id": "xg_000519",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "10b827c2aeece3065aebdb93f1cefc1974eec10f70a980c0b6b2f9561524a906"
+},
+{
+"id": "xg_000520",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "24dc2332a2354ee35115d79e7337770f3d2cca9e608cd1668f10eff32284f4d8"
+},
+{
+"id": "xg_000521",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "899f2590a4a9abbca1c83c63d9434766d0083f43ebfe16a46700e676e4d2cd03"
+},
+{
+"id": "xg_000522",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7f61fd5b3607acd2da33428f6293a1630eaa65beccda8aa22c8292ddb9cea2a5"
+},
+{
+"id": "xg_000523",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6dbaf603d1d6078a822e8e7cfeb3c2274af5dab0689a4a24ff2fa2e6e69ee71e"
+},
+{
+"id": "xg_000524",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2aa2dd4ea8c0634e4883dcc28cceb6782ef539158c936a82ff22bb917203eee5"
+},
+{
+"id": "xg_000525",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "de5637c53169134ffe4cf42a5914e2f5aee9aa13dc746ec2ddfd282c21acc5a7"
+},
+{
+"id": "xg_000526",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "14f4297b2a7d3a59593c066acfb51b0ee13fcc1433e740bb6903a8944668708f"
+},
+{
+"id": "xg_000527",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "77aaf6e8c6cbdf38f35d6dcc2458b2d62a2193b8514ecfbdc9aeb5852658e3a8"
+},
+{
+"id": "xg_000528",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000000",
+"sha256": "26f9e6bef29e33b7ce071ab672076b1970997b129685c8b24fe0aacdd6a25a5f"
+},
+{
+"id": "xg_000529",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9bc4d5d227ad4bebff5399227339c63402f254c25e687e416c8467518913d7bc"
+},
+{
+"id": "xg_000530",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c515faebbf304ed35705de7c437c10ceb316ad54d96d4971175e334d92c49e30"
+},
+{
+"id": "xg_000531",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8412cbd57b934bf315dfae976ba70b55ec4ee39eaaad93486a940426e1efbc80"
+},
+{
+"id": "xg_000532",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1450153efa93372c8c8f988e92584dafbd9ece25ab15518b1fe56fbb20dcb4cf"
+},
+{
+"id": "xg_000533",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3e9bd6c3a77c989cc251c5c3cee28c35e0aa46429a85566cfd8c17bad164d259"
+},
+{
+"id": "xg_000534",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "061bdbf9c2000f398545f7ccea393a21e79ceb0c3e7d8712030b25f2aabb1a79"
+},
+{
+"id": "xg_000535",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7adaceb5b141bd33526f594396496de52b772227dd80a657c0e58f83821f0f1c"
+},
+{
+"id": "xg_000536",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "37223e4a88780b2265e1c1075d398b9f40e7aeb24b37814a8233577cd6ab2e80"
+},
+{
+"id": "xg_000537",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5d6c599738e08a39615c53c9b7e5f82e38baddf0760caab230102a0f31dbc1b0"
+},
+{
+"id": "xg_000538",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "10e46dfbbbda3b540fc0b4631c1957998ea6fbae19501b1118b28447f6074437"
+},
+{
+"id": "xg_000539",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dc611d4ce76727b9f43060f36beabe3cb8698fc15d2ebc80dbba7a74a7fc4058"
+},
+{
+"id": "xg_000540",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000145",
+"sha256": "0532b49ded82db00cf9076eb40871873b0c099c2fb05a87a35051420c45ca0bc"
+},
+{
+"id": "xg_000541",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a2857d259f31e277c74be89a5404768d6672dc489bc2985c663207d666f907fe"
+},
+{
+"id": "xg_000542",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "69c4cfd6ad95de65c2feb0813683bb6c8f68badd31f27ea23b223aa7f3ade9ec"
+},
+{
+"id": "xg_000543",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0cce4a30256aab0610271ef70ec1eed4f5e0496c0a219f4e29ca567f9a0aaf5c"
+},
+{
+"id": "xg_000544",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8d613e6c533801b21d777ef9c26029793ddb8ed94b163504e35578c4033a5e1b"
+},
+{
+"id": "xg_000545",
+"split": "val",
+"nhom": "kho_ban_ngan",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "56cc68f34257b212dabad701800d1af098f46e45b3d0e2669545fdfb4966547d"
+},
+{
+"id": "xg_000546",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "38f491329eafe35086d13ce987d46050bd4826ea35de3246688805e5efe058f5"
+},
+{
+"id": "xg_000547",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "53139452b3226ce7654cca6d4f541dc42fb7f5c425eb933e976072a99ef15132"
+},
+{
+"id": "xg_000548",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "02cc38316e54a4fb475673a338185154b95e6d28e1a210bf430072ee65f35701"
+},
+{
+"id": "xg_000549",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "56813a0b7f8eb45a2864c7108c8fa189e1e421a4fc13c56e61c867be9ed47006"
+},
+{
+"id": "xg_000550",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c6688dd4a3bc047922626368c3b4d63909715ffda79117f0cdd9b179bac97a60"
+},
+{
+"id": "xg_000551",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6d73326708667d9b47c9b81cd8b07ff30deb513b30e1d1933f83872d24030618"
+},
+{
+"id": "xg_000552",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fa3318292abc0ad398ffc0ab66441881d0779b08cb0006de58da624d45be2baf"
+},
+{
+"id": "xg_000553",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3855dc376ccb9a3d9e72e2a94b9cc0e552258515a7965ab2cc3353687241bf26"
+},
+{
+"id": "xg_000554",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b03679eeb7d55e0f5c606ac665517294082952cf2a347829a1f0b50782d372dc"
+},
+{
+"id": "xg_000555",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "90cef8b94115b2d6d94a89a0449784724114b8fe16669c1194fd353eb2093706"
+},
+{
+"id": "xg_000556",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7600eee81a051b638ad5943bc6eec5e061126014b9231bd0ea996b65e8e23780"
+},
+{
+"id": "xg_000557",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6534a9dfe2de2f3f2f7bdfa3406069f086ffb6dd5f6477e6e6444f05925bb1a3"
+},
+{
+"id": "xg_000558",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4701b6930e01c553c13c674e3702688e1e51749e44336ab3437a2e89f3145a01"
+},
+{
+"id": "xg_000559",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9e45fa9040bb05ad175599f68c2a7376611b94a4c2bee18f91dd45f769faa7a0"
+},
+{
+"id": "xg_000560",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ebd9311b50ee0572d63618b39eefcb007c7242c949f44aac7e30f10cdf9d75f0"
+},
+{
+"id": "xg_000561",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "105c805fbbfb39ea035aa2d9fcca9cbdd80b9f53dfa4cda99d5d1e5f904fdd6b"
+},
+{
+"id": "xg_000562",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b3d8ecc8b47ba5073b87d4576a324c549d2206c6cfc9af7306eb73bfd6164b7b"
+},
+{
+"id": "xg_000563",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cf995da42ad88ba0123fe38553cf96f8bf51a695118f04a50a14981d291c16cb"
+},
+{
+"id": "xg_000564",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fb394dc177cdfe8848369013c64ad10b0dda828f4616861c852f8841037a98cc"
+},
+{
+"id": "xg_000565",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9a38c62c8258b9e6ca5b56cac0519c5ba4c029a72b0bfe7c0d85a45ccc88a315"
+},
+{
+"id": "xg_000566",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "09d35c8e645cf4843a68c66ad69e515d5c50919282c3db747632539a787647be"
+},
+{
+"id": "xg_000567",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e1f4ad950b627495184b78df564532f632e4e1e3e6c295d829753e4fe324ef34"
+},
+{
+"id": "xg_000568",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "98ca8e268768d98a640c669cebc2e247bdacdb3275b1892003935bf304d0d314"
+},
+{
+"id": "xg_000569",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "77742634d04d2f45966b0275bf3e0b3df43059d45f21050c7dfbfa616671aa39"
+},
+{
+"id": "xg_000570",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "65ac26e4f0b9c062c7803693e4924688ae29c1bc3114ce52c6ff623bde74db6a"
+},
+{
+"id": "xg_000571",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "910b1bcd9ea2e1f7ba121061172a7f0c9da131a6df5c545cdae6888741450765"
+},
+{
+"id": "xg_000572",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "49af6347f96b6969f29ec4fd29da452ae31cab3f678e5d603f03dbeb546d9eff"
+},
+{
+"id": "xg_000573",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fec577b12cd3b9c402b65bc32c03d6c1a8a14c606edb0c890658a403f4396bd0"
+},
+{
+"id": "xg_000574",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d2902ff4edc52160b4ebff83136f0792b81b98276eff2ae6097a1211179d0143"
+},
+{
+"id": "xg_000575",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "45f7386f0c8e8fd7c8d6b595f8a6e135332e750a18353130408c55e39a114b26"
+},
+{
+"id": "xg_000576",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9a023b8320f6006c205f1068b344f7bfe8d174f1befd2dfffa7e6a177727c35a"
+},
+{
+"id": "xg_000577",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4637c54c33b82c1fa8cda637e406b2aa4a9b38d200fe2259ed4fb19f460e4e09"
+},
+{
+"id": "xg_000578",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000332",
+"sha256": "f841aef59a1b93d13f58dc84c0e08eb67ac08ffd2a3018f46bca63a70d87b678"
+},
+{
+"id": "xg_000579",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a64701b10775640384425084eb835fe8cbe6899dd133cdcdc55a4062b1c88cfb"
+},
+{
+"id": "xg_000580",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "15a2ff46f9456356648e196dfe6d097ef1c61604b33b2e087444790b5f297c44"
+},
+{
+"id": "xg_000581",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000412",
+"sha256": "0245aaf8316c261bb11ad736915881f54cf3001c65487200444a76b4023ebd56"
+},
+{
+"id": "xg_000582",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "36e2abc4ab5b8649d47394f1deb602f109683919ca5fb7670ec9be93233437f5"
+},
+{
+"id": "xg_000583",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "02c53b0aa3b64113b2efa46895d1b437eed83cdda999e65c1631be2ab404aaf1"
+},
+{
+"id": "xg_000584",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cc776e3970cb8bd387cc70d2741ae715d8837a5d6a801d79dff156d534d3e4d0"
+},
+{
+"id": "xg_000585",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "28842a2843607c62e05df76c2226f98f361f7c160d84ce0c4d072826a1d22f87"
+},
+{
+"id": "xg_000586",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "307d24f43977ee0d01ad2f57a615e947b0901211bfcd7778a1c9037cc985c1ad"
+},
+{
+"id": "xg_000587",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9eb327ace5d1839130d3f216260eef3ffb9ccbd28b039131e5f1dbc9c4ff8dbf"
+},
+{
+"id": "xg_000588",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2d96f8f237d3bec16985158df0330bbf5652e5e22e142feb5ec5f8bcd758b983"
+},
+{
+"id": "xg_000589",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "badab209b999d1aba871cc64caa6a474243af71ffcc990bb3f4f988454fe8877"
+},
+{
+"id": "xg_000590",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cc6b26bbf9f9ffded0f38e1efd18f80672a68a28a3f3bfecc43986e43dc9295b"
+},
+{
+"id": "xg_000591",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c26da8920456922fd437a00b16f7850f2eb2fe0a395ab6d1f445bf0b4ba128d5"
+},
+{
+"id": "xg_000592",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000965",
+"sha256": "89c7b5e2a785e651061a3262e9a55ad7f0d441fa86969e18e016bddbaef05366"
+},
+{
+"id": "xg_000593",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bf6cb80335bf17828a7678c3051b702817f8fb8d4d1ffe8375d954fa0f59150b"
+},
+{
+"id": "xg_000594",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2a79ed2ca09104e0f7cc80d62cbffae7f1bbb7306335d2ffca828420b09a741b"
+},
+{
+"id": "xg_000595",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b979be655a7d28dc0aa47c8cf710067fb576a5f55e3f57e09d91c95f5aaf6db2"
+},
+{
+"id": "xg_000596",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000722",
+"sha256": "d1ddadc1bcbbd948280449ab8d855382e95666b78aab468b9dbe2e0264e1322c"
+},
+{
+"id": "xg_000597",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e3e2a48ee48cd8f21b552dca2c625a97aaf5037c74c06689dc072bbd93b67cb1"
+},
+{
+"id": "xg_000598",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000342",
+"sha256": "27978ca8df941390b08598a9070185478141ab2529f0801ebc69ea24d033d527"
+},
+{
+"id": "xg_000599",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eff305b1de49c18f108ef252a99ac955f6d3034dd4d3b8adf165652680f0ec03"
+},
+{
+"id": "xg_000600",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4783dceaaf7c8870885ad307d511522412352ba51d95bcb911c993b3b8ebe013"
+},
+{
+"id": "xg_000601",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b13a836292cce26be877107dfa09e32a39b3fe9a4939eec53c3285e43d44fcb0"
+},
+{
+"id": "xg_000602",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "225f0e5a970524f03684ca36b2ee7b5c555d12a6b7df0009d7db116258a08a89"
+},
+{
+"id": "xg_000603",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000341",
+"sha256": "8b743db7522d21ff5787d3102addd34ffb9361877cbbe742235fd49cdaf03089"
+},
+{
+"id": "xg_000604",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6530b3ca46e9ba4da7b62c6533c0d2490d1c582786d81b5b3b6488a48d2b0765"
+},
+{
+"id": "xg_000605",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cd590cbca601aacfeceb98b482d0958a9daf2a65c3d564288785510fdd992956"
+},
+{
+"id": "xg_000606",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f7accfe88acb3e43f5418d6d7cdaf7db1e716160fe4b9b762e37cff9714dba41"
+},
+{
+"id": "xg_000607",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000563",
+"sha256": "805926ec9e98bc67c48f6decade3b04e65ec561a67dfb1061b52e62903d27f97"
+},
+{
+"id": "xg_000608",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "effec648a21d5ebbb21400f2b3a871c0f67438c496fe951dd06f03dbd6a38a8d"
+},
+{
+"id": "xg_000609",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "656fec1b5d8031bfc10d0816af3f78cadf19d36acbe152b4076303b902369def"
+},
+{
+"id": "xg_000610",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4fc0ae232781d3c0c0e8b0b2fb5d072a00768045e976d3d86d0ca6ffe0ea274f"
+},
+{
+"id": "xg_000611",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8ee4c8d60a0909919948001a6ef03f9abfb98acbf00f6c1fa99ac920262a8506"
+},
+{
+"id": "xg_000612",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bc3bbe645c2441c45837bbdcfd0c02ee8ce7b2675291e7de4fed3be146a041aa"
+},
+{
+"id": "xg_000613",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000183",
+"sha256": "d6815df4cf8cb0cf3a6c637f027708660232d861ebc9832304087ba33b3e39e4"
+},
+{
+"id": "xg_000614",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5b9bcba6774fc743bc8822fecdce4db615636cfc730b2ce99ec02d8a433b4cd0"
+},
+{
+"id": "xg_000615",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000313",
+"sha256": "1253d71d7cbf351eeee5e59f2003816a34f1af9e30b21663b4d9cee32f79cd60"
+},
+{
+"id": "xg_000616",
+"split": "holdout",
+"nhom": "kho_co12",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "36e5d8fdab3f4c4f9391d6f02c8ad3905ffefe2b7792a8c224c0f3eb78db51a4"
+},
+{
+"id": "xg_000617",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000548",
+"sha256": "af48cb915c2726d420edd6f095c72677fbd8548d3cb5b7026d8df93b4a7d90af"
+},
+{
+"id": "xg_000618",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000948",
+"sha256": "75536cff711395e0bbb8a1092e9077022995f458a085781630c74e8b0956a01a"
+},
+{
+"id": "xg_000619",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9aa29e0eac641d6b8c7f2350a08775a5d3617ca1009b4ed673e7eb5561a49cff"
+},
+{
+"id": "xg_000620",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e55665f91f4b617aee680c03df7ba7749e66023b76ea0e324ea81269932db8af"
+},
+{
+"id": "xg_000621",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b21b7faef75fb0b192493df432fb35913c24847a390b24ecbe50e7f7e3190406"
+},
+{
+"id": "xg_000622",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "33ce23d15a9a5e97919d7618cb0177c180ace16728d651e1c17a830bb4733971"
+},
+{
+"id": "xg_000623",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8d29719ff0d55ed71b4ee13cab35c0b152de681b62a2b91b088f6e39ce989b1b"
+},
+{
+"id": "xg_000624",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1308f133474df32824fe0e7845d2bc1357eb1aaab83cb49bc4bcc28f8bb971b1"
+},
+{
+"id": "xg_000625",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "de455ed19fe43ce0307cb94c771e23ec51bac8497cfe4dffffb4d605a1f40207"
+},
+{
+"id": "xg_000626",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000029",
+"sha256": "2cd0041fc47245af9e56d2921206b97b9f74cf76daf812d240b60248640326c6"
+},
+{
+"id": "xg_000627",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000467",
+"sha256": "cc2296f04bc681f3f5c7506108b92c6b2578b4e80ae4fe8f04d95b5584a31af2"
+},
+{
+"id": "xg_000628",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c9e47057dedb107c5d6dc974d2266b4c7ad08c9f26a32ddac11f0a032a519fc3"
+},
+{
+"id": "xg_000629",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ab941f7d35d9ab93d19749caf65f8c7df1f215a8e8721dcf8d1734333cbb7805"
+},
+{
+"id": "xg_000630",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b78baa67e2344c5fc3f3e65f004191e9b4baa3b50255b0bb844c958d865cab31"
+},
+{
+"id": "xg_000631",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7bb5070288719ba1c68fef16e0f6cb3a55f44d71b3bae5d6b9cdd07bdf9a9706"
+},
+{
+"id": "xg_000632",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9529eb729d8466f309214fa439b0b7d5da2c626809ed6999c3ca929c96bd54fe"
+},
+{
+"id": "xg_000633",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2de974536ed289f50dae87ac42209d6a9552c3cac44c1c6e4211566a2196e452"
+},
+{
+"id": "xg_000634",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b6ee99411740bb10632fe7fca35a2de5c0f38e54029a0e41458d6aa48607cacd"
+},
+{
+"id": "xg_000635",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2b2d136a16d6aebc76aa69585976a3db37e45a9a619b44e8350152af2d0c2fbc"
+},
+{
+"id": "xg_000636",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "afc9a137268cb3b459b1f64fb54ede289c91faebd85a8a22bfc9f5585d31f4e2"
+},
+{
+"id": "xg_000637",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8cf398d21936666e11eedc9f0fe8bf74bc650191c07c75bd4a5170a071322704"
+},
+{
+"id": "xg_000638",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000668",
+"sha256": "1691c49e6c374a3411bb98e3832f7645ce6255a7cf9851da176cd8564f72ccba"
+},
+{
+"id": "xg_000639",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f22ad6f1cdcb08f009793adf0f8dcd75b00eaf75fa4b2676e4a8cea766351530"
+},
+{
+"id": "xg_000640",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cfb8cc38d1e118f5e66447bd19a1b084de508f7625ce8b157356cde0eb4b36f5"
+},
+{
+"id": "xg_000641",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "af7030f6c1459fb43486651e109e18a27ba44a1a4d43f91ccba5184309c78db1"
+},
+{
+"id": "xg_000642",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000393",
+"sha256": "014d61c3a78c50299c4e70d76e4b9f6b8243e1f8b481acf2d9c987d9a55db364"
+},
+{
+"id": "xg_000643",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "923da3816f5a554f7333452e1cd86a20e235c3a14c11e5cea9fed254229b2a66"
+},
+{
+"id": "xg_000644",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "731b684fa2d2edc47d46f277c845b1cfc4f8fcbf967fda43f6177ee11c650fb5"
+},
+{
+"id": "xg_000645",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "728b758d9e894b5e821ea66a246309993579356d7e6b6fc32b86977bb8a77dd8"
+},
+{
+"id": "xg_000646",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1f573b93e3c749bb6140cdf7c840379bea833e5c28efddb8a9dc07e189000b33"
+},
+{
+"id": "xg_000647",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0e6beeea6a92cc2354da6da7bbf132656de8ee2cb5831dfb46c912d4f01990be"
+},
+{
+"id": "xg_000648",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2c19c3c74968293f92f9017a59cbc31b5d01fc863144b99bd9b5461dbde0879a"
+},
+{
+"id": "xg_000649",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000812",
+"sha256": "1d0f0ec86121b0c9efcf3a85bb77d6d784b70763b0a373ac566b3cc0167f83e4"
+},
+{
+"id": "xg_000650",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1ddf0532b28055fbfeebf0f2e5ffba4ff4647c748c5cd867a2b7924b3fbc438d"
+},
+{
+"id": "xg_000651",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "828b3a73e16984aea9ea242ed40c86b52848e6801328e1ffa87579b074ed0986"
+},
+{
+"id": "xg_000652",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d50025f1339e6a052b34b964034118c5d41a0398358eec91dad40d1be95f5fea"
+},
+{
+"id": "xg_000653",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "12ae7a09fdf860ebbdcc871441fbfbbfef117842cc207c154f51997cc9bfbee1"
+},
+{
+"id": "xg_000654",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "879ec0632aaee0d0f48da4efe8a1b8dc6a92822c652eecaed61442ab73af5048"
+},
+{
+"id": "xg_000655",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7ce531362a01f2e33ce1722e86f9b99ec8e26a39a54009270fdbb06c437ea975"
+},
+{
+"id": "xg_000656",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "69916ca858251594fc9c91869de5dd4b71cb0eaeddaebc1c7ba2e3f488cee76d"
+},
+{
+"id": "xg_000657",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6abece67fcfe323953511d27bac94dfc1f9a578ebf59d0581445b66fefc293d3"
+},
+{
+"id": "xg_000658",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "da65cf05a7386f0196a36a0e903760c1e2cc73cdd2d66b9f26627e2c4e1ce983"
+},
+{
+"id": "xg_000659",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "60acb3fb60aeb5bbec40f2bdf6b415ba2f97f871987b4f87f94dbf8311b5094c"
+},
+{
+"id": "xg_000660",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "774a6123e35aea1179ad924a79f61fcd604ba4944b2d19910ed9b572b79796f7"
+},
+{
+"id": "xg_000661",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000253",
+"sha256": "fd895ecbc6f8c544cedf25b0d70e2c8cd1939e02407cdc684434636b23ca82db"
+},
+{
+"id": "xg_000662",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "db3132c3b1f5cda1f30f3e9c29151f283c2c627a378f4a99dd4c4a1a010f5159"
+},
+{
+"id": "xg_000663",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bb2547ce8eab85c853c5e2c26ba67dd40847daab8b3f144afe81de2616cd60bc"
+},
+{
+"id": "xg_000664",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a957f3ae00860b8c11a61fa146eab2c763c07450698169a7e3bd6810d64f0d73"
+},
+{
+"id": "xg_000665",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ef0a4edca4715d16ec2851bd9d3d8889578c029ad0c29c7c771f995338392483"
+},
+{
+"id": "xg_000666",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5b1fd9072153f619b2a9b6d0c39849c7e61882bd9a1e1940bd641c75eca1fd36"
+},
+{
+"id": "xg_000667",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "452c685f9cbe42726be02f111989a1d20bc953b0c284685e5c9a509d7689369c"
+},
+{
+"id": "xg_000668",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cfcb8aaec10329ede5fd3ee2e4b91ddc8687f1920066ecb9487a6833ddd6d855"
+},
+{
+"id": "xg_000669",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7bba888fafcef30f5cbb9bd2a8f9d9440a0d5d3bb0da5b42baa0c5710eccbcb4"
+},
+{
+"id": "xg_000670",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e2da61829723f1a06179268a7892f9d5f9b835210ecc38defe84239b12246c9f"
+},
+{
+"id": "xg_000671",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d1f98868f3e455b0ff4fa16dbe979f8cda9aa44761612d6ceed0c7192972df7c"
+},
+{
+"id": "xg_000672",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "76122f814c68b6fb927eba4b8c28654937552e21e4ac212a514e357dc9fe6698"
+},
+{
+"id": "xg_000673",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "42a9d81bbc2df43b15b0f2cf018feca1d32096ea73749e3a124ea2b1fd7ed467"
+},
+{
+"id": "xg_000674",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f8589fe404226821ce0ec2245b44d6c37cf45a68bc28820b368043a9b7e7594d"
+},
+{
+"id": "xg_000675",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "037d932eb25a1865ac4e19a8ff151cca4d7d63ea7b76d494a3f27c591c101a85"
+},
+{
+"id": "xg_000676",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1ab2938b5c83d05e9bf9f02153000ebc7f66f0eedc6a3d57860ddd3295ed9792"
+},
+{
+"id": "xg_000677",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000069",
+"sha256": "bac7d24d32d1704e7d3ef0daaa3f61f8c37f667d91e868d15e809df42d8bd113"
+},
+{
+"id": "xg_000678",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "145d0e021df5c44d9ebc8ee54f1e426ea6e6816e4114a45e678e78641744a7e6"
+},
+{
+"id": "xg_000679",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fd96877d2358dd0bbf97d2f133890ad9e2362c7a1727eedb15b9d07c201e2d85"
+},
+{
+"id": "xg_000680",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "206215372782e198982e43adb722e3b6eae071662726f14ee992d6448d530552"
+},
+{
+"id": "xg_000681",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "30e71da175d10f48f892f73e69b337bf1587f1f05a9a71b74a787b60dc18d354"
+},
+{
+"id": "xg_000682",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b83cea24902abbda1bd0fbb742ff25d0e3440323e15d8c5d3e2441a5d3fc19d0"
+},
+{
+"id": "xg_000683",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "21371ab987c3b96e010c93b147eb04b16827d803ee9c2a466627d4e59e853b93"
+},
+{
+"id": "xg_000684",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1ce8b4821e9c04981107be0b235d7a361ceebf01ccec7d1e4bb444a124458fae"
+},
+{
+"id": "xg_000685",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "66ca5d7b5bc0140ff39873ca215a081e5c48e8caa67b7e4d9f33d285e8b94b66"
+},
+{
+"id": "xg_000686",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "859f6fb262a4819102e477d0a6c7c2e4d64e6d3c0a61b08062e8f20e24594768"
+},
+{
+"id": "xg_000687",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "02806dcfecd2c7730f11279ab7387abc1feafea28c85e3156b1f8b9407f40744"
+},
+{
+"id": "xg_000688",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fc86743080c0e13f86ba274b7be19c2102ee47f0b924a7cee6f2f07f69991ecf"
+},
+{
+"id": "xg_000689",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000447",
+"sha256": "245ff2a88930a1f6de72a0e2c7116b2dbca85c868e08ffbc288a5ae41aa97225"
+},
+{
+"id": "xg_000690",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a5310bd93f0d8d091349fab74a452c40c40069e67b62d69afe4ee4fd0bed8253"
+},
+{
+"id": "xg_000691",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d961182bac1b9b424eec4aaf380fe9919d478593473d7ef9e2986b3085516573"
+},
+{
+"id": "xg_000692",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0d162e2cd376fcee24888ef1ab98c939b67c80cb6a82987c0351968d69ca7859"
+},
+{
+"id": "xg_000693",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "802c7c06f93da4d9590d700bd83692fb270fe215adde42cf616b537119e57815"
+},
+{
+"id": "xg_000694",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "359ede53c65060e44241a73a7a56de5c6ffd5230836b33895bd9f533f27f5334"
+},
+{
+"id": "xg_000695",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6e6375700f62064d48adc12c9a1206c8022508126188455011c562fd26fbb8b5"
+},
+{
+"id": "xg_000696",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e46d5fff8f0027f046b7e99ca5c116aeb555b484efc20643dfeb5898e218b2f0"
+},
+{
+"id": "xg_000697",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e7be964e0864405c7f744cffa4c374c6e659a333e32bfd36277d4d3f38c40862"
+},
+{
+"id": "xg_000698",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a2b3aa44ded3df9075f8bb1e235e0360f016f6e022eeaed0b58f19560b440cb6"
+},
+{
+"id": "xg_000699",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9563975052522df8e004e268495d2143c4bae54fcdaf56805b06fcd2e0ae937a"
+},
+{
+"id": "xg_000700",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2b5b7416fb10f0d7ce3ee4552eae90bbaa40482e7012b82563e548f0ebc6b78f"
+},
+{
+"id": "xg_000701",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000553",
+"sha256": "11127fb73e68c6b53da5ca0cbfe0b7b2ef65f1acb860dd12c33b932cfbfda0a2"
+},
+{
+"id": "xg_000702",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c8be01ea43a3fe7f38a65a1d670a442bad3cea1af6494e6d8f315924ca0c6705"
+},
+{
+"id": "xg_000703",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ea53b5b0add6620d2f65b6455026bae5605fefe2d70b126d552d8314626291a1"
+},
+{
+"id": "xg_000704",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "849ec22a46348322a270330e329891bb562d75e9e99d5593cb6e07171a29319a"
+},
+{
+"id": "xg_000705",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "35c89ff5fc0ab41dd941ec4a5edfeaa7815734845d6a1aeb1eaca6986bc50435"
+},
+{
+"id": "xg_000706",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "adec6deb955cf8fd1f39a92a42cc5e9eef3f0fd3390f12ebf770fb1c6f8d37f1"
+},
+{
+"id": "xg_000707",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fb3bc4ac0d573df40bbb3687afb75c00c998961ffb5d065f10159943bb4dbdb7"
+},
+{
+"id": "xg_000708",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aca830397fa2033f32f6bde58addb6b57cae5f0854872922b8a9f3a8d78385d2"
+},
+{
+"id": "xg_000709",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ad76baaa92081534cf471a429c4f6d0af2d4dcbba3f0b67edf8561bb66e54e0b"
+},
+{
+"id": "xg_000710",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7209806966076b5d5aeeadb54ee83b52a4efce6a154811534606f7246be5ed57"
+},
+{
+"id": "xg_000711",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2183ce5832e8c8dfd7d31c31a01f1864723f81fbe0e3b4665348788c92e4b7b5"
+},
+{
+"id": "xg_000712",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4de020ab68323953053123852c95902c9cc7c63cd1b4036a5a424058798fe2b6"
+},
+{
+"id": "xg_000713",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000410",
+"sha256": "7f3e5512484faa00856c148c2ec8989ef82c318c4fb0a9b3824af68573684455"
+},
+{
+"id": "xg_000714",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "218fbdf5b8d7a84cdbbbd39ab815a0f8437eb433048008cd1762fd07ba6f86a3"
+},
+{
+"id": "xg_000715",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5b7c3cdce523a3cfbfafecfa790da6d7dc63420badde6495de9ac07d3e1cb744"
+},
+{
+"id": "xg_000716",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a4d915fc11231413a75c7ac95716f589c58af336ec257b1515d351aa41b384c8"
+},
+{
+"id": "xg_000717",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2569d5b537632039f55119a2f9a2b7744d1c0c7fee6e2e5b2069ec107735f4a6"
+},
+{
+"id": "xg_000718",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ddf1c49a2bcc2de21bf219688746c17a04fb44c635577cc9ba4be80c8534cd88"
+},
+{
+"id": "xg_000719",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a16fc3febe765ef06972aaa63719df6f8e731cbb7d96a6789839e91698c3bf71"
+},
+{
+"id": "xg_000720",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fb1533772dce01c4684e3efaad29b605b68744ba083f4186477bead8f422313b"
+},
+{
+"id": "xg_000721",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2660efafb70f7590f2a2a45c7422059e3c3069aacf05756160e8266a539fbadb"
+},
+{
+"id": "xg_000722",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "05216ab0455e7c3cf6b8165278498d38fc08a238779775423e9e1f145fd3c615"
+},
+{
+"id": "xg_000723",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ad9c0ad900bed60b1a18cacc88ae1a70e737aae626a459b25d831d67a091b488"
+},
+{
+"id": "xg_000724",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "081a6f44124f51ee13d30ac0485258b2e2284fbafa89763d3eaf993f93efe87c"
+},
+{
+"id": "xg_000725",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "50fd87138a2778c3db1e8487ff12297b43ba151b82884e87294f7da34c991ab5"
+},
+{
+"id": "xg_000726",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c18756185b3121e47ffa45d4710d6b1f04c50fa37a136b11e81a7eaae680d9d1"
+},
+{
+"id": "xg_000727",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c41a0f032c70f1a54a015c32143f1bfacfa4f9fcf6748e612914535bd3bad6fc"
+},
+{
+"id": "xg_000728",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ec33752076d82d54a2096bb1ec03185f5042975a085ce7f87c67d8618ae2168d"
+},
+{
+"id": "xg_000729",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000916",
+"sha256": "8bc0562086992823cc2eb0c2049aa39ef30d67b9ea427671745ca4896cc458b6"
+},
+{
+"id": "xg_000730",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2effaf91514ee539e7e575eec14450911ee296ad79e504ee3c560972e544adf9"
+},
+{
+"id": "xg_000731",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0d3823508372bf8f4916f51beca5b884311c028497635727e087e7114f68e1d9"
+},
+{
+"id": "xg_000732",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a6f92a77ddc9685335e742539d28c7e244b687b0bbadc7219bbdc4ae280f9b26"
+},
+{
+"id": "xg_000733",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d95e1d4f8bfc68b2b452bbb655b74ec7680f0da01d57c0d9beaddf5a23abea0b"
+},
+{
+"id": "xg_000734",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "94912ccee0a9298f7c75cb2bb5536f26375c51b6ed5716bcaaeb50cd5ff8ad42"
+},
+{
+"id": "xg_000735",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000686",
+"sha256": "b3ddabd5439a712a58cd14c2d924dda616eeabeeceb13464bdfd2271c3925450"
+},
+{
+"id": "xg_000736",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8b393985955ee68d18a2e4b517cb301b7a82e8d00e2d6fbe01517fcbb3d67634"
+},
+{
+"id": "xg_000737",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000576",
+"sha256": "515c826890fbf988966b1b48655195dd383785cedeffa23bf8ca39947b2fc13e"
+},
+{
+"id": "xg_000738",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6c9c9e66a89e71846c5c96ca65df1159305e1aa0b6bd259edccb6546bd9266ce"
+},
+{
+"id": "xg_000739",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d0a6529fd837dce0d894e6aa638c2ccf11ab18d30a12d8e691372ba4c21d99aa"
+},
+{
+"id": "xg_000740",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dfc772515061903ddd71c23e7b7acfc11d7f055c51eb15723d92031b5f66fccf"
+},
+{
+"id": "xg_000741",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6b53a63199628da5b57f24c348651ea994f7909794032dd8fb281b2091a36966"
+},
+{
+"id": "xg_000742",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1fea727e88197bd92ba92750f697b7d09e6c414ed45fc060170ffe20df246e60"
+},
+{
+"id": "xg_000743",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a143d69d1c344d303f64d2771f49e0c8e52046d321809ac5765a35d540213eb1"
+},
+{
+"id": "xg_000744",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "02531a6dce752e0fe48adb5d77568556136eb61a0c8f6f803a5fad1a83354550"
+},
+{
+"id": "xg_000745",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7d77dc6b37820c812462dd25e36a1a5f36b09d884e8d322ed27a7d6a81711add"
+},
+{
+"id": "xg_000746",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "48234d8bb83b82c27b5a05112628a0f2aadd3072d84b066372ae7e8412432d09"
+},
+{
+"id": "xg_000747",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5a1abc2a60d11adf279bd151f35ec9f12c8d4e04119ab65afd9f74dc53c29f52"
+},
+{
+"id": "xg_000748",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "57a1b4278ff075f07b87004e4b5faaff4fb8809c4b6d608808cf4592a4c8bf4b"
+},
+{
+"id": "xg_000749",
+"split": "val",
+"nhom": "kho_co12",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d8ba1a875f5bbf93962918ccbbcbef14d27ed5b9d831fe2a371b5d9fcd403057"
+},
+{
+"id": "xg_000750",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e65389b8e3d5bbfcc8442ada93781bd395c3f6335e4a4b4d155763ba2d7db10d"
+},
+{
+"id": "xg_000751",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ed42a8b727086b49932913955883a7fb147cb45ec850b3834eb7ca004eaeabc3"
+},
+{
+"id": "xg_000752",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000327",
+"sha256": "40bc3891e722419a56890c09e9ab906cbdbd913508786770b0853255fda5b3c8"
+},
+{
+"id": "xg_000753",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aa8bfbcd9ac2335868d1c0e6d3969a68c469c1350b67c284df3cef1226155580"
+},
+{
+"id": "xg_000754",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "acac65366668e9aeaa8aeb18c60bd74cff442ad728d5a1f402411afe40fddbbe"
+},
+{
+"id": "xg_000755",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "71fd0c655b7c6f3e0241e1426a6da909f241b04c9ece968a57f8977c09a809b6"
+},
+{
+"id": "xg_000756",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000281",
+"sha256": "572534dc7acad1a7b58f2e8f64d8348a25915dcefadf9bdedbc7609ec6cd5cfc"
+},
+{
+"id": "xg_000757",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b357dc444b1f168338b88ee250ae6c83f10392cb857f125d82a0b52cdfd8fa79"
+},
+{
+"id": "xg_000758",
+"split": "holdout",
+"nhom": "kho_so_nguyen_to",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9d963ea7f364b9142aa47bbf5256053b08b6f875382314effea8b92eac0984b6"
+},
+{
+"id": "xg_000759",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b7e1c0cf27488ddfcd25afaec088ad2b38a58aea40085b8a38ef3e4345d808dc"
+},
+{
+"id": "xg_000760",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7899a0a8fa5a3950cd03843e2fdae051810d7885f2b24d02a36f6c1b3504356a"
+},
+{
+"id": "xg_000761",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5780e6d8be09431346d17c323d453b12044a9b90e7b119511e37f85e94f40484"
+},
+{
+"id": "xg_000762",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7d787344aad6d7c609ca3044e16e9daf36fdb3af743300423a0272a5f3c2ae03"
+},
+{
+"id": "xg_000763",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f53564234be204927dd6695f0cd636ce8289d8ff55c4940e463ca7d17cf248cf"
+},
+{
+"id": "xg_000764",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "938e6d98df5c3724695f8abf9d9aad85915dfe7c3160ff7eaa14ca23b85d9f1a"
+},
+{
+"id": "xg_000765",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "19001939a4d43058a6f55fa4550cc1dad54b0434d7401082f02c33fff2726815"
+},
+{
+"id": "xg_000766",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "905c38ab51c649c4246ad8ec37bd419e0b56c4cd6e082ea38fb974735c069d91"
+},
+{
+"id": "xg_000767",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2177293f6d6336da6492511902fccf4949711a0e36eea9883738f33146ba12e6"
+},
+{
+"id": "xg_000768",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000021",
+"sha256": "949cc9f5e716e3650347e439929d6debc58db72983a868fb529d3b558eb50498"
+},
+{
+"id": "xg_000769",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4846c6d3ad212c8e3fc966c6f2f7d5a6d0b95650cd94cf474ba671891f4b12e7"
+},
+{
+"id": "xg_000770",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f546e47504727d2f6fa4681da68506f54d57033d592a4f1d739c4dac9c7280a0"
+},
+{
+"id": "xg_000771",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8649c3e09959ee73588182a32afa9d5bb6a09dafa90533f38731a1d1acc26735"
+},
+{
+"id": "xg_000772",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "37f32f3813e06d547c0c6466edc66322739796f9836e43a9be52f9fbc2f1e3d7"
+},
+{
+"id": "xg_000773",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "156f360321bcf033ce82cafc2293fd2f3543dde27b9d711fdc1702b9e0b108ff"
+},
+{
+"id": "xg_000774",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000244",
+"sha256": "631f8a425440cdcda23c7d0c835cbebf3b65b68273189f62ee05957a8e47de97"
+},
+{
+"id": "xg_000775",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f9d79149731f7474c54040e05261a44d50b912b4c9a0c20c8420eb42b3adf600"
+},
+{
+"id": "xg_000776",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "db0456c1683618a3cb21ad57e2076674c7e8eb084095deffa3f9b1ae9d884fe5"
+},
+{
+"id": "xg_000777",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a363821fc32234d0f295b6f414b08496c5e0299c459914b2e5cfcd2deefdd7a7"
+},
+{
+"id": "xg_000778",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8e4dd3bf411aceeac41c3a77996f1d5bafd55d4cada9b5525d91852de6c9c9cb"
+},
+{
+"id": "xg_000779",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "005470394ba257eff8db167bcdf6b81832454062a2afbad21ba37fad7ceec8fd"
+},
+{
+"id": "xg_000780",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c7f8e39bc3726b102241b09bac7407298fc9fb2a83ea7943629de38e179f6084"
+},
+{
+"id": "xg_000781",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0bf15bb88048004afbf60b6b329b46f9abe98ca8148628a735dcf974881f861f"
+},
+{
+"id": "xg_000782",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9c4e4060691dcb9439f09c4003e0b1a09b47d2afeab57134093a6662444b59f1"
+},
+{
+"id": "xg_000783",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "aca4ddf514df393d3c7f789624e7a0c1eda12249336d85011296ea28c71ea256"
+},
+{
+"id": "xg_000784",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "24832d3d06191efde545b39cdc072de381ae3d09298f53f0ec726590bb8286a2"
+},
+{
+"id": "xg_000785",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ba935a8e8e60fe7c5db0bc7ee8f2ec2a9fdc9899131be5d7e3fc10de7b2c8967"
+},
+{
+"id": "xg_000786",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d56ce481901317858d9c23b56211b5431426969112ce49067e0ad304bc61853e"
+},
+{
+"id": "xg_000787",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5fd9e6cddfb0886da05468f04e3f71b90b996564cf52b5db4de3f5df27f18b1a"
+},
+{
+"id": "xg_000788",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7132f9826ded3d8289ef335dd3348baac85e63f7f918346deb8ec7b9db3f1fcf"
+},
+{
+"id": "xg_000789",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "12ca031fd6c03cdd76ed470c3875429aa930e1556c66ea73a398a73c1e255a61"
+},
+{
+"id": "xg_000790",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "58e6dcd8bcc1ffa178fa790e61960371a32c872c7801b257d36bd8512f475bb9"
+},
+{
+"id": "xg_000791",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "91d7ab8753615d8ac44eeddce8799f9625fe3155287ccad33a85d5669ed24ad8"
+},
+{
+"id": "xg_000792",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f9612f4f2c175410f515b765089bd37f818c26907548f6d8f43449e0ef168203"
+},
+{
+"id": "xg_000793",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c77ec3bac1d9b9438af463fe0d9ddb889480908de0f3cba7a5c01a8268bdca77"
+},
+{
+"id": "xg_000794",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a8b1f7beb53dbe5362ec0f24d2690244ed229d4e6ee3af02c8766ac36bd9cae5"
+},
+{
+"id": "xg_000795",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bcc415d708a452a17339749ed8d934f566e10601143dfc4e9a2262bf35ea0662"
+},
+{
+"id": "xg_000796",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "52deb141e18ce0947d3ae45fda7318570ad681788ccf644957f6187ff0f944f8"
+},
+{
+"id": "xg_000797",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2211e038d1ceccba790e740726566a175bff5cbea63db0f66c2bea73f3242ed1"
+},
+{
+"id": "xg_000798",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0999fa5115a9536ced18ee8d24790eb417f7733013ce8692385855c959881e82"
+},
+{
+"id": "xg_000799",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "649e2608066ec5dd9cf3931e063a96a481f2d1769910a65dd1a1deeb28fb737d"
+},
+{
+"id": "xg_000800",
+"split": "val",
+"nhom": "kho_co12",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7b75e66dbe788b352e6b0d7a37b39a03ecfd36788b24c0622508e6ea8dbc7cec"
+},
+{
+"id": "xg_000801",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "629df3a7375d2d5fb07a9605a584158929f0d7d461bd4fee9a13f581a5b6404a"
+},
+{
+"id": "xg_000802",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c68de9971deee978fc4c7509fe6ba4730cd95a3a96c7a6380473040a8b260a85"
+},
+{
+"id": "xg_000803",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9580478dac7013a97cbc8babb43da5894d849325b0a6754662b1711d5527697e"
+},
+{
+"id": "xg_000804",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b1a335bdaedd6c99f194700a8f20a93e90bb4dd7530cb859a25088b849fbf01e"
+},
+{
+"id": "xg_000805",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1d5d5d880182b004630d833898fb76ec96bb6f2683c03e568043f9570880660b"
+},
+{
+"id": "xg_000806",
+"split": "holdout",
+"nhom": "kho_co_vai_cai",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3739d951b999981a66a311941533bd09e63ad77dd2c2349d93cf6f535781927e"
+},
+{
+"id": "xg_000807",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "02ef6d0c053732eb022d9d7ec20ed3bd8241daca39ff1decf72be9e316dcb320"
+},
+{
+"id": "xg_000808",
+"split": "train",
+"nhom": "kho_co_vai_cai",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3916b577fa0df0295fb7e0648619248d3a6732f54a00cd84d5106bf080b72e78"
+},
+{
+"id": "xg_000809",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "eb2aa84d9784fe30a7f77a0e76d7bed2c3b24d747be0638dd438818569999e58"
+},
+{
+"id": "xg_000810",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000575",
+"sha256": "5665527998e21183c44ab95e40d81b1cfc20e970963b725aa3e5a80f02b847df"
+},
+{
+"id": "xg_000811",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c0654a8f241fae54fd85ab3b4fd801a597011451f393626cd8d2225a1fbc5195"
+},
+{
+"id": "xg_000812",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d1dede59a340eb9657fdd4cf472db6a0d5ff01bcfbe1626e7e5eb4e72ead5d9b"
+},
+{
+"id": "xg_000813",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "de4cf663ee08baadbbd80199dbf414e54933e199f4377b1bd3df137a711349f2"
+},
+{
+"id": "xg_000814",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5e8d0e480d7961b3e1a77942831713aa6a96529030a3363d8ca34d7dd69124f9"
+},
+{
+"id": "xg_000815",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "db80131ff802179393f745e97b5900c5b0a86612899146ee4484dd67def7ee4c"
+},
+{
+"id": "xg_000816",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e219de197f72170022adefe09b4f47cd777d768811ef52cd39044d8b241d1ec9"
+},
+{
+"id": "xg_000817",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ad4d1981aed068bbe86718cb670aa99fa3f51faac3265d8003df5c557a64106f"
+},
+{
+"id": "xg_000818",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d861e5bd5b598a83ca4b7357c380ca062354bc52c22b58d02615a49f2bbedd52"
+},
+{
+"id": "xg_000819",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e07da11ce6e55bd7972baa274dec49b24a8cfcfed22f8c6cdf19f0b572f52bc7"
+},
+{
+"id": "xg_000820",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e43d1ea55b17a38349867de49102e86a6580986409a49f57b2e7f2144bc9dcff"
+},
+{
+"id": "xg_000821",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f501026d5a5d455d5f11bcb252f73ec3c7290b2d777f39e820a3ecede72fe3c0"
+},
+{
+"id": "xg_000822",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000263",
+"sha256": "4557a44fbb1b3567a9fa1ac1f5c40f9693d414275b408cfc0777b4789402a6b5"
+},
+{
+"id": "xg_000823",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000748",
+"sha256": "4c9d8912903145013303b144362fc78226e3bb77f9a7993dee69ea23ade22ed1"
+},
+{
+"id": "xg_000824",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "57679fcda6a95cf3953bc680ec828a07e6c9af9cd0dd001aa2ab52c52fc0458d"
+},
+{
+"id": "xg_000825",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d43f3471a34de935e9298bcef20153f2354f690a39bd771a843380e0b9c91c72"
+},
+{
+"id": "xg_000826",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e881d5b25ce430969f62ba4f45ca0d30c2ea87dd55fc189f8a8eba37e98133c3"
+},
+{
+"id": "xg_000827",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cfb0195963ac467ce7db4edfa51b9c966c1b507e3a82200838f25cec1aa2021c"
+},
+{
+"id": "xg_000828",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fa9f12465b7f6fd9e633218a8f03c6daddd46e934947a0e21ba83cc29ebfe206"
+},
+{
+"id": "xg_000829",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000942",
+"sha256": "dfa75e2bf8eafce544cf57b79be74040843aa20d00a1af236e8254a65941f972"
+},
+{
+"id": "xg_000830",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dce0e16a2777d3fc3d7dca283b8221121d410c270532faa65ad774455b20c442"
+},
+{
+"id": "xg_000831",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "99f11bc0c5f48936530aeaf49453393d499ad7edd5c4efc468add4c3c80fac55"
+},
+{
+"id": "xg_000832",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cb03edfbdc5381fe2fdc65adb429e0639d695409d2cf45b9e0c027a1a5429f17"
+},
+{
+"id": "xg_000833",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000597",
+"sha256": "3acdddf023c4bc37fb849f241d58ba8e9bd83fc7f57ef22e2d3e0e2044ef6798"
+},
+{
+"id": "xg_000834",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2b34787a316db2d89a4ce6fcb318ad295ecbc98ed4fd018f793e00aa2b1bd14a"
+},
+{
+"id": "xg_000835",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9458a4a56869bee4e2a3f022314e4811a9da721293735c6d055e7fa4745c5ddc"
+},
+{
+"id": "xg_000836",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4865cc65c2364d7ff454dff2c5e9a5b6cf96fdffe2379677a945cb924a473ec2"
+},
+{
+"id": "xg_000837",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1896744ca66a08cf725193db023bbfc552b844b62c80c9e372324c090f285278"
+},
+{
+"id": "xg_000838",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6694cfd32164b16ffa5e168db22b040113d8bb8f640815a43db6cec28a14391e"
+},
+{
+"id": "xg_000839",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "de4dd4492668e09c0c5807dfdf8c6fbcfe4714e429fdb45162ad1a6371c619f1"
+},
+{
+"id": "xg_000840",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "630c126c6ba6a0acc56268982ac8957635bad4c9f54030f336b830f49f55b8b9"
+},
+{
+"id": "xg_000841",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000242",
+"sha256": "234295b3a5d5fff46fed4250b7f80546a2d0cbf19d0fe5c99cb4ce25d38d7b89"
+},
+{
+"id": "xg_000842",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1064e199b4c46339f00b4c776cfc1ce72ececa1918a7ac69a7c529e277895e68"
+},
+{
+"id": "xg_000843",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "af5159d1f516e081fbef1555e81a21524bb7aeb4ec1f167018883060bfa7aa85"
+},
+{
+"id": "xg_000844",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d5f5c7d330d1f4003699f06bc7921dc07c1abcd837ae1ba9e908bce221dcebfa"
+},
+{
+"id": "xg_000845",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4b031823965fbc63654e85228eb4865a23db369ea226467f4bd6d44a4ade6510"
+},
+{
+"id": "xg_000846",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d1818a9f101890aedc2a3cb248a5d041a2f37e76657e268248e9e6020eef46b2"
+},
+{
+"id": "xg_000847",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "16970ad1b6f05bbbabb5dab1e9ad0ade285cc0b74cc370f7df8c6782929e425a"
+},
+{
+"id": "xg_000848",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "f9404f4b8b4ba96c552dd48d17d0fd3b1dec5b9c803d17ee83a53d26f526c4a9"
+},
+{
+"id": "xg_000849",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000147",
+"sha256": "59a53cd32e2bc72d9675bdb7616477c83977382e099f856277d02d88e123425e"
+},
+{
+"id": "xg_000850",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8a5424075a31d2a124502a8eb63c6b20b60e289b6120317ddb8b979ffb8546e1"
+},
+{
+"id": "xg_000851",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5d2b0c483b270e1d92c058755a94679ed28a944f527fbd0085e8270e3b05c3c8"
+},
+{
+"id": "xg_000852",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c04d1a6a9e3b9f716a19f3f637388b46df8ac3f42cf1ff9e56bddea7a7b8b94a"
+},
+{
+"id": "xg_000853",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000224",
+"sha256": "6feaa4f546937c408fe780268d5b78f49ea512176743d4604e21d3032ab6abbd"
+},
+{
+"id": "xg_000854",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9a91c6b8da8dcf1ce5c20764d0a5b421e7d70fc077b8935a04256cf0ba3597c9"
+},
+{
+"id": "xg_000855",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c773a08fc6959c180f90a5f25ab38c24a131855fa17907d8b9debf6d870beb72"
+},
+{
+"id": "xg_000856",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8c57f831626c9a8c4ddd2f568e8c401442c49725799955f3ab2b61bb04f2143e"
+},
+{
+"id": "xg_000857",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "524cd4affa874d09745ee7ad408bae712f861c86aa543965ec868886e4c3ec69"
+},
+{
+"id": "xg_000858",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3d291e6e5ae751c9b188637ad908ca48384797c3fe011b2fe3948f88417464a3"
+},
+{
+"id": "xg_000859",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ec680359d528f42cc3ebec795934ff5054e3f8bbca71b26d303b2ee129b00cb5"
+},
+{
+"id": "xg_000860",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "416f407898e90faa6e93687fa96708899440cf814da218fd96125fbaf7c46c8b"
+},
+{
+"id": "xg_000861",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fe54ef45500e474ee4d3208c4803dce5ed4d331a90c29617c0235e119c2f8d86"
+},
+{
+"id": "xg_000862",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "67ff5003066b90dcf3de4df80eea2fe193f4e87651a140f85c17267403346d4d"
+},
+{
+"id": "xg_000863",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4b146cb572b3b3d632e8fe65536650e7448d3912cd1ec55878cb564be98acdd6"
+},
+{
+"id": "xg_000864",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000960",
+"sha256": "a3a439aa6014a605ed52ae3998e8be2aedd931f875f92d95e7ab13e1d6563b23"
+},
+{
+"id": "xg_000865",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b81a0a8377ed29a3049f7629fe7f56e48d410c497ab211f1262119ca502caa3b"
+},
+{
+"id": "xg_000866",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8ae7403298fe63fa8426bfc0d5cb19413116c06d1121cf6666cc96ef1cf8f71f"
+},
+{
+"id": "xg_000867",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "98771fa09dd1e15d6390c24725fe81d4d67cc1c80c5a35fe0daca4039e196a3e"
+},
+{
+"id": "xg_000868",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "28f5c0af19609e02423bef657085f56fc81128b3f6d07c38de12269acb2d9f49"
+},
+{
+"id": "xg_000869",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4a7efcacede80b01a0901ae137151863ceed76263f21589f8c8947ca2f84e3b5"
+},
+{
+"id": "xg_000870",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5142030996f41310f868ce7ca8266e5bae52e85347c568e7998f10eee3f4cacf"
+},
+{
+"id": "xg_000871",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "dbc572f8ca1a5aeec70da2224e19c3625dd50945fabe76488b4457d45dcc0e26"
+},
+{
+"id": "xg_000872",
+"split": "holdout",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "654ec34c77caf7d0ce1743bdb7a219081a5b5d72dcd5fa261f3d0751c7ced866"
+},
+{
+"id": "xg_000873",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cba35e217653e0234afe0b122e3b7245160e184b539615661dd18ea4b3f7a68a"
+},
+{
+"id": "xg_000874",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e158196c9a10d97afbb197c661c22ae0ac09a7257a9c0fd80049bc8342edb71e"
+},
+{
+"id": "xg_000875",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2f57b8de216e4d5d9aff98e71e23a4e1f66f47e62bb3c5f68913398aaaf41f3c"
+},
+{
+"id": "xg_000876",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b1fa161f7a22946b7c9c2f7991cedf556ed303a604428dd11756a9297c450e77"
+},
+{
+"id": "xg_000877",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2534931119a8c51831ade87e8ad527c8e94aefb5b5628eb2ae172f0b450a8c14"
+},
+{
+"id": "xg_000878",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000985",
+"sha256": "842bc9e016e6430b0f6dcad1ee1a78d0d46f31d179e8ef61ac97d4c2d2362fe2"
+},
+{
+"id": "xg_000879",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3676ca919fca46ef7952872c08a2ec996b114b827e27b1353a16521cab21f16c"
+},
+{
+"id": "xg_000880",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "061273c5ac8a0ca4e803d15f427adc369b6a1549e2f1c6c408698fa9fa4ee8ba"
+},
+{
+"id": "xg_000881",
+"split": "val",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "241fbb1acc1c03f3ba7fd5107370d71a14d57f7d4e2f7d9b396eaf8b515c20c2"
+},
+{
+"id": "xg_000882",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a62f6b8bf9171439923e83f4aa0e98417e0b2bf79b6c0efb77530ff042feba7a"
+},
+{
+"id": "xg_000883",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c7e69b72d3bb25c26c0fcfaaa6a1e3802a0fbb67364ffb6b24ab25a570988486"
+},
+{
+"id": "xg_000884",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "33ffc28ebeefe060bcdc694e35665b5cdbc6e80ac7d51b0206231b7445eb39cd"
+},
+{
+"id": "xg_000885",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c463a78c8a5551c720e8daf8af3bd8cc3597680d1885ed3312a2829b943564b8"
+},
+{
+"id": "xg_000886",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "135208812259b8e39a557b1674b7db4e2f1233b9a8dd0d5e17ca306d079a62b0"
+},
+{
+"id": "xg_000887",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "32045de9823fb25347826de45bc7f36fdfc757683cb594658243615e2db9121b"
+},
+{
+"id": "xg_000888",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c6dcec755a7147ea60b4546c7dfe001a44c47ee13b5c9c230500fffe1949ab97"
+},
+{
+"id": "xg_000889",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "902922b264004de69b280f132bb8d8981cf1a226d98cad842f1903bcfce6bf6b"
+},
+{
+"id": "xg_000890",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e84fdf3a161adfce262b203da3acade13cee82560f6a11f65f836d0800c88ccd"
+},
+{
+"id": "xg_000891",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "715e1c33f1b2a191bbf05829bdafd521c8a9995bba5f9323e76ae29a1084235c"
+},
+{
+"id": "xg_000892",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ef6a6a0e3d53d6dafb5cb7a08069c96b3d685e9a1fe4ba257e7852145b7fc928"
+},
+{
+"id": "xg_000893",
+"split": "val",
+"nhom": "kho_co12",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0f7e55d81dbb410df9946f7031213162eced6855372701f49d4bc9d1586f8185"
+},
+{
+"id": "xg_000894",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "14c6c5ee7ca5d820d503820d6a0eaa650851ea0abc7a34771eac43b7e00d3b2e"
+},
+{
+"id": "xg_000895",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000823",
+"sha256": "469809ddb93abd7f8b692f5bf09439777ad7105d79b19a87fb20008f392ef973"
+},
+{
+"id": "xg_000896",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "be2d17a7f30d3ad734ddba62f101fecb32c65cd0e3f77ac18bf77884c9d147e4"
+},
+{
+"id": "xg_000897",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e32d58adf631eb86edd0acee53853a10ccc44599d33a917029f19d76c205c1a6"
+},
+{
+"id": "xg_000898",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4d288165a55b3d4c0b228957d428b5e1e69d547f933770aab788f608044660ed"
+},
+{
+"id": "xg_000899",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b992b0f41dc20c0f2cf5b807fcc23a01b5805cb371f62435eafc94f13ca6141a"
+},
+{
+"id": "xg_000900",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e7e3b07f54c5889017172a3576216985ab45c032d07df0e896dde5d35668f957"
+},
+{
+"id": "xg_000901",
+"split": "holdout",
+"nhom": "kho_co12",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "388b9d47c0e0e1a12450e0b6781f1059fe1ebc9ad36a50d4a91873625a4cacd6"
+},
+{
+"id": "xg_000902",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "42fad0d03ea8cb9acf9b1488f872c47da49896a1ad9e221830b4b49bd7197d76"
+},
+{
+"id": "xg_000903",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3bbf5e48e261fc64c5bf0f1aa3a10266a607bf233677ef06ed34efd2b44228f8"
+},
+{
+"id": "xg_000904",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bd84a54b4295922c2e61c7d83875ad0c885a6897e3a08d910918cb43c3aa26cf"
+},
+{
+"id": "xg_000905",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ee095801c20bb98ca424517b3bdf11087274a2f1faceb51cf031365f8e755a47"
+},
+{
+"id": "xg_000906",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2a034077cfe4aed15d13d975b20f436abbe251eae628d710404e397a2a723e5f"
+},
+{
+"id": "xg_000907",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4ddba2f4542846f9dce6dbe62676c1d58489e1f268b58fad983098f43b9dd464"
+},
+{
+"id": "xg_000908",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "69ad1e4bf888babd24793028c4b0f2c53d4d097c4d77ec944b2d684bf8718db9"
+},
+{
+"id": "xg_000909",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4c29b64f5e1748d85f5a2023deaa720cd6cdb1445780063f694263f55731806c"
+},
+{
+"id": "xg_000910",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d799be4351cc59be8d6ceebf2133616a779928c6de6d4490b85b060aa8492896"
+},
+{
+"id": "xg_000911",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000857",
+"sha256": "e2a1a3562c9de6212f019488286189aa69fef9d7f208e5234ee0ef68936dfcb8"
+},
+{
+"id": "xg_000912",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9479537bb9eeb9fbe0c05af25a0ab8427458bfdeb7e9a727fba13f7553c03d98"
+},
+{
+"id": "xg_000913",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bcf153796ace4aadfa6569d83efc8ba98b4a8c85be0e168b60e4dba4e09d9c10"
+},
+{
+"id": "xg_000914",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000148",
+"sha256": "98f41f1000ece9521b11e5c0e65210c00ca64e7a4edf6c5eef4f287c7243e38e"
+},
+{
+"id": "xg_000915",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6c8968bd3913d61f4a6cb0d3da0df02cbaec881d9c44b65c76841a895ad51dff"
+},
+{
+"id": "xg_000916",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "023ff7d73e558d4b47d409840adcafcabf496b97b85aa3b49a654eb7fb1c6f1e"
+},
+{
+"id": "xg_000917",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c4681d13a86098258bfd7119387cf7c5145b75f67411257abfa1acc13929ee49"
+},
+{
+"id": "xg_000918",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0f98a2f42f4bf47edc9b63c58822cbd613c9b176426652752c066b5b8582017d"
+},
+{
+"id": "xg_000919",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8300c1c4015268f983234c1388b5a134bfe6836c68eac31e90a5159702552b1f"
+},
+{
+"id": "xg_000920",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "8c0bf8f7d83b02354966323f3ba5f2c2bfea761f1eba0e8961a31ef9e6b6c4c9"
+},
+{
+"id": "xg_000921",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1ad8606f6b6805a51ee931bbe310e8bed60ff2fbca8d85e09f786f2d1d566534"
+},
+{
+"id": "xg_000922",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "2947f97bdbd55a6144393766098a08c3c02a3deaf2db5219f07e75f4b8ff003d"
+},
+{
+"id": "xg_000923",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "10f6871e4d3c1851e6a44fc5bf95c8c4dd45a69b711a4601d99210c3dddc8154"
+},
+{
+"id": "xg_000924",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ccce8c299b31ecf5359ce326bfa52eac24aa05df5485f8bb2b05212892e9953b"
+},
+{
+"id": "xg_000925",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6edeac1b9aceee7490d5a450cf94f8f64377042e0261726d8878c8655908936f"
+},
+{
+"id": "xg_000926",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "065e6797515c7072b73c1b8bb223ce52ddc041f38844adb420705183364037d5"
+},
+{
+"id": "xg_000927",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "df48299221bc7d9584efb40b5997511f047b0299044b395fededc46e5622f801"
+},
+{
+"id": "xg_000928",
+"split": "train",
+"nhom": "kho_so_nguyen_to",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bc24adcc7cd69a96e94c4cfaf8f01e863f8ad76ce095cc4891efcddb9b35ea67"
+},
+{
+"id": "xg_000929",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d2697d520acf3c4801ba1720c9f08a391e1eda9329442697a197ce6d681a25db"
+},
+{
+"id": "xg_000930",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b2b3e533d818f5b136bc28eaab887ef7c4cb271b46e1b9251d8f2eed5fe89b3f"
+},
+{
+"id": "xg_000931",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000871",
+"sha256": "078ce8aa6120142db96b93b3b6eeac0115b09b43ed760a17d35dba107dbb9632"
+},
+{
+"id": "xg_000932",
+"split": "train",
+"nhom": "kho_co12",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ecd0f8cbc42514a8e6281f881698dc9c8d491f2f3e9a1e9c2b47eee5bd2898ff"
+},
+{
+"id": "xg_000933",
+"split": "val",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000323",
+"sha256": "53541c184046538f9b712825b94d99f0246c80a28838f7765bec17159e7399b7"
+},
+{
+"id": "xg_000934",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "20d0ed77a9e43e1c2600548289f7cb352f161adf6ef2a2d307ab4ce182a2e850"
+},
+{
+"id": "xg_000935",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ca2f40f6af5e15da5e44b515f77c66aa30d5626635ca3f68c48b8a9f104c41b9"
+},
+{
+"id": "xg_000936",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c4b53e35e5bafd5206b8e387089d599e3aee04f22d6fc0d04be0b398402004c3"
+},
+{
+"id": "xg_000937",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0cf3b748f9b228a98bb3c26acb62c364168b8659905ea16b3866ba23bc2fee15"
+},
+{
+"id": "xg_000938",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "42f97b441bc415e65178d3b927e21415d11c48a2336820a88d39102788ae7313"
+},
+{
+"id": "xg_000939",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "4511ab1e6790ec2f4f884a55476dabe8c09aa055975c6c50765a3b1014966a97"
+},
+{
+"id": "xg_000940",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1cc2e670728562f91d56fd3436a7a5440b07f4b66c83dce9cc0488478cbe80e7"
+},
+{
+"id": "xg_000941",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000867",
+"sha256": "c447c9ad727b4f994854d47483c4bb7aa9515c92f194ed26c45205097017a031"
+},
+{
+"id": "xg_000942",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0fd5ba63ce488ab0d857d6c967ac4715aac7072cc1f35fc4249468de356dab69"
+},
+{
+"id": "xg_000943",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000064",
+"sha256": "57c7122a11bb9720e739a8193ef08fa550e7f318e55f0e61352ec1ce9c87403e"
+},
+{
+"id": "xg_000944",
+"split": "holdout",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "76462661403d65e86555eb14486146928a713db7bcde0244c4a983ff257f9cba"
+},
+{
+"id": "xg_000945",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "844a3eb10e98b21273076c848c7cdc298fd84fc6d71d3f81f7b5ed75711d62fc"
+},
+{
+"id": "xg_000946",
+"split": "holdout",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "298ca51dea87c1da3bfc106e79a13f77fd7223c0117970fba8aa10186a13d650"
+},
+{
+"id": "xg_000947",
+"split": "val",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7b69d426d200384a9c4d36ca6473904f227825781701158a5b9b28d62d3ca1f7"
+},
+{
+"id": "xg_000948",
+"split": "holdout",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "61ed8e8b302e9fdf584c01d98352a4b638ab2b47b3046fd6e6b2cb79d258671d"
+},
+{
+"id": "xg_000949",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "196baffa34a97a1006169705054a762850208fa242dde47134996673ca3178bc"
+},
+{
+"id": "xg_000950",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "18e34dadf2c7afe21b617342f915da92d2f8c6326d76b4f25510119e0bf345a9"
+},
+{
+"id": "xg_000951",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d52de5e02149c602324c9868e631729999235a8fbea1887865118285846fcf0c"
+},
+{
+"id": "xg_000952",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "807f11b6358addaf8a1eae36440722e864bbb358508c467885381e28589717e2"
+},
+{
+"id": "xg_000953",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c494a522952948c8019e1ef9d9c47cdb493fb1ae8d319f6c6e57ee91260001f4"
+},
+{
+"id": "xg_000954",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fb607dea986651e3644f5eb1de01a8e8bdeb4d9f3cddac63869cf8f6db1bf887"
+},
+{
+"id": "xg_000955",
+"split": "train",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "060107d7415550b2b9c6767ac41e8dc10a13fa568708be334844b44dc336f463"
+},
+{
+"id": "xg_000956",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000428",
+"sha256": "6f573b44ea21499a990b4af2525a49f067a8f4148fa91c01c2bfdda41369bbeb"
+},
+{
+"id": "xg_000957",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "9b0f3b2aa62d3e61632f25f03b43d4efecdb65439b9394d212f7419067ba9120"
+},
+{
+"id": "xg_000958",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "00ee346c171816b3c662770e36b738d2452be89333ad9a74645dd64024f43c85"
+},
+{
+"id": "xg_000959",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000849",
+"sha256": "5cc9568de45cc4fe68d25cfa07c150cf48aaae5353a96f4d9d976b0a5078ff40"
+},
+{
+"id": "xg_000960",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000692",
+"sha256": "6dfb8527649e6ffb0344f4d4bc847f9af9cfd7fb97b9d2e0a655f3f512ddf868"
+},
+{
+"id": "xg_000961",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e9e985fe381ad53dfd78d67ebdd2248c0f364d9f046628da1302e2a2f3dc0e3e"
+},
+{
+"id": "xg_000962",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5fa5832453ecc1c52a5f773dd3b5805b0eca5d7887704ed265b1f6e8cd038840"
+},
+{
+"id": "xg_000963",
+"split": "val",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "47dcdfd1d0d5920a3a3ac0419bd5ce31d91c1ec3ba277212c53d7683529da202"
+},
+{
+"id": "xg_000964",
+"split": "train",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a2879a85f23276f95ea0487553a5010cfb4b0b381403657171d4887f429d2791"
+},
+{
+"id": "xg_000965",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c5ed439e8d6fb910a8899850ba9f8130cddbbe07e289dc7410e18d067e76fabc"
+},
+{
+"id": "xg_000966",
+"split": "val",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ae701b12561041ac7dccdd80e594824f75af3a9bad9a4f1a8141bfd6dc887451"
+},
+{
+"id": "xg_000967",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "d75c0e1ccc0a439fcf7cbf030b25474dc2dd3682c8a6ea95bdbc0ec0688e9a57"
+},
+{
+"id": "xg_000968",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000452",
+"sha256": "a2eae454f39808be0874fe35283508884c26694b852358b79c35fb76ad4241af"
+},
+{
+"id": "xg_000969",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a0f5796c7ddc9ec7137897e251d63eba1d78d38398c8b74fc222a08f8e0631c4"
+},
+{
+"id": "xg_000970",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "ce1bccc616a2f2991e516e1f869a25722e62d88c5e062541a812df91f6f09f4b"
+},
+{
+"id": "xg_000971",
+"split": "train",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0fc0ba795903597e576c36f41392a3063a5d9982ca45eff72a9004433ac047cb"
+},
+{
+"id": "xg_000972",
+"split": "val",
+"nhom": "vay_dam",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "47be2265ce52e4b1475d075f6683f2280a3bd920df56403816d95964bdd17a84"
+},
+{
+"id": "xg_000973",
+"split": "train",
+"nhom": "kho_ban_ngan",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e668323072ea25d815dc146b533e923ba7682610c70a6172c14c79146d6cbc63"
+},
+{
+"id": "xg_000974",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "67715e0df2d40457a2874118fd5266b4e161f2cb97fbf3766c8ca908321a984e"
+},
+{
+"id": "xg_000975",
+"split": "val",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "7abf1c24d6ac1036888251800f13fe9cbe904a9e6d24348ca52ba589036c7aab"
+},
+{
+"id": "xg_000976",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000139",
+"sha256": "a4091b04af612ecdf9e465f9f534f808e5cfdc2aa71ac1b58eb208ec224d214e"
+},
+{
+"id": "xg_000977",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "430a30d0c6b4daf575e628bbf234b28c37239f36233c4b7d0818897a3a1fc0d1"
+},
+{
+"id": "xg_000978",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "e5a5ad4f38a1f81d94b2e6b13bedc2714668518ba0c571af8fca46ffe70cdd21"
+},
+{
+"id": "xg_000979",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000324",
+"sha256": "502bdc2da1de6363566c08a1106ded276a484ba7168f5c78a30e6d8c4da32e59"
+},
+{
+"id": "xg_000980",
+"split": "val",
+"nhom": "kho_ban_ngan",
+"ho": "vay_dam",
+"nguon_rap": "moi:mau_rap",
+"sha256": "95b159ab77312310149fb9f24aea426cd7c13e4a1aa7f513d3c10f23c75bd7ba"
+},
+{
+"id": "xg_000981",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "6b9f3fecfb60d792ccdb9797e9bfb687f34f5dd6dcca1d02815bec7285f5a5ea"
+},
+{
+"id": "xg_000982",
+"split": "holdout",
+"nhom": "kho_co12",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1846bc108c4326e409fdbe7b0cafddaa527e620dab1ee11fc5e05c9892e52802"
+},
+{
+"id": "xg_000983",
+"split": "holdout",
+"nhom": "chinos",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bdce42d21fcb5c49c35bbce8ca84df8d930f944b5691896e59162c4495335940"
+},
+{
+"id": "xg_000984",
+"split": "train",
+"nhom": "thun_polo",
+"ho": "thun_polo",
+"nguon_rap": "moi:mau_rap",
+"sha256": "410596756bb5470ef70268cf63a15b19bc7d8ea9530028eac6be6d54f6b57257"
+},
+{
+"id": "xg_000985",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000348",
+"sha256": "a4d5c45c0fc62c0d0bff942540df76fd2c40135eb585f48565c8cab48f6c1158"
+},
+{
+"id": "xg_000986",
+"split": "train",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "b20021b2dfb64104e377702972595f73cbde703bc1cb755020b6577bbf4bcc4a"
+},
+{
+"id": "xg_000987",
+"split": "train",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "cbe4c92e281d5002c955c21e121d958f3c8e9da858b5471f576213ea05718956"
+},
+{
+"id": "xg_000988",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "1a272bea42e3a91234f745455cc3f686d23fae1da0a0c0b50c0cfbd17b25c56b"
+},
+{
+"id": "xg_000989",
+"split": "holdout",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3dd413f4d7ca161f6b9eadb292a54fb0ef9fced229fe58b9b17c3cd2d2448ae4"
+},
+{
+"id": "xg_000990",
+"split": "train",
+"nhom": "hoodie",
+"ho": "hoodie",
+"nguon_rap": "moi:mau_rap",
+"sha256": "c58cc6803d2453387859e1b6a577083439210ca891cf3f9874404bc1264adafb"
+},
+{
+"id": "xg_000991",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "0a14f3f9804215147cc64d0cac575fcc9b037834fae7b61a5c36a84b7782580a"
+},
+{
+"id": "xg_000992",
+"split": "val",
+"nhom": "kho_co_vai_cai",
+"ho": "chinos",
+"nguon_rap": "moi:mau_rap",
+"sha256": "78c2eb102f9b4a275c9d5788d0670ba6359fde4062942e7134924912bb88536a"
+},
+{
+"id": "xg_000993",
+"split": "holdout",
+"nhom": "shorts",
+"ho": "shorts",
+"nguon_rap": "moi:mau_rap",
+"sha256": "5067808c84277773fb99530f3d5fa6206e431d5a05353e8991ac5a74f0ec12f1"
+},
+{
+"id": "xg_000994",
+"split": "holdout",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "fe57bdecd63f411e374fb5f6c0df832f5306fd60bc219e4357eb4ee93f121675"
+},
+{
+"id": "xg_000995",
+"split": "train",
+"nhom": "jeans5",
+"ho": "jeans5",
+"nguon_rap": "moi:mau_rap",
+"sha256": "bcc9eb6adb9dc0bf90cfb77386dcff1f5868ceb552be26d4000ca9bab672b161"
+},
+{
+"id": "xg_000996",
+"split": "val",
+"nhom": "somi",
+"ho": "somi",
+"nguon_rap": "moi:mau_rap",
+"sha256": "3896ca4742e410f94e910614dc78ca17d3623734a471488c3b5a01a7657b06cb"
+},
+{
+"id": "xg_000997",
+"split": "holdout",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000724",
+"sha256": "f7b29fc11576f78b2cb89ab376d99cb38f2418d44f5462033b2bfbe9c9205a1e"
+},
+{
+"id": "xg_000998",
+"split": "val",
+"nhom": "ao_khoac",
+"ho": "ao_khoac",
+"nguon_rap": "moi:mau_rap",
+"sha256": "a0a6d7e441aa0bb2bc173e1a15778437567940775931a7c8c146bb3a7b4f103f"
+},
+{
+"id": "xg_000999",
+"split": "train",
+"nhom": "jeans_that",
+"ho": "jeans_that",
+"nguon_rap": "v1.1:ord_000664",
+"sha256": "6dfad9f6bd50dd61740e319aa8703ae791adde279aeed6b31c555b19ba129530"
+}
+]
+}
