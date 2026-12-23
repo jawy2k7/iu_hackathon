@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ke_hoach import chon as C
+from ke_hoach import ghep_ban as G
 from ke_hoach import tron_co as T
 from ke_hoach.don import LoiDon, dien_tich_bo, doc_don, tran_cat
 from src.ghep_cpp import tim_hoac_build_cpp
@@ -567,16 +568,47 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     tho = tempfile.TemporaryDirectory(prefix="ke_hoach_")  # bản xếp thô ngắn nhất của từng sơ đồ, để ép tiếp
     ngan: dict[Vec, float] = {}
 
+    # KH_GHEP (mặc định tắt): sơ đồ mới bắt đầu từ bản ghép các bản đã có (ghep_ban.py), chỉ khi bản ghép dài hơn
+    # mức của sơ đồ khít nhất đã xếp không quá KH_GHEP (ví dụ 0.04 = 4%).
+    nguong = float(os.environ.get("KH_GHEP") or 0)
+    ban: dict[Vec, G.Ban] = {}  # bản thô ngắn nhất của từng sơ đồ, theo (cỡ, mảnh, ngược)
+
+    def xuat_phat(v: Vec) -> G.Ban | None:
+        co, phu = dict(ban), lambda u, d: sum(n * a for n, a in zip(u, A)) / (W * d)
+        if not co or sum(v) < 3:
+            return None
+        g = G.ghep_tot_nhat(v, co, don["sizes"])
+        return g if g and phu(v, g[0]) * (1 + nguong) >= max(phu(u, b[0]) for u, b in co.items()) else None
+
     def xep(v: Vec, giay: float, phan: float, seed: int, tiep: bool = False) -> dict[str, Any] | None:
         d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
         moi = cu.with_suffix(f".{seed}.{tiep}")
-        them = ["--save-best", str(moi)] + (["--load-start", str(cu)] if tiep and cu.exists() else [])
+        them = ["--save-best", str(moi)]
+
+        def chay(them_nua: list[str]) -> dict[str, Any]:
+            return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=nest)
+
         try:
-            k = giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them, nest=nest)
+            k = None
+            loai = G.bang_loai(v, don["sizes"], cd["huong"]) if nguong > 0 else []
+            if tiep and cu.exists():
+                k = chay(["--load-start", str(cu)])
+            elif nguong > 0 and v not in ngan:
+                try:
+                    g = xuat_phat(v)
+                    if g:
+                        dau = cu.with_suffix(".dau")
+                        dau.write_text(G.viet(g, loai), encoding="utf-8")
+                        k = chay(["--load-start", str(dau)])
+                except Exception as e:  # xuất phát hỏng thì xếp từ đầu như cũ
+                    print(f"khối {v} không ghép xuất phát được: {e}", file=sys.stderr, flush=True)
+            k = k or chay([])
             if k["length"] < ngan.get(v, math.inf) and moi.exists():
                 ngan[v] = k["length"]
                 os.replace(moi, cu)
+                if nguong > 0:
+                    ban[v] = G.doc(cu.read_text(encoding="utf-8"), loai)
             return k
         except Exception as e:  # một khối hỏng thì bỏ khối đó, các khối khác vẫn dùng được
             hong.append(str(e))
