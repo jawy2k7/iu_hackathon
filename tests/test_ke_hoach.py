@@ -6,12 +6,14 @@ import http.client
 import itertools
 import json
 import math
+import os
 import shutil
 import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from ke_hoach import chon as C
 from ke_hoach import cuon as K
@@ -151,6 +153,17 @@ class LapKeHoach(unittest.TestCase):
         self.assertTrue(lap.chay())
         self.assertLess(som[0], 30)
         self.assertTrue(all(len(lap.khoi(v)) == 1 for v, _ in lap.rieng()))
+
+    def test_chia_gio_theo_so_manh(self):
+        """KH_GIO: mặc định tắt (hệ số 1); bật thì sơ đồ nhiều mảnh được hệ số lớn hơn và kế hoạch vẫn đủ."""
+        manh = [7, 15, 30]
+        lap = Lap(lambda *a, **k: None, [37, 83, 61], [1.0] * 3, {**D.MAC_DINH, "manh_bo": manh}, 60.0)
+        self.assertEqual((lap.so_manh((2, 1, 0)), lap.he_so_manh((2, 1, 0))), (29, 1.0))
+        with mock.patch.dict(os.environ, {"KH_GIO": "1"}):
+            bat, ok, t = self.chay(lambda v: 60 + 160 * sum(v), manh_bo=manh)
+        self.assertLess(bat.he_so_manh((2, 1, 0)), bat.he_so_manh((0, 0, 20)))
+        self.assertTrue(ok and bat.phuong_an() and bat.rieng())
+        self.assertLessEqual(t, 284)
 
     def test_tam_co_ba_nghin_bo(self):
         lap, ok, _ = self.chay(lambda v: 60 + 160 * sum(v), (3000,) * 8, 60.0, max_lan_cat=20)

@@ -80,12 +80,22 @@ class Lap:
         self.gia_cat = 1000.0 * cd.get("gia_cat_m", 8.0)  # mét vải bằng tiền một lần cắt
         self.da_thu: set[Vec] = set()
         self.cam: dict[Vec, float] = {}      # sơ đồ đã xếp mà dài quá bàn
+        self.gio_manh = os.environ.get("KH_GIO", "0") != "0"  # chia giờ theo số mảnh
+        self.da_giay: dict[Vec, float] = {}  # số giây đã xếp cho từng sơ đồ
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
         """Số giây còn lại."""
         return self.quy - (self.dong_ho() - self.t0)
+
+    def so_manh(self, v: Vec) -> int:
+        """Số mảnh của sơ đồ v (thiếu `manh_bo` thì coi mỗi bộ một mảnh). Ví dụ: 7 và 15 mảnh một bộ, (2, 1) -> 29."""
+        return sum(n * m for n, m in zip(v, self.cd.get("manh_bo") or [1] * self.S))
+
+    def he_so_manh(self, v: Vec) -> float:
+        """KH_GIO: sơ đồ nhiều mảnh được thêm giờ, ít mảnh bớt giờ; tắt thì luôn là 1."""
+        return min(1.8, max(0.7, math.sqrt(self.so_manh(v) / 150))) if self.gio_manh else 1.0
 
     def vec(self, s: int, n: int) -> Vec:
         return tuple(n if i == s else 0 for i in range(self.S))
@@ -275,7 +285,8 @@ class Lap:
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
         def lam(v: Vec) -> dict[str, Any] | None:
-            nang = min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"])))
+            nang = min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"]))) * self.he_so_manh(v)
+            self.da_giay[v] = self.da_giay.get(v, 0.0) + giay * nang
             k = self.xep(v, giay * nang, 0.5, 1)
             if k and self.D < k["length"] <= 1.012 * self.D:
                 k2 = self.xep(v, 2 * giay * nang, 0.5, 2, tiep=True)
@@ -392,7 +403,9 @@ class Lap:
     def _ep(self, gio: dict[Vec, float], lan: dict[Vec, int], phan: dict[str, float]) -> None:
         """Dành một lượt xếp kỹ cho một sơ đồ: 78% thời gian cho kế hoạch rẻ nhất, còn lại cho các phương án khác."""
         re, rieng = self.re_nhat(), self.rieng() if self.S > 1 else None
-        nhom = {"re": (0.78, [re]), "khac": (0.12, [k for k in self.phuong_an() if k != re]), "rieng": (0.10, [rieng] if rieng else [])}
+        phu = (0.07, 0.03) if self.gio_manh else (0.12, 0.10)
+        nhom = {"re": (1 - sum(phu), [re]), "khac": (phu[0], [k for k in self.phuong_an() if k != re]),
+                "rieng": (phu[1], [rieng] if rieng else [])}
         co = {t: x for t, x in nhom.items() if x[1]}
         t = min(co, key=lambda t: phan.get(t, 0.0) / co[t][0])
         nang: dict[Vec, float] = {}
@@ -401,8 +414,15 @@ class Lap:
                 nang[v] = nang.get(v, 0.0) + p * self.dai(v)
         tong = sum(x ** 0.7 for x in nang.values())
         con = self.con()
-        v = max(nang, key=lambda v: nang[v] ** 0.7 / (gio.get(v, 0.0) + 0.02 * self.quy))
-        giay = min(con, max(TOI_THIEU, 0.014 * self.quy, 0.33 * con * co[t][0] * nang[v] ** 0.7 / tong))
+        if self.gio_manh:
+            # độ phí còn lại ~ T / (T + giây đã bỏ), T tỉ lệ căn số mảnh (đo trên 8 sơ đồ thật); lấy tốc độ giảm × vải
+            def loi(u: Vec) -> float:
+                T0 = 0.5 * math.sqrt(self.so_manh(u))
+                return nang[u] * T0 / (T0 + self.da_giay.get(u, 0.0)) ** 2
+            v = max(nang, key=loi)
+        else:
+            v = max(nang, key=lambda v: nang[v] ** 0.7 / (gio.get(v, 0.0) + 0.02 * self.quy))
+        giay = min(con, max(TOI_THIEU, 0.014 * self.quy, 0.33 * con * co[t][0] * nang[v] ** 0.7 / tong * self.he_so_manh(v)))
         if con - giay < TOI_THIEU:
             giay = con
         n = lan.get(v, 0)
@@ -411,6 +431,7 @@ class Lap:
         k = self.xep(v, giay, 1.0, 10 + n, **({"tiep": True} if tiep else {}))
         lan[v] = n + 1
         gio[v] = gio.get(v, 0.0) + giay
+        self.da_giay[v] = self.da_giay.get(v, 0.0) + giay
         phan[t] = phan.get(t, 0.0) + giay
         self.da_thu.add(v)
         if self.nhan(v, k):
@@ -617,7 +638,8 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
 
     xuat = Xuat(don, ra)
     quy = 0.96 * cd["giay"] - 2 - (time.monotonic() - t0)
-    lap = Lap(xep, Q, A, {**cd, "ten_co": xuat.ten}, quy,
+    manh_bo = [sum(p["quantity"] for p in s["pieces"]) for s in don["sizes"]]
+    lap = Lap(xep, Q, A, {**cd, "ten_co": xuat.ten, "manh_bo": manh_bo}, quy,
               bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}), tam=lambda x: xuat.ghi(x, True), luong=luong)
     if not lap.chay():
         ly_do = "Rập không xếp được lên khổ vải và bàn này." if not all(lap.noi) else (
