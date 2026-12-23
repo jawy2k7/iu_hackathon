@@ -22,6 +22,8 @@ struct RowOpts {
   bool flip = false;  // mảnh nào cũng được xoay 180 độ riêng (tu_do, manh_180), luyện kim tự chọn chiều từng mảnh
   double big = 0.25;  // mảnh có diện tích từ chừng này lần mảnh lớn nhất thì vào luyện kim, nhỏ hơn thì chèn sau
   int look = 3;       // mỗi mảnh xét chừng này hàng phía dưới
+  double rest = 1.0;  // các mảnh để chèn sau chiếm tối đa chừng này phần diện tích; nhiều hơn thì cho cả mảnh nhỏ hơn vào
+  double slim = 9.0;  // mảnh có cạnh dài từ chừng này lần cạnh dài nhất cũng vào luyện kim, dù diện tích nhỏ
   double tall = 2.0;  // mảnh cao hơn chừng này lần rộng cũng để chèn sau
 };
 

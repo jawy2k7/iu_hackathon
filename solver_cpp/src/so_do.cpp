@@ -629,6 +629,7 @@ struct Opts {
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
   double hang_part = 0.25;// phần thời gian dựng dành cho luyện kim hàng
+  int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
   double probe_rows = 0;  // > 0: chỉ chạy luyện kim xếp hàng chừng này giây mỗi luồng rồi in kết quả
   int free_nfp = 0;       // tu_do: dựng và ép từng đoạn với góc khóa 0/180 theo hộp nhỏ nhất (dùng NFP), chỉ xoay nhẹ ở bước ép cuối
@@ -790,7 +791,14 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (lock) log("mảnh lớn nằm dài: %.0f%% diện tích, %s", 100 * flat, hang ? "xếp theo hàng" : "xếp theo khối");
   const Deadline dl1 = after(a.build * left_s(dl));
   std::vector<Start> starts(jobs.size());
-  const auto shared = share_rows();
+  // Các luồng xếp hàng chia thành vài nhóm, mỗi nhóm hợp tác trong một bản và để lại phần mảnh nhỏ khác nhau.
+  const int groups = std::max(1, std::min(a.row_groups, threads));
+  std::vector<std::shared_ptr<RowShared>> shared;
+  std::vector<RowOpts> row_opts(static_cast<size_t>(groups), ro);
+  for (int g = 0; g < groups; ++g) {
+    shared.push_back(share_rows());
+    if (g % 2) row_opts[g].rest *= 0.4;
+  }
   auto parallel = [&](auto&& fn) {
     std::vector<std::thread> pool;
     for (int k = 0; k < threads; ++k)
@@ -814,7 +822,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
     auto by_rows = [&](Deadline d) {
-      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, ro, shared.get());
+      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, row_opts[k % groups], shared[k % groups].get());
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
@@ -954,8 +962,11 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang") a.hang = std::atoi(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
+    else if (k == "--hang-nhom") a.row_groups = std::atoi(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
+    else if (k == "--hang-du") a.ro.rest = std::atof(val());
+    else if (k == "--hang-manh") a.ro.slim = std::atof(val());
     else if (k == "--hang-nhin") a.ro.look = std::atoi(val());
     else if (k == "--chi-hang") a.probe_rows = std::atof(val());
     else if (k == "--td-nfp") a.free_nfp = std::atoi(val());
