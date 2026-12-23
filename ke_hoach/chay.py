@@ -290,20 +290,25 @@ class Lap:
 
     # ------------------------------------------------------------ cách trộn cỡ
     def _chon_mo_hinh(self, bo: T.BoChon, mh: T.MoHinhDai, giay: float, K: int | None = None, lac_quan: float = 0.0,
-                      goi_y: C.KeHoach | None = None, uu_tien: Any = (), gia_cat: float | None = None) -> C.KeHoach | None:
-        """Kế hoạch rẻ nhất theo mô hình chiều dài: CP-SAT, `nest chia` (KH_CHIA=1) hoặc cả hai (KH_CHIA=2)."""
+                      goi_y: C.KeHoach | None = None, uu_tien: Any = (), gia_cat: float | None = None,
+                      moc: str = "") -> C.KeHoach | None:
+        """Kế hoạch rẻ nhất theo mô hình chiều dài: CP-SAT, `nest chia` (KH_CHIA=1) hoặc cả hai (KH_CHIA=2).
+
+        KH_CHIA=3: `nest chia` (0,3 giây) chỉ góp ý ở vòng đầu (moc="dau"); =4: thêm lúc tìm phương án bớt một lần cắt (moc="bot").
+        """
         that = {v: k["length"] for v, k in self.so_do.items()}
         ra = []
-        if self.nest:
-            ra.append(bo.chon_chia(self.nest, mh, that, set(self.cam), giay, K=K, lac_quan=lac_quan, gia_cat=gia_cat))
-        if T.co_san() and (not self.nest or self.chia == "2" or ra[0] is None):
+        dung_chia = self.nest and (self.chia in "12" or moc == "dau" or (moc == "bot" and self.chia == "4"))
+        if dung_chia:
+            ra.append(bo.chon_chia(self.nest, mh, that, set(self.cam), giay if self.chia in "12" else 0.3, K=K, lac_quan=lac_quan, gia_cat=gia_cat))
+        if T.co_san() and (not dung_chia or self.chia != "1" or ra[0] is None):
             ra.append(bo.chon(mh, that, set(self.cam), giay, K=K, lac_quan=lac_quan, goi_y=goi_y, uu_tien=uu_tien,
                               gia_cat=gia_cat))
         dai = lambda v: that[v] if v in that else mh(v) * (1 - lac_quan)  # noqa: E731
         tien = lambda kh: bo.chi_phi(kh, dai) + ((gia_cat or bo.gia_cat) - bo.gia_cat) * (bo.so_lan(kh) or 0)  # noqa: E731
         # KH_CHIA=2: ưu tiên kế hoạch của CP-SAT (bám số đo thật, ít đổi sơ đồ); chỉ lấy `nest chia` khi nó rẻ hơn nửa lần cắt
-        tru = 0.5 * bo.gia_cat if self.chia == "2" else 0.0
-        return min((k for k in ra if k), key=lambda k: tien(k) + (tru if k is ra[0] and self.nest else 0.0), default=None)
+        tru = 0.5 * bo.gia_cat if self.chia != "1" else 0.0
+        return min((k for k in ra if k), key=lambda k: tien(k) + (tru if k is ra[0] and dung_chia else 0.0), default=None)
 
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
@@ -335,7 +340,7 @@ class Lap:
             mh = T.MoHinhDai({v: k["length"] for v, k in mau.items()}, self.A, self.cd["kho_mm"])
             re = self.re_nhat()
             kh = self._chon_mo_hinh(bo, mh, giay_chon * (2 if vong == 0 or yen else 1),
-                                    lac_quan=mh.lech * (0.6 if yen == 0 else 1.2), goi_y=re, uu_tien=dung)
+                                    lac_quan=mh.lech * (0.6 if yen == 0 else 1.2), goi_y=re, uu_tien=dung, moc="" if vong else "dau")
             moi = [v for v, _ in kh or [] if v not in self.so_do]
             if not moi and yen >= 1 and re:  # mô hình hết ý: đo thử các sơ đồ hơn kém một bộ quanh kế hoạch đang có
                 ke = self._lan_can(re, mh)
@@ -402,7 +407,7 @@ class Lap:
                     return
                 mau = {**{v: k["length"] for v, k in self.so_do.items()}, **{v: d for v, d in self.cam.items() if d < math.inf}}
                 mh = T.MoHinhDai(mau, self.A, self.cd["kho_mm"])
-                kh = self._chon_mo_hinh(bo, mh, giay_chon, K=K, lac_quan=0.5 * mh.lech, gia_cat=gia)
+                kh = self._chon_mo_hinh(bo, mh, giay_chon, K=K, lac_quan=0.5 * mh.lech, gia_cat=gia, moc="bot" if K < n else "")
                 if not kh:
                     break
                 moi = [v for v, _ in kh if v not in self.so_do]
