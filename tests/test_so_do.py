@@ -16,6 +16,7 @@ from src.ghep_cpp import tim_hoac_build_cpp
 from src.so_do import giai, kiem_tra
 
 JEAN = Path(__file__).resolve().parent / "stress" / "r02_quan_jean_nho.json"
+DE_845 = Path(os.environ.get("DU_LIEU_TRAIN", Path(__file__).resolve().parents[2] / "ITHackathon" / "train")) / "set_000845.json"
 
 # Bộ nhỏ để dựng tay lời giải: thân, túi (không đối xứng qua 180 độ nên hướng có ý nghĩa) và nút.
 MANH = [
@@ -252,6 +253,20 @@ class LoiCpp(unittest.TestCase):
             with self.subTest(seed):
                 kq = giai(d, 0.4, 1, seed, extra=["--hang", "1"], nest=self.nest)  # tự ném lỗi nếu bản vẽ không hợp lệ
                 self.assertGreater(kq["density"], 0.6)  # lỗi cũ thứ hai: một mảnh bị hất ra xa, bản vẽ dài gấp sáu lần
+
+    @unittest.skipUnless(DE_845.exists(), "cần bộ đề train (đặt biến DU_LIEU_TRAIN)")
+    def test_xep_hang_khong_ra_ngoai_kho(self) -> None:
+        """Hàng trên ngắn thì mảnh cao nhất nằm ở hàng dưới: trước đây chỉ xét 4 hàng trên nên bản tốt nhất thò ra ngoài
+        khổ và bị bộ kiểm cuối loại (3/4 lượt ở đơn này)."""
+        d = tao_don(json.loads(DE_845.read_text(encoding="utf-8-sig")), {"S": 4, "M": 8, "L": 4})
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            for seed in "1234":
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "4", "--threads", "2",
+                                    "--seed", seed, "--hang", "1", "--hang-dai", "2500"], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertNotIn("không qua kiểm tra", r.stderr)
 
     def test_phat_can_co_mat_hinh_tron(self) -> None:
         """Hai kiểu phạt chồng (--phat-can 1/0) đều cho bản vẽ hợp lệ khi đơn có cả đa giác và hình tròn."""
