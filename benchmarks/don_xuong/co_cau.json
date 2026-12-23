@@ -1,0 +1,45 @@
+{
+  "ghi_chu": "Ước lượng theo công suất công bố, chưa phải số liệu sản lượng thật; sửa số ở đây rồi sinh lại",
+  "nhom_lon": {
+    "denim": {
+      "trong_so": 27,
+      "ho": {
+        "jeans5": {"ti_trong": 60},
+        "jeans_that": {"ti_trong": 15},
+        "short_denim": {"ti_trong": 11},
+        "ao_khoac_denim": {"ti_trong": 7},
+        "vay_denim": {"ti_trong": 7}
+      }
+    },
+    "det_kim": {
+      "trong_so": 45,
+      "ho": {
+        "thun_polo": {"ti_trong": 40},
+        "legging": {"ti_trong": 18},
+        "jogger_thun": {"ti_trong": 14},
+        "hoodie": {"ti_trong": 12},
+        "ba_lo": {"ti_trong": 10},
+        "bra_the_thao": {"ti_trong": 6}
+      }
+    },
+    "det_thoi": {
+      "trong_so": 23,
+      "ho": {
+        "somi": {"ti_trong": 32, "vai": ["woven", "suit"]},
+        "chinos": {"ti_trong": 27, "vai": ["woven", "suit"]},
+        "ao_khoac": {"ti_trong": 17, "vai": ["woven", "suit"]},
+        "shorts": {"ti_trong": 14, "vai": ["woven"]},
+        "vay_dam": {"ti_trong": 10, "vai": ["woven", "suit"]}
+      }
+    },
+    "khac": {
+      "trong_so": 5,
+      "ho": {
+        "kho_co12": {"ti_trong": 25},
+        "kho_co_vai_cai": {"ti_trong": 25},
+        "kho_so_nguyen_to": {"ti_trong": 25},
+        "kho_ban_ngan": {"ti_trong": 25}
+      }
+    }
+  }
+}

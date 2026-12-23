@@ -2,6 +2,7 @@
 
     python benchmarks/don_xuong/sinh_don.py --repo-do ../giac_so_do --v11 /tmp/s/dl --ra /tmp/s/xuong
 
+Thêm `--co-cau benchmarks/don_xuong/co_cau.json` để sinh bộ theo cơ cấu sản phẩm (đơn cc_*, hạt giống 2028).
 Mức số lượng, bàn, lớp, khổ là THAM KHẢO từ tài liệu công khai, không phải số của một doanh nghiệp (xem README.md).
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 HAT_GIONG = 2027
+HAT_GIONG_CO_CAU = 2028
 M_MOI_LAN_CAT = 8.3333
 TAP = ("train", "val", "holdout")
 # họ rập sinh mới bằng công thức (880 đơn) và số đơn mượn rập jeans_that của v1.1 theo tập (120 đơn)
@@ -29,7 +31,8 @@ CO_12 = {
     "ao": ("3XS", "2XS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"),
     "vay": tuple(str(x) for x in range(0, 24, 2))}
 LOAI_CO = {"jeans5": "quan", "chinos": "quan", "shorts": "quan", "somi": "ao", "thun_polo": "ao", "hoodie": "ao",
-           "ao_khoac": "ao", "vay_dam": "vay"}
+           "ao_khoac": "ao", "vay_dam": "vay", "legging": "ao", "jogger_thun": "ao", "ba_lo": "ao", "bra_the_thao": "ao",
+           "short_denim": "quan", "ao_khoac_denim": "ao", "vay_denim": "vay"}
 # khổ vải (mm) và số lớp (giá trị, trọng số) theo loại vải
 KHO = {"denim": (1450, 1500, 1500, 1520, 1600), "woven": (1300, 1400, 1450, 1500, 1520), "knit": (1600, 1700, 1750, 1800),
        "suit": (1400, 1480, 1500), "tui": (1300, 1400, 1500)}
@@ -122,9 +125,11 @@ class Nguon:
                 if d["family"] == "jeans_that":
                     self.that[d["split"]].append(d)
 
-    def rap_moi(self, ho: str, so_co: int, r: random.Random) -> tuple[list[tuple[str, list]], str, str]:
+    def rap_moi(self, ho: str, so_co: int, r: random.Random,
+                sp: dict[str, Any] | None = None) -> tuple[list[tuple[str, list]], str, str]:
         """Rập mới từ công thức: (các cỡ, loại vải, nhóm vải). Cùng cách nhảy cỡ như sinh_train nhưng tới 12 cỡ."""
-        st, sp = self.st, self.st.SAN_PHAM[ho]
+        st = self.st
+        sp = sp or st.SAN_PHAM[ho]
         vai = r.choice(sp["vai"])
         nhom = chon(r, (("chinh", 75), ("tui", 7), ("phoi", 8), ("keo", 10)))
         ds = [m for m in sp["manh"] if m.nhom in st.NHOM_VAI[nhom]]
@@ -145,7 +150,8 @@ class Nguon:
         return ra, "tui" if nhom == "tui" else vai, nhom
 
 
-def dung_don(ng: Nguon, idx: int, ho: str, kieu: str, goc: dict[str, Any] | None, hat: int) -> tuple[dict[str, Any], str]:
+def dung_don(ng: Nguon, idx: int, ho: str, kieu: str, goc: dict[str, Any] | None, hat: int,
+             sp: dict[str, Any] | None = None) -> tuple[dict[str, Any], str]:
     """Một đơn; thử lại trên cùng dòng ngẫu nhiên nếu bộ quá nhỏ, không vừa khổ/bàn hoặc quá nhiều lần cắt."""
     r = random.Random(f"xuong-{hat}-{idx}")
     for _ in range(60):
@@ -155,7 +161,7 @@ def dung_don(ng: Nguon, idx: int, ho: str, kieu: str, goc: dict[str, Any] | None
                 vai, nhom, kho = goc["fabric"]["type"], "chinh", goc["fabric"]["width_W_mm"]
             else:
                 n = 12 if kieu == "co12" else chon(r, ((4, 12), (5, 20), (6, 24), (7, 20), (8, 14), (9, 10)))
-                co, vai, nhom = ng.rap_moi(ho, n, r)
+                co, vai, nhom = ng.rap_moi(ho, n, r, sp)
                 kho = r.choice(KHO[vai])
         except ValueError:
             continue
@@ -211,29 +217,106 @@ def lich(ng: Nguon, hat: int) -> list[tuple[str, str, str, dict | None]]:
     return ds
 
 
+def chia_phan(tong: int, trong_so: dict[str, float]) -> dict[str, int]:
+    """Chia `tong` đơn theo trọng số, làm tròn theo phần dư lớn nhất (tổng đúng bằng `tong`)."""
+    s = sum(trong_so.values())
+    if s <= 0 or min(trong_so.values()) < 0:
+        raise ValueError("trọng số phải không âm và có tổng dương")
+    that = {k: tong * v / s for k, v in trong_so.items()}
+    ra = {k: int(x) for k, x in that.items()}
+    for k in sorted(that, key=lambda k: ra[k] - that[k])[:tong - sum(ra.values())]:
+        ra[k] += 1
+    return ra
+
+
+def lich_co_cau(ng: Nguon, hat: int, cc: dict[str, Any], sp: dict[str, Any]) -> list[tuple[str, str, str, dict | None, str]]:
+    """Như `lich` nhưng theo co_cau.json: (họ, kiểu khó, tập, đơn mượn rập, nhóm lớn), chia tầng theo nhóm và họ."""
+    r = random.Random(f"xuong-cocau-{hat}")
+    nhom = cc["nhom_lon"]
+    so_nhom = chia_phan(1000, {g: x["trong_so"] for g, x in nhom.items()})
+    day = [(g, h) for g, x in nhom.items()
+           for h, c in chia_phan(so_nhom[g], {h: v["ti_trong"] for h, v in x["ho"].items()}).items() for _ in range(c)]
+    # xếp liền nhau theo (nhóm, họ) rồi phát vòng 3:1:1 nên nhóm và họ nào cũng được chia 600/200/200
+    vong = ("train", "val", "train", "holdout", "train")
+    ds = [(g, h, vong[i % 5]) for i, (g, h) in enumerate(day)]
+    # đơn khó: rập lấy theo tỉ trọng các họ công thức của những nhóm còn lại
+    nen = {h: nhom[g]["trong_so"] * v["ti_trong"] / sum(u["ti_trong"] for u in nhom[g]["ho"].values())
+           for g, x in nhom.items() for h, v in x["ho"].items() if h in sp}
+    # đơn mượn rập: ưu tiên đơn gốc bộ cũ chưa dùng (lặp lại đúng phép bốc của `lich`), mỗi đơn gốc một lần
+    cu = random.Random(f"xuong-lich-{HAT_GIONG}")
+    kho_muon = {}
+    for t in TAP:
+        da = {d["id"] for d in cu.sample(ng.that[t], MUON[t])} if ng.that[t] else set()
+        x = r.sample(ng.that[t], len(ng.that[t]))
+        kho_muon[t] = sorted(x, key=lambda d: d["id"] in da)
+    ra = []
+    for g, h, t in ds:
+        kieu, goc = "", None
+        if h.startswith("kho_"):
+            kieu = h[4:]
+            if kieu not in KHO_KHO:
+                raise ValueError(f"không biết đơn khó {h}")
+            h = r.choices(list(nen), weights=list(nen.values()))[0]
+        elif h == "jeans_that":
+            if not ng.that[t]:
+                h = "jeans5"  # không có --v11
+            elif not kho_muon[t]:
+                raise ValueError(f"hết đơn v1.1 tập {t} để mượn, giảm ti_trong của jeans_that")
+            else:
+                goc = kho_muon[t].pop(0)
+        elif h not in sp:
+            raise ValueError(f"không biết họ {h}")
+        ra.append((h, kieu, t, goc, g))
+    r.shuffle(ra)
+    return ra
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo-do", type=Path, required=True, help="thư mục giac_so_do của nhánh so-hai-ban (chỉ đọc)")
     ap.add_argument("--v11", type=Path, help="bộ Train-v1.1 đã sinh đủ 1.040 đơn; bỏ trống thì không mượn rập jeans_that")
     ap.add_argument("--ra", type=Path, required=True)
-    ap.add_argument("--seed", type=int, default=HAT_GIONG)
+    ap.add_argument("--seed", type=int, help=f"mặc định {HAT_GIONG}, có --co-cau thì {HAT_GIONG_CO_CAU}")
+    ap.add_argument("--co-cau", type=Path, help="file JSON trọng số cơ cấu sản phẩm (xem co_cau.json)")
     a = ap.parse_args()
+    if a.seed is None:
+        a.seed = HAT_GIONG_CO_CAU if a.co_cau else HAT_GIONG
     ng = Nguon(a.repo_do, a.v11)
     (a.ra / "orders").mkdir(parents=True, exist_ok=True)
     man = []
-    for idx, (ho, kieu, tap, goc) in enumerate(lich(ng, a.seed)):
-        don, nhom_vai = dung_don(ng, idx, ho, kieu, goc, a.seed)
+    sp: dict[str, Any] = {}
+    if a.co_cau:
+        import rap_them
+        cc = json.loads(a.co_cau.read_text(encoding="utf-8"))
+        moi = rap_them.san_pham(ng.st)
+        sp = {**ng.st.SAN_PHAM, **moi}
+        for x in cc["nhom_lon"].values():
+            for h, v in x["ho"].items():
+                if "vai" in v and h in sp:
+                    sp[h] = {**sp[h], "vai": tuple(v["vai"])}
+        ds = lich_co_cau(ng, a.seed, cc, sp)
+    else:
+        moi = {}
+        ds = [(*x, "") for x in lich(ng, a.seed)]
+    cot = ["id", "split", "nhom", "ho", "nguon_rap"] + (["nhom_lon"] if a.co_cau else [])
+    for idx, (ho, kieu, tap, goc, nhom_lon) in enumerate(ds):
+        don, nhom_vai = dung_don(ng, idx, ho, kieu, goc, a.seed, sp.get(ho))
+        if a.co_cau:
+            don["ten"] = f"cc_{idx:06d}"
         meta = {"id": don["ten"], "split": tap, "nhom": f"kho_{kieu}" if kieu else ho, "ho": ho, "nhom_vai": nhom_vai,
-                "nguon_rap": f"v1.1:{goc['id']}" if goc else "moi:mau_rap", "hat_giong": f"xuong-{a.seed}-{idx}"}
+                "nguon_rap": f"v1.1:{goc['id']}" if goc else ("moi:rap_them" if ho in moi else "moi:mau_rap"),
+                "hat_giong": f"xuong-{a.seed}-{idx}"}
+        if a.co_cau:
+            meta["nhom_lon"] = nhom_lon
         don["meta"] = meta
         txt = json.dumps(don, separators=(",", ":"), ensure_ascii=False)
         (a.ra / "orders" / f"{don['ten']}.json").write_text(txt, encoding="utf-8")
-        man.append({**{k: meta[k] for k in ("id", "split", "nhom", "ho", "nguon_rap")},
+        man.append({**{k: meta[k] for k in cot},
                     "sha256": hashlib.sha256(txt.encode()).hexdigest()})
     (a.ra / "MANIFEST.json").write_text(json.dumps({"seed": a.seed, "n": len(man), "muon_rap_v11": bool(a.v11), "files": man},
                                                    ensure_ascii=False, indent=0), encoding="utf-8")
     with (a.ra / "splits.csv").open("w", newline="", encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, fieldnames=["id", "split", "nhom", "ho", "nguon_rap"], extrasaction="ignore")
+        w = csv.DictWriter(fh, fieldnames=cot, extrasaction="ignore")
         w.writeheader()
         w.writerows(man)
     print(f"Đã ghi {len(man)} đơn vào {a.ra}/orders")
