@@ -383,9 +383,19 @@ std::vector<Start> coop_starts(const Order& o, const Pairing& pr, const SearchPa
   return out;
 }
 
-void write_order(const std::string& path, const Order& o, const std::vector<Item>& items, double len, double area,
-                 double secs) {
-  // Chia mảnh về bộ: loại xuôi cho các bộ 1..u, loại ngược cho các bộ còn lại của cỡ đó.
+void write_order(const std::string& path, const Order& o, std::vector<Item> items, double len, double area, double secs) {
+  // Chia mảnh về bộ: loại xuôi cho các bộ 1..u, loại ngược cho các bộ còn lại của cỡ đó. Chia theo thứ tự trái sang
+  // phải, nên các mảnh của một bộ nằm gần nhau trên vải: ít lệch màu và dễ gom sau khi cắt.
+  std::vector<std::pair<double, size_t>> key;
+  for (size_t i = 0; i < items.size(); ++i) {
+    Placed q;
+    transform_shape(o.inst.types[items[i].type], items[i].pose, q);
+    key.push_back({q.box.x0 + q.box.x1, i});
+  }
+  std::sort(key.begin(), key.end());
+  std::vector<Item> sorted;
+  for (const auto& k : key) sorted.push_back(items[k.second]);
+  items.swap(sorted);
   std::vector<int> up_sets(o.sets.size(), 0);
   std::vector<int> cnt(o.info.size(), 0), seen(o.info.size(), 0);
   for (const Item& it : items) ++cnt[it.type];
