@@ -21,6 +21,12 @@ double row_share(const Instance& inst, const std::vector<int>& types);
 
 // Bản xếp hàng ngắn nhất mà các luồng cùng tìm được (cùng một danh sách mảnh).
 struct RowShare {
+  struct Gene {  // một cách xếp trong quần thể của thuật toán di truyền
+    std::vector<std::vector<int>> rows;
+    std::vector<int> split;
+    double area = 0;  // điểm cao × chiều dài: nhỏ hơn thì khít hơn, so được giữa các chiều dài
+  };
+  std::vector<Gene> pop;
   std::mutex m;
   std::atomic<double> len{1e18};
   std::vector<std::vector<int>> rows;  // loại của từng mảnh, theo hàng
@@ -31,6 +37,8 @@ struct RowOpts {
   bool flip = false;  // mảnh nào cũng được xoay 180 độ riêng (tu_do, manh_180), luyện kim tự chọn chiều từng mảnh
   double big = 0.25;  // mảnh có diện tích từ chừng này lần mảnh lớn nhất thì vào luyện kim, nhỏ hơn thì chèn sau
   double tall = 2.0;  // mảnh cao hơn chừng này lần rộng cũng để chèn sau
+  int pop = 0;        // > 0: di truyền, quần thể chừng này cách xếp chung cho các luồng (cần RowShare)
+  double child = 0.04;  // di truyền: phần thời gian luyện kim cho mỗi con lai
   int look = 3;       // mỗi mảnh xét chừng này hàng phía dưới (tối đa 8)
 };
 

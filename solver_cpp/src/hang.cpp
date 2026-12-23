@@ -273,6 +273,88 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     return S;
   };
 
+  // Di truyền: con lấy một dải hàng liền nhau của bố, các hàng còn lại theo mẹ (bỏ mảnh trùng), mảnh thiếu đặt vào hàng
+  // còn chỗ. Trả về false nếu quần thể chưa đủ để lai.
+  auto keep_gene = [&](const Stack& S) {
+    RowShare::Gene g;
+    g.area = S.cost * L;
+    for (const Row& r : S.rows) {
+      g.rows.push_back({});
+      for (const Piece& p : r.p) g.rows.back().push_back(p.t);
+      g.split.push_back(r.split);
+    }
+    std::lock_guard<std::mutex> lk(share->m);
+    std::vector<RowShare::Gene>& P = share->pop;
+    for (const RowShare::Gene& q : P)
+      if (std::fabs(q.area - g.area) < 1e-6 * g.area) return;
+    if (static_cast<int>(P.size()) < ro.pop) {
+      P.push_back(std::move(g));
+      return;
+    }
+    auto worst = std::max_element(P.begin(), P.end(), [](const auto& x, const auto& y) { return x.area < y.area; });
+    if (g.area < worst->area) *worst = std::move(g);
+  };
+  auto breed = [&](Stack& out_s) {
+    RowShare::Gene A, B;
+    {
+      std::lock_guard<std::mutex> lk(share->m);
+      const size_t n = share->pop.size();
+      if (n < 2 || static_cast<int>(n) < ro.pop) return false;
+      const size_t i = std::min(rng.below(n), rng.below(n));
+      size_t j = rng.below(n - 1);
+      j += j >= i;
+      A = share->pop[i];
+      B = share->pop[j];
+    }
+    std::vector<int> need(T.n, 0);
+    const int folds = half > 0 ? half : T.n;  // có lật: hai chiều của một mảnh chung số lượng
+    for (int t : pool) ++need[t % folds];
+    const size_t R = std::max(A.rows.size(), B.rows.size());
+    const size_t len = 1 + rng.below(std::max<size_t>(1, R - 1)), from = rng.below(R);
+    Stack S;
+    S.rows.resize(R);
+    auto take = [&](const RowShare::Gene& g, size_t r) {
+      if (r >= g.rows.size()) return;
+      Row& row = S.rows[r];
+      double w = 0;
+      for (int t : g.rows[r])
+        if (need[t % folds] > 0 && w + T.w[t] <= L + kGap) {
+          --need[t % folds];
+          w += T.w[t];
+          row.p.push_back({t});
+        }
+      row.split = std::min(g.split[r], static_cast<int>(row.p.size()));
+    };
+    std::vector<char> mine(R, 0);
+    for (size_t k = 0; k < len; ++k) mine[(from + k) % R] = 1;
+    for (size_t r = 0; r < R; ++r)
+      if (mine[r]) take(A, r);
+    for (size_t r = 0; r < R; ++r)
+      if (!mine[r]) take(B, r);
+    for (int t = 0; t < folds; ++t)
+      while (need[t] > 0) {
+        --need[t];
+        Row* to = nullptr;
+        for (Row& r : S.rows)
+          if (width(r) + T.w[t] <= L + kGap) {
+            to = &r;
+            break;
+          }
+        if (!to) {
+          S.rows.push_back({});
+          to = &S.rows.back();
+        }
+        to->p.push_back({t});
+      }
+    S.rows.erase(std::remove_if(S.rows.begin(), S.rows.end(), [](const Row& r) { return r.p.empty(); }), S.rows.end());
+    for (Row& r : S.rows) lay_x(r);
+    drop(S, -1, -1, nullptr, nullptr);
+    out_s = std::move(S);
+    return true;
+  };
+  const bool ga = share && ro.pop > 1;
+  bool child = false;
+
   Stack cur = fill(std::max(widest + 1.0, total / (0.70 * W)));
   Stack good;
   double good_len = 0;
@@ -281,7 +363,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   while (left_s(dl) > 0) {
     // Một lượt luyện kim ở chiều dài L; đạt "vừa khổ" thì dừng sớm và rút ngắn.
     Stack best = cur;
-    const double secs = std::max(0.15, 0.12 * span), t_end = left_s(dl) - secs;
+    const double secs = std::max(0.15, (child ? ro.child : 0.12) * span), t_end = left_s(dl) - secs;
     double temp = 8.0 * hot;
     bool fit = cur.over <= 0, taken = false;
     Row ra, rb;
@@ -412,6 +494,12 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     } else {
       cur = best;
       hot = hot < 0.7 ? 1.0 : 0.5;
+      if (ga) {
+        keep_gene(best);
+        child = breed(cur);
+        if (!child) cur = fill(L);  // chưa đủ quần thể: luyện kim từ một cách xếp ngẫu nhiên mới
+        hot = child ? 0.35 : 1.0;
+      }
     }
   }
   if (good.rows.empty()) return out;

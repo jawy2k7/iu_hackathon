@@ -205,6 +205,15 @@ class LoiCpp(unittest.TestCase):
                 kq = giai(d, 0.4, 1, seed, extra=["--hang", "1"], nest=self.nest)  # tự ném lỗi nếu bản vẽ không hợp lệ
                 self.assertGreater(kq["density"], 0.6)  # lỗi cũ thứ hai: một mảnh bị hất ra xa, bản vẽ dài gấp sáu lần
 
+    def test_hang_di_truyen(self) -> None:
+        """Dựng theo hàng bằng di truyền (--hang-dt): con lai vẫn đủ mảnh, đúng hướng và không chồng."""
+        for huong in ("mot_chieu", "moi_bo"):
+            with self.subTest(huong):
+                d = tao_don(json.loads(JEAN.read_text(encoding="utf-8")), {"S": 2, "M": 2, "L": 2}, huong)
+                kq = giai(d, 4, 2, extra=["--hang", "1", "--hang-dt", "3", "--hang-con", "0.02"], nest=self.nest)
+                self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                self.assertGreater(kq["density"], 0.6)
+
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""
         for co in ([], ["--hang", "1"], ["--hang", "1", "--hang-lon", "0.1"], ["--win-nen", "3", "--win2", "0.5"]):

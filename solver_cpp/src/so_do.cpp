@@ -772,10 +772,12 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   ro.flip = o.dir == Dir::TuDo || o.dir == Dir::Manh180;
   if (a.probe_rows > 0) {  // in: luồng, chiều dài, độ phủ nếu mọi mảnh còn lại lọt vào chỗ trống, độ phủ của các mảnh đã xếp, số phép thử
     std::mutex mx;
+    RowShare probe_share;
     std::vector<std::thread> pool;
     for (int k = 0; k < threads; ++k)
       pool.emplace_back([&, k] {
-        const RowStack R = stack_rows(inst, singles(counts_of(o, o.sets)), a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro);
+        const RowStack R = stack_rows(inst, singles(counts_of(o, o.sets)), a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro,
+                                      a.hang_share ? &probe_share : nullptr);
         double big = 0;
         for (const Item& it : R.items) big += inst.types[it.type].area;
         std::lock_guard<std::mutex> lk(mx);
@@ -982,6 +984,8 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
+    else if (k == "--hang-dt") a.ro.pop = std::atoi(val());
+    else if (k == "--hang-con") a.ro.child = std::atof(val());
     else if (k == "--hang-nhin") a.ro.look = std::atoi(val());
     else if (k == "--chi-hang") a.probe_rows = std::atof(val());
     else if (k == "--td-nfp") a.free_nfp = std::atoi(val());
