@@ -526,14 +526,16 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
       low = *std::min_element(part, part + 8);
     }
   }
-  double mean = 0, high = 0;
+  double sum = 0, high = 0;
   for (float s : sky) {
-    mean += s;
+    const double v = s / W_, v2 = v * v, v4 = v2 * v2;
+    sum += v4 * v4;
     high += std::max(0.0, s - W_);
   }
   S.low = low;
   S.over = over;
-  S.cost = (mean + kHigh * high) / kSamples + kMax * std::max(0.0, over);
+  const double mean = W_ * std::sqrt(std::sqrt(std::sqrt(sum / kSamples)));  // trung bình bậc 8: chỗ cao nặng hơn chỗ thấp
+  S.cost = mean + kHigh * high / kSamples + kMax * std::max(0.0, over);
   return true;
 }
 

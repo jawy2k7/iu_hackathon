@@ -258,10 +258,10 @@ std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_
   const RowStack R = stack_rows(inst, singles(cnt), seed, after(part * left_s(dl)), ro, sh);
   Layout L(inst, 2 * inst.L);
   if (R.items.empty()) return {};
-  // Luyện kim đo trên lưới nên có thể còn chồng nhau dưới 1 mm: gỡ ngay ở chiều dài đó, không được thì giãn dần.
+  // Bảng độ cao của luyện kim đã chừa khe nên thường không còn gì chồng nhau; có thì gỡ ngay ở chiều dài đó, không được thì giãn dần.
   Searcher S(inst, P, seed + 11, dl);
   bool ok = false;
-  for (double g : {1.001, 1.004, 1.01, 1.03}) {
+  for (double g : {1.0, 1.001, 1.004, 1.01, 1.03}) {
     std::vector<Item> its = R.items;
     for (Item& it : its) it.pose.x *= g;
     L.rebuild(its, R.len * g);
@@ -605,7 +605,7 @@ struct Opts {
   int threads = 0;
   uint64_t seed = 1;
   bool quiet = false;
-  double build = 0.5;     // phần thời gian dựng khối; còn lại ép cả bản vẽ
+  double build = -1;      // phần thời gian dựng bản vẽ ban đầu; còn lại ép cả bản vẽ (< 0: tự chọn)
   double target = 1200;   // chiều dài khối nhắm tới (mm)
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
@@ -628,8 +628,8 @@ struct Opts {
   int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
-  double hang_part = 0.5; // phần thời gian dựng dành cho luyện kim hàng
-  double hang_small = 1.0;  // mảnh nhỏ chiếm hơn chừng này phần diện tích thì hướng khóa chỉ dùng 3/4 số luồng dựng theo hàng, tu_do quay về xếp khối
+  double hang_part = -1;  // phần thời gian dựng dành cho luyện kim hàng (< 0: tự chọn)
+  double hang_small = 0.08;  // tu_do: mảnh nhỏ chiếm hơn chừng này phần diện tích thì chỉ nửa số luồng dựng theo hàng
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
   double probe_rows = 0;  // > 0: chỉ chạy luyện kim xếp hàng chừng này giây mỗi luồng rồi in kết quả
@@ -786,14 +786,20 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   std::vector<Plan> row_plans;
   if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
   if (row_plans.size() > 1) row_plans.resize(1);
-  // Đơn có mảnh lớn nằm dài chiếm đa số thì dựng theo hàng, không thì lặp khối.
+  // Đơn có mảnh lớn nằm dài chiếm đa số thì dựng theo hàng, không thì lặp khối. tu_do mà nhiều mảnh nhỏ thì có đơn xếp hàng hơn,
+  // có đơn xếp khối hơn cả điểm, nên chia đôi số luồng rồi lấy bản ngắn nhất.
   const bool lock = o.dir == Dir::MotChieu || o.dir == Dir::MoiBo;
   const PieceMix mix = piece_mix(inst, singles(counts_of(o, o.sets)), ro.big, o.dir == Dir::TuDo);
-  const bool few_small = mix.small <= a.hang_small;
-  const bool hang = a.hang > 0 || (a.hang < 0 && mix.flat >= 0.6 && (lock || (free_nfp && few_small)));
+  const bool hang = a.hang > 0 || (a.hang < 0 && mix.flat >= 0.6 && (lock || free_nfp));
+  const int row_threads = a.hang > 0 ? a.hang : !lock && mix.small > a.hang_small ? 3 : 1;
   if (lock || free_nfp)
-    log("mảnh lớn nằm dài: %.0f%% diện tích, mảnh nhỏ: %.0f%%, %s", 100 * mix.flat, 100 * mix.small, hang ? "xếp theo hàng" : "xếp theo khối");
-  const Deadline dl1 = after(a.build * left_s(dl));
+    log("mảnh lớn nằm dài: %.0f%% diện tích, mảnh nhỏ: %.0f%%, %s", 100 * mix.flat, 100 * mix.small,
+        !hang ? "xếp theo khối" : row_threads == 1 ? "xếp theo hàng" : "xếp cả theo hàng lẫn theo khối");
+  // Xếp theo hàng thì bước dựng đáng giá hơn bước ép cuối; càng ít mảnh nhỏ thì càng nên dành thời gian cho luyện kim.
+  const bool few_small = mix.small < 0.04;
+  const double build = a.build >= 0 ? a.build : !hang ? 0.5 : few_small ? 0.8 : 0.65;
+  const double row_part = a.hang_part >= 0 ? a.hang_part : few_small ? 0.8 : 0.6;
+  const Deadline dl1 = after(build * left_s(dl));
   std::vector<Start> starts(jobs.size());
   // Các luồng xếp hàng chia thành vài nhóm, mỗi nhóm hợp tác trong một bản và để lại phần mảnh nhỏ khác nhau.
   const int groups = std::max(1, std::min(a.row_groups, threads));
@@ -826,12 +832,12 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
     auto by_rows = [&](Deadline d) {
-      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, row_opts[k % groups], shared[k % groups].get());
+      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, row_part, row_opts[k % groups], shared[k % groups].get());
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
     };
-    const bool rows = a.hang == 1 || (a.hang < 0 && few_small) || (a.hang == 3 ? k % 2 == 0 : k % 4 != 3);
+    const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
     starts[k] = hang && rows ? by_rows(dl1) : by_blocks(dl1);
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });

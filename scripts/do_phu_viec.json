@@ -1,32 +1,44 @@
 [
  {
-  "ten": "p_mc",
+  "ten": "v_mc",
+  "tap": "val",
   "che_do": "mot_chieu",
   "giay": 60,
-  "tu": 0,
-  "buoc": 2,
   "cau_hinh": {
-   "a55": "solver_cpp/bin/nest --build 0.5 --hang-phan 0.5",
-   "b75": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.5",
-   "b77": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.7",
-   "b85": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.5",
-   "b87": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.7",
-   "b89": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.9"
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "p_td",
+  "ten": "v_td",
+  "tap": "val",
   "che_do": "tu_do",
   "giay": 60,
-  "tu": 0,
-  "buoc": 2,
   "cau_hinh": {
-   "a55": "solver_cpp/bin/nest --build 0.5 --hang-phan 0.5",
-   "b75": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.5",
-   "b77": "solver_cpp/bin/nest --build 0.7 --hang-phan 0.7",
-   "b85": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.5",
-   "b87": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.7",
-   "b89": "solver_cpp/bin/nest --build 0.85 --hang-phan 0.9"
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "v10_mc",
+  "tap": "val",
+  "che_do": "mot_chieu",
+  "giay": 600,
+  "buoc": 3,
+  "cau_hinh": {
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "v10_td",
+  "tap": "val",
+  "che_do": "tu_do",
+  "giay": 600,
+  "buoc": 3,
+  "cau_hinh": {
+   "adm": "adm/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
   }
  }
 ]
