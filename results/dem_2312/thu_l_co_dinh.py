@@ -21,6 +21,7 @@ ap.add_argument("--de", type=int, nargs="+", required=True)
 ap.add_argument("--L", type=float, nargs="+", default=[5000, 6000])
 ap.add_argument("--time", type=float, default=40)
 ap.add_argument("--moi-lan", type=float, default=5)
+ap.add_argument("--cach", nargs="+", default=["mot_co", "tron_co"])
 a = ap.parse_args()
 with open(a.ra, "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)
@@ -29,8 +30,15 @@ with open(a.ra, "w", newline="", encoding="utf-8") as f:
         de = json.loads((Path(a.data) / f"set_{so:06d}.json").read_text(encoding="utf-8-sig"))
         for L in a.L:
             for cach, co in (("mot_co", {"M": 60}), ("tron_co", {"S": 60, "M": 60, "L": 60})):
+                if cach not in a.cach:
+                    continue
                 d = tao_don(de, co, "moi_bo", L)
-                k = lap_day(d, a.time, a.moi_lan, 8, nest=a.nest)
+                try:
+                    k = lap_day(d, a.time, a.moi_lan, 8, nest=a.nest)
+                except RuntimeError as loi:  # không ra bản nào thì tính là phủ 0, không bỏ qua
+                    print(so, L, cach, loi, file=sys.stderr)
+                    w.writerow([so, L, cach, "", 0, 0, 0, 0])
+                    continue
                 that = {**d, "sizes": [{**c, "sets": k["bo"][c["size"]]} for c in d["sizes"] if k["bo"][c["size"]]]}
                 assert not kiem_tra(that, k)["errors"] and k["length"] <= L
                 w.writerow([so, L, cach, "-".join(f"{n}{t}" for t, n in k["bo"].items()), round(k["length"], 1),

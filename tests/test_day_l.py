@@ -1,5 +1,6 @@
 """Test chế độ lấp đầy chiều dài L cố định (src/day_l.py)."""
 import doctest
+import time
 import unittest
 from unittest import mock
 
@@ -36,6 +37,22 @@ class LapDay(unittest.TestCase):
             day_l.lap_day({**don(1), "max_L": 0}, 5)
         with mock.patch.object(day_l, "giai", return_value={"length": 9e9, "density": 0.5}), self.assertRaises(RuntimeError):
             day_l.lap_day(don(1010), 5, 1)
+
+    def test_hut_lien_tiep_thi_lui_dan(self) -> None:
+        """Mỗi lần xếp kém hơn lần trước một chút: nhắm lại đúng mức vừa đạt thì lần nào cũng hụt sát mép L."""
+        d = don(5000, (200, 200))
+        for c, w in zip(d["sizes"], (11, 13)):
+            c["pieces"][0]["vertices"] = [[0, 0], [w, 0], [w, 990], [0, 990]]
+        lan = []
+
+        def xep_gia(thu: dict, *_: object) -> dict:
+            lan.append(1)
+            time.sleep(0.1)
+            phu = 0.80 - 0.003 * len(lan)
+            return {"density": phu, "length": sum(c["sets"] * day_l.dien_tich_bo(c) for c in thu["sizes"]) / phu / 1000}
+
+        with mock.patch.object(day_l, "giai", side_effect=xep_gia):
+            self.assertLessEqual(day_l.lap_day(d, 1.6, 0.1)["length"], 5000)
 
 
 if __name__ == "__main__":

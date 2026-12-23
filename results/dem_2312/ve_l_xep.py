@@ -18,7 +18,7 @@ de = json.loads(Path(f"F:/CODING/first hackathon/ITHackathon/train/set_{so:06d}.
 MAU = {"S": "#eb6834", "M": "#2a78d6", "L": "#1baf7a"}
 fig, truc = plt.subplots(2, 1, figsize=(12, 8.2))
 for ax, (ten, co) in zip(truc, (("Chỉ cỡ M", {"M": 60}), ("Trộn S, M, L", {"S": 60, "M": 60, "L": 60}))):
-    k = lap_day(tao_don(de, co, "moi_bo", L), 40, 5, 8, nest=nest)
+    k = lap_day(tao_don(de, co, "moi_bo", L), 40, 20 if len(co) == 1 else 13, 8, nest=nest)
     for p in k["placements"]:
         ax.add_patch(Polygon(p["vertices"], facecolor=MAU[p["size"]], edgecolor="white", lw=0.5))
     ax.add_patch(Rectangle((k["length"], 0), L - k["length"], k["W"], facecolor="#f3d9d9", edgecolor="none", zorder=0))

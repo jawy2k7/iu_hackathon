@@ -65,7 +65,7 @@ def co_rieng(v: tuple[int, ...]) -> int:
     return co[0] if len(co) == 1 else -1
 
 
-def lap_day(don: dict[str, Any], time_s: float = 60.0, moi_lan: float = 8.0, threads: int = 0, seed: int = 1,
+def lap_day(don: dict[str, Any], time_s: float = 60.0, moi_lan: float = 20.0, threads: int = 0, seed: int = 1,
             nest: str | None = None, extra: list[str] | None = None) -> dict[str, Any]:
     """Bản vẽ phủ L nhiều nhất tìm được, thêm khóa `bo`, `phu_L` (diện tích / (max_L x W)) và `nhat_ky`."""
     L, W = don.get("max_L"), don["W"]
@@ -96,7 +96,8 @@ def lap_day(don: dict[str, Any], time_s: float = 60.0, moi_lan: float = 8.0, thr
         elif not mot:  # một cỡ không lọt không nói gì về cách trộn khác cùng diện tích
             hi = s
         # Độ phủ vừa đạt cho biết L chứa được khoảng bao nhiêu; ra ngoài (lo, hi) thì lấy điểm giữa.
-        muc = kq["density"] * L * W
+        # Chưa có bản nào lọt thì lùi thêm 2% sau mỗi lần hụt, để không hụt mãi sát mép L.
+        muc = kq["density"] * L * W * (1.0 if tot else 0.98 ** len(nk))
         if not lo < muc < hi:
             muc = (lo + hi) / 2 if lo else 0.97 * hi
     if tot is None:
@@ -110,7 +111,7 @@ def main() -> int:
     ap.add_argument("don")
     ap.add_argument("ra")
     ap.add_argument("--time", type=float, default=60.0)
-    ap.add_argument("--moi-lan", type=float, default=8.0, help="giây cho mỗi lần xếp thử")
+    ap.add_argument("--moi-lan", type=float, default=20.0, help="giây cho mỗi lần xếp thử")
     ap.add_argument("--threads", type=int, default=0)
     a = ap.parse_args()
     kq = lap_day(json.loads(Path(a.don).read_text(encoding="utf-8-sig")), a.time, a.moi_lan, a.threads)
