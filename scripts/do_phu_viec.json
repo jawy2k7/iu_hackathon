@@ -1,73 +1,67 @@
 [
  {
-  "ten": "dai_mc",
+  "ten": "g_mc",
   "che_do": "mot_chieu",
-  "giay": 120,
-  "dai": [
-   10000
-  ],
-  "tran": 800,
-  "tu": 2,
-  "buoc": 4,
+  "giay": 60,
+  "buoc": 2,
   "cau_hinh": {
-   "cu": "solver_cpp/bin/nest",
-   "A": "solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "A1": "solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5 --hang-dai 99999",
-   "A7": "solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5 --hang-dai 99999 --hang-phan 0.7 --build 0.6"
+   "tu": "solver_cpp/bin/nest",
+   "khoi": "solver_cpp/bin/nest --hang 0",
+   "lap4": "solver_cpp/bin/nest --hang-dai 4000"
   }
  },
  {
-  "ten": "dai_td",
-  "che_do": "tu_do",
-  "giay": 120,
-  "dai": [
-   10000
-  ],
-  "tran": 800,
-  "tu": 2,
-  "buoc": 4,
-  "cau_hinh": {
-   "N7": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 ",
-   "A": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "A1": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang 1 --hang-lon 0.12 --hang-phan 0.5 --hang-dai 99999",
-   "H3": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang 1 --hang-lon 0.12 --hang-phan 0.5 --hang-dai 99999 --hang 3"
-  }
- },
- {
-  "ten": "g90_td",
+  "ten": "g_td",
   "che_do": "tu_do",
   "giay": 60,
   "buoc": 2,
   "cau_hinh": {
-   "A": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "A90": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang 1 --hang-lon 0.12 --hang-phan 0.5 --td-90 0",
-   "A40": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang 1 --hang-lon 0.12 --hang-phan 0.5 --td-90 0.4"
+   "tu": "solver_cpp/bin/nest",
+   "khoi": "solver_cpp/bin/nest --hang 0",
+   "lap4": "solver_cpp/bin/nest --hang-dai 4000"
   }
  },
  {
-  "ten": "hang_mc",
+  "ten": "g_mb",
+  "che_do": "moi_bo",
+  "giay": 60,
+  "tu": 1,
+  "buoc": 2,
+  "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "khoi": "solver_cpp/bin/nest --hang 0"
+  }
+ },
+ {
+  "ten": "g10_mc",
   "che_do": "mot_chieu",
-  "giay": 600,
-  "tu": 4,
-  "buoc": 8,
+  "giay": 120,
+  "dai": [
+   10000
+  ],
+  "tran": 800,
+  "tu": 0,
+  "buoc": 4,
   "cau_hinh": {
-   "s5": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 5",
-   "s20": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 20",
-   "s80": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 80",
-   "s320": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 320"
+   "tu": "solver_cpp/bin/nest",
+   "p7": "solver_cpp/bin/nest --hang-phan 0.7",
+   "lap5": "solver_cpp/bin/nest --hang-dai 5000"
   }
  },
  {
-  "ten": "hang_td",
+  "ten": "g10_td",
   "che_do": "tu_do",
-  "giay": 600,
-  "tu": 4,
-  "buoc": 8,
+  "giay": 120,
+  "dai": [
+   10000
+  ],
+  "tran": 800,
+  "tu": 0,
+  "buoc": 4,
   "cau_hinh": {
-   "s5": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 5",
-   "s20": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 20",
-   "s80": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 80",
-   "s320": "solver_cpp/bin/nest --hang-lon 0.12 --chi-hang 320"
+   "tu": "solver_cpp/bin/nest",
+   "p7": "solver_cpp/bin/nest --hang-phan 0.7",
+   "lap5": "solver_cpp/bin/nest --hang-dai 5000"
   }
  }
 ]
