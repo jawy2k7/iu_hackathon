@@ -33,7 +33,10 @@ from src.so_do import kiem_tra  # noqa: E402
 # 16 đơn xác nhận thêm: đề rút ngẫu nhiên (hạt cố định, chọn trước khi đo) từ các đề chưa dùng, cỡ xoay vòng như KIEM.
 _dung = {f for f, _ in DO + KIEM}
 MOI = [(f, KIEM[i % 8][1]) for i, f in enumerate(sorted(random.Random(2312).sample([f for f in range(1000) if f not in _dung], 16)))]
-TAP = {"do": DO, "kiem": KIEM, "moi": MOI}
+# 24 đơn chỉnh thêm, không trùng ba tập trên; không dùng để báo cáo mức lợi.
+_dung |= {f for f, _ in MOI}
+DO2 = [(f, (DO + KIEM)[i % 16][1]) for i, f in enumerate(sorted(random.Random(2412).sample([f for f in range(1000) if f not in _dung], 24)))]
+TAP = {"do": DO, "kiem": KIEM, "moi": MOI, "do2": DO2, "xac_nhan": KIEM + MOI}
 
 out = Path(a.out)
 logd = out.with_suffix("")
