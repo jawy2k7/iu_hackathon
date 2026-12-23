@@ -1,98 +1,39 @@
 [
  {
-  "ten": "hang_mc",
-  "che_do": "mot_chieu",
-  "giay": 600,
-  "tu": 1,
-  "buoc": 2,
-  "cau_hinh": {
-   "goc": "solver_cpp/bin/nest --chi-hang 20",
-   "e5": "SA_EARLY0=0.5 solver_cpp/bin/nest --chi-hang 20",
-   "e2": "SA_EARLY0=0.25 solver_cpp/bin/nest --chi-hang 20",
-   "chen": "SA_INS=0.05 solver_cpp/bin/nest --chi-hang 20",
-   "doan": "SA_SEG=0.1 solver_cpp/bin/nest --chi-hang 20",
-   "duoi": "SA_TAIL=0.05 solver_cpp/bin/nest --chi-hang 20",
-   "mu8": "SA_NORM=3 solver_cpp/bin/nest --chi-hang 20",
-   "mu32": "SA_NORM=5 solver_cpp/bin/nest --chi-hang 20",
-   "pt8": "SA_PT=0.8 SA_K=8 solver_cpp/bin/nest --chi-hang 20"
-  }
- },
- {
-  "ten": "hang_td",
-  "che_do": "tu_do",
-  "giay": 600,
-  "tu": 1,
-  "buoc": 2,
-  "cau_hinh": {
-   "goc": "solver_cpp/bin/nest --chi-hang 20",
-   "e5": "SA_EARLY0=0.5 solver_cpp/bin/nest --chi-hang 20",
-   "e2": "SA_EARLY0=0.25 solver_cpp/bin/nest --chi-hang 20",
-   "chen": "SA_INS=0.05 solver_cpp/bin/nest --chi-hang 20",
-   "doan": "SA_SEG=0.1 solver_cpp/bin/nest --chi-hang 20",
-   "duoi": "SA_TAIL=0.05 solver_cpp/bin/nest --chi-hang 20",
-   "mu8": "SA_NORM=3 solver_cpp/bin/nest --chi-hang 20",
-   "mu32": "SA_NORM=5 solver_cpp/bin/nest --chi-hang 20",
-   "pt8": "SA_PT=0.8 SA_K=8 solver_cpp/bin/nest --chi-hang 20",
-   "giu5": "SA_KEEP=0.5 solver_cpp/bin/nest --chi-hang 20",
-   "giu": "SA_KEEP=1 solver_cpp/bin/nest --chi-hang 20"
-  }
- },
- {
-  "ten": "n_mc",
+  "ten": "o_mc",
   "che_do": "mot_chieu",
   "giay": 60,
   "tu": 1,
   "buoc": 2,
   "cau_hinh": {
    "tu": "solver_cpp/bin/nest",
-   "khit": "SA_PAD=0 solver_cpp/bin/nest"
+   "nho08": "solver_cpp/bin/nest --hang-nho 0.08",
+   "p7": "solver_cpp/bin/nest --hang-phan 0.7",
+   "b35": "solver_cpp/bin/nest --build 0.35 --hang-phan 0.7"
   }
  },
  {
-  "ten": "n_td",
+  "ten": "o_td",
   "che_do": "tu_do",
   "giay": 60,
   "tu": 1,
   "buoc": 2,
   "cau_hinh": {
    "tu": "solver_cpp/bin/nest",
-   "khit": "SA_PAD=0 solver_cpp/bin/nest"
+   "nho08": "solver_cpp/bin/nest --hang-nho 0.08",
+   "p7": "solver_cpp/bin/nest --hang-phan 0.7",
+   "b35": "solver_cpp/bin/nest --build 0.35 --hang-phan 0.7"
   }
  },
  {
-  "ten": "s_mc",
-  "ho": "syn",
-  "che_do": "mot_chieu",
-  "giay": 60,
-  "tu": 3,
-  "buoc": 10,
-  "cau_hinh": {
-   "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_td",
-  "ho": "syn",
-  "che_do": "tu_do",
-  "giay": 60,
-  "tu": 3,
-  "buoc": 10,
-  "cau_hinh": {
-   "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_mb",
-  "ho": "syn",
+  "ten": "o_mb",
   "che_do": "moi_bo",
   "giay": 60,
-  "tu": 3,
-  "buoc": 10,
+  "tu": 1,
+  "buoc": 2,
   "cau_hinh": {
-   "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "tu": "solver_cpp/bin/nest",
+   "nho08": "solver_cpp/bin/nest --hang-nho 0.08"
   }
  }
 ]

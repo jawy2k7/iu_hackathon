@@ -948,30 +948,51 @@ void Searcher::insert_least(Layout& L, int type) {
   L.add(type, best, best_g_);
 }
 
-// Các mảnh lớn trong L đã xếp sát nhau: đặt các mảnh `pool` chồng tạm lên bản đó rồi gỡ chồng ở gần đúng chiều dài
-// đang có, không gỡ được thì nới dải từng chút. Quá nửa thời gian mà chưa xong thì đặt vào chỗ trống trái nhất.
-void Searcher::complete_strip(Layout& L, std::vector<int> pool) {
+// Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
+// chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
+// thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
+void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
+  using Clock = std::chrono::steady_clock;
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
   const std::vector<Item> base = L.items;
   const double len = L.max_x() + kEdge;
+  double area = 0;
+  for (const Item& it : base) area += inst_.types[it.type].area;
+  for (int t : pool) area += inst_.types[t].area;
   const Deadline full = dl_;
-  dl_.t -= (dl_.t - std::chrono::steady_clock::now()) / 2;
-  L.rebuild(base, 1.001 * len);
-  for (int t : pool) insert_least(L, t);
-  bool ok = separate(L);
-  for (double grow = 0.002; !ok && !dl_.expired(); grow *= 1.4) {
-    std::vector<Item> its = L.items;
-    for (Item& it : its) it.pose.x *= 1.0 + grow;
-    L.rebuild(its, L.strip * (1.0 + grow));
-    ok = separate(L);
+  const Clock::time_point start = Clock::now();
+  const Clock::duration span = full.t - start;
+  std::vector<Item> best;
+  double best_strip = kInf, step = 0.015, good = 0;  // good: độ phủ cao nhất đã xếp được
+  fill = std::min(fill, 0.99 * area / (len * inst_.W));
+  while (!pool.empty() && step > 0.003 && Clock::now() < start + span / 5 * 2) {
+    const double strip = std::max(len, area / (fill * inst_.W));
+    dl_.t = std::min(full.t, Clock::now() + span / 12);
+    L.rebuild(base, strip);
+    for (int t : pool) insert_least(L, t);
+    if (separate(L)) {
+      best = L.items;
+      best_strip = L.strip;
+      good = fill;
+      if (strip <= len) break;
+      fill += step;
+    } else if (!best.empty()) {
+      step *= 0.5;
+      fill = good + step;
+    } else {
+      fill -= step;
+    }
   }
   dl_ = full;
-  if (!ok) {
-    L.rebuild(base, 2 * inst_.L);
+  if (!best.empty()) {
+    L.rebuild(best, best_strip);
+  } else {
+    L.rebuild(base, pool.empty() ? len : 2 * inst_.L);
     double front = L.max_x();
     for (int t : pool) place_lbf(L, t, front);
-    L.strip = front + kEdge;
+    L.strip = std::max(front, L.max_x()) + kEdge;
   }
+  if (std::getenv("SASTAT")) std::fprintf(stderr, "chèn %zu mảnh: %.1f s, độ phủ %.4f\n", pool.size(), std::chrono::duration<double>(Clock::now() - start).count(), good);
   continue_strip(L);
 }
 

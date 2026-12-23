@@ -268,7 +268,7 @@ std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_
     if ((ok = S.separate(L))) break;
   }
   if (!ok) return {};
-  S.complete_strip(L, R.rest);
+  S.complete_strip(L, R.rest, (ro.flip ? 0.84 : 0.80) + 0.001 * static_cast<double>(seed % 13));  // mỗi luồng thử độ phủ hơi khác nhau
   *len = L.max_x() + kEdge;
   if (std::getenv("SASTAT")) std::fprintf(stderr, "hàng %.1f, thêm %zu mảnh nhỏ: %.1f\n", R.len, R.rest.size(), *len);
   return L.items;
@@ -629,7 +629,7 @@ struct Opts {
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
   double hang_part = 0.5; // phần thời gian dựng dành cho luyện kim hàng
-  double hang_small = 0.08;  // mảnh nhỏ chiếm không quá chừng này phần diện tích thì mọi luồng dựng theo hàng
+  double hang_small = 1.0;  // mảnh nhỏ chiếm hơn chừng này phần diện tích thì hướng khóa chỉ dùng 3/4 số luồng dựng theo hàng, tu_do quay về xếp khối
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
   int row_press = 0;      // cứ chừng này luồng thì một luồng cho mảnh trong hàng lồng nhau (0: không luồng nào)
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
@@ -789,8 +789,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   std::vector<Plan> row_plans;
   if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
   if (row_plans.size() > 1) row_plans.resize(1);
-  // Đơn có mảnh lớn nằm dài chiếm đa số thì dựng theo hàng. Nhiều mảnh nhỏ thì cách này kém đi: hướng khóa chỉ dùng 3/4 số
-  // luồng, tu_do quay về xếp khối (83 đơn quần của BTC, 60 giây: chọn như vậy hơn xếp khối 0,47 điểm).
+  // Đơn có mảnh lớn nằm dài chiếm đa số thì dựng theo hàng, không thì lặp khối.
   const bool lock = o.dir == Dir::MotChieu || o.dir == Dir::MoiBo;
   const PieceMix mix = piece_mix(inst, singles(counts_of(o, o.sets)), ro.big, o.dir == Dir::TuDo);
   const bool few_small = mix.small <= a.hang_small;
