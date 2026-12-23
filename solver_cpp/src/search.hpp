@@ -72,6 +72,7 @@ struct SearchParams {
   int scan_lines = 0;          // > 0: tìm chỗ bằng cách quét chừng này đường thẳng trên NFP, thay các mẫu ngẫu nhiên
   int scan_top = 2;            // số vị trí thử thật trên mỗi đường
   int scan_focused = 0;        // số mẫu ngẫu nhiên quanh vị trí tốt nhất, thử thêm sau khi quét
+  bool swap_trapped = false;   // swap_large: mảnh nhỏ bị mảnh lớn đè thì dời sang chỗ trống vừa để lại
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   double don = 0;              // xác suất co bằng cách đặt lại các mảnh ở đuôi (refill_tail) thay vì đẩy cả nửa phải
   int don_samples = 300;       // số vị trí thử cho mỗi mảnh đặt lại
@@ -122,6 +123,7 @@ class Searcher {
   Rng rng_;
   Deadline dl_;
   Placed tmp_, best_g_, cand_;
+  bool window_ = false;      // đang ép một đoạn: fixed_ theo nghĩa của shrink_window, nén được
   std::vector<char> fixed_;  // non-empty in tail-window mode: 1 = frozen obstacle, 0 = movable
   double nen_limit_ = 0.0;   // > 0: separate() được gỡ chồng bằng QP, nhận chiều dài < nen_limit_
   double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode
