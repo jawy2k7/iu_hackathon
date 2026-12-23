@@ -1,4 +1,4 @@
-# So hai bản lập kế hoạch cắt (giac-so-do và ke-hoach-cat) trên bộ đơn cỡ xưởng (tập train), 20 máy song song.
+# So hai bản lập kế hoạch cắt (giac-so-do và ke-hoach-cat) trên bộ đơn cỡ xưởng theo cơ cấu sản phẩm (tập val), 20 máy song song.
 # Chỉ chạy khi sửa file này trên nhánh so-hai-ban. Không dùng secret nào.
 name: So hai ban
 
@@ -23,7 +23,7 @@ jobs:
       matrix:
         manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     env:
-      KHC: 60921c1b8798e8499f381ff0353ce486cd4a0dde   # ghep-hai-ban, cố định để lần chạy lặp lại được
+      KHC: 6e012ce8b01ed95dbe17b19a66aa3a95cf8edaac   # ghep-hai-ban, cố định để lần chạy lặp lại được
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -43,15 +43,15 @@ jobs:
           .venv/bin/python -m benchmarks.train_v1.sinh_train --ra "$RUNNER_TEMP/dl" --train-dir "$RUNNER_TEMP/bt/train"
           sha256sum "$RUNNER_TEMP/dl/MANIFEST.json"
           grep -q "$(sha256sum "$RUNNER_TEMP/dl/MANIFEST.json" | cut -d' ' -f1)" benchmarks/train_v1/KET_QUA.md
-      - name: Sinh 1.000 đơn cỡ xưởng và so với MANIFEST
+      - name: Sinh 1.000 đơn theo cơ cấu sản phẩm và so với MANIFEST
         run: |
-          giac_so_do/.venv/bin/python khc/benchmarks/don_xuong/sinh_don.py --repo-do giac_so_do --v11 "$RUNNER_TEMP/dl" --ra "$RUNNER_TEMP/xuong"
-          cmp "$RUNNER_TEMP/xuong/MANIFEST.json" khc/benchmarks/don_xuong/MANIFEST.json
+          giac_so_do/.venv/bin/python khc/benchmarks/don_xuong/sinh_don.py --repo-do giac_so_do --v11 "$RUNNER_TEMP/dl" --co-cau khc/benchmarks/don_xuong/co_cau.json --ra "$RUNNER_TEMP/xuong"
+          cmp "$RUNNER_TEMP/xuong/MANIFEST.json" khc/benchmarks/don_xuong/MANIFEST_co_cau.json
       - name: So kế hoạch cả đơn
         working-directory: giac_so_do
         run: |
           mkdir -p "$RUNNER_TEMP/ra"
-          .venv/bin/python -m benchmarks.train_v1.so_hai_nhanh "$RUNNER_TEMP/xuong" --don-xuong --repo-khc ../khc --tap train --moi-buoc 4 \
+          .venv/bin/python -m benchmarks.train_v1.so_hai_nhanh "$RUNNER_TEMP/xuong" --don-xuong --repo-khc ../khc --tap val --moi-buoc 2 \
             --manh ${{ matrix.manh }}/20 --cau-hinh khc,khc_5p,giac_ky,giac_12 --ra "$RUNNER_TEMP/ra/ke_hoach.csv"
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
