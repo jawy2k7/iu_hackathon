@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 
 namespace {
@@ -43,7 +44,10 @@ int count_sets(const Instance& inst, const std::vector<Item>& items) {
 }
 
 Searcher::Searcher(const Instance& inst, const SearchParams& p, uint64_t seed, Deadline dl)
-    : inst_(inst), P_(p), rng_(seed), dl_(dl) {}
+    : inst_(inst), P_(p), rng_(seed), dl_(dl) {
+  if (const char* v = std::getenv("KH_BO")) P_.bo = std::atoi(v);
+  if (const char* v = std::getenv("KH_BO_TL")) P_.bo_tl = std::atof(v);
+}
 
 // Mostly axis-aligned (long side along the sheet), sometimes any feasible rotation.
 double Searcher::choose_angle(const PieceType& t) {
@@ -383,6 +387,8 @@ bool Searcher::separate(Layout& L) {
     L.rebuild(R.items, R.strip);
     return L.n_pairs() == 0;
   };
+  int iters = 0;          // KH_BO: đếm vòng và độ chồng tốt nhất ở mốc trước
+  double mark_ov = best_ov;
   for (int strike = 0; strike < P_.sep_strikes && !dl_.expired(); ++strike) {
     int no_imp = 0;
     while (no_imp < P_.sep_no_improve && !dl_.expired()) {
@@ -406,6 +412,13 @@ bool Searcher::separate(Layout& L) {
       } else {
         ++no_imp;
         if (no_imp == P_.nen_wait && repair()) return true;
+      }
+      if (P_.bo > 0 && ++iters % P_.bo == 0) {
+        if (best_ov > (1.0 - P_.bo_tl) * mark_ov) {  // lượt vô vọng: bỏ, giữ bản chồng ít nhất
+          L.rebuild(best_items, L.strip);
+          return repair();
+        }
+        mark_ov = best_ov;
       }
       L.update_weights(P_.w_low, P_.w_high, P_.w_decay);
     }
