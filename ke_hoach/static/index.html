@@ -49,7 +49,7 @@
 
   <section class="the">
     <h2>2. Cỡ và số lượng</h2>
-    <div class="dau-co" aria-hidden="true"><span></span><span>Cỡ</span><span>Số bộ cần</span></div>
+    <div class="dau-co" aria-hidden="true"><span></span><span>Cỡ</span><span id="dau-sl">Số bộ cần</span><span id="dau-sl2" hidden>Wash thứ hai</span></div>
     <div id="bang-co"></div>
     <div class="hang">
       <div id="nut-nhanh" class="hang" role="group" aria-label="Thêm nhanh cỡ">
@@ -99,6 +99,26 @@
       <div data-truong><label for="o-co-ngang">Co ngang (%)</label><input id="o-co-ngang" inputmode="decimal" autocomplete="off"></div>
     </div>
     <p class="mo-ta">Rập đã bù co rồi thì để 0.</p>
+    <details id="do-co">
+      <summary>Tính độ co từ mẫu giặt thử</summary>
+      <div class="luoi-2">
+        <div data-truong><label for="o-truoc-doc">Dọc trước giặt (cm)</label><input id="o-truoc-doc" inputmode="decimal" autocomplete="off" value="50"></div>
+        <div data-truong><label for="o-sau-doc">Dọc sau giặt (cm)</label><input id="o-sau-doc" inputmode="decimal" autocomplete="off"></div>
+        <div data-truong><label for="o-truoc-ngang">Ngang trước giặt (cm)</label><input id="o-truoc-ngang" inputmode="decimal" autocomplete="off" value="50"></div>
+        <div data-truong><label for="o-sau-ngang">Ngang sau giặt (cm)</label><input id="o-sau-ngang" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <p id="xem-co" class="mo-ta" aria-live="polite">Kẻ một ô 50 × 50 cm trên vải, giặt đúng quy trình, rồi đo lại.</p>
+      <button type="button" id="dien-co" class="nut-phu" disabled>Dùng độ co này</button>
+    </details>
+    <label class="o-kiem"><input type="checkbox" id="o-hai-wash"> Đơn có thêm mức wash thứ hai</label>
+    <div id="khung-wash2" hidden>
+      <div data-truong><label for="o-wash2">Mức wash thứ hai</label><select id="o-wash2"></select></div>
+      <div class="luoi-2">
+        <div data-truong><label for="o-co-doc2">Co dọc (%)</label><input id="o-co-doc2" inputmode="decimal" autocomplete="off"></div>
+        <div data-truong><label for="o-co-ngang2">Co ngang (%)</label><input id="o-co-ngang2" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <p class="mo-ta">Nhập số bộ của mức này ở cột “Wash thứ hai” trong bảng cỡ. Hai mức được xếp chung sơ đồ, mỗi mảnh bù co theo đúng mức của nó.</p>
+    </div>
     <p id="ghi-co-tu-do" class="mo-ta" hidden>Đang chọn xoay tự do nên co ngang phải bằng co dọc.</p>
   </section>
 
@@ -206,6 +226,30 @@
       <p id="ghi-tai" class="mo-ta" hidden>Bản xem thử không in phiếu cắt và không tải file được. Bản chạy trên máy thì có cả hai.</p>
     </section>
 
+    <section id="khoi-tiet-kiem" class="the">
+      <h3>So với kế hoạch xưởng đang dùng</h3>
+      <p class="mo-ta">Nhập số thật của đơn này nếu đã cắt, hoặc số trong kế hoạch cũ.</p>
+      <div class="luoi-3">
+        <div data-truong><label for="o-cu-vai">Tổng vải (m)</label><input id="o-cu-vai" inputmode="decimal" autocomplete="off"></div>
+        <div data-truong><label for="o-cu-lan">Số lần cắt</label><input id="o-cu-lan" inputmode="numeric" autocomplete="off"></div>
+        <div data-truong><label for="o-gia-cat">Tiền một lần cắt (đồng)</label><input id="o-gia-cat" autocomplete="off" placeholder="500.000"></div>
+      </div>
+      <div class="luoi-2">
+        <div data-truong><label for="o-don-thang">Số đơn tương tự mỗi tháng</label><input id="o-don-thang" inputmode="numeric" autocomplete="off"></div>
+      </div>
+      <p id="kq-tiet-kiem" class="ket-tk" aria-live="polite"></p>
+      <p id="ghi-tiet-kiem" class="mo-ta"></p>
+    </section>
+
+    <section id="khoi-cuon" class="the">
+      <h3>Chia cho từng cuộn vải</h3>
+      <label for="o-cuon" class="mo-ta">Mỗi dòng một cuộn: tên rồi số mét. Chỉ có số mét cũng được.</label>
+      <textarea id="o-cuon" rows="4" spellcheck="false" placeholder="A1  98,5&#10;A2  102&#10;B1  87"></textarea>
+      <div class="hang"><button type="button" id="nut-cuon" class="nut-phu">Chia cuộn</button></div>
+      <p id="loi-cuon" class="loi-o" role="alert"></p>
+      <div id="kq-cuon"></div>
+    </section>
+
     <section id="khoi-so-do" class="the">
       <h3>Xem sơ đồ</h3>
       <div id="chon-so-do" class="hang nhom" role="group" aria-label="Chọn sơ đồ"></div>
@@ -229,6 +273,25 @@
       <p id="loi-so-do" class="loi-o" role="alert"></p>
       <p id="bo-chon" class="mo-ta" aria-live="polite"></p>
       <p class="mo-ta">Lăn chuột hoặc chụm hai ngón để phóng. Kéo để xem chỗ khác.</p>
+      <div id="khoi-sua" hidden>
+        <button type="button" id="nut-sua" class="nut-phu">Sửa sơ đồ bằng tay</button>
+        <div id="thanh-sua" class="thanh-sua" role="group" aria-label="Công cụ sửa sơ đồ" hidden>
+          <p class="mo-ta">Bấm vào một mảnh rồi kéo. Mảnh tự dừng khi còn cách mảnh khác 1 mm. Phím mũi tên dời 1 mm, giữ Shift dời 10 mm.</p>
+          <div class="hang">
+            <button type="button" class="nut-phu" data-day="-1,0">Đẩy sát trái</button>
+            <button type="button" class="nut-phu" data-day="0,1">Đẩy sát lên</button>
+            <button type="button" class="nut-phu" data-day="0,-1">Đẩy sát xuống</button>
+            <button type="button" id="nut-quay" class="nut-phu">Quay 180°</button>
+            <button type="button" id="nut-hoan-tac" class="nut-phu">Hoàn tác</button>
+          </div>
+          <p id="tt-sua" aria-live="polite"></p>
+          <ul id="loi-sua-tay" class="loi-o" role="alert"></ul>
+          <div class="hang">
+            <button type="button" id="luu-sua" class="nut-chinh nut-vua">Kiểm và lưu</button>
+            <button type="button" id="thoi-sua" class="nut-phu">Bỏ các thay đổi</button>
+          </div>
+        </div>
+      </div>
       <div id="tai-so-do" class="hang tai">
         <a id="tai-svg" class="nut-phu" download>Tải sơ đồ này (SVG)</a>
         <a id="tai-dxf" class="nut-phu" download>Tải sơ đồ này (DXF)</a>

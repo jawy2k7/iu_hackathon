@@ -8,7 +8,8 @@ import unicodedata
 from html import escape
 from typing import Any
 
-MAU_CO = ["#4e79a7", "#f28e2b", "#59a14f", "#b07aa1", "#edc948", "#76b7b2", "#e15759", "#9c755f"]
+MAU_CO = ["#4e79a7", "#f28e2b", "#59a14f", "#b07aa1", "#edc948", "#76b7b2", "#e15759", "#9c755f",
+          "#a0cbe8", "#ffbe7d", "#8cd17d", "#d4a6c8"]
 
 
 def _chu(v: Any) -> str:

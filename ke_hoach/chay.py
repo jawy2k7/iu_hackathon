@@ -311,6 +311,7 @@ class Lap:
             if kh:
                 dung = [v for v, _ in kh if v in self.so_do] + [v for v in dung if v not in dict(kh)]
                 self._them(kh)
+        self._phuong_an_khac(bo, den - 0.06 * self.quy, giay_xep, giay_chon)
         # chốt: chỉ chọn trong các sơ đồ đã có, mỗi số lần cắt một kế hoạch
         mh = T.MoHinhDai({v: k["length"] for v, k in self.so_do.items()}, self.A, self.cd["kho_mm"])
         re = self.re_nhat()
@@ -320,6 +321,30 @@ class Lap:
                              lac_quan=-0.03, uu_tien=dung, goi_y=re if K == self.so_lan(re) else None)
                 if kh:
                     self._them(kh)
+
+    def _phuong_an_khac(self, bo: T.BoChon, den: float, giay_xep: float, giay_chon: float) -> None:
+        """Tìm thêm phương án bớt một lần cắt và thêm một lần cắt, để người dùng có cái mà chọn."""
+        re = self.re_nhat()
+        n = self.so_lan(re) if re else 0
+        for K, gia in ((n - 1, None), (n + 1, 500.0)):
+            if not 0 < K <= self.K:
+                continue
+            for _ in range(3):
+                if self.con() <= den:
+                    return
+                mau = {**{v: k["length"] for v, k in self.so_do.items()}, **{v: d for v, d in self.cam.items() if d < math.inf}}
+                mh = T.MoHinhDai(mau, self.A, self.cd["kho_mm"])
+                kh = bo.chon(mh, {v: k["length"] for v, k in self.so_do.items()}, set(self.cam), giay_chon, K=K,
+                             lac_quan=0.5 * mh.lech, gia_cat=gia)
+                if not kh:
+                    break
+                moi = [v for v, _ in kh if v not in self.so_do]
+                if moi:
+                    self.bao(f"Đang thử phương án {K} lần cắt")
+                    self._xep_moi(moi, giay_xep)
+                self._them(kh)
+                if not moi:
+                    break
 
     def _them(self, kh: C.KeHoach) -> None:
         """Đưa kế hoạch vào kho nếu mọi sơ đồ đều có bản xếp hoặc nối được từ các khối."""
@@ -368,7 +393,7 @@ class Lap:
         self._xep_nhieu(viec, 0.10 * self.quy, "Đang tìm nhanh một phương án đầu tiên", 1)
         self.da_thu = set(viec)
         self._chon_va_ghi()
-        self._vong_tron(0.55 * self.quy)
+        self._vong_tron(float(os.environ.get("KH_DEN", 0.55)) * self.quy)  # KH_DEN: chỉ dùng khi đo thử
         if not self.phuong_an():
             return False
         gio: dict[Vec, float] = {}
@@ -447,7 +472,7 @@ class Xuat:
             if "vertices" in p:
                 a, d = self.goc[p["size"], p["piece_id"]]["vertices"], p["vertices"]
                 m["nguoc"] = (a[1][0] - a[0][0]) * (d[1][0] - d[0][0]) + (a[1][1] - a[0][1]) * (d[1][1] - d[0][1]) < 0
-                m["dinh"] = [[round(x, 6), round(y, 6)] for x, y in d]
+                m["dinh"] = [[round(x, 9), round(y, 9)] for x, y in d]  # đủ chữ số để kiểm lại được khi sửa tay
             else:
                 m["tam"], m["r"] = p["center"], self.goc[p["size"], p["piece_id"]]["radius"]
             manh.append(m)

@@ -6,6 +6,7 @@ import http.client
 import itertools
 import json
 import math
+import shutil
 import tempfile
 import threading
 import time
@@ -13,11 +14,13 @@ import unittest
 from pathlib import Path
 
 from ke_hoach import chon as C
+from ke_hoach import cuon as K
 from ke_hoach import don as D
+from ke_hoach import sua as S
 from ke_hoach import tron_co
 from ke_hoach.chay import Lap
 from ke_hoach.don import tran_cat
-from ke_hoach.server import DangDung, tao_may_chu
+from ke_hoach.server import DON_MAU, DangDung, tao_may_chu
 from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, svg_so_do
 from src.ghep_cpp import tim_hoac_build_cpp
 
@@ -210,6 +213,18 @@ class DocDon(unittest.TestCase):
         self.assertAlmostEqual(v[4][0], g[4][0] / 0.97, 5)
         self.assertAlmostEqual(v[4][1], g[4][1] / 0.98, 5)
 
+    def test_hai_muc_wash_chung_don(self):
+        """Cùng cỡ M, hai mức wash: mỗi dòng bù co riêng, cùng dùng rập cỡ M."""
+        cat = [{"ten": "M", "so_luong": 5}, {"ten": "M W2", "rap_co": "M", "so_luong": 3, "co_doc": 8, "co_ngang": 4}]
+        g = D.doc_mau("r01_quan_jean")["pieces"][0]["vertices"]
+        for rap in ({"mau": "r01_quan_jean"}, {"sizes": [{"size": "M", "pieces": D.doc_mau("r01_quan_jean")["pieces"]}]}):
+            a, b = D.doc_don({**VAO, "rap": rap, "co": cat, "cai_dat": {"co_doc": 3, "co_ngang": 2}})["sizes"]
+            self.assertAlmostEqual(a["pieces"][0]["vertices"][4][0], g[4][0] / 0.97, 5)
+            self.assertAlmostEqual(b["pieces"][0]["vertices"][4][0], g[4][0] / 0.92, 5)
+            self.assertAlmostEqual(b["pieces"][0]["vertices"][4][1], g[4][1] / 0.96, 5)
+        with self.assertRaises(D.LoiDon):
+            D.doc_don({**VAO, "co": [{**cat[0], "co_doc": 30}]})
+
     def test_tron_co_lech_van_bao_ngoai(self):
         q = D.phong([{"id": "o", "quantity": 1, "radius": 10}], 1.1, 1.0)[0]["vertices"]
         giua = [((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) for a, b in zip(q, q[1:] + q[:1])]
@@ -283,6 +298,70 @@ class XuatFile(unittest.TestCase):
 
 
 @unittest.skipUnless(tim_hoac_build_cpp(), "chưa có lõi C++")
+class SuaTay(unittest.TestCase):
+    """Sửa sơ đồ bằng tay và chia cuộn vải, trên đơn mẫu đã tính sẵn."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.goc = next(DON_MAU.glob("*/job.json")).parent
+        cls.don = D.doc_don(json.loads((cls.goc / "don.json").read_text(encoding="utf-8")))
+        cls.kq = json.loads((cls.goc / "ket_qua.json").read_text(encoding="utf-8"))
+        s = cls.kq["phuong_an"][0]["so_do"][0]
+        cls.sd = json.loads((cls.goc / "so-do" / f"{s['id']}.json").read_text(encoding="utf-8"))
+
+    def test_khong_doi_thi_van_hop_le(self):
+        tat_ca = {str(i): [0, 0, False] for i in range(len(self.sd["manh"]))}
+        for doi in ({}, tat_ca):
+            b = S.kiem(self.don, self.sd, S.ap_dung(self.sd, self.don["sizes"], doi))
+            self.assertTrue(b["hop_le"], b["loi"])
+            self.assertAlmostEqual(b["dai_mm"], self.sd["dai_mm"], 5)
+
+    def test_de_len_nhau_va_ra_ngoai_bi_bat(self):
+        b = S.kiem(self.don, self.sd, S.ap_dung(self.sd, self.don["sizes"], {"0": [40, 0, False]}))
+        self.assertFalse(b["hop_le"])
+        self.assertIn(0, b["cham"])
+        self.assertIn("1 mm", b["loi"][0])
+        self.assertIn("khổ vải", " ".join(S.kiem(self.don, self.sd, S.ap_dung(self.sd, self.don["sizes"], {"0": [0, 5000, False]}))["loi"]))
+
+    def test_quay_giu_khung_bao(self):
+        a, b = self.sd["manh"][0], S.ap_dung(self.sd, self.don["sizes"], {"0": [0, 0, True]})[0]
+        for k in (0, 1):
+            self.assertAlmostEqual(min(p[k] for p in a["dinh"]), min(p[k] for p in b["dinh"]), 5)
+        self.assertNotEqual(a["nguoc"], b["nguoc"])
+
+    def test_luu_doi_dung_tong_vai(self):
+        cuoi = max(range(len(self.sd["manh"])), key=lambda i: max(p[0] for p in self.sd["manh"][i]["dinh"]))
+        with tempfile.TemporaryDirectory() as t:
+            tm = Path(t) / "x"
+            shutil.copytree(self.goc, tm)
+            manh = S.ap_dung(self.sd, self.don["sizes"], {str(cuoi): [100, 0, False]})
+            b = S.kiem(self.don, self.sd, manh)
+            self.assertTrue(b["hop_le"], b["loi"])
+            ma = S.luu(tm, self.don, copy.deepcopy(self.kq), self.sd, manh, b)
+            p, q = self.kq["phuong_an"][0], json.loads((tm / "ket_qua.json").read_text(encoding="utf-8"))["phuong_an"][0]
+            self.assertEqual(q["so_do"][0]["id"], ma)
+            self.assertAlmostEqual(q["tong_vai_m"] - p["tong_vai_m"], 0.1 * p["so_do"][0]["tong_lop"], 1)
+            self.assertLess(q["do_phu"], p["do_phu"])
+
+    def test_du_lieu_xau(self):
+        for doi in (None, [], {"a": [0, 0, False]}, {"99999": [0, 0, False]}, {"0": [0, 0]}, {"0": [float("nan"), 0, False]}, {"0": [1, 1, 1]}):
+            with self.assertRaises(D.LoiDon):
+                S.ap_dung(self.sd, self.don["sizes"], doi)
+
+    def test_chia_cuon(self):
+        sd = [{"stt": 1, "dai_mm": 5960, "tong_lop": 10}, {"stt": 2, "dai_mm": 2960, "tong_lop": 7}]  # 6 m và 3 m mỗi lớp kể cả 4 cm
+        r = K.chia(sd, [("A", 30), ("B", 27), ("C", 27), ("D", 50)], [("1 M", 900)], 40)
+        for j, s in enumerate(sd):
+            self.assertEqual(sum(c["lop"].get(str(s["stt"]), 0) for c in r["cuon"]), s["tong_lop"])
+        for c in r["cuon"]:
+            self.assertGreaterEqual(c["con_m"], 0)
+        self.assertEqual((r["mo"], r["dau_cuon_m"]), (3, 3.0) if K.cp_model else (r["mo"], r["dau_cuon_m"]))  # 84 m là ít nhất để đủ 81 m
+        with self.assertRaisesRegex(D.LoiDon, "cần"):
+            K.chia(sd, [("A", 30)], [], 40)
+        with self.assertRaisesRegex(D.LoiDon, "trọn lớp"):
+            K.chia(sd, [(str(i), 5.9) for i in range(20)], [], 40)
+
+
 class ChayThat(unittest.TestCase):
     """Cả đường đi: máy chủ, tiến trình tính, lõi C++, tải file."""
 

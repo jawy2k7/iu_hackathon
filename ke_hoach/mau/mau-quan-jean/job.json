@@ -1,7 +1,7 @@
 {
  "id": "mau-quan-jean",
  "ten": "Đơn mẫu: 181 quần jean, 3 cỡ",
- "tao_luc": "2026-12-22T12:55:03+00:00",
+ "tao_luc": "2026-12-23T04:32:12+00:00",
  "trang_thai": "xong",
  "loi": null,
  "canh_bao": [
@@ -10,8 +10,8 @@
  "giay_toi_da": 300.0,
  "tong_bo": 181,
  "so_co": 3,
- "bat_dau": 1797944103.0468588,
- "ket_thuc": 1797944387.2641373,
+ "bat_dau": 1798000332.4,
+ "ket_thuc": 1798000617.9,
  "don": {
   "ten": "Đơn mẫu: 181 quần jean, 3 cỡ",
   "rap": {
@@ -44,7 +44,8 @@
    "co_ngang": 0.0,
    "lop_chan": false,
    "cat_du": 0.0,
-   "giay": 300.0
+   "giay": 300.0,
+   "gia_cat_m": 8.0
   }
  }
 }

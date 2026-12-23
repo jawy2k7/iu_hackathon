@@ -10,6 +10,10 @@ const Nhap = (() => {
   let khiGui = () => {};
 
   /* ô: khóa cài đặt, hệ số đổi từ đơn vị trên trang sang đơn vị máy chủ, số nguyên */
+  const CO2 = ['co_doc', 'co_ngang'];
+  const haiWash = () => $('o-hai-wash').checked;
+  const DUOI_2 = ' W2';     // tên dòng cỡ của mức wash thứ hai: "M W2"
+
   const O = {
     kho_mm: ['o-kho', 10, false, 'cm'], dai_ban_mm: ['o-ban', 1000, false, 'm'], max_lop: ['o-max-lop', 1, true, 'lớp'],
     co_doc: ['o-co-doc', 1, false, '%'], co_ngang: ['o-co-ngang', 1, false, '%'],
@@ -183,7 +187,7 @@ const Nhap = (() => {
       if (luot !== luotRap) return;
       let moi;
       if (Array.isArray(dl?.sizes)) {
-        const toiDa = laDxf ? 50 : 8;  // file DXF thường có cả dải cỡ, đơn chỉ dùng những cỡ có số lượng
+        const toiDa = laDxf ? 50 : cauHinh.gioi_han.so_co[1];  // file DXF thường có cả dải cỡ, đơn chỉ dùng những cỡ có số lượng
         if (!dl.sizes.length || dl.sizes.length > toiDa) throw new Error(`File cần có từ 1 đến ${toiDa} cỡ.`);
         const ten = new Set();
         const sizes = dl.sizes.map((s) => {
@@ -239,6 +243,8 @@ const Nhap = (() => {
     dong.forEach((d, i) => {
       const ten = el('input', { type: 'text', value: d.ten, maxlength: 40, readonly: khoa, 'aria-label': `Tên cỡ, dòng ${i + 1}`, class: 'o-ten', autocomplete: 'off' });
       const sl = el('input', { type: 'text', inputmode: 'numeric', value: d.sl, 'aria-label': `Số lượng cỡ ${d.ten || i + 1}`, class: 'o-sl', autocomplete: 'off', placeholder: khoa ? 'Bỏ qua' : 'Số bộ' });
+      const sl2 = el('input', { type: 'text', inputmode: 'numeric', value: d.sl2 || '', 'aria-label': `Số lượng wash thứ hai cỡ ${d.ten || i + 1}`, class: 'o-sl2', autocomplete: 'off', placeholder: 'Số bộ', hidden: !haiWash() });
+      sl2.addEventListener('input', () => { d.sl2 = sl2.value; datLoi(sl2, null); tinhTong(); });
       const nhanTl = el('span', { class: 'ten-co', chu: d.ten || `Dòng ${i + 1}` });
       const oDai = el('input', { type: 'text', inputmode: 'decimal', value: d.dai, disabled: khoa, 'aria-label': `Phóng chiều dài (%) cỡ ${d.ten}` });
       const oNgang = el('input', { type: 'text', inputmode: 'decimal', value: d.ngang, disabled: khoa, 'aria-label': `Phóng chiều ngang (%) cỡ ${d.ten}` });
@@ -260,10 +266,10 @@ const Nhap = (() => {
         onclick: () => { dong.splice(i, 1); veBang(); $('them-co').focus(); },
       });
       bang.append(el('div', { class: 'dong-co', 'data-truong': true },
-        el('span', { class: 'o-mau-co', style: `background:${MAU_CO[i % 8]}`, 'aria-hidden': 'true' }), ten, sl, xoa));
+        el('span', { class: 'o-mau-co', style: `background:${MAU_CO[i % MAU_CO.length]}`, 'aria-hidden': 'true' }), ten, sl, sl2, xoa));
       tl.append(el('div', { class: 'dong-ti-le', 'data-truong': true }, nhanTl, oDai, oNgang));
     });
-    const day = dong.length >= (cauHinh?.gioi_han?.so_co?.[1] || 8);
+    const day = dong.length >= (cauHinh?.gioi_han?.so_co?.[1] || 12);
     $('them-co').disabled = day;
     $('nut-nhanh').hidden = khoa;
     $('them-co').hidden = khoa;
@@ -275,7 +281,7 @@ const Nhap = (() => {
   }
 
   function tinhTong() {
-    const tong = dong.reduce((a, d) => a + (docSo(d.sl, true) || 0), 0);
+    const tong = dong.reduce((a, d) => a + (docSo(d.sl, true) || 0) + (haiWash() ? docSo(d.sl2 || '', true) || 0 : 0), 0);
     $('tong-bo').textContent = soVN(tong);
   }
 
@@ -286,7 +292,7 @@ const Nhap = (() => {
       $('bang-co').children[i].querySelector('.o-sl').focus();
       return;
     }
-    if (dong.length >= 8) return;
+    if (dong.length >= cauHinh.gioi_han.so_co[1]) return;
     dong.push(dongMoi(ten || ''));
     veBang();
     $('bang-co').lastElementChild.querySelector(ten ? '.o-sl' : '.o-ten').focus();
@@ -298,6 +304,9 @@ const Nhap = (() => {
     const ngang = $('o-co-ngang');
     ngang.readOnly = td;
     if (td) { ngang.value = $('o-co-doc').value; datLoi(ngang, null); }
+    const ngang2 = $('o-co-ngang2');
+    ngang2.readOnly = td;
+    if (td) { ngang2.value = $('o-co-doc2').value; datLoi(ngang2, null); }
     $('ghi-co-tu-do').hidden = !td;
   }
 
@@ -314,17 +323,25 @@ const Nhap = (() => {
 
     if (!rap) { dau.focus(); return null; }
 
-    const co = [], tenDaCo = new Set();
+    const co = [], tenDaCo = new Set(), co2 = {};
+    if (haiWash()) CO2.forEach((k) => {
+      const o = $(O[k][0] + '2'), v = docSo(o.value), [a, b] = gh[k];
+      if (v === null || !(v >= a && v <= b)) loi(o, `Nhập số từ ${chuSo(a)} đến ${chuSo(b)} %.`);
+      else co2[k] = v;
+    });
     const cacDong = $('bang-co').children, cacTl = $('bang-ti-le').children;
     dong.forEach((d, i) => {
       const oTen = cacDong[i].querySelector('.o-ten'), oSl = cacDong[i].querySelector('.o-sl');
-      const ten = d.ten.trim(), sl = docSo(d.sl, true);
-      if (sl === null || sl === 0) return;
+      const oSl2 = cacDong[i].querySelector('.o-sl2');
+      const ten = d.ten.trim(), sl = docSo(d.sl, true), sl2 = haiWash() ? docSo(d.sl2 || '', true) : null;
+      if ((sl === null || sl === 0) && (sl2 === null || sl2 === 0)) return;
       if (!ten) return loi(oTen, 'Nhập tên cỡ, hoặc xóa số lượng.');
       if (tenDaCo.has(ten)) return loi(oTen, 'Cỡ này đã có ở dòng trên.');
       tenDaCo.add(ten);
-      if (!(sl >= gh.so_luong[0] && sl <= gh.so_luong[1])) return loi(oSl, `Số lượng là số nguyên từ ${soVN(gh.so_luong[0])} đến ${soVN(gh.so_luong[1])}.`);
-      const muc = { ten, so_luong: sl };
+      const hopLe = (x) => x === null || x === 0 || (x >= gh.so_luong[0] && x <= gh.so_luong[1]);
+      if (!hopLe(sl2)) return loi(oSl2, `Số lượng là số nguyên từ ${soVN(gh.so_luong[0])} đến ${soVN(gh.so_luong[1])}.`);
+      if (!hopLe(sl)) return loi(oSl, `Số lượng là số nguyên từ ${soVN(gh.so_luong[0])} đến ${soVN(gh.so_luong[1])}.`);
+      const muc = {};
       if (!khoaCo()) {
         const tl = [...cacTl[i].querySelectorAll('input')].map((o) => {
           const v = docSo(o.value);
@@ -333,7 +350,8 @@ const Nhap = (() => {
         });
         muc.ti_le = tl;
       }
-      co.push(muc);
+      if (sl) co.push({ ten, so_luong: sl, ...muc });
+      if (sl2) co.push({ ten: ten.slice(0, 17) + DUOI_2, rap_co: ten, so_luong: sl2, ...muc, ...co2 });
     });
     if (!co.length && !dau) {
       const o = cacDong[0]?.querySelector('.o-sl');
@@ -355,6 +373,10 @@ const Nhap = (() => {
     caiDat.lop_chan = $('o-lop-chan').checked;
     caiDat.giay = Number($('o-giay').value);
 
+    if (!dau && co.length > gh.so_co[1]) {
+      $('loi-gui').textContent = `Tính cả hai mức wash thì đơn có ${co.length} dòng cỡ, tối đa ${gh.so_co[1]}.`;
+      dau = $('o-hai-wash');
+    }
     if (dau) { dau.focus(); return null; }
     const thanRap = rap.kieu === 'mau' ? { mau: rap.mau }
       : rap.kieu === 'pieces' ? { pieces: rap.pieces }
@@ -455,7 +477,7 @@ const Nhap = (() => {
     let ds = cach[daoDan ? 1 : 0] || null, loi = '';
     if (ds) {
       const ten = ds.map((d) => d[0].toUpperCase());
-      if (ds.length > 8) loi = 'Nhiều hơn 8 cỡ, mỗi đơn chỉ tính được tối đa 8 cỡ.';
+      if (ds.length > cauHinh.gioi_han.so_co[1]) loi = `Mỗi đơn chỉ tính được tối đa ${cauHinh.gioi_han.so_co[1]} cỡ.`;
       else if (new Set(ten).size < ten.length) loi = 'Có cỡ bị lặp lại.';
       else if (ds.some((d) => d[0].length > 20)) loi = 'Tên cỡ dài quá 20 ký tự.';
       else if (khoaCo()) {
@@ -495,7 +517,11 @@ const Nhap = (() => {
   async function nap(don) {
     xoaHetLoi();
     const r = don.rap || {}, md = cauHinh.mac_dinh, cd = { ...md, ...(don.cai_dat || {}) };
-    const co = don.co || [];
+    const caCo = don.co || [], hai = caCo.filter((c) => c.rap_co), co = caCo.filter((c) => !c.rap_co);
+    hai.forEach((h) => { if (!co.some((c) => String(c.ten) === String(h.rap_co))) co.push({ ...h, ten: h.rap_co, so_luong: '' }); });
+    datHaiWash(hai.length > 0);
+    if (hai.length) CO2.forEach((k) => { $(O[k][0] + '2').value = chuSo(hai[0][k] ?? cd[k]); });
+    $('o-wash2').value = '';
     const du = (ds) => ds.map((p) => ({ ...p, quantity: p.quantity ?? 1 }));
     $('o-file').value = '';
     fileDxf = null;
@@ -524,6 +550,7 @@ const Nhap = (() => {
         return d;
       });
     }
+    dong.forEach((d) => { const h = hai.find((x) => String(x.rap_co) === d.ten); d.sl2 = h ? String(h.so_luong) : ''; });
     for (const [khoa, [id, he]] of Object.entries(O)) $(id).value = chuSo(cd[khoa] / he);
     const huong = document.querySelector(`input[name="huong"][value="${CSS.escape(cd.huong)}"]`);
     if (huong) huong.checked = true;
@@ -538,6 +565,29 @@ const Nhap = (() => {
     dongBoCo();
     if (tiLeRieng) $('nang-cao').open = true;
     if (['max_lan_cat', 'max_bo', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
+  }
+
+  function datHaiWash(co) {
+    $('o-hai-wash').checked = co;
+    $('khung-wash2').hidden = !co;
+    $('dau-sl2').hidden = !co;
+    $('dau-sl').textContent = co ? 'Wash chính' : 'Số bộ cần';
+    document.body.classList.toggle('hai-wash', co);
+  }
+
+  /* Độ co đo từ mẫu giặt thử: 1 − sau / trước */
+  function tinhCo() {
+    const so = (id) => docSo($(id).value), ra = {};
+    for (const [k, t] of [['co_doc', 'doc'], ['co_ngang', 'ngang']]) {
+      const truoc = so('o-truoc-' + t), sau = so('o-sau-' + t);
+      if (truoc > 0 && sau > 0) ra[k] = Math.round((1 - sau / truoc) * 1000) / 10;
+    }
+    const du = 'co_doc' in ra && 'co_ngang' in ra;
+    const hong = Object.values(ra).some((x) => x < 0 || x > 20);
+    $('xem-co').textContent = hong ? 'Số đo cho độ co dưới 0 hoặc trên 20%. Kiểm lại số đo.'
+      : du ? `Co dọc ${chuSo(ra.co_doc)}%, co ngang ${chuSo(ra.co_ngang)}%.` : 'Kẻ một ô 50 × 50 cm trên vải, giặt đúng quy trình, rồi đo lại.';
+    $('dien-co').disabled = !du || hong;
+    return ra;
   }
 
   const phutChu = (g) => g % 60 ? `${g} giây` : `${g / 60} phút`;
@@ -589,6 +639,28 @@ const Nhap = (() => {
     $('o-co-doc').addEventListener('input', () => { wash.value = ''; dongBoCo(); });
     $('o-co-ngang').addEventListener('input', () => { wash.value = ''; });
     $('o-lop-chan').checked = md.lop_chan;
+
+    const wash2 = $('o-wash2');
+    ch.wash.forEach((w) => wash2.append(el('option', { value: w.id, chu: w.ten })));
+    wash2.append(el('option', { value: '', chu: 'Tự nhập' }));
+    const dienWash2 = () => {
+      const w = ch.wash.find((x) => x.id === wash2.value);
+      if (w) CO2.forEach((k) => { $(O[k][0] + '2').value = chuSo(w[k]); datLoi($(O[k][0] + '2'), null); });
+      dongBoCo();
+    };
+    wash2.value = (ch.wash.find((w) => w.id === 'manh') || ch.wash[0]).id;
+    dienWash2();
+    wash2.addEventListener('change', dienWash2);
+    CO2.forEach((k) => $(O[k][0] + '2').addEventListener('input', () => { wash2.value = ''; datLoi($(O[k][0] + '2'), null); dongBoCo(); }));
+    $('o-hai-wash').addEventListener('change', () => { datHaiWash(haiWash()); veBang(); });
+    ['o-truoc-doc', 'o-sau-doc', 'o-truoc-ngang', 'o-sau-ngang'].forEach((id) => $(id).addEventListener('input', tinhCo));
+    $('dien-co').addEventListener('click', () => {
+      const c = tinhCo();
+      CO2.forEach((k) => { $(O[k][0]).value = chuSo(c[k]); datLoi($(O[k][0]), null); });
+      wash.value = '';
+      dongBoCo();
+      $('do-co').open = false;
+    });
 
     const giay = $('o-giay');
     const [g0, g1] = ch.gioi_han.giay;

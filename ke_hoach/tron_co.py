@@ -109,11 +109,13 @@ class BoChon:
         return math.inf if n is None else sum(p * (dai(v) + self.e) for v, p in kh) + self.gia_cat * n
 
     def chon(self, mh: MoHinhDai, that: Mapping[Vec, float], cam: set[Vec], giay: float, K: int | None = None,
-             lac_quan: float = 0.0, goi_y: KeHoach | None = None, uu_tien: Sequence[Vec] = ()) -> KeHoach | None:
+             lac_quan: float = 0.0, goi_y: KeHoach | None = None, uu_tien: Sequence[Vec] = (),
+             gia_cat: float | None = None) -> KeHoach | None:
         """Kế hoạch rẻ nhất tìm được trong `giay` giây, hoặc None.
 
         that: chiều dài thật của các sơ đồ đã xếp; cam: các sơ đồ đã xếp mà dài quá bàn; lac_quan: bớt bao nhiêu phần
-        chiều dài cho sơ đồ chưa xếp, để vòng lặp chịu thử cái mới; uu_tien: các sơ đồ phải được sửa về chiều dài thật.
+        chiều dài cho sơ đồ chưa xếp, để vòng lặp chịu thử cái mới; uu_tien: các sơ đồ phải được sửa về chiều dài thật;
+        gia_cat: tiền một lần cắt khác với của đơn, để tìm phương án thiên về ít vải.
         """
         m = cp_model.CpModel()
         K = min(K or self.cd["max_lan_cat"], self.cd["max_lan_cat"])
@@ -186,7 +188,7 @@ class BoChon:
             m.add(self.b2 * cat[s] >= self.Q[s])
             m.add(self.b2 * cat[s] <= self.tren[s])
         m.add(tong_lan <= K)
-        m.minimize(self.b2 * vai + round(TI_LE * self.gia_cat) * tong_lan)
+        m.minimize(self.b2 * vai + round(TI_LE * (self.gia_cat if gia_cat is None else gia_cat)) * tong_lan)
         if goi_y:
             self._goi_y(m, ban, goi_y, nhieu_lan)
         g = cp_model.CpSolver()

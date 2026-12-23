@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
+from ke_hoach import cuon, sua
 from ke_hoach import don as D
 from ke_hoach.chay import ghi_json
 from ke_hoach.dxf import doc_dxf
@@ -117,7 +118,8 @@ class QuanLy:
             j = {"id": ma, "ten": don["ten"], "tao_luc": datetime.now().astimezone().isoformat(timespec="seconds"),
                  "trang_thai": "cho", "loi": None, "canh_bao": don["canh_bao"], "giay_toi_da": don["cai_dat"]["giay"],
                  "tong_bo": sum(s["sets"] for s in don["sizes"]), "so_co": len(don["sizes"]), "bat_dau": None, "ket_thuc": None,
-                 "don": {"ten": don["ten"], "rap": {"ten": ten_rap}, "co": [{"ten": s["size"], "so_luong": s["sets"]} for s in don["sizes"]],
+                 "don": {"ten": don["ten"], "rap": {"ten": ten_rap}, "co": [{"ten": s["size"], "so_luong": s["sets"], **{k: c[k] for k in ("rap_co", "co_doc", "co_ngang") if k in c}}
+                                for s, c in zip(don["sizes"], vao["co"])],
                          "cai_dat": don["cai_dat"]}}
             self.jobs[ma] = j
             self._luu(j)
@@ -238,6 +240,38 @@ class QuanLy:
     def ket_qua(self, ma: str) -> dict[str, Any] | None:
         kq = doc_json(self.thu_muc(ma) / "ket_qua.json")
         return kq if isinstance(kq, dict) else None
+
+    def sua_so_do(self, ma: str, sd_ma: str, doi: Any, ghi: bool) -> dict[str, Any]:
+        """Kiểm một bản sửa tay; `ghi` và hợp lệ thì lưu, trả thêm `id` của sơ đồ mới."""
+        tm = self.thu_muc(ma)
+        with self.khoa:
+            if ghi and ma in self.mau:
+                raise D.LoiDon("Đơn mẫu chỉ để xem. Hãy tính lại đơn này rồi sửa.")
+            if ma in self.jobs and self.jobs[ma]["trang_thai"] not in XONG:
+                raise D.LoiDon("Đơn đang tính, đợi xong rồi hãy sửa")
+            sd, kq, vao = doc_json(tm / "so-do" / f"{sd_ma}.json"), self.ket_qua(ma), doc_json(tm / "don.json")
+            if not sd or not kq or not vao:
+                raise D.LoiDon("Không còn đủ dữ liệu để sửa sơ đồ này")
+            don = D.doc_don(vao)
+            manh = sua.ap_dung(sd, don["sizes"], doi)
+            b = sua.kiem(don, sd, manh)
+            if ghi and b["hop_le"]:
+                b["id"] = sua.luu(tm, don, kq, sd, manh, b)
+            return b
+
+    def chia_cuon(self, ma: str, pa_ma: str, vao: Any) -> dict[str, Any]:
+        """Chia lớp cho từng cuộn vải theo một phương án; đầu cuộn được gợi ý bằng các sơ đồ ngắn hơn của chính đơn này."""
+        kq = self.ket_qua(ma) or {"phuong_an": []}
+        pa = next((p for p in kq["phuong_an"] if p["id"] == pa_ma), None)
+        if not pa:
+            raise D.LoiDon("Không có phương án này")
+        ngan = []
+        for f in (self.thu_muc(ma) / "so-do").glob("s*.json"):
+            d = doc_json(f)
+            if d:
+                ngan.append((", ".join(f"{n} {t}" for t, n in d["bo"].items()), d["dai_mm"]))
+        dau = (doc_json(self.thu_muc(ma) / "job.json") or {}).get("don", {}).get("cai_dat", {}).get("dau_ban_mm", 0)
+        return cuon.chia(pa["so_do"], cuon.doc_cuon(vao), ngan, dau)
 
     def danh_sach(self) -> list[dict[str, Any]]:
         with self.khoa:
@@ -446,6 +480,18 @@ class XuLy(BaseHTTPRequestHandler):
             except D.LoiDon as e:
                 return self._loi(400, str(e))
             except (ValueError, KeyError, TypeError, RecursionError):
+                return self._loi(400, "Dữ liệu gửi lên không đọc được")
+        if m := re.fullmatch(r"/api/jobs/([\w-]+)/(?:so-do/(s\d+)/(kiem|luu)|(k\d+|rieng)/cuon)", d):
+            if not q.co(m[1]):
+                return self._loi(404, "Không có đơn này")
+            try:
+                vao = json.loads(than.decode("utf-8"))
+                if not isinstance(vao, dict):
+                    raise ValueError
+                return self._json(q.sua_so_do(m[1], m[2], vao.get("doi"), m[3] == "luu") if m[2] else q.chia_cuon(m[1], m[4], vao.get("cuon")))
+            except D.LoiDon as e:
+                return self._loi(400, str(e))
+            except (ValueError, RecursionError):
                 return self._loi(400, "Dữ liệu gửi lên không đọc được")
         if m := re.fullmatch(r"/api/jobs/([\w-]+)/(huy|xoa)", d):
             return self._json({"ok": True}) if getattr(q, m[2])(m[1]) else self._loi(404, "Không có đơn này hoặc đơn đã xong")

@@ -43,7 +43,7 @@ function docGia(chu) {
 }
 
 /* Màu cỡ: bảng Okabe–Ito, phân biệt được với người mù màu */
-const MAU_CO = ['#56b4e9', '#e69f00', '#009e73', '#f0e442', '#cc79a7', '#0072b2', '#d55e00', '#999999'];
-const CHU_TREN_MAU = ['#111', '#111', '#111', '#111', '#111', '#fff', '#111', '#111'];
+const MAU_CO = ['#56b4e9', '#e69f00', '#009e73', '#f0e442', '#cc79a7', '#0072b2', '#d55e00', '#999999', '#b2df8a', '#fb9a99', '#cab2d6', '#8c6d31'];
+const CHU_TREN_MAU = ['#111', '#111', '#111', '#111', '#111', '#fff', '#111', '#111', '#111', '#111', '#111', '#fff'];
 
 const TEN_HUONG = { mot_chieu: 'Tất cả một chiều', moi_bo: 'Mỗi bộ một chiều', manh_180: 'Xoay mảnh 180°', tu_do: 'Xoay tự do' };

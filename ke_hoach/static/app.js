@@ -195,6 +195,7 @@
     const dm = Math.round((p.tong_vai_m - r.tong_vai_m) * 10) / 10, dl = p.so_lan_cat - r.so_lan_cat;
     let chu = `${THUONG_LA}: ${r.so_lan_cat} lần cắt, ${met(r.tong_vai_m)}${vuot}.`;
     if (dl >= 0 && dm >= 0 && (dl || dm)) chu += ' Với đơn này, cách thường tốt hơn.';
+    if ((viec.don?.cai_dat?.giay || 300) < 200) chu += ' Tính nhanh thì cách thường chưa được xếp kỹ, nên mức bớt vải có thể cao hơn thực tế. Chọn 5 phút để so cho chắc.';
     return chu;
   }
 
@@ -312,7 +313,7 @@
       (ds.some((p) => p.id === 'rieng') ? ' Chấm rỗng là cách thường.' : '');
   }
 
-  const chamCo = (co) => el('span', { class: 'o-mau-co', style: `background:${MAU_CO[Math.max(0, cacCo().indexOf(co)) % 8]}`, 'aria-hidden': 'true' });
+  const chamCo = (co) => el('span', { class: 'o-mau-co', style: `background:${MAU_CO[Math.max(0, cacCo().indexOf(co)) % MAU_CO.length]}`, 'aria-hidden': 'true' });
   const chuBo = (bo) => cacCo().filter((c) => bo[c]).concat(Object.keys(bo).filter((c) => !cacCo().includes(c) && bo[c]))
     .map((c) => el('span', { class: 'bo-co' }, chamCo(c), el('span', { chu: `${bo[c]} ${c}` })));
 
@@ -361,6 +362,8 @@
   }
 
   async function chonSoDo(id) {
+    if (dangSua) dongSua();
+    $('khoi-sua').hidden = !!window.XEM_THU || dangChay() || !!viec.mau;
     const p = dangXem(), l = luot, i = p.so_do.findIndex((s) => s.id === id), s = p.so_do[i];
     soDoChon = id;
     khoaChon = khoaBo(s);
@@ -396,7 +399,7 @@
     if ($('to-huong').getAttribute('aria-pressed') === 'true') {
       muc(MAU_CO[0], 'Quay xuôi (→)');
       muc(MAU_CO[1], 'Quay ngược (←)');
-    } else cacCo().filter((c) => dl.manh.some((m) => m.co === c)).forEach((c) => muc(MAU_CO[cacCo().indexOf(c) % 8], 'Cỡ ' + c));
+    } else cacCo().filter((c) => dl.manh.some((m) => m.co === c)).forEach((c) => muc(MAU_CO[cacCo().indexOf(c) % MAU_CO.length], 'Cỡ ' + c));
   }
 
   async function vePhieu() {
@@ -433,7 +436,9 @@
   }
 
   function veKetQua() {
-    veKetLuan(); veThe(); veBieuDo(); veChiTiet();
+    veKetLuan(); veThe(); veBieuDo(); veChiTiet(); veTietKiem();
+    $('kq-cuon').textContent = $('loi-cuon').textContent = '';
+    $('khoi-cuon').hidden = !!window.XEM_THU;
   }
 
   function chonPhuongAn(id) {
@@ -446,7 +451,7 @@
     chonTay = null;
     veKetLuan(); veThe(); veBieuDo();
     /* so với phương án đang vẽ ở bảng: thanh kéo đã đổi giá trị trước khi hàm này chạy */
-    if (dangXem()?.id !== paDaVe) { soDoChon = null; khoaChon = null; veChiTiet(); }
+    if (dangXem()?.id !== paDaVe) { soDoChon = null; khoaChon = null; veChiTiet(); veTietKiem(); $('kq-cuon').textContent = ''; }
   }
 
   /* ---------- Giá vải ---------- */
@@ -611,6 +616,93 @@
   });
   $('o-gia').addEventListener('change', kiemGia);
   $('ve-goi-y').addEventListener('click', () => { chonTay = null; soDoChon = null; khoaChon = null; veKetQua(); });
+  /* ---------- Sửa sơ đồ bằng tay ---------- */
+  let dangSua = false;
+  function dongSua() {
+    dangSua = false;
+    SoDo.tatSua();
+    $('thanh-sua').hidden = true;
+    $('nut-sua').hidden = false;
+    $('loi-sua-tay').textContent = '';
+  }
+  function hienSua(t) {
+    const goc = dangXem().so_do.find((s) => s.id === soDoChon), chenh = Math.round((t.dai - goc.dai_mm) / 10);
+    $('tt-sua').textContent = `Dài ${soVN(t.dai / 1000, 2)} m` + (chenh ? ` (${chenh > 0 ? 'thêm' : 'bớt'} ${soVN(Math.abs(chenh))} cm)` : '') +
+      `, đã dời ${t.soDoi} mảnh` + (t.xau ? `, ${t.xau} mảnh đang chạm hoặc ra ngoài (tô đỏ)` : '') +
+      (t.chon ? `. Đang chọn: ${t.chon.id}, cỡ ${t.chon.co}, bộ ${t.chon.bo}.` : '.');
+    $('nut-quay').hidden = !['manh_180', 'tu_do'].includes(viec.don?.cai_dat?.huong);
+    $('nut-quay').disabled = !t.quayDuoc;
+    $('nut-hoan-tac').disabled = !t.hoanTac;
+    $('luu-sua').disabled = !t.soDoi || t.xau > 0;
+    $('thanh-sua').querySelectorAll('[data-day]').forEach((b) => { b.disabled = !t.chon; });
+  }
+  $('nut-sua').addEventListener('click', () => {
+    dangSua = true;
+    $('thanh-sua').hidden = false;
+    $('nut-sua').hidden = true;
+    SoDo.batSua(hienSua);
+  });
+  $('thoi-sua').addEventListener('click', dongSua);
+  $('nut-quay').addEventListener('click', SoDo.quay);
+  $('nut-hoan-tac').addEventListener('click', SoDo.hoanTac);
+  $('thanh-sua').querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => SoDo.daySat(...b.dataset.day.split(',').map(Number))));
+  $('luu-sua').addEventListener('click', async () => {
+    const nut = $('luu-sua'), l = luot, ds = $('loi-sua-tay');
+    ds.textContent = '';
+    nut.disabled = true;
+    try {
+      const b = await goi(url(`/so-do/${encodeURIComponent(soDoChon)}/luu`), { method: 'POST', body: JSON.stringify({ doi: SoDo.layDoi() }) });
+      if (l !== luot) return;
+      if (b.hop_le) { dongSua(); hoi(); $('thong-bao').textContent = 'Đã lưu sơ đồ sửa tay.'; }
+      else { b.loi.slice(0, 5).forEach((c) => ds.append(el('li', { chu: c }))); nut.disabled = false; }
+    } catch (e) { if (l === luot) { ds.append(el('li', { chu: e.message })); nut.disabled = false; } }
+  });
+
+  /* ---------- So với kế hoạch xưởng đang dùng ---------- */
+  function veTietKiem() {
+    const p = dangXem(), o = $('kq-tiet-kiem'), ghi = $('ghi-tiet-kiem');
+    o.textContent = ghi.textContent = '';
+    const vai = docSo($('o-cu-vai').value), lan = docSo($('o-cu-lan').value, true), don = docSo($('o-don-thang').value, true);
+    if (!p || !(vai > 0)) return;
+    const bot = vai - p.tong_vai_m, gia = giaVai(), giaCat = docGia($('o-gia-cat').value) || 0;
+    const ds = [`${bot >= 0 ? 'Bớt' : 'Tốn thêm'} ${met(Math.abs(bot))} vải (${phanTram(Math.abs(bot) / vai)})`];
+    if (lan > 0 && lan !== p.so_lan_cat) ds.push(`${lan > p.so_lan_cat ? 'bớt' : 'thêm'} ${Math.abs(lan - p.so_lan_cat)} lần cắt`);
+    o.textContent = ds.join(', ') + '.';
+    const tienBot = bot * gia + (lan > 0 ? (lan - p.so_lan_cat) * giaCat : 0);
+    if (gia) o.textContent += ` ${tienBot >= 0 ? 'Tiết kiệm' : 'Tốn thêm'} khoảng ${soVN(Math.round(Math.abs(tienBot) / 1000) * 1000)} đồng cho đơn này` +
+      (don > 0 ? `, ${soVN(Math.round(Math.abs(tienBot) * don / 1e6))} triệu đồng mỗi tháng với ${soVN(don)} đơn như vậy.` : '.');
+    ghi.textContent = (gia ? `Tính với giá vải ${soVN(gia)} đ/m${giaCat && lan > 0 ? ` và ${soVN(giaCat)} đ mỗi lần cắt` : ''}. ` : 'Nhập giá vải ở phần “Chọn phương án” để ra số tiền. ') +
+      'Chỉ đúng khi hai bên cùng khổ vải, cùng số lượng và cùng luật hướng mảnh.';
+  }
+  ['o-cu-vai', 'o-cu-lan', 'o-gia-cat', 'o-don-thang', 'o-gia'].forEach((id) => $(id).addEventListener('input', veTietKiem));
+
+  /* ---------- Chia cuộn ---------- */
+  function docCuon() {
+    return $('o-cuon').value.split(/\r?\n/).filter((h) => h.trim()).map((h, i) => {
+      const m = h.trim().match(/^(.*?)[\s;:\t]*(\d+(?:[.,]\d+)?)\s*m?$/i);
+      if (!m) throw new Error(`Dòng ${i + 1} không có số mét.`);
+      return { ten: m[1].trim() || `Cuộn ${i + 1}`, met: docSo(m[2]) };
+    });
+  }
+  $('nut-cuon').addEventListener('click', async () => {
+    const nut = $('nut-cuon'), kq = $('kq-cuon'), p = dangXem(), l = luot;
+    $('loi-cuon').textContent = kq.textContent = '';
+    nut.disabled = true;
+    try {
+      const r = await goi(url(`/${encodeURIComponent(p.id)}/cuon`), { method: 'POST', body: JSON.stringify({ cuon: docCuon() }) });
+      if (l !== luot || dangXem().id !== p.id) return;
+      kq.append(el('p', { class: 'tong', chu: `Mở ${r.mo} cuộn, đầu cuộn thừa tổng cộng ${met(r.dau_cuon_m)}${r.toi_uu ? ' (ít nhất có thể)' : ''}.` }),
+        el('table', {}, el('thead', {}, el('tr', {}, ...['Cuộn', 'Dài', 'Trải', 'Còn lại', 'Đầu cuộn đủ cho'].map((c) => el('th', { scope: 'col', chu: c })))),
+          el('tbody', {}, r.cuon.map((c) => el('tr', {}, el('th', { scope: 'row', chu: c.ten }),
+            el('td', { 'data-ten': 'Dài', chu: met(c.met) }),
+            el('td', { 'data-ten': 'Trải', chu: c.dung ? Object.entries(c.lop).map(([s, n]) => `${n} lớp sơ đồ ${s}`).join(', ') : 'không dùng' }),
+            el('td', { 'data-ten': 'Còn lại', chu: met(c.con_m) }),
+            el('td', { 'data-ten': 'Đầu cuộn đủ cho', chu: c.goi_y ? `một lớp ${c.goi_y}` : '–' }))))),
+        el('p', { class: 'mo-ta', chu: 'Mỗi lớp lấy trọn từ một cuộn, không nối vải, nên các mảnh của một sản phẩm luôn cùng tông màu.' }));
+    } catch (e) { if (l === luot) $('loi-cuon').textContent = e.message; }
+    finally { nut.disabled = false; }
+  });
+
   $('nut-in').addEventListener('click', async () => { await vePhieu(); print(); });
   $('sua-don').addEventListener('click', suaDon);
   $('don-moi').addEventListener('click', () => { location.hash = ''; scrollTo(0, 0); });

@@ -18,7 +18,7 @@ MAC_DINH: dict[str, Any] = {
 GIOI_HAN: dict[str, tuple[float, float]] = {
     "kho_mm": (300, 4000), "dai_ban_mm": (500, 30000), "max_lop": (1, 500), "min_lop": (1, 500), "max_bo": (1, 200),
     "max_lan_cat": (1, 60), "dau_ban_mm": (0, 1000), "co_doc": (0, 20), "co_ngang": (0, 20), "cat_du": (0, 20), "gia_cat_m": (0, 200),
-    "giay": (15, 300), "so_luong": (1, 20000), "so_co": (1, 8)}
+    "giay": (15, 300), "so_luong": (1, 20000), "so_co": (1, 12)}
 SO_NGUYEN = {"max_lop", "min_lop", "max_bo", "max_lan_cat"}
 TEN_O = {"kho_mm": "Khổ vải", "dai_ban_mm": "Chiều dài bàn", "max_lop": "Số lớp tối đa", "min_lop": "Số lớp tối thiểu",
          "max_bo": "Số bộ tối đa mỗi sơ đồ", "max_lan_cat": "Số lần cắt tối đa", "dau_ban_mm": "Thừa hai đầu",
@@ -36,7 +36,8 @@ BO_NHO_NHAT = 5e4  # mm²: rập cả bộ nhỏ hơn 5 dm² thì nhiều khả 
 WASH = [{"id": "khong", "ten": "Không bù", "co_doc": 0, "co_ngang": 0},
         {"id": "nhe", "ten": "Wash nhẹ (số ví dụ)", "co_doc": 2, "co_ngang": 1},
         {"id": "vua", "ten": "Wash vừa (số ví dụ)", "co_doc": 3, "co_ngang": 2},
-        {"id": "manh", "ten": "Wash mạnh (số ví dụ)", "co_doc": 4, "co_ngang": 3}]
+        {"id": "manh", "ten": "Wash mạnh (số ví dụ)", "co_doc": 5, "co_ngang": 2.5},
+        {"id": "rat_manh", "ten": "Wash rất mạnh (số ví dụ)", "co_doc": 8, "co_ngang": 4}]
 
 
 class LoiDon(ValueError):
@@ -205,7 +206,6 @@ def doc_don(vao: Any) -> dict[str, Any]:
         goc = _manh(doc_mau(str(rap["mau"]))["pieces"], "Rập mẫu")
     else:
         raise LoiDon("Chưa chọn rập")
-    k_doc, k_ngang = 1 / (1 - cd["co_doc"] / 100), 1 / (1 - cd["co_ngang"] / 100)
     sizes, canh_bao, co_la = [], [], []
     for c in co:
         if not isinstance(c, dict) or not str(c.get("ten", "")).strip():
@@ -217,12 +217,13 @@ def doc_don(vao: Any) -> dict[str, Any]:
         a, b = GIOI_HAN["so_luong"]
         if not a <= sl <= b:
             raise LoiDon(f"Số lượng cỡ {ten} phải từ {a:g} đến {b:g}")
+        rap_co = str(c.get("rap_co") or ten).strip()[:20]
         if tung_co is not None:
-            if ten not in tung_co:
-                raise LoiDon(f"File rập không có cỡ {ten}")
-            manh = tung_co[ten]
+            if rap_co not in tung_co:
+                raise LoiDon(f"File rập không có cỡ {rap_co}")
+            manh = tung_co[rap_co]
         else:
-            tl = c.get("ti_le") or TI_LE_CO.get(ten.upper())
+            tl = c.get("ti_le") or TI_LE_CO.get(rap_co.upper())
             if tl is None:
                 tl = (1.0, 1.0)
                 co_la.append(ten)
@@ -232,7 +233,14 @@ def doc_don(vao: Any) -> dict[str, Any]:
             if not all(0.3 <= x <= 3 for x in tl):
                 raise LoiDon(f"Tỉ lệ cỡ {ten} phải từ 30% đến 300%")
             manh = phong(goc, *tl)
-        manh = phong(manh, k_doc, k_ngang)
+        co_rieng = {}
+        for k in ("co_doc", "co_ngang"):  # mỗi dòng cỡ có thể đi một mức wash riêng, vẫn nằm chung sơ đồ
+            co_rieng[k] = _so(c.get(k, cd[k]), f"{TEN_O[k]} cỡ {ten}")
+            if not GIOI_HAN[k][0] <= co_rieng[k] <= GIOI_HAN[k][1]:
+                raise LoiDon(f"{TEN_O[k]} cỡ {ten} phải từ {GIOI_HAN[k][0]:g} đến {GIOI_HAN[k][1]:g}")
+        if cd["huong"] == "tu_do" and co_rieng["co_doc"] != co_rieng["co_ngang"]:
+            raise LoiDon(f"Cỡ {ten}: hướng tự do chỉ bù được khi co dọc bằng co ngang")
+        manh = phong(manh, *(1 / (1 - co_rieng[k] / 100) for k in ("co_doc", "co_ngang")))
         for p in manh:
             if cd["huong"] != "tu_do" and "vertices" in p:
                 ys = [y for _, y in p["vertices"]]
