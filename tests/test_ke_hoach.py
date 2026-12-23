@@ -174,6 +174,16 @@ class TronCo(unittest.TestCase):
         self.assertLess(abs(mh((3, 3)) / that((3, 3)) - 1), 0.01)
         self.assertGreater(tron_co.MoHinhDai({}, [600000], 1500)((1,)), 400)
 
+    def test_bu_theo_tong_so_bo(self):
+        """Sơ đồ ít bộ thưa hơn: phần bù phải làm sai số nhỏ đi, và CP-SAT vẫn ra kế hoạch đủ đơn."""
+        that = {(n,): 500.0 * n * (1.2 if n <= 2 else 1.0) for n in range(1, 9)}
+        A = [500 * 1500 * 0.8]
+        lech = {bac: sum(abs(tron_co.MoHinhDai(that, A, 1500, bac)(v) - d) for v, d in that.items()) for bac in (False, True)}
+        self.assertLess(lech[True], 0.9 * lech[False])
+        mh = tron_co.MoHinhDai(that, A, 1500, True)
+        kh = tron_co.BoChon([60], [60], self.CD, 8000.0).chon(mh, that, set(), 2.0)
+        self.assertEqual(sum(v[0] * p for v, p in kh), 60)
+
     def chon(self, Q, that=None, cam=(), **them):
         cd = {**self.CD, **them}
         tren = [tran_cat(q, cd) for q in Q]
