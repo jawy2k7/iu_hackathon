@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: val
-  BUOC: 1
+  TAP: train
+  BUOC: 3
   BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"cu": {"giay": 60, "GOC": "cu"}, "moi": {"giay": 60, "KH_CO": "--hang 1 --hang-lon 0.12 --hang-phan 0.5", "KH_CHIA": 4}, "cu5p": {"giay": 300, "GOC": "cu"}, "moi5p": {"giay": 300, "KH_CO": "--hang 1 --hang-lon 0.12 --hang-phan 0.5", "KH_CHIA": 4}}
+    {"cu": {"giay": 60, "GOC": "cu"}, "tudong": {"giay": 60, "KH_CO": ""}, "hang": {"giay": 60}}
 
 jobs:
   do:
@@ -34,7 +34,7 @@ jobs:
           path: do
       - uses: actions/checkout@v7
         with:
-          ref: 7ce11c65e5f16997914a691cccf44e5c2958a65f   # bản trước khi ghép day-do-phu 6d0fa86 (biến thể có "GOC": "cu")
+          ref: 2390546a039a7f271e05d153dff0920c6e0d21ab   # bản trước khi ghép day-do-phu cbb513e (biến thể có "GOC": "cu")
           path: cu
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi xếp và cài thư viện
