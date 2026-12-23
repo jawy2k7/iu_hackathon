@@ -30,7 +30,8 @@ riêng), được xếp kỹ ngang phương án của công cụ, để so sánh
    kế hoạch rẻ nhất theo mô hình: mỗi lần cắt mấy bộ từng cỡ, trải mấy lớp. Các sơ đồ mới của kế hoạch đó được xếp thật, đo lại, học
    lại rồi chọn lại. Mô hình hết ý thì đo thử các sơ đồ hơn kém một bộ, vì chiều dài thật có bậc thang.
 3. Tìm thêm phương án hơn và kém một lần cắt.
-4. Giờ còn lại (hơn nửa) dồn cho các sơ đồ của kế hoạch rẻ nhất: xếp mới xen kẽ với ép tiếp bản đang có.
+4. Giờ còn lại (hơn nửa) dồn cho các sơ đồ của kế hoạch rẻ nhất: xếp mới xen kẽ với ép tiếp bản đang có. Vài lần trong lúc đó, chọn lại kế hoạch
+   chính xác trên mọi sơ đồ đã xếp, theo chiều dài thật.
 5. Mỗi sơ đồ qua `src.so_do.kiem_tra` (khe, khổ, đủ mảnh, đúng hướng) trước khi ghi. Sai thì bỏ phương án đó.
 
 Không có OR-Tools, hoặc cách trên không ra kế hoạch, thì tự lùi về cách nối khối (`chon.py`): mỗi cỡ vài khối ngắn, nối đuôi nhau
@@ -61,18 +62,22 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
 
 ## Kết quả đo
-8 đơn (đề 440, 447, 453, 485; 3 cỡ và 5 cỡ), mỗi đơn 60 giây, 2 luồng, mỗi bộ một chiều, bàn 10 m, tối đa 80 lớp. So với cách
-thường được xếp trong cùng lần chạy:
+200 đơn cỡ xưởng giữ riêng (`benchmarks/don_xuong`, tập holdout, chưa từng dùng để chỉnh), 431.529 cái, mỗi đơn 300 giây, 4 luồng,
+máy GitHub Actions, đo ngày 23/12/2026. Chi phí = mét vải + 8,33 m cho mỗi lần cắt.
 
-| Ưu tiên | Vải so với cách thường | Số lần cắt (cách thường 7,0) |
-|---|---|---|
-| Ít vải nhất | −0,07% ± 0,02 | 3,2 |
-| Cân bằng, 1 m vải cho một lần cắt | +0,20% ± 0,15 | 2,6 |
-| Ít lần cắt nhất | +2,05% ± 0,85 | 2,0 |
+| | Mỗi cỡ cắt riêng (lấy lần tốt hơn trong hai lần chạy) | Bản cũ (nối khối) | Bản này |
+|---|---:|---:|---:|
+| Tổng số lần cắt | 2.191 | 1.314 | **1.170** |
+| Tổng vải (km) | 366,8 | 366,8 | **364,6** |
+| Đơn ra kế hoạch | 200 | 200 | 200 |
 
-**Lợi ích là bớt lần cắt, không phải bớt vải.** Mỗi đơn mới chạy một lần, và các cỡ được phóng từ một rập.
+- So với bản cũ, trung bình cặp: chi phí −1,8% ± 0,2 mỗi đơn, tổng −0,9%, rẻ hơn ở 155/200 đơn.
+- Độ phủ trung bình: 85,2% khi mỗi bộ một chiều (137 đơn), 81,2% khi tất cả một chiều (63 đơn).
+- Trung bình theo loại hàng từ 78,6% (quần theo rập đề thi) đến 87,1% (sơ mi).
 
-![Số lần cắt từng đơn](../results/ke_hoach_60s_8don.png)
+**Lợi ích lớn nhất là bớt lần cắt; vải chỉ bớt nhẹ.** Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng.
+Hai ý được bật sau khi đo trên train và kiểm lại trên val: chọn lại kế hoạch theo chiều dài đã đo (`KH_COT=0` để tắt) và dồn các mảnh
+ở đuôi sơ đồ (`KH_DON=0` để tắt).
 
 ## Giới hạn cần nói thật
 - Cỡ phóng từ một rập chỉ là ước lượng. Có rập từng cỡ thì tải file DXF, hoặc JSON `{"sizes": [{"size", "pieces"}]}`.
