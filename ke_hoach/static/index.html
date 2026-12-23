@@ -131,6 +131,7 @@
         <div data-truong><label for="o-min-lop">Số lớp tối thiểu</label><input id="o-min-lop" inputmode="numeric"></div>
         <div data-truong><label for="o-cat-du">Cho cắt dư (%)</label><input id="o-cat-du" inputmode="decimal"></div>
         <div data-truong><label for="o-dau-ban">Thừa hai đầu (cm)</label><input id="o-dau-ban" inputmode="decimal"></div>
+        <div data-truong><label for="o-gia-cat-m">Một lần cắt đáng (m vải)</label><input id="o-gia-cat-m" inputmode="decimal"></div>
         <div data-truong><label for="o-giay">Thời gian tính</label><select id="o-giay"></select></div>
       </div>
       <label class="o-kiem"><input type="checkbox" id="o-lop-chan"> Số lớp phải chẵn</label>
@@ -198,7 +199,7 @@
       <div class="uu-tien">
         <div id="khoi-quy-doi">
         <label for="quy-doi">Để bớt một lần cắt, tôi chấp nhận tốn thêm tối đa <strong id="chu-quy-doi">1,0 m</strong> vải <span id="tien-quy-doi"></span></label>
-        <input type="range" id="quy-doi" min="0" max="20" step="0.5" value="1">
+        <input type="range" id="quy-doi" min="0" max="20" step="0.5" value="8">
         <div class="hai-dau"><span>Ưu tiên ít vải</span><span>Ưu tiên ít lần cắt</span></div>
         </div>
         <div class="gia"><label for="o-gia">Giá vải (đồng/m, nếu muốn tính tiền)</label><input id="o-gia" autocomplete="off" placeholder="85.000 hoặc 85k"><p id="loi-gia" class="loi-o" role="alert"></p></div>

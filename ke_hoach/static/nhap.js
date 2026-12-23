@@ -19,6 +19,7 @@ const Nhap = (() => {
     co_doc: ['o-co-doc', 1, false, '%'], co_ngang: ['o-co-ngang', 1, false, '%'],
     max_lan_cat: ['o-max-lan', 1, true, 'lần'], max_bo: ['o-max-bo', 1, true, 'bộ'], min_lop: ['o-min-lop', 1, true, 'lớp'],
     cat_du: ['o-cat-du', 1, false, '%'], dau_ban_mm: ['o-dau-ban', 10, false, 'cm'],
+    gia_cat_m: ['o-gia-cat-m', 1, false, 'm'],
   };
 
   const MO_TA_HUONG = {
@@ -564,7 +565,7 @@ const Nhap = (() => {
     veBang();
     dongBoCo();
     if (tiLeRieng) $('nang-cao').open = true;
-    if (['max_lan_cat', 'max_bo', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
+    if (['max_lan_cat', 'max_bo', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan', 'gia_cat_m'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
   }
 
   function datHaiWash(co) {

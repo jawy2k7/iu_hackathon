@@ -61,7 +61,7 @@ Rập tải lên có thể kèm `"ten_rap": "tên file"`. Trả 200 `{"id": "202
   và không theo thứ tự trên. Có thể vắng mặt.
 - `tong_vai_m` đã gồm phần thừa hai đầu mỗi lớp. `do_phu` của phương án tính trên toàn bộ vải đó.
 - Giao diện tự tính phương án **nên chọn** = nhỏ nhất của `tong_vai_m + so_lan_cat × quy_doi`, `quy_doi` là số mét vải đổi lấy
-  một lần cắt (người dùng kéo, mặc định 1), không phải chạy lại.
+  một lần cắt (người dùng kéo, ban đầu lấy `gia_cat_m` của đơn), không phải chạy lại.
 
 - `stt` là số thứ tự sơ đồ trong phương án (1, 2, …). Màn hình, bảng CSV, tên file tải và bản in đều gọi "Sơ đồ <stt>"; `id`
   chỉ dùng để tải hình, là duy nhất trong cả đơn.

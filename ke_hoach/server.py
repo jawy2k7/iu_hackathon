@@ -281,7 +281,7 @@ class QuanLy:
             kq = self.ket_qua(j["id"]) if j["trang_thai"] != "cho" else None
             tt = None
             if kq:
-                t = min((p for p in kq["phuong_an"] if p["id"] != "rieng"), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"])
+                t = min((p for p in kq["phuong_an"] if p["id"] != "rieng"), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"] * j.get("don", {}).get("cai_dat", {}).get("gia_cat_m", 1))
                 tt = {k: t[k] for k in ("tong_vai_m", "so_lan_cat", "do_phu")}
             ra.append({**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "tong_bo", "so_co")}, "mau": j["id"] in self.mau, "tom_tat": tt})
         return ra

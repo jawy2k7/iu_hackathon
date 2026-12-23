@@ -89,6 +89,8 @@
       const dl = await goi(url(''));
       if (l !== luot) return;
       const truoc = viec?.trang_thai;
+      /* mở đơn: thanh kéo đứng đúng ở giá một lần cắt mà máy đã dùng để chọn */
+      if (!viec) $('quy-doi').value = dl.don?.cai_dat?.gia_cat_m ?? 1;
       viec = dl;
       $('mat-mang').hidden = true;
       veDon();
