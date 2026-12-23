@@ -87,6 +87,7 @@ class Lap:
         self.cam: dict[Vec, float] = {}      # sơ đồ đã xếp mà dài quá bàn
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
         self.cot = os.environ.get("KH_COT") != "0" and T.co_san()  # bài chủ tuyến tính trên các sơ đồ đã xếp
+        self.rieng_tot = os.environ.get("KH_RIENG") == "1"  # chọn cách cắt riêng như từng đơn một cỡ (đang đo thử)
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
@@ -312,6 +313,30 @@ class Lap:
         tru = 0.5 * bo.gia_cat if self.chia != "1" else 0.0
         return min((k for k in ra if k), key=lambda k: tien(k) + (tru if k is ra[0] and dung_chia else 0.0), default=None)
 
+    def _rieng_tot(self, giay_xep: float, vong: int = 2) -> None:
+        """Kế hoạch mỗi cỡ một sơ đồ riêng, chọn cho từng cỡ như một đơn một cỡ; các sơ đồ này cũng là cột cho cách trộn cỡ."""
+        ung: list[list[C.KeHoach]] = [[] for _ in range(self.S)]
+        for lan in range(vong):
+            moi: list[Vec] = []
+            for s in range(self.S):
+                bo = T.BoChon([self.Q[s]], [self.tren[s]], self.cd, self.gia_cat, self.luong)
+                that = {(v[s],): k["length"] for v, k in self.so_do.items() if v[s] and sum(v) == v[s]}
+                dai = {**that, **{(v[s],): d for v, d in self.cam.items() if d < math.inf and v[s] and sum(v) == v[s]}}
+                mh = T.MoHinhDai(dai, [self.A[s]], self.cd["kho_mm"])
+                kh = bo.chon(mh, that, {v for v in dai if v not in that}, 0.3, lac_quan=0.0 if lan else 0.6 * mh.lech) if T.co_san() else \
+                    bo.chon_chia(self.nest, mh, that, {v for v in dai if v not in that}, 0.2)
+                if kh:
+                    ung[s].append([(self.vec(s, v[0]), p) for v, p in kh])
+                    moi += [v for v, _ in ung[s][-1] if v not in self.so_do and v not in self.cam and v not in moi]
+            if moi:
+                self.bao("Đang thử cách cắt riêng từng cỡ")
+                self._xep_moi(moi, giay_xep)
+            du = [[k for k in x if all(self.dai(v) <= self.D for v, _ in k)] for x in ung]
+            if all(du):
+                kh = [y for x in du for y in min(x, key=self.chi_phi)]
+                if kh not in self.kho_rieng:
+                    self.kho_rieng.append(kh)
+
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
         def lam(v: Vec) -> dict[str, Any] | None:
@@ -362,6 +387,8 @@ class Lap:
             if kh:
                 dung = [v for v, _ in kh if v in self.so_do] + [v for v in dung if v not in dict(kh)]
                 self._them(kh)
+        if self.S > 1 and self.rieng_tot:
+            self._rieng_tot(giay_xep)
         self._phuong_an_khac(bo, den - 0.06 * self.quy, giay_xep, giay_chon)
         # chốt: chỉ chọn trong các sơ đồ đã có, mỗi số lần cắt một kế hoạch
         mh = T.MoHinhDai({v: k["length"] for v, k in self.so_do.items()}, self.A, self.cd["kho_mm"])
@@ -432,6 +459,8 @@ class Lap:
         """Dành một lượt xếp kỹ cho một sơ đồ: 78% thời gian cho kế hoạch rẻ nhất, còn lại cho các phương án khác."""
         re, rieng = self.re_nhat(), self.rieng() if self.S > 1 else None
         phu = (0.12, 0.10)
+        if self.rieng_tot and re and rieng and rieng != re and self.chi_phi(rieng) < 1.012 * self.chi_phi(re):
+            phu = (0.08, 0.35)  # cắt riêng đang sát nút: xếp kỹ cả hai rồi mới biết cách nào rẻ
         nhom = {"re": (1 - sum(phu), [re]), "khac": (phu[0], [k for k in self.phuong_an() if k != re]),
                 "rieng": (phu[1], [rieng] if rieng else [])}
         co = {t: x for t, x in nhom.items() if x[1]}
