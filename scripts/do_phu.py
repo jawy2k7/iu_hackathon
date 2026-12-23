@@ -129,7 +129,7 @@ def main():
             kho[khoa] = cac_don(o.don, *khoa, dung_duoc)
         for h in p.get("hat", [1]):
             for L in p.get("dai", [5000]):
-                viec += [(p, d, L, h) for d in kho[khoa][p.get("tu", 0): p.get("den")]]
+                viec += [(p, d, L, h) for d in kho[khoa][p.get("tu", 0): p.get("den"): p.get("buoc", 1)]]
     i, n = map(int, o.manh.split("/"))
     with open(o.ra, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

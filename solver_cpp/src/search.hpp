@@ -121,6 +121,7 @@ class Searcher {
   Rng rng_;
   Deadline dl_;
   Placed tmp_, best_g_, cand_;
+  bool window_ = false;      // đang ép một đoạn: fixed_ theo nghĩa của shrink_window, nén được
   std::vector<char> fixed_;  // non-empty in tail-window mode: 1 = frozen obstacle, 0 = movable
   double nen_limit_ = 0.0;   // > 0: separate() được gỡ chồng bằng QP, nhận chiều dài < nen_limit_
   double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode

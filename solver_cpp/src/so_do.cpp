@@ -30,6 +30,7 @@
 #include "hang.hpp"
 #include "json.hpp"
 #include "learned.hpp"
+#include "nen_xoay.hpp"
 #include "output.hpp"
 #include "pairs.hpp"
 #include "search.hpp"
@@ -485,8 +486,7 @@ struct Marker {
 void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, Deadline dl, double w_lo, double w_hi,
                    double min_step, double p_end, Marker& M) {
   Rng rng(seed * 0x9E3779B97F4A7C15ULL + 11);
-  SearchParams Q = P;
-  Q.nen = 0;
+  const SearchParams& Q = P;
   Placed g;
   uint64_t round = 0;
   while (!dl.expired()) {
@@ -608,6 +608,8 @@ struct Opts {
   int win_ni = 30;        // số vòng GLS không cải thiện trước khi bỏ một lần ép trong đoạn
   int win_strikes = 1;
   int win_rot = 0;        // tu_do: 1 = cho xoay liên tục khi ép từng đoạn
+  int win_nen = 0;        // ép từng đoạn: 2 = gỡ chồng bằng QP khi GLS chưa gỡ hết, 3 = thêm nén QP sau mỗi lần thành công
+  double win2 = 0;        // tu_do: phần thời gian (sau lượt ép đoạn đầu) để nén có xoay rồi ép từng đoạn có xoay
   int win_pool = 3;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
   int nfp = 1;            // tính sẵn vùng va chạm từng cặp mảnh (0: thử va chạm trực tiếp như cũ)
@@ -823,7 +825,8 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
   // Ép 20 giây từ cùng xuất phát: +0,18 +- 0,08 điểm; chạy cả lượt 75 giây, 8 luồng: 0,00 +- 0,06 (không thấy lợi).
   const double win = a.win >= 0 ? a.win : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo || free_nfp ? 0.5 : 0.0);
-  if (win > 0) {
+  // Mỗi luồng ép một đoạn của cùng một bản vẽ trong `secs` giây; kết quả đứng đầu danh sách `starts`.
+  auto press_windows = [&](const SearchParams& Q, double secs, uint64_t salt) {
     Marker M;
     M.items = starts[0].items;
     M.strip = starts[0].len + 1e-6;
@@ -835,14 +838,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       transform_shape(inst.types[it.type], it.pose, g);
       longest = std::max(longest, g.box.x1 - g.box.x0);
     }
-    SearchParams Q = P;
-    Q.pool_tries = a.win_pool;
-    Q.sep_no_improve = a.win_ni;
-    Q.sep_strikes = a.win_strikes;
-    if (o.dir == Dir::TuDo && a.win_rot) Q.free_rotation = true;
-    const Deadline dw = after(win * left_s(dl));
+    const Deadline dw = after(secs);
     parallel([&](int k) {
-      window_worker(inst, Q, a.seed * 6151ULL + 97ULL * k, dw, a.win_lo * longest, a.win_hi * longest, a.step_mm, a.win_end, M);
+      window_worker(inst, Q, a.seed * salt + 97ULL * k, dw, a.win_lo * longest, a.win_hi * longest, a.step_mm, a.win_end, M);
     });
     log("ép từng đoạn: %d lượt, %d thành công, %d bỏ vì trùng, rút %.1f mm, còn %.1f (%.2f%%)", M.tries, M.wins, M.stale,
         M.gain, M.strip, 100 * total / inst.W / M.strip);
@@ -850,6 +848,32 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     s.items = M.items;
     s.len = M.strip;
     starts.insert(starts.begin(), std::move(s));
+  };
+  SearchParams Qw = P;
+  Qw.pool_tries = a.win_pool;
+  Qw.sep_no_improve = a.win_ni;
+  Qw.sep_strikes = a.win_strikes;
+  Qw.nen = a.win_nen;
+  if (o.dir == Dir::TuDo && a.win_rot) Qw.free_rotation = true;
+  if (win > 0) press_windows(Qw, win * left_s(dl), 6151ULL);
+  if (a.win2 > 0) {  // nén cả bản vẽ có xoay nhẹ, rồi ép tiếp từng đoạn có xoay
+    const double secs = a.win2 * left_s(dl);
+    const Deadline d2 = after(secs);
+    Layout L(inst, starts[0].len + 1e-6);
+    L.rebuild(starts[0].items, starts[0].len + 1e-6);
+    NenParams np;
+    np.rotate = o.dir == Dir::TuDo;
+    if (L.n_pairs() == 0 && nen_xoay(L, np, after(0.3 * secs))) {
+      Start s;
+      s.items = L.items;
+      s.len = L.strip;
+      starts.insert(starts.begin(), std::move(s));
+    }
+    log("nén cả bản vẽ: còn %.1f (%.2f%%)", starts[0].len, 100 * total / inst.W / starts[0].len);
+    SearchParams Q = Qw;
+    if (o.dir == Dir::TuDo) Q.nen_cap_deg = 90.0;
+    Q.nen = std::max(Q.nen, 3);
+    press_windows(Q, left_s(d2), 7877ULL);
   }
   TileShared sh;
   parallel([&](int k) {
@@ -927,6 +951,8 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--td-nfp") a.free_nfp = std::atoi(val());
     else if (k == "--td-90") a.rot_min = std::atof(val());
     else if (k == "--win-xoay") a.win_rot = std::atoi(val());
+    else if (k == "--win-nen") a.win_nen = std::atoi(val());
+    else if (k == "--win2") a.win2 = std::atof(val());
     else if (k == "--doi-kep") a.swap_trapped = std::atoi(val());
     else if (k == "--quet-top") a.scan_top = std::atoi(val());
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());

@@ -1,34 +1,61 @@
 [
  {
-  "ten": "td60",
+  "ten": "td60b",
   "che_do": "tu_do",
   "dai": [
    5000
   ],
   "giay": 60,
   "cau_hinh": {
-   "moc": "moc/solver_cpp/bin/nest",
-   "N5": "solver_cpp/bin/nest --td-nfp 1",
    "N7": "solver_cpp/bin/nest --td-nfp 1 --win 0.7",
-   "H12": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang-phan 0.5 --hang 1 --hang-lon 0.12",
-   "H25": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang-phan 0.5 --hang 1",
-   "M12": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --hang-phan 0.5 --hang 3 --hang-lon 0.12"
+   "q2": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --win-nen 2",
+   "q3": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --win-nen 3",
+   "w2": "solver_cpp/bin/nest --td-nfp 1 --win 0.5 --win2 0.5",
+   "b35": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --build 0.35",
+   "b65": "solver_cpp/bin/nest --td-nfp 1 --win 0.7 --build 0.65"
   }
  },
  {
-  "ten": "mc60",
+  "ten": "mc60b",
   "che_do": "mot_chieu",
   "dai": [
    5000
   ],
   "giay": 60,
   "cau_hinh": {
-   "moc": "moc/solver_cpp/bin/nest",
    "nhanh": "solver_cpp/bin/nest",
-   "p5": "solver_cpp/bin/nest --hang-phan 0.5",
-   "w7": "solver_cpp/bin/nest --win 0.7",
-   "g12": "solver_cpp/bin/nest --hang-lon 0.12",
-   "dk": "solver_cpp/bin/nest --doi-kep 1"
+   "q2": "solver_cpp/bin/nest --win-nen 2",
+   "q3": "solver_cpp/bin/nest --win-nen 3",
+   "q3w8": "solver_cpp/bin/nest --win-nen 3 --win 0.8"
+  }
+ },
+ {
+  "ten": "td600",
+  "che_do": "tu_do",
+  "dai": [
+   5000,
+   10000
+  ],
+  "tran": 700,
+  "giay": 600,
+  "buoc": 8,
+  "cau_hinh": {
+   "moc": "moc/solver_cpp/bin/nest",
+   "N7": "solver_cpp/bin/nest --td-nfp 1 --win 0.7"
+  }
+ },
+ {
+  "ten": "mc600",
+  "che_do": "mot_chieu",
+  "dai": [
+   5000,
+   10000
+  ],
+  "tran": 700,
+  "giay": 600,
+  "buoc": 8,
+  "cau_hinh": {
+   "nhanh": "solver_cpp/bin/nest"
   }
  }
 ]
