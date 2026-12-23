@@ -649,7 +649,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   P.sep_strikes = static_cast<int>(env("KH_LUOT", P.sep_strikes));
   P.pool_tries = static_cast<int>(env("KH_THOAT", P.pool_tries));
   P.trace = env("KH_VET", 0) != 0;
-  P.don = env("KH_DON", 0);
+  P.don = env("KH_DON", 0.5);
   const double build = env("KH_DUNG", a.build);
   if (o.dir != Dir::TuDo) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
   preprocess(inst, pp);

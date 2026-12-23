@@ -26,7 +26,7 @@ Vec = tuple[int, ...]
 TI_LE = 10          # mô hình nguyên tính bằng 0,1 mm
 BAN_NHIEU = 9       # số sơ đồ khác nhau nhiều nhất trong một kế hoạch
 SUA_NHIEU = 36      # số sơ đồ đã xếp được sửa về chiều dài thật trong mô hình
-COT_NHIEU = 1500    # số cột nhiều nhất đưa vào bài chủ tuyến tính (KH_COT)
+COT_NHIEU = 1500    # số cột nhiều nhất đưa vào bài chủ tuyến tính (tắt: KH_COT=0)
 BA_TU = 40          # bộ ba chỉ ghép từ chừng này bản khít nhất
 
 
@@ -294,7 +294,7 @@ class BoChon:
 
     def chon_cot(self, cot: Mapping[Vec, float], giay: float, K: int | None = None,
                  goi_y: KeHoach | None = None) -> KeHoach | None:
-        """Bài chủ tuyến tính (KH_COT): mỗi cột là một sơ đồ biết chắc chiều dài; chọn số lớp và số lần cắt của từng cột."""
+        """Bài chủ tuyến tính (tắt: KH_COT=0): mỗi cột là một sơ đồ biết chắc chiều dài; chọn số lớp và số lần cắt của từng cột."""
         m = cp_model.CpModel()
         K = min(K or self.cd["max_lan_cat"], self.cd["max_lan_cat"])
         cu = dict(goi_y or [])

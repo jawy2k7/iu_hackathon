@@ -175,8 +175,9 @@ class LapKeHoach(unittest.TestCase):
             self.assertEqual([sum(v[s] * p for v, p in kh) for s in range(3)], [37, 83, 61])
             self.assertLessEqual(lap.so_lan(kh), 6)
             self.assertTrue(all(lap.dai(v) <= lap.D for v, _ in kh))
-        with mock.patch.dict(os.environ, {"KH_COT": ""}):
-            self.assertEqual(kieu_cot(), "0")
+        for dat, mong in (("", "do"), ("0", "0")):  # trống là mặc định, "0" là tắt
+            with mock.patch.dict(os.environ, {"KH_COT": dat}):
+                self.assertEqual(kieu_cot(), mong)
 
     def test_tam_co_ba_nghin_bo(self):
         lap, ok, _ = self.chay(lambda v: 60 + 160 * sum(v), (3000,) * 8, 60.0, max_lan_cat=20)

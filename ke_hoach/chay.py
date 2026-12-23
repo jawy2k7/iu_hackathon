@@ -47,7 +47,7 @@ BOT_IT_NHAT = 5e-4   # phương án thêm lần cắt phải bớt ít nhất 0,
 
 def kieu_cot() -> str:
     """KH_COT: "0" tắt; "do" bài chủ chỉ trên cột đã xếp; giá trị khác thêm cột ghép. Muốn đổi mặc định chỉ sửa ở đây."""
-    return os.environ.get("KH_COT") or "0"
+    return os.environ.get("KH_COT") or "do"
 
 
 def ghi_json(duong_dan: Path, du_lieu: Any) -> None:
