@@ -30,7 +30,7 @@ from typing import Any
 
 GOC = Path(__file__).resolve().parents[1]
 M_MOI_LAN_CAT = 500_000 / 60_000
-COT = ["id", "split", "nhom", "che_do", "bien", "giay_that", "tong_vai_m", "so_lan_cat", "chi_phi", "chi_phi_1m", "do_phu", "loi"]
+COT = ["id", "split", "nhom", "che_do", "bien", "giay_that", "tong_vai_m", "so_lan_cat", "chi_phi", "chi_phi_1m", "do_phu", "chi_phi_rieng", "vai_rieng", "loi"]
 
 
 def don_cua(bai: dict[str, Any], them: dict[str, Any]) -> dict[str, Any]:
@@ -89,10 +89,12 @@ def mot(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong:
     pa = [p for p in kq["phuong_an"] if p["so_lan_cat"] <= bai["max_cat"]]
     if not pa:
         return {**dong, "loi": "không có phương án trong giới hạn"}
+    rieng = next((p for p in kq["phuong_an"] if p["id"] == kq.get("cat_rieng")), None)  # mỗi cỡ một sơ đồ, chỉ để tham khảo
     gia = lambda p, q: p["tong_vai_m"] + q * p["so_lan_cat"]  # noqa: E731
     p = min(pa, key=lambda p: gia(p, M_MOI_LAN_CAT))
     return {**dong, "tong_vai_m": p["tong_vai_m"], "so_lan_cat": p["so_lan_cat"], "chi_phi": round(gia(p, M_MOI_LAN_CAT), 3),
-            "chi_phi_1m": round(min(gia(p, 1.0) for p in pa), 3), "do_phu": round(bai["dien_tich"] / (p["tong_vai_m"] * 1000 * bai["W"]), 4)}
+            "chi_phi_1m": round(min(gia(p, 1.0) for p in pa), 3),
+            **({"chi_phi_rieng": round(gia(rieng, M_MOI_LAN_CAT), 3), "vai_rieng": rieng["tong_vai_m"]} if rieng else {}), "do_phu": round(bai["dien_tich"] / (p["tong_vai_m"] * 1000 * bai["W"]), 4)}
 
 
 def main() -> None:
