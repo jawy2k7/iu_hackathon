@@ -37,6 +37,8 @@ from src.ghep_cpp import tim_hoac_build_cpp
 from src.so_do import giai, kiem_tra
 
 Vec = tuple[int, ...]
+CHIA = "4"
+CO_LOI = "--hang 1 --hang-lon 0.12 --hang-phan 0.5"  # lõi luôn thử dựng theo hàng; đo trên benchmarks/don_xuong ngày 23/12/2026
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
 TOI_THIEU = 3.0      # giây ít nhất cho một lần xếp
 KHOI_DAI = 2600.0    # khối một cỡ dài hơn mức này thì để bước xếp liền lo
@@ -76,8 +78,9 @@ class Lap:
         self.kho: list[C.KeHoach] = []       # mọi kế hoạch từng được chọn
         self.kho_rieng: list[C.KeHoach] = []
         self.luot_rieng = True
-        # KH_CHIA (mặc định tắt): chia đơn bằng `nest chia`; =1 thay CP-SAT trong vòng lặp, =2 chạy cả hai, `nest chia` phải rẻ hơn rõ
-        self.chia, self.nest = os.environ.get("KH_CHIA", "0"), nest if os.environ.get("KH_CHIA", "0") != "0" else None
+        # Chia đơn bằng `nest chia` (KH_CHIA=0 để tắt): =4 chỉ góp ý ở vòng đầu và khi tìm phương án bớt lần cắt, xem `_chon_mo_hinh`.
+        self.chia = os.environ.get("KH_CHIA", CHIA) if T.co_san() else "1"  # không có OR-Tools thì `nest chia` làm thay
+        self.nest = nest if self.chia != "0" else None
         co_bo_chon = T.co_san() or self.nest is not None
         self.luong, self.tron = luong, (co_bo_chon and os.environ.get("KH_TRON") != "0") if tron is None else tron
         self.gia_cat = 1000.0 * cd.get("gia_cat_m", 8.0)  # mét vải bằng tiền một lần cắt
@@ -618,7 +621,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
         d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
         moi = cu.with_suffix(f".{seed}.{tiep}")
-        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "").split()]  # KH_CO: cờ thêm cho lõi, chỉ dùng khi đo thử
+        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "" if cd["huong"] == "tu_do" else CO_LOI).split()]  # KH_CO: đổi cờ của lõi khi đo thử
         if cd["huong"] == "tu_do" and tiep and giay * max(1, int(luong * phan)) >= float(os.environ.get("KH_TD", "1e9")):
             them += ["--td-nfp", "1", "--win", "0.7"]  # chỉ đáng khi lượt ép đủ dài
 
