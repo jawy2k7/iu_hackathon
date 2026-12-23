@@ -84,9 +84,9 @@ def _hinh(mr: Any) -> dict[str, Any]:
 
     def vay_than(r, **_):
         """Nửa thân chân váy jean: giữa thân bên trái (thẳng), lai cong nhẹ, sườn nở hông rồi thu về eo."""
-        eo = r.uniform(0.73, 0.79)
+        eo = r.uniform(0.76, 0.81)
         return d((0.0, 0.0), ("c", (0.35, 0.0), (0.7, 0.01), (0.98, 0.04)), ("c", (0.99, 0.25), (1.0, 0.45), (0.97, 0.62)),
-                 ("c", (0.93, 0.78), (eo + 0.05, 0.88), (eo, 1.0)), ("c", (0.5, 0.965), (0.2, 0.955), (0.0, 0.955)), n=7)
+                 ("c", (0.94, 0.8), (eo + 0.09, 0.91), (eo, 1.0)), ("c", (0.5, 0.965), (0.2, 0.955), (0.0, 0.955)), n=7)
 
     ds = (legging_ong, dung_quan, ao_day, bra_truoc, bra_sau, jk_cau_vai_truoc, jk_truoc_giua, jk_hong, jk_cau_vai_sau,
           jk_sau_giua, jk_tay_to, jk_tay_nho, vay_than)
