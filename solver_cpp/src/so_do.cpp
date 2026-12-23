@@ -653,6 +653,7 @@ struct Opts {
   int free_nfp = 0;       // tu_do: dựng và ép từng đoạn với góc khóa 0/180 theo hộp nhỏ nhất (dùng NFP), chỉ xoay nhẹ ở bước ép cuối
   double rot_min = 0.25;  // tu_do + free_nfp: chỉ giữ hai góc 90/270 khi mô hình gợi ý xoay cho chúng ít nhất chừng này
   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
+  double tilt = 0;        // hướng khóa: cho lệch canh sợi tối đa chừng này độ ở bước ép cuối (0: giữ đúng hướng như đề)
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
 };
@@ -915,6 +916,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     Q.shrink_init = std::max(8.0 * a.step_mm, 0.002 * s.len) / s.len;
     Q.ruin_lns = k % 2 == 1;
     if (free_nfp) Q.nen_cap_deg = 90.0;  // bước cuối mới cho nén có xoay
+    else if (o.dir != Dir::TuDo) Q.nen_cap_deg = a.tilt;
     Layout L(inst, s.len);
     L.rebuild(s.items, s.len);
     Searcher S(inst, Q, a.seed * 7919ULL + 31ULL * k + 5, dl);
@@ -986,6 +988,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
+    else if (k == "--nghieng") a.tilt = std::clamp(std::atof(val()), 0.0, 5.0);
     else if (k == "--hang-nhin") a.ro.look = std::atoi(val());
     else if (k == "--chi-hang") a.probe_rows = std::atof(val());
     else if (k == "--td-nfp") a.free_nfp = std::atoi(val());
