@@ -45,6 +45,11 @@ QUY_DOI_RIENG = 1000.0  # cách cắt riêng: một lần cắt tính như 1 m v
 BOT_IT_NHAT = 5e-4   # phương án thêm lần cắt phải bớt ít nhất 0,05% vải mới đáng hiện
 
 
+def kieu_cot() -> str:
+    """KH_COT: "0" tắt; "do" bài chủ chỉ trên cột đã xếp; giá trị khác thêm cột ghép. Muốn đổi mặc định chỉ sửa ở đây."""
+    return os.environ.get("KH_COT") or "0"
+
+
 def ghi_json(duong_dan: Path, du_lieu: Any) -> None:
     """Ghi rồi đổi tên, để người đọc không bao giờ thấy file dở dang."""
     tam = duong_dan.with_name(duong_dan.name + ".tam")
@@ -83,7 +88,7 @@ class Lap:
         self.gio_manh = os.environ.get("KH_GIO", "0") != "0"  # chia giờ theo số mảnh
         self.da_giay: dict[Vec, float] = {}  # số giây đã xếp cho từng sơ đồ
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
-        self.cot = os.environ.get("KH_COT", "0") != "0"  # bài chủ tuyến tính trên các sơ đồ đã xếp và cột ghép
+        self.cot = kieu_cot() != "0"  # bài chủ tuyến tính trên các sơ đồ đã xếp và cột ghép
         self.bo_cot = 0                        # số lần bài chủ cột cho kế hoạch rẻ hơn
         self.cho_ep: set[Vec] = set()          # sơ đồ ghép chưa được ép lần nào
         self.dat_ghep: Callable[[Vec, list[Vec]], None] = lambda v, phan: None  # ghi bản thô để ép tiếp
@@ -297,7 +302,7 @@ class Lap:
         kh = bo.chon_cot(do, giay, goi_y=re)
         ten = self.cd.get("ten_co")
         goc = {v: k["length"] for v, k in self.so_do.items()}
-        gh = T.cot_ghep(goc, self.cd["max_bo"], self.tren, self.A, self.D, C.KHE) if ten and os.environ.get("KH_COT") != "do" else {}  # "do": chỉ cột đã xếp, không ghép
+        gh = T.cot_ghep(goc, self.cd["max_bo"], self.tren, self.A, self.D, C.KHE) if ten and kieu_cot() != "do" else {}  # "do": chỉ cột đã xếp, không ghép
         if gh:
             dau = kh if kh and bo.chi_phi(kh, do.__getitem__) < self.chi_phi(re) else re
             cot = T.loc_cot({**do, **{v: d for v, (d, _) in gh.items()}}, self.A, giu=[v for v, _ in dau])
@@ -636,7 +641,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     # mức của sơ đồ khít nhất đã xếp không quá KH_GHEP (ví dụ 0.04 = 4%).
     nguong = float(os.environ.get("KH_GHEP") or 0)
     ban: dict[Vec, G.Ban] = {}  # bản thô ngắn nhất của từng sơ đồ, theo (cỡ, mảnh, ngược)
-    giu_ban = nguong > 0 or os.environ.get("KH_COT", "0") != "0"
+    giu_ban = nguong > 0 or kieu_cot() not in ("0", "do")  # "do" không ghép nên không cần giữ bản thô
 
     def dat_ghep(v: Vec, phan: list[Vec]) -> None:
         """KH_COT: ghi bản nối đuôi làm bản thô của sơ đồ v, để lượt xếp sau ép tiếp từ đó."""

@@ -20,7 +20,7 @@ from ke_hoach import cuon as K
 from ke_hoach import don as D
 from ke_hoach import sua as S
 from ke_hoach import tron_co
-from ke_hoach.chay import Lap
+from ke_hoach.chay import Lap, kieu_cot
 from ke_hoach.don import tran_cat
 from ke_hoach.server import DON_MAU, DangDung, tao_may_chu
 from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, svg_so_do
@@ -164,6 +164,19 @@ class LapKeHoach(unittest.TestCase):
         self.assertLess(bat.he_so_manh((2, 1, 0)), bat.he_so_manh((0, 0, 20)))
         self.assertTrue(ok and bat.phuong_an() and bat.rieng())
         self.assertLessEqual(t, 284)
+
+    def test_cot_do_khong_ghep(self):
+        """KH_COT=do: bài chủ chỉ chọn trên sơ đồ đã xếp, không tạo cột ghép, kế hoạch vẫn đúng số lượng và bàn."""
+        with mock.patch.dict(os.environ, {"KH_COT": "do"}), mock.patch.object(tron_co, "cot_ghep", side_effect=AssertionError):
+            lap, ok, t = self.chay(lambda v: 60 + 160 * sum(v))
+        self.assertTrue(ok and lap.cot)
+        self.assertLessEqual(t, 284)
+        for kh in lap.phuong_an():
+            self.assertEqual([sum(v[s] * p for v, p in kh) for s in range(3)], [37, 83, 61])
+            self.assertLessEqual(lap.so_lan(kh), 6)
+            self.assertTrue(all(lap.dai(v) <= lap.D for v, _ in kh))
+        with mock.patch.dict(os.environ, {"KH_COT": ""}):
+            self.assertEqual(kieu_cot(), "0")
 
     def test_tam_co_ba_nghin_bo(self):
         lap, ok, _ = self.chay(lambda v: 60 + 160 * sum(v), (3000,) * 8, 60.0, max_lan_cat=20)
