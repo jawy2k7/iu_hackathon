@@ -13,7 +13,9 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
 import os
+import random
 import subprocess
 import sys
 import tempfile
@@ -34,6 +36,21 @@ def don_cua(bai: dict[str, Any], them: dict[str, Any]) -> dict[str, Any]:
             "cai_dat": {"kho_mm": bai["W"], "dai_ban_mm": bai["maxL"], "max_lop": bai["lop"], "max_bo": bai["max_n"],
                         "max_lan_cat": bai["max_cat"], "dau_ban_mm": bai["dau_ban"], "huong": bai["huong"],
                         "gia_cat_m": round(M_MOI_LAN_CAT, 4), **{k: v for k, v in them.items() if not k.startswith("KH_")}}}
+
+
+def cho_xuong(don: dict[str, Any], bai: dict[str, Any], dien_tich_bo: Any) -> dict[str, Any]:
+    """Đổi một đơn Train-v1.1 thành đơn cỡ xưởng: giữ rập, khổ vải và tỉ lệ cỡ; thay số lượng, bàn, số lớp, số bộ.
+
+    Mức tham khảo từ tài liệu công khai (không phải số của một xưởng cụ thể): bàn 8–10 m, 50–100 lớp, 300–6.000 cái mỗi màu.
+    """
+    rd = random.Random("xuong-" + don["id"])
+    tong = 300 * 20 ** rd.random()  # đều theo log từ 300 đến 6.000
+    cu = sum(s["sl"] for s in bai["sizes"])
+    sizes = [{**s, "sl": max(5, round(s["sl"] * tong / cu / 5) * 5)} for s in bai["sizes"]]
+    ban, lop, dau = rd.choice((8000, 9000, 10000)), rd.choice((50, 60, 80, 80, 100)), 40
+    dt = sum(s["sl"] * dien_tich_bo(s["pieces"]) for s in sizes)
+    it_nhat = math.ceil(dt / (bai["W"] * (ban - dau) * 0.75 * lop))
+    return {**bai, "sizes": sizes, "maxL": ban, "lop": lop, "dau_ban": dau, "max_n": 60, "dien_tich": dt, "max_cat": min(60, it_nhat + 6)}
 
 
 def mot(viec: tuple[dict[str, Any], dict[str, Any], str, dict[str, Any]], luong: int) -> dict[str, Any]:
@@ -70,13 +87,18 @@ def main() -> None:
     ap.add_argument("--manh", default="0/1")
     ap.add_argument("--luong", type=int, default=2)
     ap.add_argument("--song-song", type=int, default=2)
+    ap.add_argument("--xuong", action="store_true", help="đổi thành đơn cỡ xưởng (bỏ nhóm đơn biên và đơn quá to so với bàn)")
     a = ap.parse_args()
-    sys.path.insert(0, str(a.repo_do.resolve()))
+    sys.path[:0] = [str(a.repo_do.resolve()), str(GOC)]
     from benchmarks.train_v1.do_chuan import nhom
     from benchmarks.train_v1.so_hai_nhanh import bai_chung, moi_don
+    from ke_hoach.don import dien_tich_bo
     dons = [d for d in moi_don(a.thu_muc) if not a.tap or d["split"] in a.tap.split(",")]
     i, n = map(int, a.manh.split("/"))
-    viec = [(d, bai_chung(d), ten, them) for d in dons[::a.moi_buoc][i::n] for ten, them in json.loads(a.bien).items()]
+    if a.xuong:
+        dons = [d for d in dons if nhom(d) not in ("bien", "tron_wash")]
+    de = lambda d: cho_xuong(d, bai_chung(d), dien_tich_bo) if a.xuong else bai_chung(d)  # noqa: E731
+    viec = [(d, de(d), ten, them) for d in dons[::a.moi_buoc][i::n] for ten, them in json.loads(a.bien).items()]
     with a.ra.open("w", newline="", encoding="utf-8") as fh, ThreadPoolExecutor(a.song_song) as ex:
         w = csv.DictWriter(fh, fieldnames=COT)
         w.writeheader()

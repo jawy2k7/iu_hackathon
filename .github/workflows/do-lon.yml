@@ -12,9 +12,10 @@ permissions:
 
 env:
   TAP: train
-  BUOC: 2
+  BUOC: 4
+  THEM: --xuong
   BIEN: >-
-    {"den55": {"giay": 60}, "den70": {"giay": 60, "KH_DEN": 0.7}, "den40": {"giay": 60, "KH_DEN": 0.4}}
+    {"moi60": {"giay": 60}, "cu60": {"giay": 60, "KH_TRON": 0}, "moi300": {"giay": 300}}
 
 jobs:
   do:
@@ -45,7 +46,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ra"
           .venv/bin/python scripts/do_don_lon.py "$RUNNER_TEMP/dl" --repo-do do/giac_so_do --ra "$RUNNER_TEMP/ra/kq.csv" \
-            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN"
+            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN" $THEM
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
