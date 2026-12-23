@@ -12,10 +12,10 @@ permissions:
 
 env:
   TAP: train
-  BUOC: 4
-  THEM: --xuong
+  BUOC: 3
+  BO: xuong   # xuong: 1.000 đơn cỡ xưởng; v11: 1.027 đơn cũ
   BIEN: >-
-    {"moi60": {"giay": 60}, "cu60": {"giay": 60, "KH_TRON": 0}, "moi300": {"giay": 300}}
+    {"goc": {"giay": 60}, "don": {"giay": 60, "KH_DON": 0.5}, "bac": {"giay": 60, "KH_BAC": 1}, "donbac": {"giay": 60, "KH_DON": 0.5, "KH_BAC": 1}}
 
 jobs:
   do:
@@ -42,11 +42,17 @@ jobs:
           git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
           "$GITHUB_WORKSPACE/.venv/bin/python" -m benchmarks.train_v1.sinh_train --ra "$RUNNER_TEMP/dl" --train-dir "$RUNNER_TEMP/bt/train"
           grep -q "$(sha256sum "$RUNNER_TEMP/dl/MANIFEST.json" | cut -d' ' -f1)" benchmarks/train_v1/KET_QUA.md
+      - name: Sinh 1.000 đơn cỡ xưởng và so với MANIFEST
+        if: env.BO == 'xuong'
+        run: |
+          .venv/bin/python benchmarks/don_xuong/sinh_don.py --repo-do do/giac_so_do --v11 "$RUNNER_TEMP/dl" --ra "$RUNNER_TEMP/xuong"
+          cmp "$RUNNER_TEMP/xuong/MANIFEST.json" benchmarks/don_xuong/MANIFEST.json
       - name: Đo
         run: |
           mkdir -p "$RUNNER_TEMP/ra"
-          .venv/bin/python scripts/do_don_lon.py "$RUNNER_TEMP/dl" --repo-do do/giac_so_do --ra "$RUNNER_TEMP/ra/kq.csv" \
-            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN" $THEM
+          if [ "$BO" = xuong ]; then NGUON="$RUNNER_TEMP/xuong --don-xuong"; else NGUON="$RUNNER_TEMP/dl --repo-do do/giac_so_do"; fi
+          .venv/bin/python scripts/do_don_lon.py $NGUON --ra "$RUNNER_TEMP/ra/kq.csv" \
+            --tap "$TAP" --moi-buoc "$BUOC" --manh ${{ matrix.manh }}/20 --bien "$BIEN"
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
