@@ -63,22 +63,27 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
 
 ## Kết quả đo
-200 đơn cỡ xưởng giữ riêng (`benchmarks/don_xuong`, tập holdout, chưa từng dùng để chỉnh), 431.529 cái, mỗi đơn 300 giây, 4 luồng,
-máy GitHub Actions, đo ngày 23/12/2026. Chi phí = mét vải + 8,33 m cho mỗi lần cắt.
+200 đơn giữ riêng của bộ theo cơ cấu sản phẩm (`benchmarks/don_xuong`, `co_cau.json`, tập holdout, chấm đúng một lần), 402.010 cái,
+mỗi đơn 300 giây, 2 luồng, máy GitHub Actions, đêm 23/12/2026. Chi phí = mét vải + 8,33 m cho mỗi lần cắt.
 
-| | Mỗi cỡ cắt riêng (lấy lần tốt hơn trong hai lần chạy) | Bản cũ (nối khối) | Bản này |
+| | Mỗi cỡ cắt riêng (lấy lần tốt hơn trong hai lần chạy) | Bản chiều 23/12 (`6901287`) | Bản này |
 |---|---:|---:|---:|
-| Tổng số lần cắt | 2.191 | 1.314 | **1.170** |
-| Tổng vải (km) | 366,8 | 366,8 | **364,6** |
+| Tổng số lần cắt | 2.077 | 1.024 | **1.007** |
+| Tổng vải (km) | 276,8 | 278,9 | **272,5** |
 | Đơn ra kế hoạch | 200 | 200 | 200 |
 
-- So với bản cũ, trung bình cặp: chi phí −1,8% ± 0,2 mỗi đơn, tổng −0,9%, rẻ hơn ở 155/200 đơn.
-- Độ phủ trung bình: 85,2% khi mỗi bộ một chiều (137 đơn), 81,2% khi tất cả một chiều (63 đơn).
-- Trung bình theo loại hàng từ 78,6% (quần theo rập đề thi) đến 87,1% (sơ mi).
+- So với bản chiều 23/12, trung bình cặp: chi phí −1,97% ± 0,09 mỗi đơn, tổng −2,26%, rẻ hơn ở 189/200 đơn. Phần lớn nhờ lõi xếp mới.
+- Độ phủ trung bình: 85,4% khi mỗi bộ một chiều (135 đơn), 82,4% khi tất cả một chiều (65 đơn).
+- Theo nhóm hàng: denim 84,5% (54 đơn), dệt kim 84,2% (90), dệt thoi 85,0% (46), khác 83,5% (10). Thấp nhất là áo ngực thể thao 81,0%.
+- Cơ cấu denim 27, dệt kim 45, dệt thoi 23, khác 5 là **ước lượng**; sửa `co_cau.json` rồi sinh lại nếu có số thật.
 
-**Lợi ích lớn nhất là bớt lần cắt; vải chỉ bớt nhẹ.** Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng.
-Hai ý được bật sau khi đo trên train và kiểm lại trên val: chọn lại kế hoạch theo chiều dài đã đo (`KH_COT=0` để tắt) và dồn các mảnh
-ở đuôi sơ đồ (`KH_DON=0` để tắt).
+So với `giac-so-do` bản `bbb220d` (24/12, 1:27) trên các đơn val đọc được số (75 đơn), 4 nhân mỗi đơn: bản này ra kế hoạch 75/75 đơn,
+`giac` 65/75 và 67/75 với hai cấu hình (các đơn còn lại hết giờ). Trên 68 đơn `giac` giải được bằng ít nhất một cấu hình, lấy cấu hình tốt hơn
+của `giac`: chi phí bản này −3,1% ± 0,3 khi chạy 60 giây và −4,4% ± 0,3 khi chạy 300 giây (`giac` trung bình 67 giây).
+
+Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng. Bộ đơn và script đo do cùng một công cụ AI viết ra.
+Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_CO=""` (để lõi
+tự chọn cách dựng).
 
 ## Giới hạn cần nói thật
 - Cỡ phóng từ một rập chỉ là ước lượng. Có rập từng cỡ thì tải file DXF, hoặc JSON `{"sizes": [{"size", "pieces"}]}`.
@@ -99,3 +104,4 @@ học chiều dài ở đây.
 Cách nghĩ "chọn kế hoạch cắt chứ không chỉ xếp khít một sơ đồ", nhiều mục tiêu và số lớp chẵn lấy từ tài liệu và bài nói công khai của
 Shapeshifter ([Platform](https://www.shapeshifter.com/platform), [Hamish Dean](https://www.youtube.com/watch?v=8s8rZhQY51U)). Không
 dùng mã hay dữ liệu của họ. Lõi xếp rập là `solver_cpp` của repo này.
+Phần NFP, quét đường và xếp theo hàng của lõi lấy từ các nhánh `claude/admiring-ptolemy-usnm4e` và `claude/day-do-phu` (tới `bf2fa00`) của đội.
