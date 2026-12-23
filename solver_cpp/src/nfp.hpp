@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <vector>
 
 #include "geom.hpp"
@@ -23,7 +24,11 @@ class Nfp {
   bool ok() const { return !cells_.empty(); }
   using Cost = std::function<double(double, double)>;  // độ chồng (điểm số dẫn đường) khi B dời (tx, ty)
   // root: hàm phạt là căn bậc hai của `cost`
-  Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root = false);  // a, b: đa giác đơn, ngược chiều kim đồng hồ
+  // thua: chỉ tính độ chồng ở nút chẵn của lưới ô, nút lẻ nội suy (dựng nhanh hơn, điểm dẫn đường thô hơn)
+  Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root = false, bool thua = false);  // a, b: đa giác đơn, ngược chiều kim đồng hồ
+  // Ghi / đọc file để tiến trình sau khỏi dựng lại. Đọc trả về false nếu không có file hoặc file hỏng.
+  void save(const std::string& path) const;
+  bool load(const std::string& path);
 
   // 1: gần hơn g, 0: cách ít nhất g, -1: sát ngưỡng quá, phải thử lại bằng phép thử chính xác.
   int query(double tx, double ty, double g) const {
@@ -153,6 +158,8 @@ class NfpTable {
  private:
   size_t n_;
   bool root_;
+  bool thua_ = false;  // KH_NFP_THUA
+  std::string kho_;    // KH_NFP_THU_MUC: thư mục lưu NFP giữa các lần chạy (rỗng: không lưu)
   std::unique_ptr<Shapes> shapes_;
   mutable std::vector<View> view_;
   mutable std::mutex lock_[64];
