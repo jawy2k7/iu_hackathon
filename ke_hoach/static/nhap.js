@@ -565,7 +565,7 @@ const Nhap = (() => {
     veBang();
     dongBoCo();
     if (tiLeRieng) $('nang-cao').open = true;
-    if (['max_lan_cat', 'max_bo', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan', 'gia_cat_m'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
+    if (['max_lan_cat', 'min_lop', 'cat_du', 'dau_ban_mm', 'lop_chan', 'gia_cat_m'].some((k) => cd[k] !== md[k])) $('tuy-chon').open = true;
   }
 
   function datHaiWash(co) {

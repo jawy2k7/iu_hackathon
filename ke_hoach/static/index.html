@@ -80,11 +80,13 @@
 
   <section class="the">
     <h2>3. Vải và bàn</h2>
-    <div class="luoi-3">
+    <div class="luoi-2">
       <div data-truong><label for="o-kho">Khổ vải (cm)</label><input id="o-kho" inputmode="decimal" autocomplete="off"></div>
-      <div data-truong><label for="o-ban">Bàn dài (m)</label><input id="o-ban" inputmode="decimal" autocomplete="off"></div>
+      <div data-truong><label for="o-ban">Bàn dài, maxL (m)</label><input id="o-ban" inputmode="decimal" autocomplete="off"></div>
+      <div data-truong><label for="o-max-bo">Số bộ tối đa mỗi sơ đồ, maxN</label><input id="o-max-bo" inputmode="numeric" autocomplete="off"></div>
       <div data-truong><label for="o-max-lop">Số lớp tối đa</label><input id="o-max-lop" inputmode="numeric" autocomplete="off"></div>
     </div>
+    <p class="mo-ta">Các số điền sẵn là giả định, không phải số của xưởng nào. Hãy sửa theo xưởng của bạn.</p>
     <fieldset>
       <legend>Hướng mảnh trên vải</legend>
       <div id="cac-huong" class="cac-huong"></div>
@@ -127,7 +129,6 @@
       <summary>Tùy chọn khác</summary>
       <div class="luoi-2">
         <div data-truong><label for="o-max-lan">Số lần cắt tối đa</label><input id="o-max-lan" inputmode="numeric"></div>
-        <div data-truong><label for="o-max-bo">Số bộ tối đa mỗi sơ đồ</label><input id="o-max-bo" inputmode="numeric"></div>
         <div data-truong><label for="o-min-lop">Số lớp tối thiểu</label><input id="o-min-lop" inputmode="numeric"></div>
         <div data-truong><label for="o-cat-du">Cho cắt dư (%)</label><input id="o-cat-du" inputmode="decimal"></div>
         <div data-truong><label for="o-dau-ban">Thừa hai đầu (cm)</label><input id="o-dau-ban" inputmode="decimal"></div>
