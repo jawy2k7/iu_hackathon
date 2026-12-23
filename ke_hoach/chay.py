@@ -589,15 +589,12 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
 
     tho = tempfile.TemporaryDirectory(prefix="ke_hoach_")  # bản xếp thô ngắn nhất của từng sơ đồ, để ép tiếp
     ngan: dict[Vec, float] = {}
-    if os.environ.get("KH_NFP_KHO") == "1":  # lõi lưu vùng va chạm vào đây, các lần gọi sau trong đơn đọc lại
-        (Path(tho.name) / "nfp").mkdir()
-        os.environ["KH_NFP_THU_MUC"] = str(Path(tho.name) / "nfp")
 
     def xep(v: Vec, giay: float, phan: float, seed: int, tiep: bool = False) -> dict[str, Any] | None:
         d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
         moi = cu.with_suffix(f".{seed}.{tiep}")
-        them = ["--save-best", str(moi)]
+        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "").split()]  # KH_CO: cờ thêm cho lõi, chỉ dùng khi đo thử
 
         def chay(them_nua: list[str]) -> dict[str, Any]:
             return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=nest)
