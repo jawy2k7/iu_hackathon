@@ -267,8 +267,8 @@ std::vector<Item> pack_straight(const Instance& inst, const Pairing* pr, const S
 // Xếp thẳng số mảnh cnt theo hàng: mảnh lớn xếp hàng bằng luyện kim (hang.hpp), rồi đặt mảnh nhỏ vào chỗ trống và
 // ép ngắn. Rỗng nếu đơn không có mảnh nằm ngang.
 std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_t seed, const std::vector<int>& cnt,
-                            Deadline dl, double part, double* len) {
-  const RowStack R = stack_rows(inst, singles(cnt), seed, after(part * left_s(dl)));
+                            Deadline dl, double part, double* len, RowShare* share) {
+  const RowStack R = stack_rows(inst, singles(cnt), seed, after(part * left_s(dl)), share);
   Layout L(inst, 2 * inst.L);
   if (R.items.empty()) return {};
   L.rebuild(R.items, 2 * inst.L);
@@ -294,12 +294,12 @@ struct Parts {
 
 // Khối tuần hoàn của plan và phần dư, xếp riêng.
 Parts build_parts(const Order& o, const Pairing* pr, const SearchParams& P, uint64_t seed, const Plan& pl, Deadline dl,
-                  double rows = 0.0) {  // rows > 0: xếp theo hàng, luyện kim dùng phần thời gian này
+                  double rows = 0.0, RowShare* share = nullptr) {  // rows > 0: xếp theo hàng, luyện kim dùng phần thời gian này
   const Instance& inst = o.inst;
   Parts p;
   const uint64_t variant = seed % 3;
   if (pl.copies <= 1) {
-    if (rows > 0) p.block = pack_rows(inst, P, seed, counts_of(o, pl.block), dl, rows, &p.per);
+    if (rows > 0) p.block = pack_rows(inst, P, seed, counts_of(o, pl.block), dl, rows, &p.per, share);
     if (p.block.empty()) p.block = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl, variant, &p.per);
     return p;
   }
@@ -308,7 +308,7 @@ Parts build_parts(const Order& o, const Pairing* pr, const SearchParams& P, uint
   double len = 0;
   std::vector<Item> b;
   const Deadline dl_b = after(0.5 * left_s(dl_block));
-  if (rows > 0) b = pack_rows(inst, P, seed, counts_of(o, pl.block), dl_b, rows, &len);
+  if (rows > 0) b = pack_rows(inst, P, seed, counts_of(o, pl.block), dl_b, rows, &len, share);
   if (b.empty()) b = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl_b, variant, &len);
   Layout Q(inst, inst.L);
   Q.periodic = true;
@@ -664,6 +664,7 @@ struct Opts {
   int hang = -1;          // 1: mọi luồng dựng theo hàng; 0: không luồng nào; < 0: tự chọn theo hình dạng mảnh
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
   double hang_short = 2500;
+  int hang_share = 1;     // các luồng dựng theo hàng chia sẻ bản tốt nhất
   double hang_part = 0.25;// phần thời gian dựng dành cho luyện kim hàng
   double don = 0.0;       // xác suất co bằng cách đặt lại các mảnh ở đuôi thay vì đẩy cả nửa phải
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
@@ -814,6 +815,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       });
     for (auto& th : pool) th.join();
   };
+  RowShare rows;  // các luồng dựng theo hàng cùng ép một bản: +0,4 điểm ở bước xếp mảnh lớn so với chạy riêng
   if (!a.load_start.empty()) {
     std::ifstream fi(a.load_start);
     Start s;
@@ -825,6 +827,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     starts = coop_starts(o, pr, P, a.seed, jobs, dl1, parallel);
   } else {
     std::vector<Parts> parts(jobs.size());
+    RowShare share[2];  // mỗi cách chia đơn một bản chung
     auto by_rows = [&](int k) { return hang && (a.hang == 1 || (a.hang >= 2 ? k % 2 == 1 : k % 4 != 3)); };
     for (int k = 0; k < threads; ++k)
       if (by_rows(k)) {
@@ -834,7 +837,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     parallel([&](int k) {
       const bool rows = by_rows(k), use_pairs = !rows && k % 4 != 3 && !pr.parts.empty();
       parts[k] = build_parts(o, use_pairs ? &pr : nullptr, P, a.seed * 1000003ULL + 17ULL * k + (rows ? 7 : 0), *jobs[k], dl1,
-                             rows ? a.hang_part : 0.0);
+                             rows ? a.hang_part : 0.0, a.hang_share ? &share[k % 4 == 3 && !row_short.empty()] : nullptr);
     });
     starts = join_parts(inst, jobs, parts);
   }
@@ -949,6 +952,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--don-duoi") a.don = std::atof(val());
     else if (k == "--hang") a.hang = std::atoi(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
+    else if (k == "--hang-chung") a.hang_share = std::atoi(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--quet-top") a.scan_top = std::atoi(val());
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
