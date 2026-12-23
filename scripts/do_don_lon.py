@@ -130,7 +130,11 @@ def main() -> None:
         de = lambda d: cho_xuong(d, bai_chung(d), dien_tich_bo) if a.xuong else bai_chung(d)  # noqa: E731
         cap = [(d, de(d)) for d in dons[::a.moi_buoc][i::n]]
         ten_nhom = {d["id"]: nhom(d) for d in dons}
-    viec = [(d, bai, ten, them) for d, bai in cap for ten, them in json.loads(a.bien).items()]
+    viec = []
+    for d, bai in cap:  # xáo thứ tự biến theo từng đơn, để không biến nào luôn chạy cùng lúc với một biến khác
+        bien = list(json.loads(a.bien).items())
+        random.Random(d["id"]).shuffle(bien)
+        viec += [(d, bai, ten, them) for ten, them in bien]
     with a.ra.open("w", newline="", encoding="utf-8") as fh, ThreadPoolExecutor(a.song_song) as ex:
         w = csv.DictWriter(fh, fieldnames=COT)
         w.writeheader()

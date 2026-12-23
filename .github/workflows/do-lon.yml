@@ -15,7 +15,7 @@ env:
   BUOC: 3
   BO: xuong   # xuong: 1.000 đơn cỡ xưởng; v11: 1.027 đơn cũ
   BIEN: >-
-    {"goc": {"giay": 60}, "don": {"giay": 60, "KH_DON": 0.5}, "bac": {"giay": 60, "KH_BAC": 1}, "donbac": {"giay": 60, "KH_DON": 0.5, "KH_BAC": 1}}
+    {"goc": {"giay": 60}, "don": {"giay": 60, "KH_DON": 0.5}, "ghep": {"giay": 60, "KH_GHEP": 0.04}, "gio": {"giay": 60, "KH_GIO": 1}, "bo": {"giay": 60, "KH_BO": 60, "KH_BO_TL": 0.1}}
 
 jobs:
   do:
