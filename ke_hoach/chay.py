@@ -293,8 +293,9 @@ class Lap:
         bo = T.BoChon(self.Q, self.tren, self.cd, self.gia_cat, self.luong)
         giay_xep, giay_chon = max(1.2, 0.018 * self.quy), max(0.6, min(2.5, 0.009 * self.quy))
         dung, yen = [], 0
+        he_so, dung_im, tot = 1.0, 0, math.inf
         for vong in range(200):
-            if self.con() <= den or yen >= 2:
+            if self.con() <= den or dung_im >= 3:
                 break
             mau = {**self.so_do, **{v: {"length": d} for v, d in self.cam.items() if d < math.inf}}
             mh = T.MoHinhDai({v: k["length"] for v, k in mau.items()}, self.A, self.cd["kho_mm"])
@@ -302,7 +303,16 @@ class Lap:
             kh = bo.chon(mh, {v: k["length"] for v, k in self.so_do.items()}, set(self.cam),
                          giay_chon * (2 if vong == 0 or yen else 1), lac_quan=mh.lech * (0.6 if yen == 0 else 1.2), goi_y=re, uu_tien=dung)
             moi = [v for v, _ in kh or [] if v not in self.so_do]
-            if not moi:
+            if not moi and yen >= 1 and re:  # mô hình hết ý: đo thử các sơ đồ hơn kém một bộ quanh kế hoạch đang có
+                ke = self._lan_can(re, mh)
+                if not ke:
+                    break
+                self.bao("Đang thử các sơ đồ hơn kém một bộ")
+                self._xep_moi(ke, giay_xep)
+                gia = self.chi_phi(re)
+                dung_im = 0 if gia < tot * (1 - 1e-3) else dung_im + 1
+                tot = min(tot, gia)
+            elif not moi:
                 yen += 1
             else:
                 yen = 0
@@ -321,6 +331,30 @@ class Lap:
                              lac_quan=-0.03, uu_tien=dung, goi_y=re if K == self.so_lan(re) else None)
                 if kh:
                     self._them(kh)
+
+    def _lan_can(self, kh: C.KeHoach, mh: T.MoHinhDai, nhieu: int = 4) -> list[Vec]:
+        """Các sơ đồ chưa đo, hơn kém một bộ (hoặc đổi một bộ sang cỡ khác) so với sơ đồ đang phí vải nhất của kế hoạch.
+
+        Chiều dài thật có bậc thang (thêm một bộ có khi không dài thêm, có khi sang hẳn một cột mới), mô hình đường thẳng không thấy.
+        """
+        W = self.cd["kho_mm"]
+        phu = max(self._A(v) / (W * k["length"]) for v, k in self.so_do.items())
+        phi = sorted(kh, key=lambda x: -x[1] * (self.dai(x[0]) - self._A(x[0]) / (W * phu)))
+        ra: list[Vec] = []
+        for v, _ in phi[:3]:
+            gan = []
+            for s in range(self.S):
+                for t in range(-1, self.S):  # t = -1: chỉ thêm hoặc bớt cỡ s
+                    if t == s:
+                        continue
+                    for d in ((1, -1) if t < 0 else (1,)):
+                        u = tuple(n + (d if i == s else -1 if i == t else 0) for i, n in enumerate(v))
+                        if (u not in self.so_do and u not in self.cam and u not in gan and min(u) >= 0 and 0 < sum(u) <= self.cd["max_bo"]
+                                and all(n <= c for n, c in zip(u, self.tren)) and mh(u) * (1 - mh.lech) <= self.D):
+                            gan.append(u)
+            gan.sort(key=lambda u: abs(sum(u) - sum(v)) == 0)  # thêm, bớt trước rồi mới tới đổi cỡ
+            ra += [u for u in gan[:nhieu if not ra else 2] if u not in ra]
+        return ra[:nhieu]
 
     def _phuong_an_khac(self, bo: T.BoChon, den: float, giay_xep: float, giay_chon: float) -> None:
         """Tìm thêm phương án bớt một lần cắt và thêm một lần cắt, để người dùng có cái mà chọn."""

@@ -226,7 +226,8 @@
     const them = (du ? `, cắt dư ${soVN(du)} bộ` : '') + (thieu ? `, còn thiếu ${soVN(thieu)} bộ` : '');
     const than = `${p.so_lan_cat} lần cắt, hết ${met(p.tong_vai_m)} vải${them}.`;
     $('ket-luan').textContent = (p === goiY && p.id !== 'rieng' ? 'Nên dùng ' : p.id === 'rieng' ? 'Cách thường: ' : 'Đang xem: ') + than;
-    $('tien-vai').textContent = giaVai() ? `Tiền vải khoảng ${tien(p.tong_vai_m)}.` : '';
+    const soBo = p.so_do.reduce((a, s) => a + tongBoLop(s.bo) * s.tong_lop, 0);
+    $('tien-vai').textContent = `Định mức ${soVN(p.tong_vai_m / soBo, 3)} m vải một sản phẩm` + (giaVai() ? `, tiền vải khoảng ${tien(p.tong_vai_m)} cả đơn, ${soVN(Math.round(p.tong_vai_m / soBo * giaVai()))} đ một sản phẩm.` : '.');
     veLoiIch(p);
     $('so-sanh').textContent = cauSoSanh(p);
     $('ve-goi-y').hidden = p === goiY;

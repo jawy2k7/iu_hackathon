@@ -76,7 +76,7 @@ class MoHinhDai:
         self.a = max(0.0, x0[0] + sd[0] * z[0])
         self.b = [max(x / W, b + s * q) for x, b, s, q in zip(A, x0[1:], sd[1:], z[1:])]  # không vượt độ phủ 100%
         r2 = [((d - self(v)) / d) ** 2 for v, d in mau.items()]
-        self.lech = min(0.015, max(0.002, math.sqrt(sum(r2) / len(r2)))) if r2 else 0.015
+        self.lech = min(0.04, max(0.002, math.sqrt(sum(r2) / len(r2)))) if r2 else 0.015
 
     def __call__(self, v: Vec) -> float:
         return self.a + sum(n * b for n, b in zip(v, self.b))
