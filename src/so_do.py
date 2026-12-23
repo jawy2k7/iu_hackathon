@@ -5,6 +5,8 @@
      "sizes": [{"size": "S", "sets": 5, "pieces": [{"id", "quantity", "vertices" | "radius"}]}]}
 `huong`: mot_chieu (mọi mảnh 0 độ), moi_bo (mỗi quần một chiều, 0 hoặc 180 độ),
 manh_180 (từng mảnh 0 hoặc 180 độ), tu_do (góc bất kỳ). `max_L` có thể bỏ trống.
+Tùy chọn theo xưởng: `"khe": 0.5` ở đơn (mm, mặc định 1) và `"khac_chieu": true` ở từng mảnh khuất, để với moi_bo
+mảnh đó được 0 hoặc 180 độ riêng, không theo chiều của bộ (vẫn đúng canh sợi).
 
 Kết quả: {"length", "W", "density", "fits_max_L", "placements": [{"size", "set_id", "piece_id", "vertices" | "center"}]}
 
@@ -47,8 +49,13 @@ def _loai_manh(don: dict[str, Any]) -> dict[tuple[str, str], PieceType]:
     return loai
 
 
-def kiem_tra(don: dict[str, Any], kq: dict[str, Any], gap: float = GAP) -> dict[str, Any]:
-    """Kiểm tra bản vẽ. Trả về {valid, errors, length, density, min_gap}; length là chiều dài đo lại."""
+def kiem_tra(don: dict[str, Any], kq: dict[str, Any], gap: float | None = None) -> dict[str, Any]:
+    """Kiểm tra bản vẽ. Trả về {valid, errors, length, density, min_gap}; length là chiều dài đo lại.
+
+    `gap` bỏ trống thì lấy `khe` của đơn (mặc định 1 mm).
+    """
+    gap = float(don.get("khe", GAP)) if gap is None else gap
+    khac_chieu = {(c["size"], m["id"]) for c in don["sizes"] for m in c["pieces"] if m.get("khac_chieu") is True}
     loi: list[str] = []
     loai = _loai_manh(don)
     W, huong = float(don["W"]), don.get("huong", "moi_bo")
@@ -83,7 +90,8 @@ def kiem_tra(don: dict[str, Any], kq: dict[str, Any], gap: float = GAP) -> dict[
                 continue
             if huong == "mot_chieu" and chieu:
                 loi.append(f"mảnh {i}: xoay 180 độ ở chế độ một chiều")
-            goc_bo[(p["size"], p["set_id"])].add(chieu)
+            if k not in khac_chieu:
+                goc_bo[(p["size"], p["set_id"])].add(chieu)
     if huong == "moi_bo":
         loi += [f"bộ {b}: có mảnh ngược chiều nhau" for b, g in goc_bo.items() if len(g) > 1]
     can = Counter({(c["size"], s, m["id"]): m["quantity"]

@@ -9,7 +9,8 @@
 
 #include "shape.hpp"
 
-constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
+// Khe dùng khi tìm: khe của đề (1 mm) + 1,5e-4 dự phòng. Chỉ `nest so-do` đổi giá trị này, một lần, trước khi tạo luồng.
+inline double kGap = 1.0 + 1.5e-4;
 constexpr size_t kFlatScanLimit = 256;
 
 struct Pose {

@@ -463,10 +463,11 @@ void Searcher::squeeze(Layout& L, double new_strip) {
 // Nén cả khối bằng dịch + xoay nhẹ; không làm gì khi cờ tắt hoặc đang có mảnh bị khóa.
 // limit > 0: T là lần co thất bại còn chồng nhẹ, gỡ chồng rồi nhận nếu ngắn hơn limit.
 bool Searcher::nen(Layout& T, Deadline dl, double limit) {
-  if (P_.nen == 0 || !fixed_.empty()) return false;
+  if (P_.nen == 0 || (!fixed_.empty() && !P_.nen_win)) return false;
   NenParams np;
   np.cap_deg = P_.nen_cap_deg;
   np.limit = limit;
+  if (!fixed_.empty()) np.fix = &fixed_;
   if (limit <= 0) return nen_xoay(T, np, dl);
   if (T.n_pairs() > P_.nen_pairs) return false;
   ++st_.nen_try;
@@ -565,10 +566,12 @@ double Searcher::shrink_window(Layout& T, const std::vector<char>& fix, double s
       }
     }
     T.rebuild(its, strip - step);
+    nen_limit_ = P_.nen_win ? strip - 0.02 : 0.0;
     bool ok = separate(T);
     if (!ok && step <= min_step && P_.pool_tries > 0) ok = persist(T);
+    nen_limit_ = 0;
     if (ok) {
-      gained += step;
+      gained += strip - T.strip;  // QP có thể rút nhiều hoặc ít hơn step
       step = std::min(max_step, 1.5 * step);
       fails = 0;
       continue;
@@ -723,8 +726,12 @@ bool Searcher::swap_large(Layout& T) {
       const double qj = std::round(its[j].pose.th * (2.0 / kPi)) * (kPi / 2.0);
       std::swap(its[i].pose.x, its[j].pose.x);
       std::swap(its[i].pose.y, its[j].pose.y);
-      its[i].pose.th = qj;
-      its[j].pose.th = qi;
+      // Mảnh khóa hướng chỉ nhận góc của mảnh kia khi góc đó được phép; không thì giữ góc đang có.
+      const auto may_take = [](const PieceType& t, double q) {
+        return t.rots == 0 || t.fit_axis[static_cast<int>(std::lround(q * (2.0 / kPi))) & 3];
+      };
+      if (may_take(inst_.types[its[i].type], qj)) its[i].pose.th = qj;
+      if (may_take(inst_.types[its[j].type], qi)) its[j].pose.th = qi;
     }
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))

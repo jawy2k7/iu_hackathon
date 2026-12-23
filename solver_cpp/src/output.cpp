@@ -47,7 +47,7 @@ void append_num(std::string& s, double v) {
 
 namespace {
 
-constexpr double kVerifyGap = 1.0 + 1.01e-4;  // matches Python SAFE_GAP = 1.0001 mm (100x checker tolerance)
+constexpr double kVerifySlack = 4.9e-5;  // final check uses kGap - kVerifySlack: 1.000101 at the default 1 mm kerf
 constexpr double kVerifyEdge = 5e-7;  // search outlines may overhang by 1e-7; checker allows 1e-6
 
 struct Assigned {
@@ -84,6 +84,7 @@ std::vector<int> violations(const Instance& inst, const std::vector<Assigned>& a
   }
   Grid grid;
   grid.init(inst.L, inst.W, std::clamp(size_cnt ? size_sum / size_cnt : 100.0, 5.0, 400.0));
+  const double verify_gap = kGap - kVerifySlack;
   const Box sheet{-kVerifyEdge, -kVerifyEdge, inst.L + kVerifyEdge, inst.W + kVerifyEdge};
   for (size_t i = 0; i < as.size(); ++i) {
     world_original(inst.types[as[i].pl.type], as[i].pl.pose, g[i]);
@@ -93,8 +94,8 @@ std::vector<int> violations(const Instance& inst, const std::vector<Assigned>& a
       is_bad[i] = 1;
       continue;
     }
-    grid.query(inflate(g[i].box, kVerifyGap), [&](int j) {
-      if (!is_bad[i] && !is_bad[j] && conflict(g[i], g[j], kVerifyGap)) is_bad[i] = 1;
+    grid.query(inflate(g[i].box, verify_gap), [&](int j) {
+      if (!is_bad[i] && !is_bad[j] && conflict(g[i], g[j], verify_gap)) is_bad[i] = 1;
       return is_bad[i] != 0;
     });
     if (!is_bad[i]) grid.insert(static_cast<int>(i), g[i].box);

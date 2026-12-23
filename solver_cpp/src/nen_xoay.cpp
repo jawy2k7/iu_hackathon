@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace {
 
@@ -61,8 +62,17 @@ struct Problem {
   std::vector<Row> rows;
   std::vector<double> x;  // 3n + 1
   int n = 0;
+  const std::vector<char>* fix = nullptr;
+  int kind(int i) const { return i >= 0 && fix ? (*fix)[i] : 0; }
 
   void push(Row r) {
+    for (auto [who, a] : {std::pair<int*, double*>{&r.i, r.ai}, {&r.j, r.aj}}) {
+      const int k = kind(*who);
+      if (k == 0) continue;
+      if (k == 2) r.ap += a[0];  // dời theo P
+      a[0] = a[1] = a[2] = 0;
+      *who = -1;
+    }
     double s = r.ap * r.ap * inv_mp;
     for (int k = 0; k < 3; ++k) s += (r.i >= 0 ? r.ai[k] * r.ai[k] : 0.0) + (r.j >= 0 ? r.aj[k] * r.aj[k] : 0.0);
     if (s < 1e-12) return;
@@ -71,6 +81,7 @@ struct Problem {
     rows.push_back(r);
   }
   double inv_mp = 1.0;
+  std::vector<Vec> nrms;  // hướng của các ràng buộc đã có giữa cặp đang xét
 
   // Độ dời ngắn nhất (dò 16 hướng) đưa B + o ra khỏi A; {0, 0} nếu không chồng.
   Vec escape(const Placed& a, const Placed& b, Vec o, double max_d) const {
@@ -98,6 +109,7 @@ struct Problem {
 
   // Ràng buộc giữa thân i và thân j dịch thêm s*P theo x.
   void pair_rows(int i, int j, int s, double P, double reach, bool rot, bool repair = false) {
+    if (kind(i) != 0 && kind(i) == kind(j)) return;
     const Body &A = body[i], &B = body[j];
     const double sh = s * P;
     const double G = kGap + kSlack + A.r + B.r;
@@ -107,6 +119,8 @@ struct Problem {
     const Vec e_v = repair ? escape(A.g, B.g, {sh, 0}, reach) : Vec{0, 0};
     const size_t na = A.pts.size(), nb = B.pts.size();
     const double gr = G + reach;
+    const size_t first = rows.size();
+    nrms.clear();
     std::vector<size_t> nearb;
     for (size_t v = 0; v < nb; ++v) {
       const Box e{B.eb[v].x0 + sh, B.eb[v].y0, B.eb[v].x1 + sh, B.eb[v].y1};
@@ -134,6 +148,30 @@ struct Problem {
         take(to_seg(q1, p0, p1) * -1.0);
         if (d2 >= gr * gr || d2 < 1e-12) continue;
         const Vec nrm = w * (1.0 / std::sqrt(d2));
+        if (!rot) {  // chỉ dời: mọi điểm của một mảnh dời như nhau, nên mỗi hướng chỉ cần ràng buộc chặt nhất
+          double sl = std::numeric_limits<double>::infinity();
+          for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
+            for (int c = 0; c < (nb > 1 ? 2 : 1); ++c) sl = std::min(sl, dot(nrm, (c ? q1 : q0) - e_v - (a ? p1 : p0)) - G);
+          if (sl > reach) continue;
+          size_t k = first;
+          while (k < rows.size() && nrms[k - first].x * nrm.x + nrms[k - first].y * nrm.y < 1.0 - 1e-9) ++k;
+          if (k < rows.size()) {
+            rows[k].b = std::max(rows[k].b, -sl);
+            continue;
+          }
+          Row r{};
+          r.i = i;
+          r.j = j;
+          r.ai[0] = -nrm.x;
+          r.ai[1] = -nrm.y;
+          r.aj[0] = nrm.x;
+          r.aj[1] = nrm.y;
+          r.ap = s * nrm.x;
+          r.b = -sl;
+          push(r);
+          if (rows.size() - first > nrms.size()) nrms.push_back(nrm);
+          continue;
+        }
         for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
           for (int c = 0; c < (nb > 1 ? 2 : 1); ++c) {
             const Vec p = a ? p1 : p0, q = c ? q1 : q0;
@@ -159,6 +197,7 @@ struct Problem {
 
   // sgn * tọa độ(ax) + ap*dP >= -slack cho các đỉnh sát vách.
   void wall_rows(int i, int ax, double sgn, double lim, double ap, double reach, bool rot) {
+    if (kind(i) != 0) return;
     const Body& A = body[i];
     for (const Vec& v : A.pts) {
       const double sl = sgn * ((ax ? v.y : v.x) - lim) - A.r;
@@ -175,7 +214,8 @@ struct Problem {
     }
   }
 
-  double solve(int sweeps) {  // Hildreth: chiếu lần lượt, nhân tử >= 0; trả về vi phạm lớn nhất
+  // Hildreth: chiếu lần lượt, nhân tử >= 0; trả về vi phạm lớn nhất. Dừng sớm khi dP vượt `stop`.
+  double solve(int sweeps, double stop) {
     double worst = 0;
     const int ip = 3 * n;
     std::vector<int> act;
@@ -201,7 +241,7 @@ struct Problem {
         if (xj) for (int q = 0; q < 3; ++q) xj[q] += d * r.aj[q];
         x[ip] += d * r.ap * inv_mp;
       }
-      if (full && k > 8 && worst < 2e-4) break;
+      if (full && ((k > 8 && worst < 2e-4) || x[ip] > stop)) break;
     }
     return worst;
   }
@@ -214,12 +254,14 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
   const Instance& inst = T.inst();
   const int n = static_cast<int>(T.items.size());
   const double cap = np.cap_deg < 45.0 ? std::max(0.0, np.cap_deg - 0.01) * kPi / 180.0 : 1e9;
+  const bool rot = np.rotate && cap > 0;  // góc bị khóa: bỏ hẳn biến xoay, QP nhỏ và hội tụ nhanh hơn
   std::vector<Item> best = T.items, cur;
   const double P0 = T.strip;
   const bool dirty = T.n_pairs() > 0;
   double bestP = dirty ? np.limit : P0, tr = np.tr;
   Problem q;
   q.n = n;
+  q.fix = np.fix;
   q.inv_mp = 1.0 / np.p_mass;
   Layout C(inst, P0);
   C.periodic = T.periodic;
@@ -231,25 +273,26 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     q.rows.clear();
     for (const Item& it : cur) q.body.push_back(make_body(T, it));
     for (int i = 0; i < n; ++i) {
-      for (int j = i + 1; j < n; ++j) q.pair_rows(i, j, 0, P, reach, np.rotate, repair);
+      for (int j = i + 1; j < n; ++j) q.pair_rows(i, j, 0, P, reach, rot, repair);
       if (T.periodic)
         for (int j = 0; j < n; ++j)
           if (j != i) {
-            q.pair_rows(i, j, 1, P, reach, np.rotate, repair);
+            q.pair_rows(i, j, 1, P, reach, rot, repair);
           }
-      q.wall_rows(i, 1, 1.0, 0.0, 0.0, reach, np.rotate);
-      q.wall_rows(i, 1, -1.0, inst.W, 0.0, reach, np.rotate);
+      q.wall_rows(i, 1, 1.0, 0.0, 0.0, reach, rot);
+      q.wall_rows(i, 1, -1.0, inst.W, 0.0, reach, rot);
       if (!T.periodic) {
-        q.wall_rows(i, 0, 1.0, 0.0, 0.0, reach, np.rotate);
-        q.wall_rows(i, 0, -1.0, P, 1.0, reach, np.rotate);
+        q.wall_rows(i, 0, 1.0, 0.0, 0.0, reach, rot);
+        q.wall_rows(i, 0, -1.0, P, 1.0, reach, rot);
       }
     }
     for (int i = 0; i < n; ++i) {  // vùng tin cậy và giới hạn canh sợi
+      if (q.kind(i) != 0) continue;
       const PieceType& t = inst.types[cur[i].type];
       const double R = q.body[i].R;
       const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);
       for (int k = 0; k < 3; ++k) {
-        if (k == 2 && (!np.rotate || t.circle)) continue;
+        if (k == 2 && (!rot || t.circle)) continue;
         double lo = -lim, hi = lim;
         if (k == 2 && cap < 1.0) {
           lo = std::max(lo, std::min(0.0, (-cap - dev) * R));
@@ -268,12 +311,13 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     }
     q.x.assign(3 * n + 1, 0.0);
     q.x[3 * n] = -pull;
-    const double w = q.solve(np.sweeps);
+    // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (949 lượt đo: không ca nào vượt 0,1 mm rồi lại đạt).
+    const double w = q.solve(np.sweeps, repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity());
     for (int i = 0; i < n; ++i) {
-      cur[i].pose.x += q.x[3 * i];
+      cur[i].pose.x += q.kind(i) == 2 ? q.x[3 * n] : q.x[3 * i];
       cur[i].pose.y += q.x[3 * i + 1];
       const PieceType& t = inst.types[cur[i].type];
-      if (np.rotate && !t.circle) {
+      if (rot && !t.circle) {
         double d = q.x[3 * i + 2] / q.body[i].R;
         if (cap < 1.0) {
           const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);
@@ -289,7 +333,9 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     std::vector<Item> w = cur;
     Placed g;
     double x1 = 0;
-    for (Item& it : w) {
+    for (size_t i = 0; i < w.size(); ++i) {
+      if (q.kind(static_cast<int>(i)) != 0) continue;
+      Item& it = w[i];
       transform_shape(inst.types[it.type], it.pose, g);
       if (g.box.y0 < kEdge || g.box.y1 > inst.W - kEdge) return false;
       if (T.periodic) {
@@ -311,10 +357,11 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl) {
     cur = T.items;
     double P = P0;
     bool ok = false;
-    for (int k = 0; k < 8 && !ok && !dl.expired(); ++k) {
-      step(P, 0.0, k < 4 ? 8.0 : 3.0, true);
-      if (P > np.limit + 0.01 * np.limit) return false;
-      ok = P < np.limit - 1e-3 && clean(P);
+    for (int k = 0; k < 20 && !ok && !dl.expired(); ++k) {
+      const double w = step(P, 0.0, k < 4 ? 8.0 : 3.0, true);
+      // Qua các vòng P chỉ dài thêm, nên đã vượt giới hạn là hỏng; sau 8 vòng chỉ đi tiếp nếu sắp hội tụ.
+      if (P >= np.limit - 1e-3 || (k >= 7 && w > 0.1)) return false;
+      ok = clean(P);
     }
     if (np.trace) std::fprintf(stderr, "  go chong: %.2f -> %.2f (limit %.2f) %s\n", P0, P, np.limit, ok ? "ok" : "hong");
     if (!ok) return false;

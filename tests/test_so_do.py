@@ -100,6 +100,20 @@ class KiemTra(unittest.TestCase):
         self.assertIn("số lượng", self.loi({"placements": self.kq["placements"] + [
             {"size": "S", "set_id": 2, "piece_id": "nut", "center": [600, 600]}]}))
 
+    def test_khac_chieu(self) -> None:
+        """Mảnh đánh dấu khac_chieu được ngược chiều bộ; mảnh khác thì không."""
+        d = copy.deepcopy(self.don)
+        d["sizes"][0]["pieces"] = [{**m, "khac_chieu": m["id"] == "tui"} for m in MANH]
+        for i, duoc in ((2, True), (0, False)):
+            kq = copy.deepcopy(self.kq)
+            kq["placements"][i] = quay(kq["placements"][i])
+            self.assertEqual(kiem_tra(d, kq)["valid"], duoc)
+
+    def test_khe_theo_don(self) -> None:
+        """Khe lấy theo đơn: túi cách thân 50 mm nên khe 49 đạt, khe 51 không đạt."""
+        self.assertEqual(kiem_tra({**self.don, "khe": 49}, self.kq)["errors"], [])
+        self.assertFalse(kiem_tra({**self.don, "khe": 51}, self.kq)["valid"])
+
 
 class LoiCpp(unittest.TestCase):
     """Chạy thật lõi C++; `giai` tự ném lỗi nếu bản vẽ vi phạm."""
@@ -113,6 +127,16 @@ class LoiCpp(unittest.TestCase):
     def chay(self, d: dict, t: float = 2.0) -> dict:
         """Giải nhanh với 2 luồng."""
         return giai(d, t, 2, nest=self.nest)
+
+    def chay_tho(self, d: dict) -> None:
+        """Gọi thẳng lõi C++, ném RuntimeError kèm thông báo của lõi."""
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "1", "--threads", "1"],
+                               capture_output=True, text=True, encoding="utf-8")
+            if r.returncode:
+                raise RuntimeError(r.stderr)
 
     def test_bon_che_do(self) -> None:
         for h in ("mot_chieu", "moi_bo", "manh_180", "tu_do"):
@@ -163,6 +187,30 @@ class LoiCpp(unittest.TestCase):
                 self.assertIn("ép từng đoạn", r.stderr)
                 self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
 
+    def test_khac_chieu_va_khe(self) -> None:
+        """Hai tùy chọn theo xưởng cho bản vẽ hợp lệ, có dùng thật, và NFP vẫn đúng ở khe khác 1 mm."""
+        de = json.loads(JEAN.read_text(encoding="utf-8"))
+        lon = max(range(len(de["pieces"])), key=lambda i: len(de["pieces"][i].get("vertices", [])) and max(
+            x for x, _ in de["pieces"][i]["vertices"]) - min(x for x, _ in de["pieces"][i]["vertices"]))
+        for khe in (0, 0.5, 3):
+            with self.subTest(khe), tempfile.TemporaryDirectory() as tmp:
+                d = tao_don(de, {"S": 1, "M": 2, "L": 1})
+                d["khe"] = khe
+                for c in d["sizes"]:
+                    c["pieces"] = [{**m, "khac_chieu": i != lon} for i, m in enumerate(c["pieces"])]
+                kq = self.chay(d, 4.0)
+                self.assertGreaterEqual(kq["min_gap"], khe - 1e-6)
+                chat = copy.deepcopy(d)
+                for c in chat["sizes"]:
+                    c["pieces"] = [{k: v for k, v in m.items() if k != "khac_chieu"} for m in c["pieces"]]
+                self.assertTrue(all("ngược chiều" in e for e in kiem_tra(chat, kq)["errors"]))
+                self.assertFalse(kiem_tra(chat, kq)["valid"])  # có mảnh thật sự quay ngược chiều bộ
+                vao = Path(tmp) / "don.json"
+                vao.write_text(json.dumps(d), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "5", "--thu-nfp", "50000"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_max_l(self) -> None:
         self.assertTrue(self.chay(don("moi_bo", max_L=1e5))["fits_max_L"])
         self.assertFalse(self.chay(don("moi_bo", max_L=100))["fits_max_L"])
@@ -174,6 +222,9 @@ class LoiCpp(unittest.TestCase):
         to["W"] = 80  # mảnh cao 150 mm không vừa khổ
         with self.assertRaisesRegex(RuntimeError, "không vừa"):
             self.chay(to)
+        for sai in (-1, "1"):
+            with self.assertRaisesRegex(RuntimeError, "khe"):
+                self.chay_tho(don("moi_bo", khe=sai))
         with self.assertRaisesRegex(RuntimeError, "rỗng"):
             self.chay(don("moi_bo", 0, 0))
 

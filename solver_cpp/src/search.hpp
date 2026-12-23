@@ -72,6 +72,7 @@ struct SearchParams {
   bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
   bool trace = false;          // print strip-shrinking progress to stderr
   int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại
+  bool nen_win = false;        // cũng gỡ chồng bằng QP khi ép từng đoạn
   int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
   int nen_pairs = 12;          // chỉ gỡ chồng khi còn tối đa bấy nhiêu cặp
   double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)
