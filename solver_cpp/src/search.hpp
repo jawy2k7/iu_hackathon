@@ -42,7 +42,7 @@ class Rng {
     return z ^ (z >> 31);
   }
   double uni() { return static_cast<double>(next() >> 11) * 0x1.0p-53; }
-  size_t below(size_t n) { return static_cast<size_t>(next() % n); }
+  size_t below(size_t n) { return static_cast<size_t>((static_cast<unsigned __int128>(next()) * n) >> 64); }  // nhân rồi dịch, nhanh hơn chia lấy dư
   double normal();
 
  private:

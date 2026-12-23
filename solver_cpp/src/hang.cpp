@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <functional>
 #include <mutex>
 #include <thread>
@@ -18,11 +19,13 @@ constexpr float kNone = -1e9f;
 constexpr double kMargin = 0.002;  // chừa ở hai mép khổ vì tọa độ ở đây là float, không thì bản vẽ thò ra ngoài
 
 double env(const char* n, double d) { return std::getenv(n) ? std::atof(std::getenv(n)) : d; }
-const double kPad = env("SA_PAD", 0.5);
+const double kPad = env("SA_PAD", 0.5), kLine = env("SA_LINE", 1);
 const double kSwap = env("SA_SWAP", 0.60), kMove = env("SA_MOVE", 0.02), kGapMove = env("SA_SLACK", 0.27), kIn = env("SA_IN", 0.09);
 const double kT0 = env("SA_T0", 8.0), kT1 = env("SA_T1", 0.25), kHot = env("SA_HOT", 0.4), kShrink = env("SA_SHRINK", 0.005);
 const double kLevel = env("SA_LEVEL", 0.12), kOver = env("SA_OVER", 0.0), kL0 = env("SA_L0", 0.70), kCoop = env("SA_COOP", 1), kTight = env("SA_TIGHT", 1);
 const double kEarly = env("SA_EARLY", 1.0), kEarly0 = env("SA_EARLY0", 1.0);
+const double kKeep = env("SA_KEEP", 0), kInsert = env("SA_INS", 0), kSegment = env("SA_SEG", 0), kTail = env("SA_TAIL", 0);
+const double kPeek = env("SA_PEEK", 1);
 const double kFlip = env("SA_FLIP", 0.20);
 const double kSlide = env("SA_SLIDE", 0.5), kPart = env("SA_PART", 0.5);
 const double kQuarter = env("SA_QUARTER", 0.4), kQuarterArea = env("SA_QAREA", 0.3), kQuarterLong = env("SA_QLONG", 1.6), kQuarterMost = env("SA_QMOST", 2.0);
@@ -32,8 +35,22 @@ const double kTemper = env("SA_PT", 0), kCut = env("SA_CUT", 0.002), kCold = env
 const int kRungs = static_cast<int>(env("SA_K", 10)), kSlice = static_cast<int>(env("SA_SLICE", 5000));
 const double kHigh = env("SA_HIGH", 6.0), kMax = env("SA_MAX", 0.3);
 
+const int kNorm = static_cast<int>(env("SA_NORM", 0));
+
 double left_s(const Deadline& dl) {
   return std::chrono::duration<double>(dl.t - std::chrono::steady_clock::now()).count();
+}
+
+// -ln(u) với u ngẫu nhiên trong (0, 1), tra bảng.
+double minus_log(Rng& rng) {
+  struct Values {
+    float v[4096];
+    Values() {
+      for (int k = 0; k < 4096; ++k) v[k] = static_cast<float>(-std::log((k + 0.5) / 4096));
+    }
+  };
+  static const Values t;
+  return t.v[rng.next() >> 52];
 }
 
 // Bảng độ cao thả giữa các loại mảnh lớn.
@@ -41,6 +58,8 @@ struct Table {
   int n = 0;
   std::vector<int> flip, quarter;      // khuôn i xoay thêm 180, 90 độ là khuôn nào (-1: không được phép)
   std::vector<int> type, axis;         // loại mảnh và góc của khuôn
+  std::vector<int> base, pose;         // khuôn gốc và cách xoay so với nó (0: như gốc, 1: ngược, 2, 3: đứng); rỗng nếu không xoay
+  std::vector<std::array<int, 4>> turn;  // khuôn của từng cách xoay (-1: không có), theo khuôn gốc
   std::vector<Box> box;                // khung bao theo gốc mảnh
   std::vector<float> w, y0, y1;        // bề rộng kể cả khe, đáy và đỉnh khung
   std::vector<int16_t> flat;           // độ cao tính bằng 1/16 mm, các cặp nối tiếp nhau
@@ -66,13 +85,17 @@ struct Table {
         const double d = r.x - l.x;
         const int c0 = std::max(0, static_cast<int>(std::ceil((l.x + shift - pad) / kStep)) + R);
         const int c1 = std::min(2 * R, static_cast<int>(std::floor((r.x + shift + pad) / kStep)) + R);
+        // Hai chặn trên của chỗ chạm: khe là hình vuông quanh cạnh (sát ở hai đầu cạnh), hoặc cạnh kéo dài vô hạn (sát ở cạnh nghiêng).
+        const double m = d < 1e-9 ? 0 : (r.y - l.y) / d, off = std::fabs(m) * kPad * kStep + kGap * std::sqrt(1 + m * m);
         for (int c = c0; c <= c1; ++c) {
           const double x = (c - R) * kStep - shift;
           auto at = [&](double s) {
             s = std::clamp(s, l.x, r.x);
             return d < 1e-9 ? std::max(l.y, r.y) : l.y + (r.y - l.y) * (s - l.x) / d;
           };
-          u[c] = std::max(u[c], static_cast<float>(std::max(at(x - pad), at(x + pad)) + kGap));
+          double y = std::max(at(x - pad), at(x + pad)) + kGap;
+          if (kLine > 0 && d >= 1e-9) y = std::min(y, l.y + m * (x - l.x) + off);
+          u[c] = std::max(u[c], static_cast<float>(y));
         }
       }
       int16_t* to = const_cast<int16_t*>(mid[static_cast<size_t>(a) * n + b]) - R;
@@ -113,6 +136,16 @@ struct Row {  // cỡ cố định để chép nhanh, không cấp phát
     return *this;
   }
 };
+
+void exchange(Row& a, Row& b) {  // đổi chỗ nội dung hai hàng, chỉ động tới các mảnh đang có
+  const int n = std::max(a.n, b.n);
+  std::swap(a.n, b.n);
+  std::swap(a.w, b.w);
+  std::swap(a.s, b.s);
+  std::swap(a.top, b.top);
+  std::swap(a.bot, b.bot);
+  std::swap_ranges(a.p, a.p + n, b.p);
+}
 
 struct Stack {
   std::vector<Row> rows;
@@ -217,9 +250,18 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
   }
   // Xoay tự do: thêm khuôn xoay 180 độ; mảnh không quá lớn hoặc gần vuông thì thêm cả hai khuôn đứng.
   const int base = static_cast<int>(T.type.size());
+  if (ro.flip)
+    for (int i = 0; i < base; ++i) {
+      T.base.push_back(i);
+      T.pose.push_back(0);
+      T.turn.push_back({i, -1, -1, -1});
+    }
   T.flip.assign(base, -1);
   T.quarter.assign(base, -1);
   auto more = [&](int i, int turn) {
+    T.base.push_back(i);
+    T.pose.push_back(turn == 2 ? 1 : turn == 1 ? 2 : 3);
+    T.turn[i][T.pose.back()] = static_cast<int>(T.type.size());
     T.type.push_back(T.type[i]);
     T.axis.push_back((T.axis[i] + turn) & 3);
     T.flip.push_back(-1);
@@ -292,7 +334,9 @@ class Annealer {
   };
   std::vector<Edge> tops_;     // đỉnh và đáy cũ của các hàng
   std::vector<float> reach_;   // các mảnh của hàng (trước hoặc sau khi đổi) cao tới đâu
+  std::vector<float> crest_;   // đỉnh cao nhất của các hàng từ dưới lên tới hàng này
   std::vector<int> from_;
+  std::vector<int> live_;      // các hàng có mảnh vừa đổi chỗ
   Row ra_, rb_;
   std::vector<Cells> dirty_;
 
@@ -314,11 +358,17 @@ class Annealer {
     return over;
   }
 
-  // false: có hai mảnh liền nhau lấn nhau quá mức cho phép.
-  bool lay_x(Row& r) const {
+  // false: có hai mảnh liền nhau lấn nhau quá mức cho phép. old: hàng trước khi đổi (r chép từ đó), các mảnh đầu hàng chưa đổi thì giữ nguyên.
+  bool lay_x(Row& r, const Row* old = nullptr) const {
     double x = 0;
     bool ok = true;
-    for (int k = 0; k < r.n; ++k) {
+    int k = 0;
+    if (old)
+      for (const int n = std::min(r.n, old->n); k < n && r.p[k].t == old->p[k].t && r.p[k].g == old->p[k].g; ++k) {
+        r.p[k] = old->p[k];  // mảnh cùng loại dời từ chỗ khác tới thì vẫn mang tọa độ cũ
+        x += r.p[k].g + T_.w[r.p[k].t];
+      }
+    for (; k < r.n; ++k) {
       Piece& p = r.p[k];
       const float w = T_.w[p.t];
       if (p.g < -0.01f) ok = ok && k && p.g >= -lap(r.p[k - 1].t, p.t) - 0.01f;
@@ -400,6 +450,13 @@ class Annealer {
   Stack fill(double len);
   bool resize(Stack& S, double L);
   bool step(Stack& cur, double temp);
+  bool judge(Stack& cur, int a, int b, double temp, int i = -1, int j = -1);
+  bool hopeless(const Stack& cur, int r, const Row& row, int k, double room) const;
+  void add_up(Row& r) const;
+  bool reorder(const Row& A, int i);
+  bool swap_segments(const Row& A, const Row& B, int i);
+  bool swap_tails(const Row& A, const Row& B, int i);
+  void undo(Stack& cur, int a, int b);
   void tighten(Stack& cur);
   bool squeezable(const Stack& S, double cut) const {  // mọi hàng rút được `cut` mm mà không đổi mảnh
     for (const Row& r : S.rows) {
@@ -417,32 +474,41 @@ class Annealer {
 bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double room) {
   ++evals;
   log_.clear();
-  const int R = static_cast<int>(S.rows.size());
-  dirty_.assign(R, Cells{0, 0});
-  reach_.assign(R, 0.0f);
-  bool top = a < 0;
   tops_.clear();
-  for (int r = a < 0 ? 0 : std::min(a, b); r < R; ++r) {
-    const int q0 = std::max(0, r - look_);
+  live_.clear();
+  const int R = static_cast<int>(S.rows.size()), r0 = a < 0 ? 0 : std::min(a, b);
+  constexpr float gap = static_cast<float>(kGap);
+  dirty_.resize(static_cast<size_t>(R));
+  reach_.resize(static_cast<size_t>(R));
+  crest_.resize(static_cast<size_t>(R));
+  from_.resize(static_cast<size_t>(R));
+  bool top = a < 0;
+  float crest = kNone;
+  for (int q = 0; q < r0; ++q) crest_[q] = crest = std::max(crest, S.rows[q].top);
+  for (int r = r0; r < R; ++r) {
     Cells near{0, 0};
-    for (int q = std::max(0, a < 0 ? 0 : std::min(a, b)); q < r; ++q)  // hàng xa bên dưới vẫn chạm được nếu có mảnh cao
-      if (q >= q0 || reach_[q] > S.rows[r].bot) near = near | dirty_[q];
+    for (int q : live_)  // hàng xa bên dưới vẫn chạm được nếu có mảnh cao
+      if (q >= r - look_ || reach_[q] > S.rows[r].bot) near = near | dirty_[q];
     const Row* old = a < 0 ? nullptr : r == a ? oa : r == b ? ob : &S.rows[r];
     const bool moved = r == a || r == b;
-    if (a >= 0 && !moved && !(near[0] | near[1])) continue;
+    Row& row = S.rows[r];
+    if (a >= 0 && !moved && !(near[0] | near[1])) {
+      crest_[r] = crest = std::max(crest, row.top);
+      continue;
+    }
     Cells d{0, 0};
     double rise = 0;
-    Row& row = S.rows[r];
     if (moved) {  // hai hàng giống hệt nhau đổi chỗ: không mảnh nào phải thả lại
       row.top = old->top;
       row.bot = old->bot;
     }
-    reach_[r] = row.top + static_cast<float>(kGap);
-    from_.assign(static_cast<size_t>(r), 0);  // mảnh đầu tiên của mỗi hàng dưới còn có thể giao với mảnh đang xét
+    const float was = row.top;
+    const double most = r > a && r > b ? room : 3 * room;  // tổng độ đội lên của hàng quá mức này thì bỏ dở
+    std::memset(from_.data(), 0, sizeof(int) * static_cast<size_t>(r));  // mảnh đầu tiên của mỗi hàng dưới còn có thể giao với mảnh đang xét
     bool left = false;  // mảnh ngay bên trái vừa đổi chỗ
     for (int k = 0; k < row.n; ++k) {
       Piece& p = row.p[k];
-      const Piece* beside_ = k && row.p[k - 1].x + row.p[k - 1].h > p.x - p.h ? &row.p[k - 1] : nullptr;
+      const Piece* beside_ = k && row.p[k - 1].x + row.p[k - 1].h > p.x - p.h + 0.06f ? &row.p[k - 1] : nullptr;  // hai mảnh kề nhau: sai số float không tính là lấn
       const bool push = left && beside_;
       left = false;
       bool kept = old && k < old->n;
@@ -461,7 +527,8 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
       const float x0 = p.x - p.h, x1 = p.x + p.h;
       for (int q = r - 1; q >= 0; --q) {  // hàng sát dưới trước: các hàng xa hơn thường quá thấp, khỏi tra bảng
         const Row& below = S.rows[q];
-        if (below.top + static_cast<float>(kGap) <= y + T_.y0[p.t]) continue;
+        if (crest_[q] + gap <= y + T_.y0[p.t]) break;  // từ hàng q trở xuống đều thấp hơn
+        if (below.top + gap <= y + T_.y0[p.t]) continue;
         int j = from_[q];
         while (j < below.n && below.p[j].x + below.p[j].h <= x0) ++j;
         from_[q] = j;
@@ -478,14 +545,20 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
       if (!moved) {
         log_.push_back({r, k, p.y});
         rise += (y - p.y) * p.h;
+        p.y = y;
+        if (rise > most) return false;
       }
       p.y = y;
       d = d | c;
     }
     if (moved && old)
       for (int k = row.n; k < old->n; ++k) d = d | cells(old->p[k]);
+    if (!(d[0] | d[1])) {
+      crest_[r] = crest = std::max(crest, row.top);
+      continue;
+    }
     dirty_[r] = d;
-    if (!(d[0] | d[1])) continue;
+    live_.push_back(r);
     float hi = kNone, lo = -kNone;
     for (int k = 0; k < row.n; ++k) {
       hi = std::max(hi, row.p[k].y + T_.y1[row.p[k].t]);
@@ -493,10 +566,10 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
     }
     if (!moved) tops_.push_back({r, row.top, row.bot});
     top = top || r >= R - 4 || std::max(hi, row.top) > S.low;
-    reach_[r] = std::max(row.top, hi) + static_cast<float>(kGap);
+    reach_[r] = std::max(was, hi) + gap + 0.05f;
     row.top = hi;
     row.bot = lo;
-    if (rise > (r > a && r > b ? room : 3 * room)) return false;
+    crest_[r] = crest = std::max(crest, hi);
   }
   if (!top) return true;
   float sky[kSamples] = {};
@@ -514,7 +587,13 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
       const int c1 = std::min(kSamples - 1, static_cast<int>((p.x + p.h) / cell - 0.5f));
       for (int c = c0; c <= c1; ++c) sky[c] = std::max(sky[c], hi);
     }
-    if (r < R - 2) low = *std::min_element(sky, sky + kSamples);
+    if (r < R - 2) {
+      float part[8];
+      std::copy(sky, sky + 8, part);
+      for (int c = 8; c < kSamples; c += 8)
+        for (int q = 0; q < 8; ++q) part[q] = sky[c + q] < part[q] ? sky[c + q] : part[q];
+      low = *std::min_element(part, part + 8);
+    }
   }
   double mean = 0, high = 0;
   for (float s : sky) {
@@ -523,6 +602,18 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
   }
   S.low = low;
   S.over = over;
+  if (kNorm > 0) {  // chuẩn bậc 2^kNorm của đường chân trời: chỗ cao nặng hơn chỗ thấp
+    double sum = 0;
+    for (float s : sky) {
+      double v = s / W_;
+      for (int q = 0; q < kNorm; ++q) v *= v;
+      sum += v;
+    }
+    sum /= kSamples;
+    for (int q = 0; q < kNorm; ++q) sum = std::sqrt(sum);
+    S.cost = W_ * sum + kHigh * high / kSamples + kMax * std::max(0.0, over);
+    return true;
+  }
   S.cost = (mean + kHigh * high) / kSamples + kMax * std::max(0.0, over);
   return true;
 }
@@ -598,25 +689,161 @@ bool Annealer::resize(Stack& S, double L) {
   return true;
 }
 
+// Trả các hàng về như trước lần đổi hàng a, b thành ra_, rb_ (chưa trả điểm).
+void Annealer::undo(Stack& cur, int a, int b) {
+  for (const Old& o : log_) cur.rows[o.r].p[o.k].y = o.y;
+  for (const Edge& o : tops_) {
+    cur.rows[o.r].top = o.top;
+    cur.rows[o.r].bot = o.bot;
+  }
+  exchange(cur.rows[a], ra_);
+  if (a != b) exchange(cur.rows[b], rb_);
+}
+
+// Xem nhanh: chỉ riêng mảnh k mới của hàng r (hàng đó sẽ thành `row`) đã đội hàng ngay trên lên quá nhiều thì khỏi thả lại cả bản vẽ.
+bool Annealer::hopeless(const Stack& cur, int r, const Row& row, int k, double room) const {
+  const int R = static_cast<int>(cur.rows.size());
+  if (r + 1 >= R) return false;
+  const Piece& p = row.p[k];
+  const float x0 = p.x - p.h, x1 = p.x + p.h;
+  float y = -T_.y0[p.t];
+  if (r > 0) {
+    const Row& below = cur.rows[r - 1];
+    int c = 0;
+    while (c < below.n && below.p[c].x + below.p[c].h <= x0) ++c;
+    for (; c < below.n && below.p[c].x - below.p[c].h < x1; ++c)
+      y = std::max(y, below.p[c].y + T_.height(static_cast<size_t>(below.p[c].t) * T_.n + p.t, p.x - below.p[c].x));
+  }
+  const Row& above = cur.rows[r + 1];
+  int c = 0;
+  double rise = 0;
+  while (c < above.n && above.p[c].x + above.p[c].h <= x0) ++c;
+  for (; c < above.n && above.p[c].x - above.p[c].h < x1; ++c) {
+    const Piece& u = above.p[c];
+    rise += std::max(0.0f, y + T_.height(static_cast<size_t>(p.t) * T_.n + u.t, u.x - p.x) - u.y) * u.h;
+  }
+  return rise > room;
+}
+
+// Hàng a, b của cur được đề nghị đổi thành ra_, rb_ (a == b: chỉ một hàng): nhận thì đổi hẳn, không thì trả lại như cũ.
+bool Annealer::judge(Stack& cur, int a, int b, double temp, int i, int j) {
+  Row &ra = ra_, &rb = rb_;
+  if (tail(ra) < -0.01 || (a != b && tail(rb) < -0.01)) return false;
+  const double cost = cur.cost, over = cur.over;
+  const float low = cur.low;
+  if (!lay_x(ra, &cur.rows[a]) || (a != b && !lay_x(rb, &cur.rows[b]))) return false;
+  const double worse = temp * minus_log(rng_);  // chấp nhận tăng tới chừng này
+  const double room = 0.5 * L_ * (kEarly * worse + kEarly0);
+  if (kPeek > 0 && i >= 0 && (hopeless(cur, a, ra, i, room) || (j >= 0 && hopeless(cur, b, rb, j, room)))) {
+    ++evals;
+    return false;
+  }
+  exchange(cur.rows[a], ra);
+  if (a != b) exchange(cur.rows[b], rb);
+  if (drop(cur, a, b, &ra, a != b ? &rb : &ra, room) && cur.cost <= cost + worse) return true;
+  undo(cur, a, b);
+  cur.cost = cost;
+  cur.over = over;
+  cur.low = low;
+  return false;
+}
+
+// Tính lại tổng bề rộng và tổng chỗ hở của hàng.
+void Annealer::add_up(Row& r) const {
+  r.w = r.s = 0;
+  for (int k = 0; k < r.n; ++k) {
+    r.w += T_.w[r.p[k].t];
+    r.s += r.p[k].g;
+  }
+}
+
+// ra_ = hàng A với mảnh i dời sang chỗ khác trong hàng.
+bool Annealer::reorder(const Row& A, int i) {
+  const int j = static_cast<int>(rng_.below(A.n));
+  if (i == j) return false;
+  ra_ = A;
+  if (i < j) std::rotate(ra_.p + i, ra_.p + i + 1, ra_.p + j + 1);
+  else std::rotate(ra_.p + j, ra_.p + i, ra_.p + i + 1);
+  return true;
+}
+
+// ra_, rb_ = hàng A, B sau khi đổi một hoặc hai mảnh liền nhau từ mảnh i của A lấy một hoặc hai mảnh liền nhau của B.
+bool Annealer::swap_segments(const Row& A, const Row& B, int i) {
+  const int j = static_cast<int>(rng_.below(B.n));
+  const int k = rng_.uni() < 0.5 ? 1 : 2, l = k == 1 ? 2 : static_cast<int>(1 + rng_.below(2));
+  if (i + k > A.n || j + l > B.n || A.n - k + l >= kMaxRow || B.n - l + k >= kMaxRow) return false;
+  double wa = 0, wb = 0;
+  for (int q = 0; q < k; ++q) wa += T_.w[A.p[i + q].t];
+  for (int q = 0; q < l; ++q) wb += T_.w[B.p[j + q].t];
+  if (std::max(A.w - wa + wb, B.w - wb + wa) > L_ + kGap) return false;
+  auto make = [&](Row& r, const Row& M, int m, int cut, const Row& N, int n, int put) {  // M bỏ `cut` mảnh từ m, thay bằng `put` mảnh từ n của N
+    r = M;
+    std::copy(M.p + m + cut, M.p + M.n, r.p + m + put);
+    std::copy(N.p + n, N.p + n + put, r.p + m);
+    r.n = M.n - cut + put;
+    r.p[m].g = M.p[m].g;
+    double more = 0;  // đoạn mới dài hơn đoạn cũ chừng này
+    for (int q = 0; q < put; ++q) more += T_.w[r.p[m + q].t] + (q ? r.p[m + q].g : 0);
+    for (int q = 0; q < cut; ++q) more -= T_.w[M.p[m + q].t] + (q ? M.p[m + q].g : 0);
+    const int at = rng_.uni() < 0.5 ? m : m + put;
+    if (more < 0 && at < r.n) r.p[at].g -= static_cast<float>(more);
+    add_up(r);
+    if (more > 0) take(r, m + put - 1, more);  // các mảnh khác đứng yên nếu đủ chỗ hở quanh đoạn mới
+    return tail(r) >= -0.01;
+  };
+  return make(ra_, A, i, k, B, j, l) && make(rb_, B, j, l, A, i, k);
+}
+
+// ra_, rb_ = hàng A, B đổi phần đuôi cho nhau, cắt ở gần cùng một vị trí ngang.
+bool Annealer::swap_tails(const Row& A, const Row& B, int i) {
+  auto start = [&](const Piece& p) { return p.x - 0.5 * (T_.w[p.t] - kGap); };
+  const double at = start(A.p[i]);
+  int j = 0;
+  while (j < B.n && start(B.p[j]) < at) ++j;
+  if (j > 0 && (j == B.n || at - start(B.p[j - 1]) < start(B.p[j]) - at)) --j;
+  if ((i == 0 && j == 0) || i + B.n - j >= kMaxRow || j + A.n - i >= kMaxRow) return false;
+  auto make = [&](Row& r, const Row& M, int m, const Row& N, int n) {
+    r = M;
+    std::copy(N.p + n, N.p + N.n, r.p + m);
+    r.n = m + N.n - n;
+    const double end = m ? start(M.p[m - 1]) + T_.w[M.p[m - 1].t] : 0;
+    double over = 0;
+    if (n < N.n) {
+      const double g = start(N.p[n]) - end;
+      r.p[m].g = static_cast<float>(std::max(0.0, g));
+      over = std::max(0.0, -g);
+    }
+    add_up(r);
+    if (r.w > L_ + kGap) return false;
+    if (over > 0 && m < r.n) take(r, m, over);
+    return tail(r) >= -0.01;
+  };
+  return make(ra_, A, i, B, j) && make(rb_, B, j, A, i);
+}
+
 // Một phép thử ở nhiệt độ temp: tráo, xoay, dời chỗ hở...; true nếu bố cục đổi.
 bool Annealer::step(Stack& cur, double temp) {
   Row &ra = ra_, &rb = rb_;
   const size_t R = cur.rows.size(), a = rng_.below(R);
   size_t b = a;
-  ra = cur.rows[a];
-  if (!ra.n) return false;
+  const Row& A = cur.rows[a];
+  if (!A.n) return false;
   double u = rng_.uni();
-  const int i = static_cast<int>(rng_.below(ra.n));
+  const int i = static_cast<int>(rng_.below(A.n));
+  int at = -1, to = -1;  // mảnh mới ở hàng a, b (để xem nhanh)
   if (T_.flip[0] >= 0) {
     const double v = rng_.uni();
     if (v < kFlip) {  // xoay một mảnh, hoặc cả hàng, 180 độ
+      ra = A;
       const int q = T_.quarter[ra.p[i].t];
       if (q >= 0 && rng_.uni() < kQuarter) {
         const double dw = T_.w[q] - T_.w[ra.p[i].t];
         ra.p[i].t = q;
         absorb(ra, i, dw);
+        at = i;
       } else if (v < 0.85 * kFlip) {
         ra.p[i].t = turned(ra.p[i].t);
+        at = i;
       } else {
         const double end = std::max(0.0, tail(ra));
         float before = static_cast<float>(end);  // chỗ hở cuối hàng thành chỗ hở đầu hàng
@@ -632,26 +859,56 @@ bool Annealer::step(Stack& cur, double temp) {
       u = 2.0;
     }
   }
+  if (u <= 1.0 && kInsert + kSegment + kTail > 0) {
+    const double v = rng_.uni();
+    if (v < kInsert + kSegment + kTail) {
+      if (v < kInsert) {
+        if (!reorder(A, i)) return false;
+        return judge(cur, static_cast<int>(a), static_cast<int>(a), temp);
+      }
+      b = rng_.below(R);
+      const Row& B = cur.rows[b];
+      if (a == b || !B.n) return false;
+      if (v < kInsert + kSegment ? !swap_segments(A, B, i) : !swap_tails(A, B, i)) return false;
+      return judge(cur, static_cast<int>(a), static_cast<int>(b), temp);
+    }
+  }
   if (u > 1.0) {
   } else if (u < kSwap) {  // tráo hai mảnh khác loại ở hai hàng
     b = rng_.below(R);
-    if (a == b) return false;
-    if (!cur.rows[b].n) return false;
-    int j = static_cast<int>(rng_.below(cur.rows[b].n));
-    if (ra.p[i].t == cur.rows[b].p[j].t) return false;
-    rb = cur.rows[b];
-    const double dw = T_.w[rb.p[j].t] - T_.w[ra.p[i].t];
-    std::swap(ra.p[i].t, rb.p[j].t);
-    absorb(ra, i, dw);
-    absorb(rb, j, -dw);
+    const Row& B = cur.rows[b];
+    if (a == b || !B.n) return false;
+    const int j = static_cast<int>(rng_.below(B.n));
+    const int ti = A.p[i].t, tj = B.p[j].t;
+    if (ti == tj) return false;
+    int ni = tj, nj = ti;
+    if (kKeep > 0 && T_.flip[0] >= 0 && T_.pose[ti] != T_.pose[tj] && rng_.uni() < kKeep) {  // giữ chiều xoay của chỗ, chỉ đổi loại mảnh
+      ni = T_.turn[T_.base[tj]][T_.pose[ti]];
+      nj = T_.turn[T_.base[ti]][T_.pose[tj]];
+      if (ni < 0 || nj < 0) return false;
+    }
+    const double da = T_.w[ni] - T_.w[ti], db = T_.w[nj] - T_.w[tj];
+    if (std::max(A.w + da, B.w + db) > L_ + kGap + (press_ ? 1e3 : 0.01)) return false;  // hàng không đủ chỗ hở, khỏi chép
+    ra = A;
+    rb = B;
+    ra.p[i].t = ni;
+    rb.p[j].t = nj;
+    absorb(ra, i, da);
+    absorb(rb, j, db);
+    if (a + 1 != b && b + 1 != a) {
+      at = i;
+      to = j;
+    }
   } else if (u < kSwap + kIn) {  // tráo hai mảnh khác loại trong hàng
-    const int j = static_cast<int>(rng_.below(ra.n));
-    if (ra.p[i].t == ra.p[j].t) return false;
+    const int j = static_cast<int>(rng_.below(A.n));
+    if (A.p[i].t == A.p[j].t) return false;
+    ra = A;
     std::swap(ra.p[i].t, ra.p[j].t);
     double more = loosen(ra, i);
     more += loosen(ra, j);
     if (more > 0) take(ra, i, more);
   } else if (u < kSwap + kIn + kGapMove) {  // chuyển chỗ hở: dời một mảnh, hoặc dời cả đoạn giữa hai chỗ hở
+    ra = A;
     const int c = static_cast<int>(rng_.below(ra.n + 1));
     const int e = rng_.uni() < kSlide ? (rng_.uni() < 0.5 ? c - 1 : c + 1) : static_cast<int>(rng_.below(ra.n + 1));
     if (c == e || e < 0 || e > ra.n) return false;
@@ -683,8 +940,9 @@ bool Annealer::step(Stack& cur, double temp) {
     }
   } else if (u < kSwap + kIn + kGapMove + kMove) {  // chuyển một mảnh sang hàng khác còn chỗ
     b = rng_.below(R);
-    const float w = T_.w[ra.p[i].t];
+    const float w = T_.w[A.p[i].t];
     if (a == b || cur.rows[b].w + w > L_ + kGap || cur.rows[b].n >= kMaxRow - 1) return false;
+    ra = A;
     rb = cur.rows[b];
     const int j = static_cast<int>(rng_.below(rb.n + 1));
     for (int q = rb.n; q > j; --q) rb.p[q] = rb.p[q - 1];
@@ -705,29 +963,10 @@ bool Annealer::step(Stack& cur, double temp) {
   } else {  // tráo hai hàng
     b = rng_.below(R);
     if (a == b) return false;
-    rb = ra;
+    rb = A;
     ra = cur.rows[b];
   }
-  if (tail(ra) < -0.01 || (a != b && tail(rb) < -0.01)) return false;
-  const int ia = static_cast<int>(a), ib = static_cast<int>(b);
-  const double cost = cur.cost, over = cur.over;
-  const float low = cur.low;
-  if (!lay_x(ra) || (a != b && !lay_x(rb))) return false;
-  std::swap(cur.rows[a], ra);
-  if (a != b) std::swap(cur.rows[b], rb);
-  const double worse = -temp * std::log(rng_.uni() + 1e-300);  // chấp nhận tăng tới chừng này
-  if (drop(cur, ia, ib, &ra, a != b ? &rb : &ra, 0.5 * L_ * (kEarly * worse + kEarly0)) && cur.cost <= cost + worse) return true;
-  for (const Old& o : log_) cur.rows[o.r].p[o.k].y = o.y;
-  for (const Edge& o : tops_) {
-    cur.rows[o.r].top = o.top;
-    cur.rows[o.r].bot = o.bot;
-  }
-  std::swap(cur.rows[a], ra);
-  if (a != b) std::swap(cur.rows[b], rb);
-  cur.cost = cost;
-  cur.over = over;
-  cur.low = low;
-  return false;
+  return judge(cur, static_cast<int>(a), static_cast<int>(b), temp, at, to);
 }
 
 // Còn vừa khi rút thêm một chút mà không đổi thứ tự thì rút luôn.
