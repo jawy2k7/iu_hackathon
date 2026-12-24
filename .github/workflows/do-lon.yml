@@ -4,19 +4,19 @@ name: Do lon
 
 on:
   push:
-    branches: [ghep-hai-ban]
+    branches: [ghep-hai-ban, thu-loi-moi]
     paths: [.github/workflows/do-lon.yml]
 
 permissions:
   contents: read
 
 env:
-  TAP: holdout
-  BUOC: 1
+  TAP: train
+  BUOC: 3
   BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"tach": {"giay": 300, "TACH": 1}, "moi": {"giay": 300}}
+    {"cu": {"giay": 60, "GOC": "cu"}, "moi": {"giay": 60}, "tron": {"giay": 60, "KH_CO": ""}}
 
 jobs:
   do:
@@ -34,7 +34,7 @@ jobs:
           path: do
       - uses: actions/checkout@v7
         with:
-          ref: 69012875258c7a483423fdb0316c12ffb9eebe69   # bản chiều 23/12, trước khi có lõi NFP và xếp theo hàng (biến thể có "GOC": "cu")
+          ref: a20780705462a7cf90b27ebf47be659916f16437   # bản đang dùng, trước khi ghép lõi 5580c56 (biến thể có "GOC": "cu")
           path: cu
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi xếp và cài thư viện
