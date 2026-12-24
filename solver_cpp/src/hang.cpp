@@ -57,6 +57,7 @@ struct Table {
   std::vector<int16_t> flat;           // độ cao tính bằng 1/16 mm, các cặp nối tiếp nhau
   std::vector<const int16_t*> mid;     // ô giữa của cặp (a, b)
   std::vector<float> most;             // độ cao lớn nhất của cặp (a, b)
+  std::vector<int> half;               // khuôn là ảnh xoay 180 độ của khuôn này (-1: không có)
 
   // Độ cao của b khi thả lên a, pair = a * n + b. dc: tâm khung b trừ tâm khung a; |dc| phải nhỏ hơn tổng hai nửa bề rộng.
   float height(size_t pair, float dc) const {
@@ -65,10 +66,31 @@ struct Table {
   double centre(int i) const { return 0.5 * (box[i].x0 + box[i].x1); }
   int reach(int a, int b) const { return static_cast<int>(0.5 * (w[a] + w[b]) / kStep) + 1; }
 
+  // Xoay cả hai mảnh 180 độ thì "b nằm trên a" thành "a' nằm trên b'" với cùng độ dời, nên cặp (b', a') dùng chung bảng với (a, b):
+  // bảng nhỏ một nửa, đỡ tràn bộ nhớ đệm khi có mảnh hai chiều.
+  size_t twin(int a, int b) const {
+    return half[a] >= 0 && half[b] >= 0 ? static_cast<size_t>(half[b]) * n + half[a] : static_cast<size_t>(a) * n + b;
+  }
+  void find_halves(const Instance& inst) {
+    half.assign(n, -1);
+    for (int a = 0; a < n; ++a)
+      for (int b = a; b < n && half[a] < 0; ++b) {
+        const Poly &p = inst.types[type[a]].axis[axis[a]].pts, &q = inst.types[type[b]].axis[axis[b]].pts;
+        if (half[b] >= 0 || p.size() != q.size()) continue;
+        for (size_t s = 0; s < q.size() && half[a] < 0; ++s) {
+          size_t k = 0;
+          while (k < p.size() && std::fabs(p[k].x + q[(k + s) % q.size()].x) < 1e-9 && std::fabs(p[k].y + q[(k + s) % q.size()].y) < 1e-9) ++k;
+          if (k == p.size()) half[a] = b, half[b] = a;
+        }
+      }
+  }
+
   // Bảng của mọi cặp (a, b) với a cho trước.
   void build(const Instance& inst, int a) {
     std::vector<float> u;
     for (int b = 0; b < n; ++b) {
+      const size_t self = static_cast<size_t>(a) * n + b, other = twin(a, b);
+      if (other < self) continue;
       const int R = reach(a, b);
       u.assign(2 * R + 1, kNone);
       const double shift = centre(b) - centre(a), pad = kGap + kPad * kStep;
@@ -91,7 +113,7 @@ struct Table {
         }
       }
       int16_t* to = const_cast<int16_t*>(mid[static_cast<size_t>(a) * n + b]) - R;
-      most[static_cast<size_t>(a) * n + b] = *std::max_element(u.begin(), u.end()) + 0.0625f;
+      most[self] = most[other] = *std::max_element(u.begin(), u.end()) + 0.0625f;
       for (size_t c = 0; c < u.size(); ++c) to[c] = static_cast<int16_t>(std::ceil(std::clamp(u[c] * 16.0f, -32000.0f, 32000.0f)));
     }
   }
@@ -108,6 +130,18 @@ struct Piece {
   float h = 0;         // nửa bề rộng khung (kể cả khe)
   uint8_t c0 = 0, c1 = 0;  // các ô bị che, bản vẽ chia ngang thành 128 ô
 };
+
+// Các ô từ c tới hết, và từ đầu tới c.
+struct CellEnds {
+  Cells from[128], to[128];
+  CellEnds() {
+    for (int c = 0; c < 128; ++c) {
+      from[c] = c < 64 ? Cells{~0ULL << c, ~0ULL} : Cells{0, ~0ULL << (c - 64)};
+      to[c] = c < 63 ? Cells{(2ULL << c) - 1, 0} : c < 127 ? Cells{~0ULL, c < 64 ? 0 : (2ULL << (c - 64)) - 1} : Cells{~0ULL, ~0ULL};
+    }
+  }
+};
+const CellEnds kEnds;
 
 constexpr int kMaxRow = 96;
 
@@ -161,6 +195,7 @@ struct RowShared {
   Table T;
   std::vector<int> pool, rest;  // khuôn của từng mảnh vào luyện kim; loại của từng mảnh để lại
   double total = 0, widest = 0;
+  bool tall = false;  // có chồng mảnh nhỏ: bản khởi đầu dựng các chồng cao thành cột
   std::atomic<int> next{0}, done{0};
   std::mutex m;
   std::atomic<double> len{1e300};
@@ -232,6 +267,7 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
       id[t] = static_cast<int>(T.type.size());
       T.type.push_back(t);
       T.axis.push_back(r);
+      S.tall |= t >= ro.stacks;
     }
     S.pool.push_back(id[t]);
     S.total += p.area;
@@ -273,8 +309,13 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
   }
   std::vector<size_t> at;
   size_t cells = 0;
+  T.find_halves(inst);
   for (int a = 0; a < T.n; ++a)
     for (int b = 0; b < T.n; ++b) {
+      if (const size_t other = T.twin(a, b); other < at.size()) {
+        at.push_back(at[other]);
+        continue;
+      }
       at.push_back(cells + T.reach(a, b));
       cells += 2 * T.reach(a, b) + 1;
     }
@@ -361,16 +402,7 @@ class Annealer {
   }
 
   static Cells cells(const Piece& p) {
-    struct Ends {
-      Cells from[128], to[128];
-      Ends() {
-        for (int c = 0; c < 128; ++c) {
-          from[c] = c < 64 ? Cells{~0ULL << c, ~0ULL} : Cells{0, ~0ULL << (c - 64)};
-          to[c] = c < 63 ? Cells{(2ULL << c) - 1, 0} : c < 127 ? Cells{~0ULL, c < 64 ? 0 : (2ULL << (c - 64)) - 1} : Cells{~0ULL, ~0ULL};
-        }
-      }
-    };
-    static const Ends e;
+    const CellEnds& e = kEnds;
     return {e.from[p.c0][0] & e.to[p.c1][0], e.from[p.c0][1] & e.to[p.c1][1]};
   }
 
@@ -408,6 +440,7 @@ class Annealer {
 
   // false: các mảnh phía trên bị đội lên quá nhiều, bỏ dở (cost, over chưa tính)
   bool drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double room = 1e18);
+  std::vector<int> fill_columns(Stack& S, const std::vector<int>& order);
   Stack fill(double len);
   bool resize(Stack& S, double L);
   bool step(Stack& cur, double temp);
@@ -560,6 +593,65 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
   return true;
 }
 
+// Chồng cao hơn hẳn một hàng: dựng thành các cột ở đầu bản vẽ, các hàng bị nó che chừa sẵn chỗ hở trước mảnh đầu tiên.
+// Trả về các mảnh còn lại (chưa xếp).
+std::vector<int> Annealer::fill_columns(Stack& S, const std::vector<int>& order) {
+  auto high = [&](int t) { return static_cast<double>(T_.y1[t] - T_.y0[t]) + kGap; };
+  int R = 1;
+  double unit = W_;
+  auto span = [&](int t) { return std::clamp(static_cast<int>(std::lround(high(t) / unit)), 1, R); };
+  for (; R < 200; ++R) {  // số hàng ít nhất chứa đủ mọi mảnh, mảnh cao tính theo số hàng nó che
+    unit = W_ / R;
+    double need = 0;
+    for (int t : order) need += T_.w[t] * span(t);
+    if (need <= 0.98 * R * L_) break;
+  }
+  std::vector<int> tall, rest;
+  for (int t : order) (span(t) > 1 ? tall : rest).push_back(t);
+  if (tall.empty()) return order;
+  std::stable_sort(tall.begin(), tall.end(), [&](int a, int b) { return span(a) > span(b); });
+  S.rows.assign(static_cast<size_t>(R), Row());
+  std::vector<double> x(static_cast<size_t>(R), 0.0);  // mỗi hàng đã bị che tới đâu
+  for (int t : tall) {
+    const int k = span(t);
+    int at = 0;
+    double best = 1e18;
+    for (int r = 0; r + k <= R; ++r) {
+      const double m = *std::max_element(x.begin() + r, x.begin() + r + k);
+      if (m < best - 1e-6) best = m, at = r;
+    }
+    Row& r = S.rows[static_cast<size_t>(at)];
+    if (best + T_.w[t] > L_ + kGap || r.n >= kMaxRow - 1) {
+      rest.push_back(t);
+      continue;
+    }
+    Piece& p = r.p[r.n++];
+    p.t = t;
+    p.g = static_cast<float>(best - (r.w + r.s));
+    r.s += p.g;
+    r.w += T_.w[t];
+    std::fill(x.begin() + at, x.begin() + at + k, best + T_.w[t]);
+  }
+  // Mảnh thường: mỗi hàng nhận mảnh đầu tiên ngay sau phần bị che.
+  std::vector<int> left;
+  size_t next = 0;
+  for (size_t r = 0; r < S.rows.size() && next < rest.size(); ++r) {
+    Row& row = S.rows[r];
+    const int t = rest[next];
+    const double hole = x[r] - (row.w + row.s);
+    if (hole < 0.5) continue;
+    if (x[r] + T_.w[t] > L_ + kGap) continue;
+    Piece& p = row.p[row.n++];
+    p.t = t;
+    p.g = static_cast<float>(hole);
+    row.s += hole;
+    row.w += T_.w[t];
+    ++next;
+  }
+  left.assign(rest.begin() + next, rest.end());
+  return left;
+}
+
 // Khởi đầu: xếp lần lượt theo loại vào các hàng đủ chỗ.
 Stack Annealer::fill(double len) {
   set_length(len);
@@ -568,10 +660,11 @@ Stack Annealer::fill(double len) {
   std::vector<double> key(T_.n);
   for (double& k : key) k = rng_.uni();
   std::sort(order.begin(), order.end(), [&](int a, int b) { return key[a] < key[b]; });
+  if (sh_.tall) order = fill_columns(S, order);
   for (int t : order) {
     Row* to = nullptr;
     for (Row& r : S.rows)
-      if (r.w + T_.w[t] <= L_ + kGap && r.n < kMaxRow - 1) {
+      if (r.w + r.s + T_.w[t] <= L_ + kGap && r.n < kMaxRow - 1) {
         to = &r;
         break;
       }

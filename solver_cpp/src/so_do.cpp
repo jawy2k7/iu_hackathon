@@ -298,17 +298,6 @@ struct RowInput {
     if (stacked()) R.items = expand_pairs(gom, R.items);
     return R;
   }
-  // Chiều dài cả bản vẽ, đoán từ các hàng đã xếp: mảnh dài phải chèn sau thì dồn ra đuôi và chỉ khít khoảng 72%.
-  double guess(const RowStack& R) const {
-    double area = 0;
-    for (int t : R.rest) {
-      const PieceType& p = inst->types[t];
-      if (p.circle) continue;
-      const Box b = bounds(p.search);
-      if (std::max(b.x1 - b.x0, b.y1 - b.y0) >= StackOpts{}.least) area += p.area;
-    }
-    return R.items.empty() ? 1e300 : R.len + area / (0.72 * inst->W);
-  }
 };
 
 // Xếp thẳng số mảnh cnt theo hàng: mảnh lớn xếp hàng bằng luyện kim (hang.hpp), rồi đặt mảnh nhỏ vào chỗ trống và
@@ -751,8 +740,6 @@ struct Opts {
   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
-  double gather_try = 0.3;  // --gom: phần thời gian luyện kim để thử cả hai cách (gom, không gom)
-  double gather_edge = 0.012;  // lúc thử, cách gom được dài hơn chừng này: có chồng cao thì luyện kim tiến chậm lúc đầu nhưng về sau ngắn hơn
   bool only_columns = false;  // chỉ để kiểm phương án cuối: bỏ mọi bản vẽ khác
 };
 
@@ -899,9 +886,10 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     std::mutex mx;
     std::vector<std::thread> pool;
     const auto shared = share_rows();
+    const RowInput in(inst, counts_of(o, o.sets), ro);
     for (int k = 0; k < threads; ++k)
       pool.emplace_back([&, k] {
-        const RowStack R = stack_rows(inst, singles(counts_of(o, o.sets)), a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro, shared.get());
+        const RowStack R = in.stack(a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), shared.get());
         double big = 0;
         for (const Item& it : R.items) big += inst.types[it.type].area;
         std::lock_guard<std::mutex> lk(mx);
@@ -944,42 +932,16 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     log("mảnh lớn nằm dài: %.0f%% diện tích, mảnh nhỏ: %.0f%%, %s", 100 * mix.flat, 100 * mix.small,
         !hang ? "xếp theo khối" : row_threads == 1 ? "xếp theo hàng" : "xếp cả theo hàng lẫn theo khối");
   // Xếp theo hàng thì bước dựng đáng giá hơn bước ép cuối; càng ít mảnh nhỏ thì càng nên dành thời gian cho luyện kim.
-  // Gom được cạp, nẹp thành chồng thì phần phải chèn sau chỉ còn ít.
   const std::vector<int> row_count = counts_of(o, row_plans.empty() ? o.sets : row_plans[0].block);
   std::unique_ptr<RowInput> gathered;
-  if (hang && ro.gather > 0) gathered = std::make_unique<RowInput>(inst, row_count, ro);
+  if (hang && ro.gather > 0 && threads > 1) gathered = std::make_unique<RowInput>(inst, row_count, ro);
   if (gathered && !gathered->stacked()) gathered.reset();
   ro.gather = 0;
-  const bool few_small = mix.small < 0.04 || gathered;
-  const double build = a.build >= 0 ? a.build : !hang ? 0.5 : few_small ? 0.8 : 0.65;
+  const bool few_small = mix.small < 0.04;
+  const double build = a.build >= 0 ? a.build : !hang ? 0.5 : few_small || gathered ? 0.8 : 0.65;
   const double row_part = a.hang_part >= 0 ? a.hang_part : few_small ? 0.8 : 0.6;
   const Deadline dl1 = after(build * left_s(dl));
   std::vector<Start> starts(jobs.size());
-  // Chồng cao chiếm chỗ của vài hàng nên có lúc luyện kim bị kẹt: thử cả hai cách, nửa số luồng gom, nửa không, rồi dồn vào cách ngắn hơn.
-  if (gathered) {
-    const double secs = a.gather_try * row_part * left_s(dl1);
-    const RowInput loose(inst, row_count, ro);
-    const RowInput* way[2] = {gathered.get(), &loose};
-    std::shared_ptr<RowShared> sh[2] = {share_rows(), share_rows()};
-    double len[2] = {1e300, 1e300};
-    std::mutex mx;
-    auto probe = [&](int u, int k, double s) {
-      const RowStack R = way[u]->stack(a.seed * 1000003ULL + 17ULL * k + 3, after(s), sh[u].get());
-      std::lock_guard<std::mutex> lk(mx);
-      len[u] = std::min(len[u], way[u]->guess(R));
-    };
-    if (threads < 2) {
-      for (int u = 0; u < 2; ++u) probe(u, 0, 0.5 * secs);
-    } else {
-      std::vector<std::thread> pool;
-      for (int k = 0; k < threads; ++k) pool.emplace_back([&, k] { probe(k % 2, k, secs); });
-      for (auto& th : pool) th.join();
-    }
-    const bool use = len[0] <= len[1] * (1 + a.gather_edge);
-    log("thử gom %zu kiểu chồng: đoán dài %.1f, không gom %.1f", gathered->gom.parts.size(), len[0], len[1]);
-    head = sh[use ? 0 : 1];
-    if (!use) gathered.reset();
-  }
   // Các luồng xếp hàng chia thành vài nhóm, mỗi nhóm hợp tác trong một bản và để lại phần mảnh nhỏ khác nhau.
   const int groups = std::max(1, std::min(a.row_groups, threads));
   std::vector<std::shared_ptr<RowShared>> shared;
@@ -990,7 +952,10 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   }
   std::vector<std::unique_ptr<RowInput>> row_in(static_cast<size_t>(groups));
   if (hang)
-    for (int g = 0; g < groups; ++g) row_in[g] = g == 0 && gathered ? std::move(gathered) : std::make_unique<RowInput>(inst, row_count, row_opts[g]);
+    for (int g = 0; g < groups; ++g) row_in[g] = std::make_unique<RowInput>(inst, row_count, row_opts[g]);
+  // Gom chồng hợp với một nửa số đơn và không đoán trước được, nên nửa số luồng gom, nửa không, rồi lấy bản ngắn nhất.
+  const std::shared_ptr<RowShared> gather_shared = share_rows();
+  if (gathered) log("gom mảnh nhỏ dài thành %zu kiểu chồng ở nửa số luồng", gathered->gom.parts.size());
   auto parallel = [&](auto&& fn) {
     std::vector<std::thread> pool;
     for (int k = 0; k < threads; ++k)
@@ -1014,7 +979,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
     auto by_rows = [&](Deadline d) {
-      return build_start(o, a.stack > 0 && (a.stack > 1 || k % 2 == 0) ? &pr : nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, row_part, row_in[k % groups].get(), shared[k % groups].get());
+      const bool g = gathered && k % 2 == 1;
+      return build_start(o, a.stack > 0 && (a.stack > 1 || k % 2 == 0) ? &pr : nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d,
+                         g ? std::max(row_part, 0.8) : row_part, g ? gathered.get() : row_in[k % groups].get(), g ? gather_shared.get() : shared[k % groups].get());
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
@@ -1158,8 +1125,6 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--phat-can") a.root = std::atoi(val());
     else if (k == "--chi-cot") a.only_columns = true;
     else if (k == "--gom") a.ro.gather = std::atof(val());
-    else if (k == "--gom-hon") a.gather_edge = std::atof(val());
-    else if (k == "--gom-thu") a.gather_try = std::atof(val());
     else if (k == "--hang") a.hang = std::atoi(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
     else if (k == "--hang-nho") a.hang_small = std::atof(val());
