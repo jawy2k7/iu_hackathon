@@ -39,7 +39,6 @@ from src.so_do import giai, kiem_tra
 
 Vec = tuple[int, ...]
 CHIA = "4"
-NOI = float(os.environ.get("KH_NOI", 1.012))  # sơ đồ dài quá bàn chừng này trở xuống thì ép thêm một lượt trước khi bỏ
 LOC = os.environ.get("KH_LOC") == "1"  # đo thử: mô hình đường thẳng cũng chỉ khớp theo các sơ đồ dài
 ML_LAC = float(os.environ.get("KH_ML_LAC", 0.5))  # sơ đồ chưa đo được đoán ngắn hơn chừng này lần độ lệch của mô hình, để vòng lặp chịu thử cái mới
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
@@ -93,6 +92,8 @@ class Lap:
         self.rieng_tot = os.environ.get("KH_RIENG") == "1"  # chọn cách cắt riêng như từng đơn một cỡ (đang đo thử)
         self.ml = ml if T.co_san() else None  # mô hình đoán chiều dài theo cách ghép cỡ (`doan_dai.py`, bật bằng KH_ML=1)
         self.ml_nho: dict[Vec, float] = {}
+        # sơ đồ dài quá bàn chừng này trở xuống thì ép thêm một lượt trước khi bỏ; đoán được chiều dài thì ít phải xếp thử nên dám nới
+        self.nong = float(os.environ.get("KH_NOI", 1.03 if self.ml else 1.012))
         self.dem = {"vong": 0, "xep": 0, "qua_ban": 0, "chon": 0.0, "ml": 0.0}  # đếm việc của vòng chọn, để đo
 
     # ------------------------------------------------------------ tiện ích
@@ -343,12 +344,16 @@ class Lap:
                 if kh not in self.kho_rieng:
                     self.kho_rieng.append(kh)
 
+    def _nang(self, v: Vec) -> float:
+        """Sơ đồ dài thì lượt xếp nhanh được lâu hơn: 0,6 tới 2,5 lần."""
+        return min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"])))
+
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
         def lam(v: Vec) -> dict[str, Any] | None:
-            nang = min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"])))
+            nang = self._nang(v)
             k = self.xep(v, giay * nang, 0.5, 1)
-            if k and self.D < k["length"] <= NOI * self.D:
+            if k and self.D < k["length"] <= self.nong * self.D:
                 k2 = self.xep(v, 2 * giay * nang, 0.5, 2, tiep=True)
                 k = k2 if k2 and k2["length"] < k["length"] else k
             return k
@@ -453,6 +458,7 @@ class Lap:
         bo = T.BoChon(self.Q, self.tren, self.cd, self.gia_cat, self.luong)
         giay_xep, giay_chon = max(1.2, 0.018 * self.quy), max(0.6, min(2.5, 0.009 * self.quy))
         lac = ML_LAC / 100 * self.ml[1].sai
+        self.ml[0].log_tg = lambda v: math.log2(giay_xep * self._nang(v) * max(1, self.luong // 2))
         dung: list[Vec] = []
         het_y = 0
         for vong in range(200):
@@ -606,7 +612,7 @@ class Lap:
         self._xep_nhieu(viec, 0.10 * self.quy, "Đang tìm nhanh một phương án đầu tiên", 1)
         self.da_thu = set(viec)
         self._chon_va_ghi()
-        den = float(os.environ.get("KH_DEN", 0.55)) * self.quy  # KH_DEN: chỉ dùng khi đo thử
+        den = float(os.environ.get("KH_DEN", 0.7 if self.ml else 0.55)) * self.quy  # KH_DEN: chỉ dùng khi đo thử
         self._vong_ml(den) if self.ml else self._vong_tron(den)
         if not self.phuong_an():
             return False

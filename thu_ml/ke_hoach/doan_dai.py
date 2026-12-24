@@ -74,7 +74,8 @@ def _buoc_hang(tren: list[float], duoi: list[float], lat: bool) -> float:
 TEN = ["huong", "dai_dt", "so_bo", "so_manh", "so_co", "entropy", "co_lon_nhat", "nho_dt", "rat_nho_dt", "lap_khung", "lap_day", "loi",
        "max_day", "max_dai", "day_tb", "dai_tb", "dai_rong", "du_1", "le_khong", "dai_tham", "du_tham", "so_lon", "lon_moi_cot", "lech_day",
        "chu_vi", "co_dung", "bo_le", "tong_le", "cot_le", "so_hang", "le_dai", "phu_1", "lech_bo", "co_nho_nhat",
-       "khit_tb", "khit_day", "le_khit", "dai_khit", "du_khit", "du_khit_1"]
+       "khit_tb", "khit_day", "le_khit", "dai_khit", "du_khit", "du_khit_1",
+       "loi", "log_tg"]  # loi: 1 = lõi xếp hiện nay; log_tg: log2(giây × luồng) của lượt xếp cần đoán
 
 
 class Don:
@@ -126,13 +127,14 @@ class Don:
             self.hang.append(hang)
             self.khit.append(khit)
         self.nho: dict[Vec, list[float]] = {}
+        self.log_tg: Callable[[Vec], float] = lambda v: 1.5  # lượt xếp cần đoán chạy bao lâu, `chay.py` đặt lại theo thời gian của đơn
 
     def dt(self, v: Vec) -> float:
         return sum(n * a for n, a in zip(v, self.A))
 
     def x(self, v: Vec) -> list[float]:
         if v not in self.nho:
-            self.nho[v] = self._x(v)
+            self.nho[v] = [*self._x(v), 1.0, self.log_tg(v)]
         return self.nho[v]
 
     def _chong(self, v: Vec, cac_hang: list[list[tuple[int, float, float]]]) -> tuple[float, float]:
