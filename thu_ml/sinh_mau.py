@@ -57,6 +57,8 @@ def main() -> None:
     ap.add_argument("--huong", default="", help="ghi đè hướng của đơn")
     ap.add_argument("--het-gio", type=float, default=1e9, help="dừng sau chừng này giây")
     ap.add_argument("--goc-hat", type=int, default=7)
+    ap.add_argument("--dai", type=float, default=0.0, help="chỉ lấy sơ đồ ước dài từ chừng này lần bàn trở lên (coi như phủ 84%)")
+    ap.add_argument("--tron", action="store_true", help="chỉ lấy sơ đồ từ hai cỡ trở lên")
     ap.add_argument("--ra", type=Path, required=True)
     a = ap.parse_args()
     nest = tim_hoac_build_cpp()
@@ -79,7 +81,8 @@ def main() -> None:
         co: dict = {}
         for _ in range(60 * a.moi_don):
             v = boc(rd, A, Q, tran, cd["kho_mm"], cd["dai_ban_mm"] - cd["dau_ban_mm"], cd["max_bo"])
-            if v and v not in co:
+            if v and v not in co and sum(x * y for x, y in zip(v, A)) / cd["kho_mm"] / 0.84 >= a.dai * (cd["dai_ban_mm"] - cd["dau_ban_mm"]) \
+                    and (not a.tron or sum(n > 0 for n in v) > 1):
                 co[v] = 1
             if len(co) >= a.moi_don:
                 break

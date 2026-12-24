@@ -1,5 +1,4 @@
 {"lenh": [
-  ["kh60", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh60.json --ra {ra}"],
-  ["xep_khoa", "python3 thu_ml/do_xep.py {t}/co_cau --tap train --moi-buoc 5 --manh {manh}/20 --giay 12 --hat 2 --bien @thu_ml/bien_xep.json --ra {ra}"],
-  ["xep_td", "python3 thu_ml/do_xep.py {t}/co_cau --tap train --moi-buoc 5 --manh {manh}/20 --huong tu_do --giay 12 --hat 2 --bien @thu_ml/bien_xep.json --ra {ra}"]
+  ["ngan", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --moi-don 8 --dai 0.8 --hat 2 --giay 4 --luong 1 --song-song 4 --ra {ra}"],
+  ["lau", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --moi-don 8 --dai 0.8 --hat 2 --giay 30 --luong 2 --song-song 2 --ra {ra}"]
 ]}
