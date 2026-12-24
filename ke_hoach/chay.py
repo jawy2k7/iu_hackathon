@@ -337,7 +337,7 @@ class Lap:
         dung, yen = [], 0
         he_so, dung_im, tot = 1.0, 0, math.inf
         for vong in range(200):
-            if self.con() <= den or dung_im >= int(os.environ.get("KH_IM", 3)):
+            if self.con() <= den or dung_im >= 3:
                 break
             mau = {**self.so_do, **{v: {"length": d} for v, d in self.cam.items() if d < math.inf}}
             mh = T.MoHinhDai({v: k["length"] for v, k in mau.items()}, self.A, self.cd["kho_mm"])

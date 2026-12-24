@@ -78,18 +78,24 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt tests.test_gop`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
 
 ## Kết quả đo
-200 đơn giữ riêng của bộ theo cơ cấu sản phẩm (`benchmarks/don_xuong`, `co_cau.json`, tập holdout, chấm đúng một lần), 402.010 cái,
-mỗi đơn 300 giây, 2 luồng, máy GitHub Actions, đêm 23/12/2026. Chi phí = mét vải + 8,33 m cho mỗi lần cắt.
+200 đơn giữ riêng của bộ theo cơ cấu sản phẩm (`benchmarks/don_xuong`, `co_cau.json`, tập holdout), 402.010 cái, mỗi đơn 300 giây, 2 luồng,
+máy GitHub Actions, 24/12/2026. Chi phí = mét vải + 8,33 m cho mỗi lần cắt.
 
-| | Mỗi cỡ cắt riêng (lấy lần tốt hơn trong hai lần chạy) | Bản chiều 23/12 (`6901287`) | Bản này |
-|---|---:|---:|---:|
-| Tổng số lần cắt | 2.077 | 1.024 | **1.007** |
-| Tổng vải (km) | 276,8 | 278,9 | **272,5** |
-| Đơn ra kế hoạch | 200 | 200 | 200 |
+| | Mỗi cỡ một sơ đồ riêng | Bản này |
+|---|---:|---:|
+| Tổng số lần cắt | 1.684 | **993** |
+| Tổng vải (km) | 272,71 | **271,81** |
+| Độ phủ trung bình | 83,5% | 84,6% |
+| Đơn ra kế hoạch | 200 | 200 |
 
-- So với bản chiều 23/12, trung bình cặp: chi phí −1,97% ± 0,09 mỗi đơn, tổng −2,26%, rẻ hơn ở 189/200 đơn. Phần lớn nhờ lõi xếp mới.
-- Độ phủ trung bình: 85,4% khi mỗi bộ một chiều (135 đơn), 82,4% khi tất cả một chiều (65 đơn).
-- Theo nhóm hàng: denim 84,5% (54 đơn), dệt kim 84,2% (90), dệt thoi 85,0% (46), khác 83,5% (10). Thấp nhất là áo ngực thể thao 81,0%.
+- "Mỗi cỡ một sơ đồ riêng" cũng do công cụ này tính, dành trọn 300 giây cho riêng cách đó. Số 2.077 lần ghi ở bản trước không công bằng vì
+  cách cắt riêng khi đó chỉ được một phần nhỏ thời gian tính.
+- Số lần cắt giảm 41%, vải giảm 0,3%, tổng chi phí giảm 2,3%, rẻ hơn ở 192/200 đơn. Vải gần như không đổi: lợi chính là bớt lần cắt. Trung bình
+  mỗi đơn giảm 8,7%, kéo lên bởi các đơn nhỏ (vải lót, keo, phối).
+- Độ phủ trung bình: 85,6% khi mỗi bộ một chiều (135 đơn), 82,6% khi tất cả một chiều (65 đơn). Dao động lớn theo rập: vải lót và keo thấp hơn.
+- Theo nhóm hàng: denim 84,8% (54 đơn), dệt kim 84,3% (90), dệt thoi 85,3% (46), khác 83,8% (10).
+- Tập này được chấm hai lần: một lần đêm 23/12 cho bản `6e012ce` (so với bản chiều 23/12: chi phí −1,97% ± 0,09 mỗi đơn, tổng −2,26%, rẻ hơn
+  189/200 đơn), một lần 24/12 để có mốc cắt riêng công bằng. Không lần nào dùng để chỉnh công cụ.
 - Cơ cấu denim 27, dệt kim 45, dệt thoi 23, khác 5 là **ước lượng**; sửa `co_cau.json` rồi sinh lại nếu có số thật.
 
 So với `giac-so-do` bản `bbb220d` (24/12, 1:27) trên các đơn val đọc được số (75 đơn), 2 luồng mỗi công cụ, hai đơn song song: bản này ra kế hoạch 75/75 đơn,
@@ -100,7 +106,8 @@ của `giac`: chi phí bản này −3,1% ± 0,3 khi chạy 60 giây và −4,4%
 So lại với bản `ff9a3c2` (24/12, 12:53), 75 đơn val, mỗi công cụ 2 luồng: bản này ra kế hoạch 75/75, `giac` 66/75 ở mỗi cấu hình
 (các đơn còn lại hết giờ). Trên 68 đơn `giac` giải được bằng ít nhất một cấu hình, lấy cấu hình tốt hơn: chi phí −3,1% ± 0,3 khi chạy 60 giây
 (rẻ hơn 63 đơn, đắt hơn 4) và −4,3% ± 0,3 khi chạy 300 giây (rẻ hơn 65, đắt hơn 2). Thua nhiều nhất 3,7% ở một đơn vải lót túi 35 m
-(`cc_000263`): vòng chọn kế hoạch dừng sớm nên bỏ sót tỷ lệ cỡ tốt hơn.
+(`cc_000263`): vòng chọn kế hoạch dừng sớm nên bỏ sót tỷ lệ cỡ tốt hơn. Cho vòng này tìm lâu hơn thì chữa được đơn đó, nhưng trên 80 đơn train
+chi phí tăng 0,1–0,2% vì bớt giờ ép sơ đồ, nên giữ như cũ.
 
 14 trường hợp từ đề ESICUP (đề công khai, không do công cụ AI tạo), mỗi trường hợp 3 lượt, 60 giây, so với `ff9a3c2`: khít hơn 27 lượt, kém 9,
 bằng 6, trung bình +0,45 ± 0,12 điểm độ phủ. Kém ở `swim` một chiều (−0,37) và `trousers` hai chiều (−0,33). So với `bbb220d`: 30, 9, 3, +0,58.
