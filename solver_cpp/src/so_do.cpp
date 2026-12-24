@@ -633,6 +633,8 @@ struct Opts {
   int win_rot = 0;        // tu_do: 1 = cho xoay liên tục khi ép từng đoạn
   int win_nen = 0;        // ép từng đoạn: 2 = gỡ chồng bằng QP khi GLS chưa gỡ hết, 3 = thêm nén QP sau mỗi lần thành công
   double win2 = 0;        // tu_do: phần thời gian (sau lượt ép đoạn đầu) để nén có xoay rồi ép từng đoạn có xoay
+  int pairs = 3;          // dựng theo khối: cứ 4 luồng thì chừng này luồng bắt đầu bằng mảnh ghép (cặp, chồng)
+  double don = 0.0;       // xác suất co bằng cách đặt lại các mảnh ở đuôi thay vì đẩy cả nửa phải
   int stack = 2;          // xếp hàng: chèn các mảnh cong theo chồng lồng nhau (0: không, 1: nửa số luồng, 2: mọi luồng)
   int win_pool = 3;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
@@ -736,6 +738,21 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   apply_config(config_index("fine"), pp, P);
   P.nen = a.nen;
   P.sep_no_improve = a.ni;
+  P.don = a.don;
+  {  // THU NGHIEM: núm GLS qua biến môi trường, sẽ xóa
+    auto env = [](const char* k, double d) { const char* v = std::getenv(k); return v && *v ? std::atof(v) : d; };
+    P.sep_no_improve = static_cast<int>(env("GLS_NI", P.sep_no_improve));
+    P.sep_strikes = static_cast<int>(env("GLS_STRIKES", P.sep_strikes));
+    P.pool_tries = static_cast<int>(env("GLS_POOL", P.pool_tries));
+    P.shrink_init = env("GLS_SHI", P.shrink_init);
+    P.shrink_min = env("GLS_SHM", P.shrink_min);
+    P.max_fails = static_cast<int>(env("GLS_FAILS", P.max_fails));
+    P.w_low = env("GLS_WL", P.w_low);
+    P.w_high = env("GLS_WH", P.w_high);
+    P.w_decay = env("GLS_WD", P.w_decay);
+    P.trace = env("GLS_TRACE", 0) > 0;
+    std::fprintf(stderr, "GLS ni %d strikes %d pool %d shi %g shm %g fails %d w %g %g %g box %d foc %d\n", P.sep_no_improve, P.sep_strikes, P.pool_tries, P.shrink_init, P.shrink_min, P.max_fails, P.w_low, P.w_high, P.w_decay, P.container_samples, P.focused_samples);
+  }
   // Quét 3 đường: mot_chieu +0,75 +- 0,32, moi_bo +0,20 +- 0,21 điểm (8 đơn kiểm x 2 hạt giống, 40 giây, 4 luồng).
   P.scan_lines = a.scan >= 0 ? a.scan : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 3 : 0);
   P.scan_top = a.scan_top;
@@ -877,7 +894,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       return build_start(o, a.stack > 0 && (a.stack > 1 || k % 2 == 0) ? &pr : nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, row_part, row_opts[k % groups], shared[k % groups].get());
     };
     auto by_blocks = [&](Deadline d) {
-      return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
+      return build_start(o, k % 4 < a.pairs && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
     };
     const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
     starts[k] = hang && rows ? by_rows(dl1) : by_blocks(dl1);
@@ -1005,6 +1022,8 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--win-ni") a.win_ni = std::atoi(val());
     else if (k == "--win-strikes") a.win_strikes = std::atoi(val());
     else if (k == "--chong") a.stack = std::atoi(val());
+    else if (k == "--don") a.don = std::atof(val());
+    else if (k == "--ghep-manh") a.pairs = std::atoi(val());
     else if (k == "--win-pool") a.win_pool = std::atoi(val());
     else if (k == "--coop") a.coop = std::atoi(val());
     else if (k == "--ni") a.ni = std::atoi(val());

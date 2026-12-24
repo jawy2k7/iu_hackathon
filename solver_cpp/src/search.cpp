@@ -450,8 +450,51 @@ bool Searcher::separate(Layout& L) {
   return L.n_pairs() == 0 || repair();
 }
 
+// Co bằng cách khác: nhấc các mảnh thò quá chiều dài mới, đặt lại (to trước) vào chỗ chồng ít nhất trên toàn bản vẽ,
+// thay cho đẩy cả nửa bên phải. Ý của nhánh gop-tat-ca. Trả về false nếu quá nhiều mảnh thò ra.
+bool Searcher::refill_tail(Layout& L, double new_strip) {
+  std::vector<Item> base;
+  std::vector<int> out;
+  for (size_t i = 0; i < L.items.size(); ++i) {
+    if (L.geo[i].box.x1 > new_strip - kEdge) out.push_back(L.items[i].type);
+    else base.push_back(L.items[i]);
+  }
+  if (out.empty() || out.size() > 8) return false;
+  std::sort(out.begin(), out.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
+  Layout R(inst_, new_strip);
+  R.rebuild(base, new_strip);
+  for (int type : out) {
+    const PieceType& t = inst_.types[type];
+    double best_c = kInf;
+    Pose best_p{0, 0, 0};
+    Placed best_g;
+    for (int s = 0; s < P_.don_samples && best_c > 0; ++s) {
+      Pose p{choose_angle(t), 0, 0};
+      transform_shape(t, p, cand_);
+      const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
+      if (h > inst_.W - 2 * kEdge || w > new_strip - 2 * kEdge) continue;
+      const double dx = kEdge + rng_.uni() * (new_strip - 2 * kEdge - w) - cand_.box.x0;
+      const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
+      translate(cand_, dx, dy);
+      p.x += dx;
+      p.y += dy;
+      const double c = R.eval(-1, cand_, best_c);
+      if (c < best_c) {
+        best_c = c;
+        best_p = p;
+        best_g = cand_;
+      }
+    }
+    if (best_c == kInf) return false;
+    R.add(type, best_p, best_g);
+  }
+  L.rebuild(R.items, new_strip);
+  return true;
+}
+
 // Removes `old - new` mm of strip, either as a vertical slice biased toward sparse columns or proportionally.
 void Searcher::squeeze(Layout& L, double new_strip) {
+  if (P_.don > 0 && !L.periodic && fixed_.empty() && rng_.uni() < P_.don && refill_tail(L, new_strip)) return;
   const double old = L.strip, delta = old - new_strip;
   const bool slice = rng_.uni() < 0.7;
   const double base_x = (!L.periodic && win_x0_ > 0.0 && win_x0_ < new_strip - 1.0) ? win_x0_ : 0.0;
@@ -766,8 +809,12 @@ bool Searcher::swap_large(Layout& T) {
       const double qj = std::round(its[j].pose.th * (2.0 / kPi)) * (kPi / 2.0);
       std::swap(its[i].pose.x, its[j].pose.x);
       std::swap(its[i].pose.y, its[j].pose.y);
-      its[i].pose.th = qj;
-      its[j].pose.th = qi;
+      // Mảnh khóa hướng chỉ nhận góc của mảnh kia khi góc đó được phép; không thì giữ góc đang có.
+      const auto may_take = [](const PieceType& t, double q) {
+        return t.rots == 0 || t.fit_axis[static_cast<int>(std::lround(q * (2.0 / kPi))) & 3];
+      };
+      if (may_take(inst_.types[its[i].type], qj)) its[i].pose.th = qj;
+      if (may_take(inst_.types[its[j].type], qi)) its[j].pose.th = qi;
     }
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))

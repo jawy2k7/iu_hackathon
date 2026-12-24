@@ -1,62 +1,62 @@
 [
  {
-  "ten": "s_btc_mc",
-  "tap": "val",
-  "ho": "btc",
-  "che_do": "mot_chieu",
-  "giay": 60,
-  "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "adm": "adm/solver_cpp/bin/nest --hang-het 1 --hang-lon 0.12",
-   "giac": "giac/solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_btc_td",
-  "tap": "val",
-  "ho": "btc",
-  "che_do": "tu_do",
-  "giay": 60,
-  "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
-   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
-   "adm": "adm/solver_cpp/bin/nest",
-   "giac": "giac/solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_cc_mc",
-  "tap": "val",
+  "ten": "c_mc",
+  "tap": "train",
   "ho": "co_cau",
   "che_do": "mot_chieu",
   "giay": 60,
-  "tu": 2,
-  "buoc": 5,
+  "tu": 0,
+  "buoc": 12,
   "cau_hinh": {
    "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
    "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "adm": "adm/solver_cpp/bin/nest",
-   "giac": "giac/solver_cpp/bin/nest"
+   "h1": "solver_cpp/bin/nest --hang 1",
+   "h2": "solver_cpp/bin/nest --hang 2",
+   "h3": "solver_cpp/bin/nest --hang 3",
+   "h1p": "GLS_POOL=200 solver_cpp/bin/nest --hang 1"
   }
  },
  {
-  "ten": "s_cc_td",
-  "tap": "val",
+  "ten": "c_td",
+  "tap": "train",
   "ho": "co_cau",
   "che_do": "tu_do",
   "giay": 60,
-  "tu": 2,
-  "buoc": 5,
+  "tu": 0,
+  "buoc": 12,
   "cau_hinh": {
    "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
-   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
-   "adm": "adm/solver_cpp/bin/nest",
-   "giac": "giac/solver_cpp/bin/nest"
+   "h1": "solver_cpp/bin/nest --hang 1",
+   "h3": "solver_cpp/bin/nest --hang 3",
+   "p200": "GLS_POOL=200 solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "q_mc",
+  "tap": "train",
+  "ho": "btc",
+  "che_do": "mot_chieu",
+  "giay": 60,
+  "tu": 0,
+  "buoc": 3,
+  "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "don": "solver_cpp/bin/nest --don 0.5",
+   "pgo": "solver_cpp/bin/nest_pgo"
+  }
+ },
+ {
+  "ten": "q_td",
+  "tap": "train",
+  "ho": "btc",
+  "che_do": "tu_do",
+  "giay": 60,
+  "tu": 0,
+  "buoc": 3,
+  "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "don": "solver_cpp/bin/nest --don 0.5",
+   "pgo": "solver_cpp/bin/nest_pgo"
   }
  }
 ]
