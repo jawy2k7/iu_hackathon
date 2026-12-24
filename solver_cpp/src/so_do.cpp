@@ -626,11 +626,39 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
 }
 
 // Bản vẽ dạng thô cho --load-start: "số lần lặp, chiều dài", rồi mỗi mảnh một dòng "loại góc x y".
-void save_items(const std::string& path, int copies, double len, const std::vector<Item>& items) {
+// Loại đánh số theo đơn gốc, góc tính so với rập gốc (mảnh ngược là 180 độ), nên hướng này đọc được bản vẽ của hướng kia.
+void save_items(const Order& o, const std::string& path, int copies, double len, const std::vector<Item>& items) {
+  std::vector<int> base(o.info.size());
+  for (size_t t = 0, n = 0; t < base.size(); ++t) base[t] = static_cast<int>(o.info[t].down ? n - 1 : n++);
   std::ofstream fo(path);
   fo.precision(17);
   fo << copies << ' ' << len << '\n';
-  for (const Item& it : items) fo << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+  for (const Item& it : items)
+    fo << base[it.type] << ' ' << it.pose.th + o.inst.types[it.type].theta0 + (o.info[it.type].down ? kPi : 0.0) << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+}
+
+// Đọc bản vẽ của save_items. Bản vẽ không đủ mảnh hoặc không hợp với đơn thì ném lỗi.
+void load_items(const Order& o, const std::string& path, int& copies, double& len, std::vector<Item>& items) {
+  std::vector<int> first;  // số của loại xuôi theo thứ tự đơn gốc
+  for (size_t t = 0; t < o.info.size(); ++t)
+    if (!o.info[t].down) first.push_back(static_cast<int>(t));
+  std::ifstream fi(path);
+  Item it;
+  fi >> copies >> len;
+  std::vector<int> got(first.size());
+  for (int b; fi >> b >> it.pose.th >> it.pose.x >> it.pose.y; items.push_back(it)) {
+    if (b < 0 || b >= static_cast<int>(first.size())) throw std::runtime_error("bản vẽ ban đầu không khớp đơn: " + path);
+    ++got[b];
+    it.type = first[b];
+    if (it.type + 1 < static_cast<int>(o.info.size()) && o.info[it.type + 1].down && std::cos(it.pose.th) < 0) {
+      ++it.type;
+      it.pose.th -= kPi;
+    }
+    it.pose.th = std::remainder(it.pose.th - o.inst.types[it.type].theta0, 2 * kPi);
+    if (std::fabs(it.pose.th) < 1e-12) it.pose.th = 0;
+  }
+  for (size_t b = 0; b < first.size(); ++b)
+    if (got[b] != o.info[first[b]].per_set * o.sets[o.info[first[b]].size]) throw std::runtime_error("bản vẽ ban đầu thiếu hoặc thừa mảnh: " + path);
 }
 
 struct Opts {
@@ -890,11 +918,8 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     for (auto& th : pool) th.join();
   };
   if (!a.load_start.empty()) {
-    std::ifstream fi(a.load_start);
     Start s;
-    Item it;
-    fi >> s.copies >> s.len;
-    while (fi >> it.type >> it.pose.th >> it.pose.x >> it.pose.y) s.items.push_back(it);
+    load_items(o, a.load_start, s.copies, s.len, s.items);
     starts.assign(1, s);
   } else if (a.coop) starts = coop_starts(o, pr, P, a.seed, jobs, dl1, parallel);
   else parallel([&](int k) {
@@ -910,7 +935,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
   for (const Start& s : starts) log("khối x%d: dài %.1f, độ phủ %.2f%%", s.copies, s.len, 100 * total / inst.W / s.len);
-  if (!a.save_start.empty() && !starts.empty()) save_items(a.save_start, starts[0].copies, starts[0].len, starts[0].items);
+  if (!a.save_start.empty() && !starts.empty()) save_items(o, a.save_start, starts[0].copies, starts[0].len, starts[0].items);
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
@@ -1000,7 +1025,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       double x0 = 0;
       const double ext = extent(inst, c, &x0);
       for (Item& it : c) it.pose.x -= x0;
-      save_items(a.save_best, 1, ext + 1e-6, c);
+      save_items(o, a.save_best, 1, ext + 1e-6, c);
     }
     return 0;
   }

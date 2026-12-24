@@ -214,6 +214,20 @@ class LoiCpp(unittest.TestCase):
                 self.assertEqual(kiem_tra(d, kq)["errors"], [])
                 self.assertGreater(kq["density"], 0.6)
 
+    def test_ep_tiep_tu_huong_khac(self) -> None:
+        """Bản vẽ mỗi bộ một chiều nạp vào tu_do hay chính nó đều hợp lệ và không dài ra; đơn khác thì báo lỗi, không sập."""
+        with tempfile.TemporaryDirectory() as t:
+            f = str(Path(t) / "ban.txt")
+            dau = giai(don("moi_bo", 5, 4), 2, 2, extra=["--save-best", f], nest=self.nest)
+            for huong in ("moi_bo", "tu_do"):
+                with self.subTest(huong):
+                    d = don(huong, 5, 4)
+                    kq = giai(d, 2, 2, extra=["--load-start", f], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                    self.assertLessEqual(kq["length"], dau["length"] + 0.01)
+            with self.assertRaisesRegex(Exception, "không khớp|thiếu hoặc thừa|bản vẽ"):
+                giai(don("moi_bo", 6, 4), 1, 1, extra=["--load-start", f], nest=self.nest)
+
     def test_nen_trong_doan(self) -> None:
         """Ép từng đoạn có nén QP (--win-nen 2, 3): vẫn hợp lệ và giữ đúng hướng ở hai chế độ khóa góc."""
         for huong in ("mot_chieu", "moi_bo"):

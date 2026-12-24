@@ -618,13 +618,17 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     tho = tempfile.TemporaryDirectory(prefix="ke_hoach_")  # bản xếp thô ngắn nhất của từng sơ đồ, để ép tiếp
     ngan: dict[Vec, float] = {}
 
+    # rập phải xoay mới lọt khổ vải thì không xếp thô ở góc 0/180 được
+    dung_thang = os.environ.get("KH_TD") != "0" and all(max(y for _, y in p["vertices"]) - min(y for _, y in p["vertices"]) <= W
+                     for s in don["sizes"] for p in s["pieces"] if p.get("vertices"))
+
     def xep(v: Vec, giay: float, phan: float, seed: int, tiep: bool = False) -> dict[str, Any] | None:
-        d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
+        # Xoay tự do: xếp thô với góc 0/180 (nhanh và khít hơn khi ít thời gian), lượt ép tiếp mới cho xoay từ chính bản đó.
+        huong = "moi_bo" if cd["huong"] == "tu_do" and dung_thang and not (tiep and cu.exists()) else cd["huong"]
+        d = {"W": W, "huong": huong, "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         moi = cu.with_suffix(f".{seed}.{tiep}")
-        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "" if cd["huong"] == "tu_do" else CO_LOI).split()]  # KH_CO: đổi cờ của lõi khi đo thử
-        if cd["huong"] == "tu_do" and tiep and giay * max(1, int(luong * phan)) >= float(os.environ.get("KH_TD", "1e9")):
-            them += ["--td-nfp", "1", "--win", "0.7"]  # chỉ đáng khi lượt ép đủ dài
+        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "" if huong == "tu_do" else CO_LOI).split()]  # KH_CO: đổi cờ của lõi khi đo thử
 
         def chay(them_nua: list[str]) -> dict[str, Any]:
             return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=nest)
