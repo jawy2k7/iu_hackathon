@@ -794,7 +794,9 @@ int check_nfp(const Instance& inst, int n, uint64_t seed) {
   return bad;
 }
 
-int run(const std::string& in, const std::string& out, const Opts& a) {
+// Phần tìm kiếm: trả về các bản ứng viên, bản tốt nhất đứng đầu (chưa kiểm tra chính xác).
+// rc >= 0: chế độ thử (--thu-nfp, --chi-hang), không có bản vẽ.
+std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::vector<Item>* warm, double& total, int& rc) {
   const auto t0 = Clock::now();
   const Deadline dl = after(a.time - std::min(2.0, 0.05 * a.time));
   auto log = [&](const char* fmt, auto... v) {
@@ -803,7 +805,6 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     std::fprintf(stderr, fmt, v...);
     std::fputc('\n', stderr);
   };
-  Order o = load_order(in);
   Instance& inst = o.inst;
   o.set_area.assign(o.sets.size(), 0.0);
   double widest = 0;
@@ -818,7 +819,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     }
     widest = std::max(widest, d);
   }
-  const double total = area_of(o, o.sets);
+  total = area_of(o, o.sets);
   inst.L = 2.0 * total / inst.W + 4.0 * widest;  // tấm "đủ dài" cho lúc tìm kiếm
 
   PrepParams pp;
@@ -881,7 +882,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   const std::vector<int> row_types = pool.empty() ? singles(row_cnt) : pool;
   // tu_do: luyện thử ngắn cả hai cách đặt mảnh lớn (nằm dọc vải, dựng đứng), giữ cách ngắn hơn và lát nữa đi tiếp từ bản đó.
   std::shared_ptr<RowShared> head;
-  if (hang && free_nfp && a.upright != 0 && a.probe_rows <= 0) {
+  if (hang && free_nfp && a.upright != 0 && a.probe_rows <= 0 && !warm) {
     double len[2] = {1e300, 1e300};
     std::shared_ptr<RowShared> sh[2];
     for (int u = a.upright > 0 ? 1 : 0; u < 2; ++u) {
@@ -924,7 +925,8 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
         std::printf("%d %.1f %.3f %.3f %lld\n", k, R.len, 100 * total / inst.W / R.len, 100 * big / inst.W / R.len, R.evals);
       });
     for (auto& th : pool) th.join();
-    return 0;
+    rc = 0;
+    return {};
   }
 
   if (!try_stacks) pr = pairs_now();
@@ -935,7 +937,10 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     attach_nfp(inst, root);
     attach_nfp(pr.inst, root);
   }
-  if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
+  if (a.check_nfp > 0) {
+    rc = check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
+    return {};
+  }
 
   // Bước 1: các luồng dựng bản vẽ ban đầu theo những cách chia đơn khác nhau.
   std::vector<Plan> plans = make_plans(o, a.target);
@@ -985,7 +990,19 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
       });
     for (auto& th : pool) th.join();
   };
-  if (!a.load_start.empty()) {
+  if (warm) {  // ép tiếp một bản có sẵn: góc đưa vào là góc tuyệt đối so với rập gốc
+    Start s;
+    s.items = *warm;
+    for (Item& it : s.items) {
+      it.pose.th = std::remainder(it.pose.th - inst.types[it.type].theta0, 2 * kPi);
+      if (std::fabs(it.pose.th) < 1e-12) it.pose.th = 0;
+    }
+    double x0 = 0;
+    const double ext = extent(inst, s.items, &x0);
+    for (Item& it : s.items) it.pose.x -= x0;
+    s.len = ext + 1e-6;
+    starts.assign(1, s);
+  } else if (!a.load_start.empty()) {
     Start s;
     load_items(o, a.load_start, s.copies, s.len, s.items);
     starts.assign(1, s);
@@ -1080,6 +1097,24 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   std::vector<std::vector<Item>> cands;
   if (!sh.best_items.empty()) cands.push_back(sh.best_items);
   for (const Start& s : starts) cands.push_back(s.items);
+  return cands;
+}
+
+int run(const std::string& in, const std::string& out, const Opts& a) {
+  const auto t0 = Clock::now();
+  const Deadline dl = after(a.time - std::min(2.0, 0.05 * a.time));
+  auto log = [&](const char* fmt, auto... v) {
+    if (a.quiet) return;
+    std::fprintf(stderr, "[%6.1fs] ", std::chrono::duration<double>(Clock::now() - t0).count());
+    std::fprintf(stderr, fmt, v...);
+    std::fputc('\n', stderr);
+  };
+  Order o = load_order(in);
+  Instance& inst = o.inst;
+  double total = 0;
+  int rc = -1;
+  std::vector<std::vector<Item>> cands = search_order(o, a, nullptr, total, rc);
+  if (rc >= 0) return rc;
   for (std::vector<Item>& c : cands) {
     if (c.empty()) continue;
     const double len = settle(inst, c);
@@ -1181,4 +1216,48 @@ int so_do_main(int argc, char** argv) {
     std::fprintf(stderr, "lỗi: %s\n", e.what());
     return 1;
   }
+}
+
+bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai) {
+  Order o;
+  o.dir = Dir::TuDo;
+  o.inst.W = thi.W;
+  o.names.push_back("A");
+  o.sets.push_back(k);
+  for (const PieceType& src : thi.types) {
+    PieceType t;
+    t.id = src.id;
+    t.qty = src.qty;
+    t.circle = src.circle;
+    t.radius = src.radius;
+    t.orig = src.orig;
+    t.rots = 0;
+    o.info.push_back({0, src.qty, false});
+    o.inst.types.push_back(std::move(t));
+  }
+  Opts a;
+  a.time = giay;
+  a.threads = luong;
+  a.seed = seed;
+  a.quiet = true;
+  a.max_tilt = max_tilt;
+  std::vector<Item> warm;
+  if (tu_ban_cu) {
+    warm = *tu_ban_cu;
+    for (Item& it : warm) it.pose.th += thi.types[it.type].theta0;
+  }
+  double total = 0;
+  int rc = -1;
+  std::vector<std::vector<Item>> cands = search_order(o, a, tu_ban_cu ? &warm : nullptr, total, rc);
+  for (std::vector<Item>& c : cands) {
+    if (c.empty()) continue;
+    const double len = settle(o.inst, c);
+    if (len <= 0) continue;
+    for (Item& it : c) it.pose.th = std::remainder(it.pose.th + o.inst.types[it.type].theta0 - thi.types[it.type].theta0, 2 * kPi);
+    ra = std::move(c);
+    dai = len;
+    return true;
+  }
+  return false;
 }
