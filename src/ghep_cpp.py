@@ -95,6 +95,25 @@ def tim_hoac_build_cpp(log=None) -> str | None:
     return res
 
 
+def ban_nhanh(nest: str) -> str:
+    """`nest_avx2` cạnh `nest` nếu có, không cũ hơn, và CPU chạy được; không thì `nest`. Cùng mã nguồn, khác lệnh máy."""
+    goc, duoi = os.path.splitext(nest)
+    nhanh = f"{goc}_avx2{duoi}"
+    if os.environ.get("KH_AVX2") == "0" or not os.path.isfile(nhanh) or _can_rebuild(nhanh):
+        return nest
+    try:
+        if os.name == "nt":
+            import ctypes
+            co = bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(40))  # PF_AVX2_INSTRUCTIONS_AVAILABLE
+        else:
+            with open("/proc/cpuinfo", encoding="utf-8") as f:
+                chu = f.read()
+            co = " avx2" in chu and " fma" in chu
+    except (OSError, AttributeError):
+        co = False
+    return nhanh if co else nest
+
+
 def phan_chia_nhan(
     cpp_mode: str,
     luong: int,
@@ -288,7 +307,7 @@ def chay_ghep_cpp(
         floor_file = os.path.join(tmpdir, "floor.txt")
 
         def _make_cmd(t_sec: float, n_th: int, use_floor: bool = False) -> list[str]:
-            cmd = [cpp_bin, in_file, out_file, "--time", f"{t_sec:.2f}", "--threads", str(n_th), "--seed", str(seed)]
+            cmd = [ban_nhanh(cpp_bin), in_file, out_file, "--time", f"{t_sec:.2f}", "--threads", str(n_th), "--seed", str(seed)]
             cmd += _co_goc_cpp(goc_mbr)
             cmd += os.environ.get("NEST_CO", "").split()  # cờ thêm cho lõi C++, chỉ dùng khi đo thử
             if nen > 0:  # nén khối có xoay nhẹ (solver_cpp/src/nen_xoay.hpp)

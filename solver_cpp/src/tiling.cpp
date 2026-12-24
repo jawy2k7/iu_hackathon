@@ -1,10 +1,12 @@
 #include "tiling.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <limits>
 
 namespace {
+using Clock = std::chrono::steady_clock;
 
 constexpr double kRes = 100.0;  // knapsack resolution: 0.01 mm, weights rounded up
 
@@ -567,5 +569,271 @@ std::vector<Item> assemble_over(const Instance& inst, const std::vector<Tile>& t
     out.swap(kept);
   }
   if (len) *len = x1;
+  return out;
+}
+
+namespace {
+
+int sets_in(const Instance& inst, const std::vector<Item>& items) {
+  std::vector<int> c(inst.types.size(), 0);
+  for (const Item& it : items) ++c[static_cast<size_t>(it.type)];
+  int n = std::numeric_limits<int>::max();
+  for (size_t t = 0; t < c.size(); ++t)
+    if (inst.types[t].qty > 0) n = std::min(n, c[t] / inst.types[t].qty);
+  return n == std::numeric_limits<int>::max() ? 0 : n;
+}
+
+// Khối ứng viên đã dựng hình sẵn: chiều thường và chiều xoay 180 độ.
+struct Block {
+  int k = 0;
+  double len = 0;
+  std::vector<Item> items[2];
+  std::vector<Placed> geo[2];
+  Span s;
+};
+
+std::vector<Block> make_blocks(const Instance& inst, const std::vector<Tile>& tiles, int target) {
+  std::vector<Block> out;
+  auto add = [&](int k, std::vector<Item> items) {
+    Block b;
+    b.k = k;
+    b.geo[0] = build_geo(inst, items);
+    b.s = span_of(b.geo[0]);
+    b.len = b.s.x1 - b.s.x0;
+    b.items[1] = flip_tile_180(inst, items, b.s);
+    b.geo[1] = build_geo(inst, b.items[1]);
+    b.items[0] = std::move(items);
+    out.push_back(std::move(b));
+  };
+  for (const Tile& t : tiles) {
+    if (t.k <= 0 || t.items.empty()) continue;
+    if (!t.periodic) {
+      add(t.k, t.items);
+      continue;
+    }
+    if (!(t.len >= 1.0)) continue;
+    std::vector<Item> w = t.items;
+    rewrap_min_extent(inst, w, t.len);
+    for (int m = 1; (m - 1) * t.k < target; ++m) {
+      std::vector<Item> items;
+      for (int c = 0; c < m; ++c) append(items, w, c * t.len);
+      if (static_cast<int>(items.size()) > 2000) break;
+      add(m * t.k, std::move(items));
+    }
+  }
+  return out;
+}
+
+// Đẩy từng mảnh sang trái (theo thứ tự mép trái), thử thêm vài độ lệch dọc. Chỉ đẩy sang trái nên không dài ra.
+void push_left(const Instance& inst, std::vector<Item>& items, std::vector<Placed>& geo, double from_x, const Clock::time_point& end) {
+  std::vector<size_t> order;
+  for (size_t i = 0; i < items.size(); ++i)
+    if (geo[i].box.x1 >= from_x) order.push_back(i);
+  std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return geo[a].box.x0 < geo[b].box.x0; });
+  Placed g;
+  for (size_t i : order) {
+    if (Clock::now() >= end) return;
+    const Box box = geo[i].box;
+    const double room = box.x0 - kEdge;
+    if (room < 0.05) continue;
+    std::vector<size_t> near;
+    for (size_t j = 0; j < items.size(); ++j)
+      if (j != i && geo[j].box.x0 < box.x1 + 10.0) near.push_back(j);
+    auto clear = [&](double dx, double dy) {
+      translated(geo[i], -dx, dy, g);
+      if (g.box.y0 < kEdge - 1e-9 || g.box.y1 > inst.W - kEdge + 1e-9) return false;
+      for (size_t j : near)
+        if (conflict(g, geo[j], kGap + 1e-5)) return false;
+      return true;
+    };
+    double best_dx = 0, best_dy = 0;
+    for (double dy : {0.0, -1.5, 1.5, -6.0, 6.0}) {
+      double lo = 0;  // đi từng bước ngắn để không nhảy qua mảnh khác
+      if (dy != 0.0 && !clear(best_dx + 0.25, dy)) continue;
+      if (dy != 0.0) lo = best_dx + 0.25;
+      double step = 4.0;
+      while (lo < room && step > 0.05) {
+        const double cand = std::min(room, lo + step);
+        if (clear(cand, dy)) lo = cand;
+        else step *= 0.5;
+      }
+      if (lo > best_dx + 1e-3) {
+        best_dx = lo;
+        best_dy = dy;
+      }
+    }
+    if (best_dx <= 0.01) continue;
+    const double nx = items[i].pose.x - best_dx, ny = items[i].pose.y + best_dy;
+    items[i].pose.x = nx;
+    items[i].pose.y = ny;
+    transform_shape(inst.types[items[i].type], items[i].pose, geo[i]);
+  }
+}
+
+// Ghép các khối theo thứ tự cho trước, khối sau trượt sát khối trước (chiều sát hơn), bỏ mảnh dư ở bên phải.
+double lay(const Instance& inst, const std::vector<Block>& blocks, const std::vector<int>& seq, int target, std::vector<Item>& out,
+           std::vector<Placed>& front) {
+  out.clear();
+  front.clear();
+  double x1 = -kGap;
+  int k = 0;
+  for (int bi : seq) {
+    const Block& b = blocks[static_cast<size_t>(bi)];
+    k += b.k;
+    int f = 0;
+    double dx = -b.s.x0;
+    if (!front.empty()) {
+      const double d0 = abut_offset(front, x1, b.geo[0], b.s);
+      const double d1 = abut_offset(front, x1, b.geo[1], b.s);
+      f = d1 < d0;
+      dx = f ? d1 : d0;
+    }
+    append(out, b.items[f], dx);
+    for (const Placed& p : b.geo[f]) {
+      Placed q = p;
+      translate(q, dx, 0.0);
+      x1 = std::max(x1, q.box.x1);
+      front.push_back(std::move(q));
+    }
+  }
+  std::vector<int> extra(inst.types.size(), 0);
+  for (size_t t = 0; t < extra.size(); ++t) extra[t] = (k - target) * inst.types[t].qty;
+  std::vector<size_t> order(out.size());
+  for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+  std::sort(order.begin(), order.end(), [&](size_t i, size_t j) { return front[i].box.x1 > front[j].box.x1; });
+  std::vector<char> drop(out.size(), 0);
+  for (size_t i : order)
+    if (extra[static_cast<size_t>(out[i].type)] > 0) {
+      --extra[static_cast<size_t>(out[i].type)];
+      drop[i] = 1;
+    }
+  size_t m = 0;
+  x1 = 0;
+  for (size_t i = 0; i < out.size(); ++i) {
+    if (drop[i]) continue;
+    out[m] = out[i];
+    if (m != i) front[m] = std::move(front[i]);
+    x1 = std::max(x1, front[m].box.x1);
+    ++m;
+  }
+  out.resize(m);
+  front.resize(m);
+  return x1;
+}
+
+double right_end(const std::vector<Placed>& geo) {
+  double x = 0;
+  for (const Placed& g : geo) x = std::max(x, g.box.x1);
+  return x;
+}
+
+}  // namespace
+
+std::vector<Item> assemble_target(const Instance& inst, const std::vector<Tile>& tiles, int target, double* len, double giay,
+                                  double stop_len) {
+  const auto t0 = Clock::now();
+  const auto end = t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(giay));
+  if (target <= 0) return {};
+  const std::vector<Block> blocks = make_blocks(inst, tiles, target);
+  if (blocks.empty()) return {};
+  // Mọi tổ hợp "vừa đủ" (bỏ khối nào cũng thiếu bộ); ước lượng chiều dài = tổng dài quy về đúng target bộ.
+  struct Combo {
+    double est;
+    std::vector<int> ids;
+  };
+  std::vector<Combo> combos;
+  std::vector<int> cur;
+  long long nodes = 0;
+  // khối kém đặc xét trước theo thứ tự độ đặc giảm dần để tổ hợp hay ra sớm
+  std::vector<int> byd(blocks.size());
+  for (size_t i = 0; i < byd.size(); ++i) byd[i] = static_cast<int>(i);
+  std::sort(byd.begin(), byd.end(), [&](int a, int b) {
+    return blocks[static_cast<size_t>(a)].k / blocks[static_cast<size_t>(a)].len > blocks[static_cast<size_t>(b)].k / blocks[static_cast<size_t>(b)].len;
+  });
+  auto rec = [&](auto&& self, size_t from, int k, int mk, double sum) -> void {
+    if (++nodes > 200000) return;
+    if (k >= target) {
+      if (k - mk < target) combos.push_back({sum * target / k, cur});
+      return;
+    }
+    for (size_t i = from; i < byd.size(); ++i) {
+      const Block& b = blocks[static_cast<size_t>(byd[i])];
+      if (sum + b.len > 1.3 * inst.L) continue;
+      cur.push_back(byd[i]);
+      self(self, i, k + b.k, std::min(mk, b.k), sum + b.len);
+      cur.pop_back();
+    }
+  };
+  rec(rec, 0, 0, std::numeric_limits<int>::max(), 0.0);
+  std::sort(combos.begin(), combos.end(), [](const Combo& a, const Combo& b) { return a.est < b.est; });
+  if (combos.size() > 40) combos.resize(40);
+
+  struct Cand {
+    double len;
+    std::vector<Item> items;
+    std::vector<Placed> geo;
+  };
+  std::vector<Cand> top;  // vài bản ghép ngắn nhất để dồn trái
+  std::vector<Item> out;
+  std::vector<Placed> front;
+  double best = std::numeric_limits<double>::infinity();
+  for (const Combo& c : combos) {
+    if (!top.empty() && (Clock::now() - t0) > (end - t0) * 0.7) break;
+    if (!top.empty() && c.est > best * 1.04) break;
+    std::vector<std::vector<int>> orders;
+    std::vector<int> o = c.ids;  // đặc trước, thưa sau (mảnh dư bỏ từ khối thưa)
+    orders.push_back(o);
+    std::reverse(o.begin(), o.end());
+    orders.push_back(o);
+    if (o.size() > 2) {
+      std::rotate(o.begin(), o.begin() + 1, o.end());
+      orders.push_back(o);
+    }
+    for (size_t oi = 0; oi < orders.size(); ++oi) {
+      if (oi > 0 && orders[oi] == orders[oi - 1]) continue;
+      const double l = lay(inst, blocks, orders[oi], target, out, front);
+      best = std::min(best, l);
+      if (top.size() < 4 || l < top.back().len) {
+        top.push_back({l, out, front});
+        std::sort(top.begin(), top.end(), [](const Cand& a, const Cand& b) { return a.len < b.len; });
+        if (top.size() > 4) top.pop_back();
+      }
+      if (stop_len > 0 && l <= stop_len) {
+        if (len) *len = l;
+        return out;
+      }
+    }
+  }
+  int bi = -1;
+  double bl = std::numeric_limits<double>::infinity();
+  for (size_t i = 0; i < top.size(); ++i) {
+    Cand& c = top[i];
+    if (Clock::now() < end) push_left(inst, c.items, c.geo, 0.0, end);
+    c.len = right_end(c.geo);
+    if (c.len < bl) {
+      bl = c.len;
+      bi = static_cast<int>(i);
+    }
+    if (stop_len > 0 && c.len <= stop_len) break;
+  }
+  if (bi < 0 || sets_in(inst, top[static_cast<size_t>(bi)].items) < target) return {};
+  if (len) *len = bl;
+  return std::move(top[static_cast<size_t>(bi)].items);
+}
+
+std::vector<Item> assemble_noi(const Instance& inst, const std::vector<Tile>& tiles, double giay) {
+  std::vector<Item> out = assemble_tiles(inst, tiles);
+  int n = sets_in(inst, out);
+  const double lim = inst.L - kEdge;
+  for (;;) {
+    double len = 0;
+    std::vector<Item> more = assemble_target(inst, tiles, n + 1, &len, giay, lim);
+    if (more.empty() || len > lim) break;
+    Layout check(inst, inst.L);
+    check.rebuild(more, inst.L);
+    if (check.n_pairs() > 0) break;
+    out = std::move(more);
+    n = sets_in(inst, out);
+  }
   return out;
 }

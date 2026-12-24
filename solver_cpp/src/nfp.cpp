@@ -1,6 +1,7 @@
 #include "nfp.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <stdexcept>
 
@@ -373,8 +374,8 @@ bool turned_copy(const AxisTemplate& a, const AxisTemplate& b) {  // b là a xoa
 
 // Hàm chồng f(a, b)(t) = độ chồng của a và b + t. f(b, a)(t) = f(a, b)(-t); xoay cả hai mảnh 180 độ cũng chỉ đổi dấu t.
 // Vậy bốn cặp (a, b), (b, a), (a', b'), (b', a') dùng chung một NFP, a' là a xoay 180 độ.
-NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root)
-    : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_), twin_(n_, -1), same_(n_ * n_) {
+NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root, double max_s)
+    : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_), twin_(n_, -1), same_(n_ * n_), max_s_(max_s) {
   for (size_t a = 0; a < n_; ++a)
     for (size_t b = a + 1; b < n_ && twin_[a] < 0; ++b)
       if (twin_[b] < 0 && turned_copy(shapes_->t[a], shapes_->t[b])) {
@@ -422,7 +423,7 @@ const Nfp& NfpTable::make(int a, int b) const {
   };
   const double k_size = root_ ? pair_size(pa, pb) : 1.0;
   auto build = [&]() -> std::unique_ptr<const Nfp> {
-    if (built_.fetch_add(1) >= kMaxPairs) return std::make_unique<const Nfp>();
+    if (built_.fetch_add(1) >= kMaxPairs || 1e-6 * static_cast<double>(spent_us_.load()) > max_s_) return std::make_unique<const Nfp>();
     auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty, double step, int n, float* out) {
       overlap_proxy_row(*pa.tmpl, *pb.tmpl, kGap, tx, ty, step, n, out);
       for (int k = 0; k < n; ++k) out[k] *= static_cast<float>(k_size);
@@ -438,7 +439,9 @@ const Nfp& NfpTable::make(int a, int b) const {
     }
     return f;
   };
+  const auto t0 = std::chrono::steady_clock::now();
   const Nfp* p = build().release();
+  spent_us_ += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
   if (!p->ok()) ++bad_;
   auto put = [&](int u, int v) { view_[static_cast<size_t>(u) * n_ + v].nfp.store(p, std::memory_order_release); };
   put(a, b);
@@ -469,7 +472,7 @@ double hull_area(const Poly& p) {
 }
 }  // namespace
 
-void attach_nfp(Instance& inst, bool root) {
+void attach_nfp(Instance& inst, bool root, double max_s) {
   auto shapes = std::make_unique<NfpTable::Shapes>();
   std::vector<AxisTemplate*> owner;
   for (PieceType& t : inst.types) {
@@ -482,7 +485,7 @@ void attach_nfp(Instance& inst, bool root) {
       shapes->t.push_back(t.axis[r]);
     }
   }
-  const auto table = std::make_shared<const NfpTable>(std::move(shapes), root);
+  const auto table = std::make_shared<const NfpTable>(std::move(shapes), root, max_s);
   for (size_t k = 0; k < owner.size(); ++k) {
     owner[k]->nfp = table;
     owner[k]->nfp_id = static_cast<int>(k);

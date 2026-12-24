@@ -820,8 +820,9 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     for (const PieceType& t : inst.types) qua_dinh = qua_dinh || (!t.circle && t.search.size() > static_cast<size_t>(a.max_verts));
   if (a.nfp && !qua_dinh && (o.dir != Dir::TuDo || free_nfp)) {
     const bool root = a.root >= 0 ? a.root > 0 : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo || free_nfp);
-    attach_nfp(inst, root);
-    attach_nfp(pr.inst, root);
+    const double max_s = 0.15 * a.time * threads;  // nhiều loại mảnh nhiều đỉnh thì dựng đủ bảng có thể lâu hơn cả hạn giờ
+    attach_nfp(inst, root, max_s);
+    attach_nfp(pr.inst, root, max_s);
   }
   if (a.check_nfp > 0) {
     rc = check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;

@@ -129,7 +129,8 @@ class NfpTable {
  public:
   struct Shapes;
   // root: phạt mỗi cặp bằng sqrt(độ chồng * cỡ hai mảnh) (xem pair_size), thay cho độ chồng
-  explicit NfpTable(std::unique_ptr<Shapes> shapes, bool root = false);
+  // max_s: tổng số giây (cộng mọi luồng) được dùng để tính bảng; hết thì các cặp còn lại thử va chạm trực tiếp
+  explicit NfpTable(std::unique_ptr<Shapes> shapes, bool root = false, double max_s = 1e18);
   bool root() const { return root_; }
   ~NfpTable();
   NfpTable(const NfpTable&) = delete;
@@ -160,6 +161,8 @@ class NfpTable {
   std::vector<uint32_t> same_;  // cặp đại diện (a * n + b) mà cặp này dùng chung NFP
   mutable std::mutex lock_[64];
   mutable std::atomic<int> built_{0}, bad_{0};
+  double max_s_;
+  mutable std::atomic<long long> spent_us_{0};
   static constexpr int kMaxPairs = 40000;  // khoảng 2 GB; quá mức này thì các cặp mới thử trực tiếp
   const Nfp& make(int a, int b) const;
 };
@@ -167,4 +170,4 @@ class NfpTable {
 // Gắn bảng NFP vào khuôn các góc được phép của mọi loại mảnh đa giác trong inst.
 // Đường tích chập của a và -b: bao mọi độ dời t làm b + t chồng lên a (có thể thừa đoạn nằm bên trong).
 std::vector<std::pair<Vec, Vec>> contact_curve(const Poly& a, const Poly& b);
-void attach_nfp(Instance& inst, bool root = false);
+void attach_nfp(Instance& inst, bool root = false, double max_s = 1e18);

@@ -30,3 +30,9 @@ double rewrap_min_extent(const Instance& inst, std::vector<Item>& items, double 
 // Bản vẽ đủ (ít nhất) target_sets bộ ghép từ các khối, ngắn nhất có thể, được phép dài hơn inst.L (để ép tấm).
 // *len = chiều dài; rỗng nếu không ghép được.
 std::vector<Item> assemble_over(const Instance& inst, const std::vector<Tile>& tiles, int target_sets, double* len);
+// --noi 1: ghép khối tốt hơn. Thử nhiều tổ hợp và thứ tự khối cho target_sets bộ (được dư bộ, mảnh dư ở đuôi bị bỏ),
+// rồi dồn từng mảnh sang trái để khít chỗ nối. Trả bản ngắn nhất, *len = chiều dài (có thể > inst.L); rỗng nếu không có.
+std::vector<Item> assemble_target(const Instance& inst, const std::vector<Tile>& tiles, int target_sets, double* len,
+                                  double giay = 1.0, double stop_len = 0.0);
+// assemble_tiles rồi thử thêm từng bộ bằng assemble_target: không bao giờ ít bộ hơn assemble_tiles hay assemble_over.
+std::vector<Item> assemble_noi(const Instance& inst, const std::vector<Tile>& tiles, double giay = 1.0);

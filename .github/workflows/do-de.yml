@@ -12,7 +12,7 @@ permissions:
 env:
   LENH: scripts/do_de.py --tap huan_luyen --moi-buoc 5
   BIEN: >-
-    {"goc": {"GOC": "goc"}, "moi": {"NEST_CO": "--khoi moi"}, "ep": {"NEST_CO": "--khoi moi --ep-tam 1"}}
+    {"goc_moi": {"NEST_CO": "--khoi moi --ep-tam 1", "KH_AVX2": 0}, "mm15": {"NEST_CO": "--khoi moi --ep-tam 1 --khoi-mm 1500", "KH_AVX2": 0}, "mm20s2": {"NEST_CO": "--khoi moi --ep-tam 1 --khoi-mm 2000 --khoi-so 2", "KH_AVX2": 0}, "ep0": {"NEST_CO": "--khoi moi --ep-tam 1 --khoi-ep 0", "KH_AVX2": 0}, "ep0s2": {"NEST_CO": "--khoi moi --ep-tam 1 --khoi-ep 0 --khoi-so 2", "KH_AVX2": 0}, "noi": {"NEST_CO": "--khoi moi --ep-tam 1 --noi 1", "KH_AVX2": 0}, "avx": {"NEST_CO": "--khoi moi --ep-tam 1"}, "chi": {"NEST_CO": "--khoi moi --ep-tam 1", "KH_AVX2": 0, "co": "--cpp chi"}}
 
 jobs:
   do:
