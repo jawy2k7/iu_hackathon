@@ -29,8 +29,8 @@ struct RowOpts {
   int look = 3;       // mỗi mảnh xét chừng này hàng phía dưới
   double rest = 1.0;  // các mảnh để chèn sau chiếm tối đa chừng này phần diện tích; nhiều hơn thì cho cả mảnh nhỏ hơn vào
   double slim = 9.0;  // mảnh có cạnh dài từ chừng này lần cạnh dài nhất cũng vào luyện kim, dù diện tích nhỏ
-  double gather = 0;  // > 0: gom mảnh nhỏ mà dài thành chồng rộng tối đa chừng này mm trước khi luyện kim (0: không)
-  int stacks = 1 << 30;  // loại từ số này trở đi là chồng mảnh nhỏ: luôn vào luyện kim dù cao hay hẹp
+  int stacks = 1 << 30;  // loại từ số này trở đi là chồng mảnh mỏng: vào luyện kim nếu không cao quá stack_high, không thì để chèn sau
+  double stack_high = 1e9;
   double tall = 2.0;  // mảnh cao hơn chừng này lần rộng cũng để chèn sau
 };
 

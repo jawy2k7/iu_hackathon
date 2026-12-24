@@ -281,7 +281,7 @@ class LoiCpp(unittest.TestCase):
                 self.assertNotIn("không qua kiểm tra", r.stderr)
 
     def test_gom_chong(self) -> None:
-        """--gom: cạp cong, nẹp dọc và nẹp ngang nhiều cỡ gom thành chồng khi xếp hàng; bản vẽ vẫn hợp lệ, đủ mảnh, đúng khe."""
+        """Cạp cong, nẹp dọc, nẹp ngang, viền hình thang gom thành chồng, mảnh có khấc ghép đôi: bản vẽ đủ mảnh, đúng khe, đúng chiều của bộ."""
         def cong(h: float) -> list:  # cạp lưỡi liềm cao h, rộng 40
             ys = [h * k / 8 for k in range(9)]
             lech = [60 * (2 * k / 8 - 1) ** 2 for k in range(9)]
@@ -290,14 +290,24 @@ class LoiCpp(unittest.TestCase):
         def co(k: int) -> list:
             s = 1 + 0.05 * k
             hinh = {"than": [[0, 0], [450 * s, 20], [450 * s, 150], [120, 190], [0, 140]], "cap": cong(300 * s),
-                    "nep": [[0, 0], [280 * s, 0], [280 * s, 14], [0, 14]], "dung": [[0, 0], [30, 0], [30, 330 * s], [0, 330 * s]]}
+                    "nep": [[0, 0], [280 * s, 0], [280 * s, 14], [0, 14]], "dung": [[0, 0], [30, 0], [30, 330 * s], [0, 330 * s]],
+                    "vien": [[0, 0], [250 * s, 0], [240 * s, 12], [0, 12]],
+                    "khac": [[0, 0], [230 * s, 0], [230 * s, 14], [205 * s, 20], [198 * s, 80], [0, 80]]}  # khấc ở góc: xuôi, ngược cài vào nhau
             return [{"id": i, "quantity": 2, "vertices": v} for i, v in hinh.items()]
 
         for huong in ("mot_chieu", "moi_bo"):
-            for khe in (1, 4):
-                with self.subTest(huong, khe=khe):
-                    d = {"W": 1500, "huong": huong, "khe": khe, "sizes": [{"size": f"C{k}", "sets": 3, "pieces": co(k)} for k in range(3)]}
-                    kq = giai(d, 3, 2, extra=["--gom", "350", "--hang", "1"], nest=self.nest)
+            for khe, lap in ((1, "7000"), (4, "7000"), (1, "3200")):  # --hang-dai 3200: khối 3 bộ lặp hai lần, dư một bộ
+                with self.subTest(huong, khe=khe, lap=lap), tempfile.TemporaryDirectory() as tam:
+                    d = {"W": 1500, "huong": huong, "khe": khe, "sizes": [{"size": f"C{k}", "sets": 7, "pieces": co(k)} for k in range(3)]}
+                    vao, ra = Path(tam) / "don.json", Path(tam) / "ra.json"
+                    vao.write_text(json.dumps(d), encoding="utf-8")
+                    r = subprocess.run([str(self.nest), "so-do", str(vao), str(ra), "--time", "3", "--threads", "2", "--hang-dai", lap],
+                                       capture_output=True, text=True, encoding="utf-8")
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertRegex(r.stderr, r"gom [1-9]\d* kiểu chồng mảnh mỏng, " + ("0" if huong == "mot_chieu" else "[1-9]"))
+                    self.assertIn("khối x1" if lap == "7000" else "khối x2", r.stderr)
+                    self.assertNotIn("không qua kiểm tra", r.stderr)
+                    kq = json.loads(ra.read_text(encoding="utf-8"))
                     self.assertEqual(kiem_tra(d, kq)["errors"], [])
                     self.assertGreater(kq["density"], 0.6)
 

@@ -36,14 +36,21 @@ std::vector<int> pair_pool_mode(const Pairing& pr, int n_sets, int mode, uint64_
 // Replaces composite items by their parts (original types, exact relative poses).
 std::vector<Item> expand_pairs(const Pairing& pr, const std::vector<Item>& items);
 
-// Gom mảnh nhỏ mà dài (cạp cong, nẹp thẳng), kể cả khác cỡ, thành các chồng lồng khít để xếp như một mảnh lớn.
+// Gom mảnh dài mà mỏng (cạp cong, nẹp, viền, mảnh hình nêm), kể cả khác cỡ, thành các chồng lồng khít để xếp như một mảnh lớn.
 struct StackOpts {
-  double big = 0.12;    // chỉ gom mảnh nhỏ hơn chừng này lần mảnh lớn nhất
-  double fit = 0.75;    // mảnh thêm vào phải lấp ít nhất chừng này phần chỗ nó chiếm
-  double post = 4;      // hoặc mảnh cao hơn chừng này lần rộng
+  double big = 0.35;    // gom mảnh nhỏ hơn chừng này lần mảnh lớn nhất,
+  double post = 4;      // và thanh đứng cao hơn chừng này lần rộng (không nằm vừa hàng nào)
+  double slim = 5;      // chỉ gom mảnh có bình phương cạnh dài từ chừng này lần diện tích
   double least = 100;   // cạnh dài từ chừng này (mm)
-  double wide = 250;    // chồng theo chiều dài vải rộng tối đa chừng này (mm)
-  double high = 150;    // chồng theo khổ vải cao tối đa chừng này (mm)
+  double fit = 0.75;    // hai mảnh cạnh nhau trong chồng phải lấp ít nhất chừng này phần chỗ chúng chiếm
+  double even = 0.88;   // mảnh ngắn hơn chừng này lần mảnh dài nhất của chồng thì để sang chồng khác
+  double wide = 250;    // chồng theo chiều dài vải rộng khoảng chừng này (mm)
+  double high = 110;    // chồng theo khổ vải cao khoảng chừng này (mm), cỡ một hàng mảnh lớn
 };
 // Thêm các chồng vào `pr` (chỉ dùng khi mọi mảnh bị khóa góc 0) và trả về danh sách mảnh cho số lượng `cnt`.
 std::vector<int> stack_pool(Pairing& pr, const std::vector<int>& cnt, const PrepParams& pp, const StackOpts& so);
+
+// Ghép hai mảnh đứng cạnh nhau, khấc cài vào nhau nên hai khung bao gối lên nhau, thành một mảnh: luyện kim hàng chỉ nối đuôi các
+// khung nên không tự làm được. Chỉ xét mảnh lẻ to từ `least` lần mảnh lớn nhất, cặp dài tối đa `widest` mm, phần gối lên nhau lợi hơn
+// `gain` lần diện tích hai mảnh. Thêm các cặp vào `pr`, trả về danh sách mảnh mới (chỉ dùng khi mọi mảnh bị khóa góc 0).
+std::vector<int> side_pairs(Pairing& pr, const std::vector<int>& pool, const PrepParams& pp, double least, double gain = 0.05, double widest = 600);

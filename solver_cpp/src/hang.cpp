@@ -20,15 +20,20 @@ constexpr double kMargin = 0.002;  // chừa ở hai mép khổ vì tọa độ 
 
 double env(const char* n, double d) { return std::getenv(n) ? std::atof(std::getenv(n)) : d; }
 const double kPad = env("SA_PAD", 0.5);
-const double kSwap = env("SA_SWAP", 0.60), kMove = env("SA_MOVE", 0.02), kGapMove = env("SA_SLACK", 0.27), kIn = env("SA_IN", 0.09);
-const double kT0 = env("SA_T0", 8.0), kT1 = env("SA_T1", 0.25), kHot = env("SA_HOT", 0.4), kShrink = env("SA_SHRINK", 0.005);
-const double kLevel = env("SA_LEVEL", 0.12), kOver = env("SA_OVER", 0.0), kL0 = env("SA_L0", 0.70), kCoop = env("SA_COOP", 1), kTight = env("SA_TIGHT", 1);
+const double kSwap = env("SA_SWAP", 0.60), kMove = env("SA_MOVE", 0.02), kGapMove = env("SA_SLACK", 0.288), kIn = env("SA_IN", 0.09);
+const double kT0 = env("SA_T0", 8.0), kT1 = env("SA_T1", 0.25), kShrink = env("SA_SHRINK", 0.005);
+// Mỗi mức luyện dài kLev0 phần thời gian, nhiệt đầu mức kHeat0; hỏng thì dài và nóng dần (tới kLev1, kHeat1), được thì co lại. Mảnh nhiều mà
+// giờ ít thì cần mức ngắn và nguội, mảnh ít thì ngược lại. Đo riêng bước luyện cả đơn trong một lượt (8 luồng, 12 giây), so với để cố định
+// 0,12 và 0,4: đơn trên 230 mảnh ngắn hơn 2..4%, đơn ít mảnh ngang nhau.
+const double kLev0 = env("SA_MUC0", 0.015), kLev1 = env("SA_MUC1", 0.2), kLevUp = env("SA_MUCUP", 1.5), kLevDown = env("SA_MUCDOWN", 0.7);
+const double kHeat0 = env("SA_NONG0", 0.1), kHeat1 = env("SA_NONG1", 0.4), kHeatUp = env("SA_NONGUP", 1.25), kHeatDown = env("SA_NONGDOWN", 0.8);
+const double kOver = env("SA_OVER", 0.0), kL0 = env("SA_L0", 0.70), kCoop = env("SA_COOP", 1), kTight = env("SA_TIGHT", 1);
 const double kEarly = env("SA_EARLY", 1.0), kEarly0 = env("SA_EARLY0", 1.0);
 const double kSegment = env("SA_SEG", 0.1);
 const double kFlip = env("SA_FLIP", 0.20);
 const double kSlide = env("SA_SLIDE", 0.5), kPart = env("SA_PART", 0.5);
 const double kQuarter = env("SA_QUARTER", 0.4), kQuarterArea = env("SA_QAREA", 0.3), kQuarterLong = env("SA_QLONG", 1.6), kQuarterMost = env("SA_QMOST", 2.0);
-const double kDown = env("SA_DOWN", 0.5), kCutMin = env("SA_CUTMIN", 0.0008), kHotFail = env("SA_HOTF", 0.15);
+const double kDown = env("SA_DOWN", 0.5), kCutMin = env("SA_CUTMIN", 0.0008);
 const double kHigh = env("SA_HIGH", 6.0), kMax = env("SA_MAX", 0.3);
 
 double left_s(const Deadline& dl) {
@@ -56,7 +61,6 @@ struct Table {
   std::vector<float> w, y0, y1;        // bề rộng kể cả khe, đáy và đỉnh khung
   std::vector<int16_t> flat;           // độ cao tính bằng 1/16 mm, các cặp nối tiếp nhau
   std::vector<const int16_t*> mid;     // ô giữa của cặp (a, b)
-  std::vector<float> most;             // độ cao lớn nhất của cặp (a, b)
 
   // Độ cao của b khi thả lên a, pair = a * n + b. dc: tâm khung b trừ tâm khung a; |dc| phải nhỏ hơn tổng hai nửa bề rộng.
   float height(size_t pair, float dc) const {
@@ -91,7 +95,6 @@ struct Table {
         }
       }
       int16_t* to = const_cast<int16_t*>(mid[static_cast<size_t>(a) * n + b]) - R;
-      most[static_cast<size_t>(a) * n + b] = *std::max_element(u.begin(), u.end()) + 0.0625f;
       for (size_t c = 0; c < u.size(); ++c) to[c] = static_cast<int16_t>(std::ceil(std::clamp(u[c] * 16.0f, -32000.0f, 32000.0f)));
     }
   }
@@ -224,7 +227,8 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
       for (int q = 0; q < 2; ++q)
         if (may(p, q) && p.axis[q].box.x1 - p.axis[q].box.x0 > p.axis[r].box.x1 - p.axis[r].box.x0) r = q;
     const Box b = p.axis[r].box;
-    if (p.circle || (t < ro.stacks && ((p.area < least - 1e-9 && !slim(t)) || b.y1 - b.y0 > ro.tall * (b.x1 - b.x0)))) {
+    const double high = b.y1 - b.y0;
+    if (p.circle || (t < ro.stacks ? (p.area < least - 1e-9 && !slim(t)) || high > ro.tall * (b.x1 - b.x0) : high > ro.stack_high)) {
       S.rest.push_back(t);
       continue;
     }
@@ -279,7 +283,6 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
       cells += 2 * T.reach(a, b) + 1;
     }
   T.flat.resize(cells);
-  T.most.resize(at.size());
   for (size_t k : at) T.mid.push_back(T.flat.data() + k);
 }
 
@@ -462,9 +465,14 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
     }
     const float was = row.top;
     const double most = r > a && r > b ? room : 3 * room;  // tổng độ đội lên của hàng quá mức này thì bỏ dở
+    const bool still = old && !moved;  // hàng đứng yên: chỉ xét các mảnh nằm trong khoảng ô bị ảnh hưởng
+    const int lo_cell = !still ? 0 : near[0] ? __builtin_ctzll(near[0]) : 64 + __builtin_ctzll(near[1]);
+    const int hi_cell = !still ? 127 : near[1] ? 127 - __builtin_clzll(near[1]) : 63 - __builtin_clzll(near[0]);
     std::memset(from_.data(), 0, sizeof(int) * static_cast<size_t>(r));  // mảnh đầu tiên của mỗi hàng dưới còn có thể giao với mảnh đang xét
     for (int k = 0; k < row.n; ++k) {
       Piece& p = row.p[k];
+      if (p.c1 < lo_cell) continue;
+      if (p.c0 > hi_cell) break;
       bool kept = old && k < old->n;
       if (kept && moved) {
         const Piece& q = old->p[k];
@@ -489,8 +497,7 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
         for (; j < below.n; ++j) {
           const Piece& s = below.p[j];
           if (s.x - s.h >= x1) break;
-          const size_t pair = static_cast<size_t>(s.t) * T_.n + p.t;
-          if (s.y + T_.most[pair] > y) y = std::max(y, s.y + T_.height(pair, p.x - s.x));
+          y = std::max(y, s.y + T_.height(static_cast<size_t>(s.t) * T_.n + p.t, p.x - s.x));
         }
       }
       if (kept && y == p.y) continue;
@@ -675,7 +682,7 @@ bool Annealer::judge(Stack& cur, int a, int b, double temp, int i, int j) {
   if (a != b) lay_x(rb, &cur.rows[b]);
   const double worse = temp * minus_log(rng_);  // chấp nhận tăng tới chừng này
   const double room = 0.5 * L_ * (kEarly * worse + kEarly0);
-  if (i >= 0 && (hopeless(cur, a, ra, i, room) || (j >= 0 && hopeless(cur, b, rb, j, room)))) {
+  if (i >= 0 && (hopeless(cur, a, ra, i, room) || (j >= 0 && hopeless(cur, b, a == b ? ra : rb, j, room)))) {
     ++evals;
     return false;
   }
@@ -792,6 +799,8 @@ bool Annealer::step(Stack& cur, double temp) {
     if (A.p[i].t == A.p[j].t) return false;
     ra = A;
     std::swap(ra.p[i].t, ra.p[j].t);
+    at = i;
+    to = j;
   } else if (u < kSwap + kIn + kGapMove) {  // chuyển chỗ hở: dời một mảnh, hoặc dời cả đoạn giữa hai chỗ hở
     ra = A;
     const int c = static_cast<int>(rng_.below(ra.n + 1));
@@ -878,14 +887,14 @@ void Annealer::run(Deadline dl) {
     cur = fill(up_ ? sh_.total / (kL0 * L_) : std::max(sh_.widest + 1.0, sh_.total / (kL0 * W_)));
   }
   const double span = left_s(dl);
-  double hot = 1.0;
+  double hot = 1.0, lev = kLev0, heat = kHeat0;
   int n_fill = 0, n_keep = 0, n_adopt = 0;
   double cut = kShrink;  // phần rút ngắn của lượt tới: hỏng thì nhắm gần hơn, được thì nới lại
   int fails = 0;
   while (left_s(dl) > 0) {
     // Một lượt luyện kim ở chiều dài L; đạt "vừa khổ" thì dừng sớm và rút ngắn.
     Stack best = cur;
-    const double secs = std::max(0.15, kLevel * span), t_end = left_s(dl) - secs;
+    const double secs = std::max(0.05, lev * (0.75 + 0.5 * rng_.uni()) * span), t_end = left_s(dl) - secs;
     double temp = kT0 * hot;
     bool fit = cur.over <= kOver, other = false;
     for (long long it = 0; !fit; ++it) {
@@ -917,7 +926,9 @@ void Annealer::run(Deadline dl) {
         continue;
       }
       cut = std::max(kCutMin, cut * kDown);
-      hot = fails % 3 == 0 ? 1.0 : kHotFail;
+      lev = std::min(kLev1, lev * kLevUp);
+      heat = std::min(kHeat1, heat * kHeatUp);
+      hot = fails % 3 == 0 ? 1.0 : heat;
       if (!resize(cur, from * (1.0 - cut))) {
         cur = fill(from * (1.0 - cut));
         hot = 1.0;
@@ -925,6 +936,8 @@ void Annealer::run(Deadline dl) {
       continue;
     }
     if (fit) cut = std::min(kShrink, cut * 1.5);
+    lev = std::max(kLev0, lev * kLevDown);
+    heat = std::max(kHeat0, heat * kHeatDown);
     fails = 0;
     if (fit) {
       tighten(cur);
@@ -939,7 +952,7 @@ void Annealer::run(Deadline dl) {
       ++n_adopt;
     }
     const double L = good_len * (1.0 - cut * (kCoop > 0 ? 0.6 + 0.8 * rng_.uni() : 1.0));
-    hot = kHot;
+    hot = heat;
     if (resize(cur, L)) {
       ++n_keep;
     } else {
