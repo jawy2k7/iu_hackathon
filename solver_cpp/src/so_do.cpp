@@ -300,16 +300,10 @@ struct RowInput {
   }
 };
 
-// Các luồng cùng một nhóm xếp hàng: chung bản chèn mảnh nhỏ tốt nhất, rồi chung bản ép tốt nhất (còn mảnh ghép, đã tách).
-struct RowTeam {
-  FillShared fill;
-  TileShared grouped, single;
-};
-
 // Xếp thẳng số mảnh cnt theo hàng: mảnh lớn xếp hàng bằng luyện kim (hang.hpp), rồi đặt mảnh nhỏ vào chỗ trống và
 // ép ngắn. Rỗng nếu đơn không có mảnh nằm ngang.
 std::vector<Item> pack_rows(const Instance& inst, const Pairing* pr, const SearchParams& P, uint64_t seed, const RowInput& in,
-                            Deadline dl, double part, RowShared* sh, double* len, RowTeam* team = nullptr) {
+                            Deadline dl, double part, RowShared* sh, double* len) {
   const RowStack R = stack_rows(inst, in.pool, seed, after(part * left_s(dl)), in.ro, sh);
   Layout L(inst, 2 * inst.L);
   if (R.items.empty()) return {};
@@ -332,11 +326,11 @@ std::vector<Item> pack_rows(const Instance& inst, const Pairing* pr, const Searc
     Searcher G(pr->inst, Pg, seed + 13, after(0.45 * left_s(dl)));
     Layout LP(pr->inst, L.strip);
     LP.rebuild(L.items, L.strip);
-    G.complete_strip(LP, paired(*pr, left, 0), fill, team ? &team->fill : nullptr, team ? &team->grouped : nullptr);
+    G.complete_strip(LP, paired(*pr, left, 0), fill);
     L.rebuild(expand_pairs(*pr, LP.items), LP.strip);
-    if (S.separate(L)) S.continue_strip(L, team ? &team->single : nullptr);
+    if (S.separate(L)) S.continue_strip(L);
   } else {
-    S.complete_strip(L, R.rest, fill, team ? &team->fill : nullptr, team ? &team->single : nullptr);
+    S.complete_strip(L, R.rest, fill);
   }
   if (L.n_pairs() > 0) return {};
   *len = L.max_x() + kEdge;
@@ -378,13 +372,13 @@ struct Start {
 
 // Khối tuần hoàn của plan rồi lặp lại và nối phần dư thành bản vẽ đầy đủ.
 Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint64_t seed, const Plan& pl, Deadline dl,
-                  double rows = 0.0, const RowInput* in = nullptr, RowShared* sh = nullptr, RowTeam* team = nullptr) {  // rows > 0: xếp theo hàng, luyện kim dùng phần thời gian này
+                  double rows = 0.0, const RowInput* in = nullptr, RowShared* sh = nullptr) {  // rows > 0: xếp theo hàng, luyện kim dùng phần thời gian này
   const Instance& inst = o.inst;
   Start st;
   st.copies = pl.copies;
   const uint64_t variant = seed % 3;
   if (pl.copies <= 1) {
-    if (rows > 0) st.items = pack_rows(inst, pr, P, seed, *in, dl, rows, sh, &st.len, team);
+    if (rows > 0) st.items = pack_rows(inst, pr, P, seed, *in, dl, rows, sh, &st.len);
     if (st.items.empty()) st.items = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl, variant, &st.len);
     return st;
   }
@@ -747,7 +741,6 @@ struct Opts {
   double hang_part = -1;  // phần thời gian dựng dành cho luyện kim hàng (< 0: tự chọn)
   double hang_small = 0.08;  // tu_do: mảnh nhỏ chiếm hơn chừng này phần diện tích thì chỉ nửa số luồng dựng theo hàng
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
-  int team = 0;           // 1: các luồng cùng nhóm chung sức ở bước chèn mảnh nhỏ
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
   int upright = -1;       // tu_do: 1 dựng đứng mọi mảnh lớn khi xếp hàng, 0 không, < 0 luyện thử cả hai
   double try_part = 0.04; // phần thời gian luyện thử mỗi cách
@@ -976,11 +969,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   // Các luồng xếp hàng chia thành vài nhóm, mỗi nhóm hợp tác trong một bản và để lại phần mảnh nhỏ khác nhau.
   const int groups = std::max(1, std::min(a.row_groups, threads));
   std::vector<std::shared_ptr<RowShared>> shared;
-  std::vector<std::shared_ptr<RowTeam>> teams;
   std::vector<RowInput> row_in;
   for (int g = 0; g < groups; ++g) {
     shared.push_back(g == 0 && head ? head : share_rows());
-    teams.push_back(std::make_shared<RowTeam>());
     RowOpts mine = ro;
     if (g % 2) mine.rest *= 0.4;
     row_in.emplace_back(inst, block_pool, left_pool, mine, gom.n_orig);
@@ -1016,7 +1007,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     auto by_rows = [&](Deadline d) {
       const int g = k % groups;
       const bool pairs = a.stack > 0 && (a.stack > 1 || k % 2 == 0) && !tied;
-      return build_start(o, pairs ? &pr : nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, row_part, &row_in[g], shared[g].get(), a.team ? teams[g].get() : nullptr);
+      return build_start(o, pairs ? &pr : nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, row_part, &row_in[g], shared[g].get());
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 < a.pairs && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
@@ -1169,7 +1160,6 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--hang-nho") a.hang_small = std::atof(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-nhom") a.row_groups = std::atoi(val());
-    else if (k == "--chen-nhom") a.team = std::atoi(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
     else if (k == "--hang-dung") a.upright = std::atoi(val()), a.ro.upright = a.upright > 0;
     else if (k == "--hang-thu") a.try_part = std::atof(val());
