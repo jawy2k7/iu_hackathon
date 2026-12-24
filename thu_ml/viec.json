@@ -1,4 +1,3 @@
 {"lenh": [
-  ["kh60_cc", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh60.json --ra {ra}"],
-  ["kh60_xg", "python3 thu_ml/do_ke_hoach.py {t}/xuong --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh60.json --ra {ra}"]
+  ["kh300_cc", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh300.json --ra {ra}"]
 ]}
