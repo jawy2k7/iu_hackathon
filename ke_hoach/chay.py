@@ -38,7 +38,6 @@ from src.so_do import giai, kiem_tra
 
 Vec = tuple[int, ...]
 CHIA = "4"
-CO_LOI = "--hang 1 --hang-lon 0.12 --hang-phan 0.5"  # lõi luôn thử dựng theo hàng; đo trên benchmarks/don_xuong ngày 23/12/2026
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
 TOI_THIEU = 3.0      # giây ít nhất cho một lần xếp
 KHOI_DAI = 2600.0    # khối một cỡ dài hơn mức này thì để bước xếp liền lo
@@ -651,7 +650,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
         d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
         moi = cu.with_suffix(f".{seed}.{tiep}")
-        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "" if cd["huong"] == "tu_do" else CO_LOI).split()]  # KH_CO: đổi cờ của lõi khi đo thử
+        them = ["--save-best", str(moi), *os.environ.get("KH_CO", "").split()]  # KH_CO: thêm cờ cho lõi khi đo thử
         if cd["huong"] == "tu_do" and tiep and giay * max(1, int(luong * phan)) >= float(os.environ.get("KH_TD", "1e9")):
             them += ["--td-nfp", "1", "--win", "0.7"]  # chỉ đáng khi lượt ép đủ dài
 

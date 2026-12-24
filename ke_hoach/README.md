@@ -86,8 +86,8 @@ Chạy lại 1.027 đơn cũ, 60 giây mỗi đơn, để canh không hỏng gì
 −2,33%, rẻ hơn ở 483 đơn, đắt hơn ở 26 đơn. Có 1 đơn không ra kế hoạch, ở cả bản cũ lẫn bản này.
 
 Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng. Bộ đơn và script đo do cùng một công cụ AI viết ra.
-Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_CO=""` (để lõi
-tự chọn cách dựng).
+Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_CO="..."` (thêm
+cờ cho lõi khi đo thử; mặc định để lõi tự chọn cách dựng).
 
 ## Giới hạn cần nói thật
 - Cỡ phóng từ một rập chỉ là ước lượng. Có rập từng cỡ thì tải file DXF, hoặc JSON `{"sizes": [{"size", "pieces"}]}`.

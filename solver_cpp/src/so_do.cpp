@@ -894,11 +894,6 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     for (PieceType& t : inst.types)
       if (!t.circle && t.fit_axis[0] && t.fit_axis[2] && t.rot_w[1] + t.rot_w[3] < a.rot_min) t.fit_axis[1] = t.fit_axis[3] = false;
 
-  // Mảnh ghép: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định.
-  Pairing pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo || (hang && a.stack > 0),
-                                std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
-  log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
-
   // Mảnh mỏng (cạp, nẹp, viền) rải từng cái thì chiếm hết chỗ của hàng hoặc dồn thành đám lỏng ở cuối vải: gom thành chồng lồng khít.
   // Mảnh có khấc thì ghép từng đôi cài vào nhau. Chồng và cặp là các loại mới đứng sau các loại của đơn, cứng tới trước bước ép cuối.
   const std::vector<int> block = counts_of(o, row_plans.empty() ? o.sets : row_plans[0].block);
@@ -917,10 +912,16 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     block_pool = side_pairs(gom, block_pool, PrepParams{}, ro.big);
   }
   const bool tied = !gom.parts.empty();
+  Pairing pr;
+  pr.n_orig = gom.n_orig;
   if (tied) {
     inst = gom.inst;
     log("gom %zu kiểu chồng mảnh mỏng, %zu kiểu cặp mảnh có khấc", stacks, gom.parts.size() - stacks);
+  } else {  // mảnh ghép để chèn hoặc dựng khối: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định
+    pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo || (hang && a.stack > 0),
+                    std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
   }
+  log("%d loại mảnh, %zu mảnh ghép, %d luồng", gom.n_orig, pr.parts.size(), threads);
 
   if (a.probe_rows > 0) {  // in: luồng, chiều dài, độ phủ nếu mọi mảnh còn lại lọt vào chỗ trống, độ phủ của các mảnh đã xếp, số phép thử
     std::mutex mx;
@@ -942,9 +943,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (a.nfp && (o.dir != Dir::TuDo || free_nfp)) {
     const bool root = a.root >= 0 ? a.root > 0 : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo || free_nfp);
     attach_nfp(inst, root);
-    attach_nfp(pr.inst, root);
+    if (!tied) attach_nfp(pr.inst, root);
   }
-  if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + check_nfp(pr.inst, a.check_nfp, a.seed + 1) ? 1 : 0;
+  if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + (tied ? 0 : check_nfp(pr.inst, a.check_nfp, a.seed + 1)) ? 1 : 0;
 
   // Bước 1: các luồng dựng bản vẽ ban đầu theo những cách chia đơn khác nhau.
   std::vector<Plan> plans = make_plans(o, a.target);
