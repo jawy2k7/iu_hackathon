@@ -1,44 +1,62 @@
 [
  {
-  "ten": "v_mc",
+  "ten": "s_btc_mc",
   "tap": "val",
+  "ho": "btc",
   "che_do": "mot_chieu",
   "giay": 60,
   "cau_hinh": {
-   "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "adm": "adm/solver_cpp/bin/nest --hang-het 1 --hang-lon 0.12",
+   "giac": "giac/solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "v_td",
+  "ten": "s_btc_td",
   "tap": "val",
+  "ho": "btc",
   "che_do": "tu_do",
   "giay": 60,
   "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
    "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "giac": "giac/solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "v10_mc",
+  "ten": "s_cc_mc",
   "tap": "val",
+  "ho": "co_cau",
   "che_do": "mot_chieu",
-  "giay": 600,
-  "buoc": 3,
+  "giay": 60,
+  "tu": 2,
+  "buoc": 5,
   "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
    "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "giac": "giac/solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "v10_td",
+  "ten": "s_cc_td",
   "tap": "val",
+  "ho": "co_cau",
   "che_do": "tu_do",
-  "giay": 600,
-  "buoc": 3,
+  "giay": 60,
+  "tu": 2,
+  "buoc": 5,
   "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
    "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "giac": "giac/solver_cpp/bin/nest"
   }
  }
 ]
