@@ -39,6 +39,7 @@ from src.so_do import giai, kiem_tra
 
 Vec = tuple[int, ...]
 CHIA = "4"
+NOI = float(os.environ.get("KH_NOI", 1.012))  # sơ đồ dài quá bàn chừng này trở xuống thì ép thêm một lượt trước khi bỏ
 LOC = os.environ.get("KH_LOC") == "1"  # đo thử: mô hình đường thẳng cũng chỉ khớp theo các sơ đồ dài
 ML_LAC = float(os.environ.get("KH_ML_LAC", 0.5))  # sơ đồ chưa đo được đoán ngắn hơn chừng này lần độ lệch của mô hình, để vòng lặp chịu thử cái mới
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
@@ -347,7 +348,7 @@ class Lap:
         def lam(v: Vec) -> dict[str, Any] | None:
             nang = min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"])))
             k = self.xep(v, giay * nang, 0.5, 1)
-            if k and self.D < k["length"] <= 1.012 * self.D:
+            if k and self.D < k["length"] <= NOI * self.D:
                 k2 = self.xep(v, 2 * giay * nang, 0.5, 2, tiep=True)
                 k = k2 if k2 and k2["length"] < k["length"] else k
             return k
