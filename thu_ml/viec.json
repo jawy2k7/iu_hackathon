@@ -1,4 +1,4 @@
 {"lenh": [
-  ["kh60_cc", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh60.json --ra {ra}"],
-  ["kh60_xg", "python3 thu_ml/do_ke_hoach.py {t}/xuong --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh60.json --ra {ra}"]
+  ["moi_cc", "python3 thu_ml/sinh_mau2.py {t}/co_cau --tap train --manh {manh}/20 --moi-don 24 --het-gio 1000 --ra {ra}"],
+  ["moi_xg", "python3 thu_ml/sinh_mau2.py {t}/xuong --tap train --manh {manh}/20 --moi-don 24 --het-gio 1000 --ra {ra}"]
 ]}
