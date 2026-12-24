@@ -133,7 +133,7 @@ class Searcher {
   bool separate(Layout& L);
   // Ép một đoạn của bản vẽ thẳng: `fix[i]` = 0 mảnh trong đoạn (được dời), 1 mảnh cố định bên trái, 2 mảnh bên
   // phải (dồn sang trái nguyên khối). T là bản vẽ con hợp lệ; trả về số mm rút được, T giữ bố cục mới.
-  double shrink_window(Layout& T, const std::vector<char>& fix, double step, double min_step, int max_fails);
+  double shrink_window(Layout& T, const std::vector<char>& fix, double step, double min_step, int max_fails, double need = 1e300);
   const SearchStats& stats() const { return st_; }
 
  private:

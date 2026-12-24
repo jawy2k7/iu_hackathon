@@ -21,7 +21,7 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
     std::vector<char> fix, side(1);
     std::vector<Item> sub, snap;
     std::vector<int> ver;
-    double x_lo = 0, x_hi = 0;
+    double x_lo = 0, x_hi = 0, need = 1e300;  // need: số mm còn thiếu để vừa đích
     {  // chọn đoạn, tránh đoạn luồng khác đang giữ nếu được
       std::lock_guard<std::mutex> lk(M.m);
       const size_t n = M.items.size();
@@ -92,11 +92,12 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
         ++M.busy[i];
       }
       ++M.tries;
+      if (M.goal > 0) need = M.strip - M.goal;
     }
     Searcher S(inst, Q, seed + 7919ULL * ++round, dl);
     Layout T(inst, x_hi - x_lo);
     T.rebuild(sub, x_hi - x_lo);
-    const double gain = T.n_pairs() == 0 ? S.shrink_window(T, fix, 4.0 * min_step, min_step, 1) : 0.0;
+    const double gain = T.n_pairs() == 0 ? S.shrink_window(T, fix, 4.0 * min_step, min_step, 1, need) : 0.0;
     {
       std::lock_guard<std::mutex> lk(M.m);
       for (int i : id) --M.busy[i];

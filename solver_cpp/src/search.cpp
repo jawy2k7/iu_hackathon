@@ -618,7 +618,7 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
   return T.strip <= goal && T.n_pairs() == 0;
 }
 
-double Searcher::shrink_window(Layout& T, const std::vector<char>& fix, double step, double min_step, int max_fails) {
+double Searcher::shrink_window(Layout& T, const std::vector<char>& fix, double step, double min_step, int max_fails, double need) {
   double gained = 0;
   int fails = 0;
   const double max_step = 2.0 * step;
@@ -634,7 +634,7 @@ double Searcher::shrink_window(Layout& T, const std::vector<char>& fix, double s
     }
     return false;
   };
-  while (!dl_.expired() && fails < max_fails) {
+  while (!dl_.expired() && fails < max_fails && gained < need) {
     const std::vector<Item> saved = T.items;
     const double strip = T.strip;
     if (blocked(step)) {
