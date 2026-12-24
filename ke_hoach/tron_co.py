@@ -215,6 +215,12 @@ class BoChon:
     def chon_chia(self, nest: str, mh: MoHinhDai, that: Mapping[Vec, float], cam: set[Vec], giay: float, K: int | None = None,
                   lac_quan: float = 0.0, gia_cat: float | None = None) -> KeHoach | None:
         """Như `chon` nhưng tìm theo véc-tơ số lớp bằng `nest chia`: lõi trả vài kế hoạch, ở đây tính tiền lại và chọn."""
+        ds = self.cac_cach_chia(nest, mh, that, cam, giay, K, lac_quan, gia_cat)
+        return ds[0][1] if ds else None
+
+    def cac_cach_chia(self, nest: str, mh: MoHinhDai, that: Mapping[Vec, float], cam: set[Vec], giay: float, K: int | None = None,
+                      lac_quan: float = 0.0, gia_cat: float | None = None) -> list[tuple[float, KeHoach]]:
+        """Mọi kế hoạch hợp lệ `nest chia` trả về (nhiều nhất 20), kèm tiền, rẻ nhất đứng đầu."""
         K = min(K or self.cd["max_lan_cat"], self.cd["max_lan_cat"])
         gia = self.gia_cat if gia_cat is None else gia_cat
         vao = {"Q": self.Q, "tren": self.tren, "a": mh.a * (1 - lac_quan), "b": [x * (1 - lac_quan) for x in mh.b],
@@ -230,7 +236,7 @@ class BoChon:
                 ds = json.loads(f_ra.read_text(encoding="utf-8"))["ke_hoach"]
         except (OSError, subprocess.SubprocessError, ValueError) as e:  # lõi hỏng thì còn CP-SAT hoặc kế hoạch cũ
             print(f"nest chia hỏng: {e}", file=sys.stderr, flush=True)
-            return None
+            return []
         dai = lambda v: that[v] if v in that else mh(v) * (1 - lac_quan)  # noqa: E731
         ra: list[tuple[float, KeHoach]] = []
         for x in ds:
@@ -239,7 +245,7 @@ class BoChon:
             so = self.so_lan(kh)
             if so is not None and so <= K and all(q <= c <= t for q, c, t in zip(self.Q, cat, self.tren)):
                 ra.append((sum(p * (dai(v) + self.e) for v, p in kh) + gia * so, kh))
-        return min(ra, key=lambda x: x[0])[1] if ra else None
+        return sorted(ra, key=lambda x: x[0])
 
     def chon_cot(self, cot: Mapping[Vec, float], giay: float, K: int | None = None,
                  goi_y: KeHoach | None = None) -> KeHoach | None:
