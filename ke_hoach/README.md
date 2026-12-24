@@ -97,8 +97,13 @@ So với `giac-so-do` bản `bbb220d` (24/12, 1:27) trên các đơn val đọc 
 của `giac`: chi phí bản này −3,1% ± 0,3 khi chạy 60 giây và −4,4% ± 0,3 khi chạy 300 giây (`giac` trung bình 67 giây).
 Đơn có lớp tối thiểu, lớp chẵn hoặc cho cắt dư không đưa vào phép so này vì `giac` không có các lựa chọn đó.
 
-42 lượt trên 14 bộ đề ESICUP (mỗi bộ 3 lượt, đề công khai, không do công cụ AI tạo), cùng bản `bbb220d`: khít hơn 30, kém 9, bằng 3,
-trung bình +0,58 điểm độ phủ.
+So lại với bản `ff9a3c2` (24/12, 12:53), 75 đơn val, mỗi công cụ 2 luồng: bản này ra kế hoạch 75/75, `giac` 66/75 ở mỗi cấu hình
+(các đơn còn lại hết giờ). Trên 68 đơn `giac` giải được bằng ít nhất một cấu hình, lấy cấu hình tốt hơn: chi phí −3,1% ± 0,3 khi chạy 60 giây
+(rẻ hơn 63 đơn, đắt hơn 4) và −4,3% ± 0,3 khi chạy 300 giây (rẻ hơn 65, đắt hơn 2). Thua nhiều nhất 3,7% ở một đơn vải lót túi 35 m
+(`cc_000263`): vòng chọn kế hoạch dừng sớm nên bỏ sót tỷ lệ cỡ tốt hơn.
+
+14 trường hợp từ đề ESICUP (đề công khai, không do công cụ AI tạo), mỗi trường hợp 3 lượt, 60 giây, so với `ff9a3c2`: khít hơn 27 lượt, kém 9,
+bằng 6, trung bình +0,45 ± 0,12 điểm độ phủ. Kém ở `swim` một chiều (−0,37) và `trousers` hai chiều (−0,33). So với `bbb220d`: 30, 9, 3, +0,58.
 Bài gốc cuộc thi (đếm số bộ trên tấm 6 × 1,5 m, 160 đề): bản của jawy2k7 trên `main` 2.955 bộ, ghép thêm lõi này 2.951 bộ (hơn 3 đề,
 kém 7, bằng 150). Bài đó nên giữ bản trên `main`.
 
