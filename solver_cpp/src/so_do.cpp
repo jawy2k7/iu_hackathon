@@ -736,6 +736,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     if (t.fit_angles.empty()) throw std::runtime_error("mảnh " + t.id + " không vừa khổ vải ở hướng cho phép");
   if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
   RowOpts ro = a.ro;
+  ro.max_table = 0.15 * a.time;
   ro.flip = o.dir == Dir::TuDo || o.dir == Dir::Manh180;
   // Xếp theo hàng cần hàng dài nhiều mảnh: xếp thẳng cả đơn, chỉ lặp khối (dài gấp đôi) khi đơn rất dài.
   const double est_len = total / (0.8 * inst.W);

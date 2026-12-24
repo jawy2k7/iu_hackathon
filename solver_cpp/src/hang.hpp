@@ -29,6 +29,7 @@ struct RowOpts {
   int look = 3;       // mỗi mảnh xét chừng này hàng phía dưới
   double rest = 1.0;  // các mảnh để chèn sau chiếm tối đa chừng này phần diện tích; nhiều hơn thì cho cả mảnh nhỏ hơn vào
   double slim = 9.0;  // mảnh có cạnh dài từ chừng này lần cạnh dài nhất cũng vào luyện kim, dù diện tích nhỏ
+  double max_table = 1e18;  // giây tối đa để lấy hình các mảnh; quá mức này thì bỏ cách xếp theo hàng
   double tall = 2.0;  // mảnh cao hơn chừng này lần rộng cũng để chèn sau
 };
 

@@ -154,6 +154,7 @@ struct RowShared {
   std::vector<int> pool, rest;  // khuôn của từng mảnh vào luyện kim; loại của từng mảnh để lại
   double total = 0, widest = 0;
   std::atomic<int> next{0}, done{0};
+  std::atomic<bool> late{false};  // lấy hình quá lâu (nhiều loại mảnh nhiều đỉnh)
   std::mutex m;
   std::atomic<double> len{1e300};
   Stack best;
@@ -954,8 +955,15 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   std::call_once(S.once, [&] { prepare(inst, types, ro, S); });
   out.rest = S.rest;
   if (S.pool.size() < 4) return {};
-  for (int a; (a = S.next.fetch_add(1)) < S.T.n; ++S.done) S.T.build(inst, a);
+  for (int a; (a = S.next.fetch_add(1)) < S.T.n; ++S.done) {
+    if (t0 - left_s(dl) > ro.max_table) S.late = true;
+    if (!S.late) S.T.build(inst, a);
+  }
   while (S.done.load() < S.T.n) std::this_thread::yield();
+  if (S.late) {
+    if (std::getenv("SASTAT")) std::fprintf(stderr, "lấy hình quá %.2f s, bỏ cách xếp theo hàng\n", ro.max_table);
+    return {};
+  }
   out.table_s = t0 - left_s(dl);
   Annealer A(inst, ro, seed, S);
   A.run(dl);
