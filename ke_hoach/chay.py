@@ -598,6 +598,24 @@ class Xuat:
         return kq
 
 
+def ban_nhanh(nest: str) -> str:
+    """Bản `nest_avx2` cạnh `nest` nếu có và CPU chạy được, không thì `nest`. Cùng mã nguồn, chỉ khác lệnh máy."""
+    n = Path(nest)
+    nhanh = n.with_name(n.name.replace("nest", "nest_avx2", 1))
+    if not nhanh.is_file() or nhanh.stat().st_mtime < n.stat().st_mtime - 3600:  # bản cũ còn sót thì bỏ
+        return nest
+    try:
+        if os.name == "nt":
+            import ctypes
+            co = bool(ctypes.windll.kernel32.IsProcessorFeaturePresent(40))  # PF_AVX2_INSTRUCTIONS_AVAILABLE
+        else:
+            chu = Path("/proc/cpuinfo").read_text(encoding="utf-8")
+            co = " avx2" in chu and " fma" in chu
+    except (OSError, AttributeError):
+        co = False
+    return str(nhanh) if co else nest
+
+
 def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     """Đọc đơn, tính đến hết giờ, ghi vào `ra`. Ném LoiDon với câu cho người dùng nếu không làm được."""
     t0 = time.monotonic()
@@ -610,6 +628,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     nest = tim_hoac_build_cpp()
     if not nest:
         raise LoiDon("Chưa có lõi xếp rập. Chạy: sh solver_cpp/build.sh")
+    nest = ban_nhanh(nest)
     Q = [s["sets"] for s in don["sizes"]]
     A = [dien_tich_bo(s["pieces"]) for s in don["sizes"]]
     W = cd["kho_mm"]

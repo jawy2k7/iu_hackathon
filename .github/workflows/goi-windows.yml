@@ -21,7 +21,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi xếp
         run: |
-          sh solver_cpp/build.sh
+          PGO=1 OUT=bin/nest.exe sh solver_cpp/build.sh
+          PGO=1 NATIVE=1 OUT=bin/nest_avx2.exe sh solver_cpp/build.sh
           ls -l solver_cpp/bin
       - name: Lấy Python độc lập và thư viện
         run: |

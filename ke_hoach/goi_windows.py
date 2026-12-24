@@ -48,6 +48,9 @@ def goi(ra: Path, python: Path) -> Path:
     shutil.copytree(GOC / "src", dich / "src", ignore=bo)
     (dich / "solver_cpp" / "bin").mkdir(parents=True)
     shutil.copy2(nest, dich / "solver_cpp" / "bin" / "nest.exe")
+    nhanh = nest.with_name("nest_avx2.exe")  # bản nhanh hơn, chỉ dùng khi CPU có AVX2 (chay.ban_nhanh)
+    if nhanh.exists():
+        shutil.copy2(nhanh, dich / "solver_cpp" / "bin" / nhanh.name)
     from ke_hoach.don import MAU, THU_MUC_MAU
     mau = dich / THU_MUC_MAU.relative_to(GOC)
     mau.mkdir(parents=True)

@@ -225,6 +225,22 @@ class TronCo(unittest.TestCase):
         self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], that={(1, 1, 2): 4900.0})))
 
 
+@unittest.skipIf(os.name == "nt", "trên Windows hỏi thẳng hệ điều hành, không đọc /proc/cpuinfo")
+class BanNhanh(unittest.TestCase):
+    """Chọn `nest_avx2`: chỉ khi có file và CPU chạy được, còn lại dùng bản thường."""
+
+    def test_chon(self) -> None:
+        from ke_hoach.chay import ban_nhanh
+        with tempfile.TemporaryDirectory() as t:
+            nest = Path(t) / "nest"
+            nest.write_bytes(b"")
+            self.assertEqual(ban_nhanh(str(nest)), str(nest))
+            nest.with_name("nest_avx2").write_bytes(b"")
+            for chu, mong in (("flags : sse2 fma avx2", "nest_avx2"), ("flags : sse2", "nest")):
+                with self.subTest(chu), mock.patch("os.name", "posix"), mock.patch.object(Path, "read_text", return_value=chu):
+                    self.assertEqual(Path(ban_nhanh(str(nest))).name, mong)
+
+
 @unittest.skipUnless(tim_hoac_build_cpp(), "cần lõi C++")
 class ChiaLop(unittest.TestCase):
     """`nest chia`: chia đơn theo véc-tơ số lớp, không cần OR-Tools."""
