@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+#include "ep_tam.hpp"
 #include "learned.hpp"
 #include "output.hpp"
 #include "pairs.hpp"
@@ -64,6 +65,11 @@ struct Args {
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
   SearchParams params;
+  bool ep_tam = false;      // --ep-tam 1: thêm bộ n+1 bằng cách ép cả tấm (ep_tam.hpp) thay cho pha toàn cục
+  double ep_phan = 0.15;    // phần thời gian tìm kiếm dành cho ép tấm
+  double ep_max = 5.0;      // chỉ ép khi bản n+1 bộ dài hơn tấm không quá chừng này %
+  std::string ep_luu, ep_doc;  // ghi / đọc bản n+1 bộ trước khi ép, để đo riêng bước ép
+  EpOpts ep;
 };
 
 struct Shared {
@@ -152,6 +158,7 @@ void usage() {
                "  --max-tilt-strict DEG  only rotate to MBR when piece tilt < DEG (e.g. 5)\n"
                "  --n-ub UB  cap upper bound at proven bound UB for early stopping\n"
                "  --floor-file F sync best set count with an external solver via file F\n"
+               "  --ep-tam 1  add one more set by pressing an over-long n+1 marker (--ep-phan 0.15 share of time, --ep-max 5 %%)\n"
                "  --config C force a configuration: base, fine, coarse, local, patient\n"
                "  --stats    print per-worker search statistics\n");
 }
@@ -200,6 +207,11 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--tile-mm") { const char* v = next(); if (!v) return false; a.tile_mm = std::max(50.0, std::atof(v)); }
     else if (s == "--tile-frac") { const char* v = next(); if (!v) return false; a.tile_frac = std::clamp(std::atof(v), 0.0, 1.0); }
     else if (s == "--time") { const char* v = next(); if (!v) return false; a.time = std::atof(v); }
+    else if (s == "--ep-tam") { const char* v = next(); if (!v) return false; a.ep_tam = std::atoi(v) > 0; }
+    else if (s == "--ep-phan") { const char* v = next(); if (!v) return false; a.ep_phan = std::clamp(std::atof(v), 0.0, 0.9); }
+    else if (s == "--ep-max") { const char* v = next(); if (!v) return false; a.ep_max = std::atof(v); }
+    else if (s == "--ep-luu") { const char* v = next(); if (!v) return false; a.ep_luu = v; }
+    else if (s == "--ep-doc") { const char* v = next(); if (!v) return false; a.ep_doc = v; a.ep_tam = true; }
     else if (s == "--threads") { const char* v = next(); if (!v) return false; a.threads = std::atoi(v); }
     else if (s == "--seed") { const char* v = next(); if (!v) return false; a.seed = std::strtoull(v, nullptr, 10); }
     else pos.push_back(s);
@@ -548,7 +560,7 @@ void log_len_for(const Instance& inst, const std::vector<Tile>& tiles, int n) {
 }
 
 std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl,
-                             Clock::time_point t0) {
+                             Clock::time_point t0, std::vector<Tile>* tiles_out = nullptr) {
   const std::vector<int> ks = tile_sizes(inst, n_ub, a.tile_mm);
   Pairing pr;
   if (a.pairs && threads >= 1) {  // capped: it runs before any tile is packed
@@ -566,6 +578,7 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
       std::fprintf(stderr, "[%6.2fs] tile k=%d%s%s: length %.1f, density %.4f\n", seconds_since(t0), t.k,
                    t.periodic ? " periodic" : "", t.paired ? " (pairs)" : "", t.len,
                    t.k * inst.set_area / (inst.W * t.len));
+  if (tiles_out) *tiles_out = best;
   int copies = 0;
   std::vector<Item> out = assemble_tiles(inst, best, &copies);
   if (!a.quiet) std::fprintf(stderr, "[%6.2fs] assembled %d periodic cop%s\n", seconds_since(t0), copies, copies == 1 ? "y" : "ies");
@@ -594,7 +607,7 @@ bool loosen_periodic(const Instance& inst, Tile& t) {
 // --khoi moi: (a) dựng vài giá trị k bằng lõi so-do, mọi luồng cho một khối; (b) dồn thời gian vào khối cần cho
 // n+1 bộ (lần lượt ép tiếp và dựng lại, giữ bản ngắn nhất); (c) làm khối tuần hoàn như giai đoạn B cũ.
 std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl,
-                                 Clock::time_point t0) {
+                                 Clock::time_point t0, std::vector<Tile>* tiles_out = nullptr) {
   auto con_lai = [&] { return std::chrono::duration<double>(dl.t - Clock::now()).count(); };
   auto sau = [](double s) {
     return Deadline{Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::max(0.0, s)))};
@@ -612,7 +625,7 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
   // Ít thời gian quá thì so-do không kịp dựng. Đường viền rất nhiều đỉnh thì dựng bảng NFP lâu hơn cả hạn giờ.
   size_t nhieu_dinh = 0;
   for (const PieceType& t : inst.types) nhieu_dinh = std::max(nhieu_dinh, t.search.size());
-  if (ks.empty() || con_lai() < 12.0 || nhieu_dinh > 96) return tile_phase(inst, a, n_ub, threads, dl, t0);
+  if (ks.empty() || con_lai() < 12.0 || nhieu_dinh > 96) return tile_phase(inst, a, n_ub, threads, dl, t0, tiles_out);
 
   std::vector<Tile> best;
   if (a.khoi_cu > 0) {
@@ -660,7 +673,7 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
   }
   bool co = false;
   for (const Tile& t : best) co = co || !t.items.empty();
-  if (!co) return tile_phase(inst, a, n_ub, threads, dl, t0);
+  if (!co) return tile_phase(inst, a, n_ub, threads, dl, t0, tiles_out);
 
   std::vector<int> da_ep(static_cast<size_t>(k_max) + 1, 0);
   for (int v = 0; v < a.khoi_vong && hong < 3; ++v) {
@@ -700,8 +713,59 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
   int copies = 0;
   std::vector<Item> out = assemble_tiles(inst, best, &copies);
   if (!a.quiet) std::fprintf(stderr, "[%6.2fs] assembled %d periodic cop%s\n", seconds_since(t0), copies, copies == 1 ? "y" : "ies");
+  if (tiles_out) *tiles_out = best;
   if (a.stats) log_len_for(inst, best, count_sets(inst, out));
   return out;
+}
+
+// Bản n bộ trở lên, dạng thô "số mảnh", rồi "loại góc x y" mỗi dòng.
+void save_raw(const std::string& path, const std::vector<Item>& items) {
+  std::ofstream f(path);
+  f.precision(17);
+  for (const Item& it : items) f << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+}
+std::vector<Item> load_raw(const Instance& inst, const std::string& path) {
+  std::ifstream f(path);
+  std::vector<Item> out;
+  Item it;
+  while (f >> it.type >> it.pose.th >> it.pose.x >> it.pose.y)
+    if (it.type >= 0 && it.type < static_cast<int>(inst.types.size())) out.push_back(it);
+  return out;
+}
+
+// Thêm bộ: ghép khối thành bản n+1 bộ (dài hơn tấm) rồi ép; được thì thử tiếp n+2. Không được thì giữ nguyên n.
+void press_phase(const Instance& inst, const Args& a, const std::vector<Tile>& tiles, int n_ub, int threads,
+                 Deadline dl, Shared& sh, Clock::time_point t0) {
+  try {
+    while (!dl.expired()) {
+      const int target = std::max(0, sh.best_n) + 1;
+      if (target > n_ub) return;
+      double len = 0;
+      std::vector<Item> items = a.ep_doc.empty() ? assemble_over(inst, tiles, target, &len) : load_raw(inst, a.ep_doc);
+      if (items.empty()) return;
+      if (!a.ep_luu.empty()) save_raw(a.ep_luu, items);
+      len = 0;
+      Placed g;
+      for (const Item& it : items) {
+        transform_shape(inst.types[it.type], it.pose, g);
+        len = std::max(len, g.box.x1);
+      }
+      if (!a.quiet)
+        std::fprintf(stderr, "[%6.2fs] ép tấm n=%d: dài %.1f (vượt %.2f%%)\n", seconds_since(t0), count_sets(inst, items),
+                     len, 100 * (len / inst.L - 1));
+      if (a.ep_doc.empty() && len > inst.L * (1 + a.ep_max / 100)) return;
+      EpOpts o = a.ep;
+      o.log = !a.quiet;
+      if (!press_sheet(inst, a.params, o, a.seed * 6151ULL + target, threads, dl, inst.L, items, &len)) return;
+      if (!layout_ok(inst, items)) return;
+      const int n = count_sets(inst, items);
+      if (n < target || !sh.offer(n, items)) return;
+      if (!a.quiet) std::fprintf(stderr, "[%6.2fs] n=%d (ép tấm)\n", seconds_since(t0), n);
+      if (!a.ep_doc.empty()) return;
+    }
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "ép tấm dừng: %s\n", e.what());
+  }
 }
 
 void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, int n_ub, Shared& sh,
@@ -819,13 +883,15 @@ int main(int argc, char** argv) {
     int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
     Shared sh;
     sh.floor_file = a.floor_file;
-    if (sh.poll_floor(true) < n_ub && a.tile_frac > 0 && n_ub >= 2) {
-      const double tile_s = std::min(a.tile_frac * search_budget, search_budget - std::min(2.5, 0.25 * search_budget));
+    std::vector<Tile> tiles;
+    if (a.ep_doc.empty() && sh.poll_floor(true) < n_ub && a.tile_frac > 0 && n_ub >= 2) {
+      const double frac = a.ep_tam ? std::min(a.tile_frac, 1.0 - a.ep_phan) : a.tile_frac;
+      const double tile_s = std::min(frac * search_budget, search_budget - std::min(2.5, 0.25 * search_budget));
       const Deadline dl1{t0 + std::chrono::duration_cast<Clock::duration>(
                                   std::chrono::duration<double>(std::max(0.1, tile_s)))};
       std::vector<Item> tiled;
       try {
-        tiled = a.khoi_moi ? tile_phase_moi(inst, a, n_ub, threads, dl1, t0) : tile_phase(inst, a, n_ub, threads, dl1, t0);
+        tiled = a.khoi_moi ? tile_phase_moi(inst, a, n_ub, threads, dl1, t0, &tiles) : tile_phase(inst, a, n_ub, threads, dl1, t0, &tiles);
       } catch (const std::exception& e) {  // the global phase below still produces a layout
         std::fprintf(stderr, "tile phase stopped: %s\n", e.what());
       }
@@ -833,6 +899,8 @@ int main(int argc, char** argv) {
       if (nt > 0 && sh.offer(nt, tiled) && !a.quiet)
         std::fprintf(stderr, "[%6.2fs] n=%d (tiles)\n", seconds_since(t0), nt);
     }
+    // Ép tấm trước; pha toàn cục cũ chỉ còn chạy khi không ép được (không có khối, bản n+1 quá dài) hoặc còn giờ.
+    if (a.ep_tam && (sh.best_n >= 0 || !a.ep_doc.empty()) && sh.best_n < n_ub) press_phase(inst, a, tiles, n_ub, threads, dl, sh, t0);
     if (sh.best_n < n_ub && sh.poll_floor(true) < n_ub && !dl.expired()) {
       std::vector<std::thread> pool;
       for (int k = 0; k < threads; ++k)

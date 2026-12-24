@@ -27,3 +27,6 @@ std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& 
 // Re-wraps a periodic layout (items shifted by multiples of `period`, which keeps it feasible) so that
 // it starts where the fewest items stick out; returns the resulting extent max x1 - min x0.
 double rewrap_min_extent(const Instance& inst, std::vector<Item>& items, double period);
+// Bản vẽ đủ (ít nhất) target_sets bộ ghép từ các khối, ngắn nhất có thể, được phép dài hơn inst.L (để ép tấm).
+// *len = chiều dài; rỗng nếu không ghép được.
+std::vector<Item> assemble_over(const Instance& inst, const std::vector<Tile>& tiles, int target_sets, double* len);

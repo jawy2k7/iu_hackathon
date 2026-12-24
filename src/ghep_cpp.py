@@ -290,6 +290,7 @@ def chay_ghep_cpp(
         def _make_cmd(t_sec: float, n_th: int, use_floor: bool = False) -> list[str]:
             cmd = [cpp_bin, in_file, out_file, "--time", f"{t_sec:.2f}", "--threads", str(n_th), "--seed", str(seed)]
             cmd += _co_goc_cpp(goc_mbr)
+            cmd += os.environ.get("NEST_CO", "").split()  # cờ thêm cho lõi C++, chỉ dùng khi đo thử
             if nen > 0:  # nén khối có xoay nhẹ (solver_cpp/src/nen_xoay.hpp)
                 cmd += ["--nen", str(nen)]
             if proven_ub is not None:
