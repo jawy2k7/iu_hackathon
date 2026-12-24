@@ -180,7 +180,8 @@ class LoiCpp(unittest.TestCase):
                 r = subprocess.run([str(self.nest), "so-do", str(don), str(Path(tmp) / "ra.json"), "--time", "10", "--thu-nfp", "100000"],
                                    capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(r.returncode, 0, r.stderr)
-                self.assertEqual(r.stderr.count(" 0 lệch, 0 cặp"), 2, r.stderr)
+                dong = [x for x in r.stderr.splitlines() if x.startswith("thử ")]  # có gom chồng thì một dòng, không thì thêm dòng của mảnh ghép
+                self.assertTrue(dong and all(" 0 lệch, 0 cặp" in x for x in dong), r.stderr)
 
     def test_ep_hai_dau_va_co_lon(self) -> None:
         """Ép riêng hai đầu bản vẽ vẫn cho kết quả hợp lệ, đủ số bộ, với cỡ XXL và số bộ lẻ."""
