@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: f8b1e208036e0199b05862063191d2db2dcd82ec   # claude/admiring-ptolemy-usnm4e lúc 15:05 ngày 24/12/2026
+          ref: 96e7f9a138f2490b884191c08479257c9acc0c8f   # gop-tat-ca của Mihu, đẩy lên tối 24/12/2026
           path: mihu
       - uses: actions/checkout@v7
         with:
@@ -33,7 +33,9 @@ jobs:
       - name: Dựng và cài thư viện
         run: |
           pip install --quiet --break-system-packages numpy shapely ortools ezdxf lightgbm
-          (cd mihu && if [ -f ../thu_ml/ke_hoach.patch ]; then git apply ../thu_ml/ke_hoach.patch; fi && NATIVE=1 sh solver_cpp/build.sh)
+          if [ -d thu_ml/ke_hoach ]; then cp -r thu_ml/ke_hoach/. mihu/ke_hoach/; fi   # bản có mô hình đoán chiều dài, mặc định tắt
+          if [ -d thu_ml/src ]; then cp -r thu_ml/src/. mihu/solver_cpp/src/; fi       # bản có bước xem trước khi tráo mảnh
+          (cd mihu && NATIVE=1 sh solver_cpp/build.sh)
       - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
         working-directory: do/giac_so_do
         run: |

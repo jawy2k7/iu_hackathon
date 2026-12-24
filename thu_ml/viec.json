@@ -1,5 +1,5 @@
 {"lenh": [
-  ["val_cc", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap val --manh {manh}/20 --moi-don 40 --giay 4 --song-song 4 --het-gio 900 --ra {ra}"],
-  ["train_cc", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap train --manh {manh}/20 --moi-don 32 --giay 4 --song-song 4 --het-gio 1500 --ra {ra}"],
-  ["train_xg", "python3 thu_ml/sinh_mau.py {t}/xuong --tap train --manh {manh}/20 --moi-don 32 --giay 4 --song-song 4 --het-gio 1500 --ra {ra}"]
+  ["kh60", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --bien @thu_ml/bien_kh60.json --ra {ra}"],
+  ["xep_khoa", "python3 thu_ml/do_xep.py {t}/co_cau --tap train --moi-buoc 5 --manh {manh}/20 --giay 12 --hat 2 --bien @thu_ml/bien_xep.json --ra {ra}"],
+  ["xep_td", "python3 thu_ml/do_xep.py {t}/co_cau --tap train --moi-buoc 5 --manh {manh}/20 --huong tu_do --giay 12 --hat 2 --bien @thu_ml/bien_xep.json --ra {ra}"]
 ]}
