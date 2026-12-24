@@ -485,6 +485,7 @@
     try {
       const don = await goi(url('/don.json'));
       if (l !== luot) return;
+      if (don.ghep) { $('loi-sua').textContent = 'Đơn ghép không sửa trên biểu mẫu được. Hãy sửa đơn gốc rồi ghép lại.'; return; }
       await Nhap.nap(don);
       if (l !== luot) return;
       hienBieuMau(true);
@@ -509,6 +510,9 @@
       $('so-cu').textContent = `(${ds.length})`;
       if (!ds.length) vung.append(el('li', { class: 'mo-ta', chu: 'Chưa có lần chạy nào.' }));
       ds.forEach((d) => vung.append(dongLichSu(d)));
+      [...daChon].forEach((m) => { if (!ds.some((d) => d.id === m && d.tom_tat)) daChon.delete(m); });
+      $('khoi-gop').hidden = !!window.XEM_THU || ds.filter((d) => d.tom_tat).length < 2;
+      veNutGop();
       donMauSan = ds.find((d) => d.mau)?.id ?? null;
       $('xem-mau').hidden = !donMauSan;
       $('don-mau').classList.toggle('chinh-phu', !donMauSan);
@@ -519,6 +523,27 @@
       $('ds-cu').append(el('li', { class: 'mo-ta', chu: 'Không tải được danh sách: ' + e.message }));
       return [];
     }
+  }
+
+  /* ---------- Ghép đơn nhỏ ---------- */
+  const daChon = new Set();  // mã các đơn đang được đánh dấu để cắt chung
+
+  function veNutGop() {
+    $('nut-gop').disabled = daChon.size < 2 || daChon.size > 6;
+    $('hoi-gop').hidden = true;
+    $('loi-gop').textContent = daChon.size > 6 ? 'Mỗi lần chỉ ghép được tối đa 6 đơn.' : '';
+  }
+
+  async function gopDon() {
+    const nut = $('dong-y-gop');
+    nut.disabled = true;
+    try {
+      const { id } = await goi('/api/gop-don', { method: 'POST', body: JSON.stringify({ id: [...daChon].sort() })  /* mã mở đầu bằng giờ tạo: đơn cũ hơn là A */ });
+      daChon.clear();
+      moTrang(id);
+      taiLichSu();
+    } catch (e) { $('loi-gop').textContent = e.message; }
+    finally { nut.disabled = false; }
   }
 
   function dongLichSu(d) {
@@ -548,6 +573,12 @@
       khong.focus();
     }
     thuong();
+    if (!window.XEM_THU && d.tom_tat) {
+      const o = el('input', { type: 'checkbox', class: 'chon-gop', 'aria-label': `Chọn ${d.ten} để cắt chung` });
+      o.checked = daChon.has(d.id);
+      o.addEventListener('change', () => { if (o.checked) daChon.add(d.id); else daChon.delete(d.id); veNutGop(); });
+      li.append(o);
+    }
     li.append(el('div', { class: 'tt-cu' },
       el('strong', { chu: d.ten }),
       el('span', { class: 'mo-ta', chu: [d.mau ? 'Đơn mẫu có sẵn' : luc, TRANG_THAI[d.trang_thai] || d.trang_thai, `${soVN(d.tong_bo)} bộ`, t ? `${t.so_lan_cat} lần cắt, ${met(t.tong_vai_m)}` : ''].filter(Boolean).join(' · ') })),
@@ -708,6 +739,9 @@
 
   $('nut-in').addEventListener('click', async () => { await vePhieu(); print(); });
   $('sua-don').addEventListener('click', suaDon);
+  $('nut-gop').addEventListener('click', () => { $('loi-gop').textContent = ''; $('hoi-gop').hidden = false; $('dong-y-gop').focus(); });
+  $('thoi-gop').addEventListener('click', () => { $('hoi-gop').hidden = true; });
+  $('dong-y-gop').addEventListener('click', gopDon);
   $('don-moi').addEventListener('click', () => { location.hash = ''; scrollTo(0, 0); });
   $('mo-bieu-mau').addEventListener('click', () => hienBieuMau(!document.body.classList.contains('mo-form')));
   $('xem-mau').addEventListener('click', () => { if (donMauSan) moTrang(donMauSan); });

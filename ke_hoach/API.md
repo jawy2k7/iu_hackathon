@@ -41,6 +41,13 @@ Thân như POST /api/jobs. `it_nhat` là cận dưới số lần cắt, `goi_y`
 `{"b64": "nội dung file DXF, base64", "don_vi": "tu_dong|mm|cm|inch"}` → `{"sizes": [{"size", "pieces"}], "don_vi": "mm", "canh_bao": ["…"]}`.
 `sizes` dùng thẳng cho `rap` của POST /api/jobs. Lỗi 400 kèm câu nói rõ mảnh nào sai.
 
+## POST /api/gop-don  (ghép đơn nhỏ)
+`{"id": ["<mã đơn>", "<mã đơn>", …], "ten": "tên đơn ghép (không bắt buộc)"}` → `{"id"}` của đơn mới, như POST /api/jobs.
+Từ 2 đến 6 đơn đã lưu. Đơn mới có `rap.sizes`, mỗi dòng cỡ tên `"A·M"`, `"B·M"`… (A là đơn đứng đầu danh sách), rập đã phóng cỡ, độ co
+ghi theo từng dòng, số lần cắt tối đa tự tính, thêm khóa `ghep: {"don": [tên các đơn], "canh_bao": […]}`. Lỗi 400 kèm câu khi khổ vải,
+chiều dài bàn, lớp tối đa hoặc tối thiểu, hướng, lớp chẵn, cắt dư, thừa hai đầu hay giá cắt khác nhau, hoặc tổng quá 12 cỡ.
+`max_bo` lấy mức nhỏ nhất. Loại vải và màu máy chủ không biết: người dùng phải tự xác nhận trước khi gọi.
+
 ## GET /api/jobs → `[{"id","ten","tao_luc","trang_thai","tong_bo","so_co","mau": false, "tom_tat": null | {"tong_vai_m","so_lan_cat","do_phu"}}]` mới nhất trước
 
 ## GET /api/jobs/<id>

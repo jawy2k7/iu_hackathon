@@ -24,6 +24,20 @@ Công cụ tính phương án tốt nhất cho từng số lần cắt, nên c�
 lần cắt đáng bao nhiêu mét vải" là đổi lời khuyên ngay, không phải chạy lại. Luôn kèm **cách thường** (mỗi cỡ một sơ đồ
 riêng), được xếp kỹ ngang phương án của công cụ, để so sánh.
 
+## Ghép đơn nhỏ
+Nhiều đơn may cùng loại vải (cùng khổ, cùng cài đặt bàn) cắt chung một kế hoạch để bớt lần cắt. Trên trang web: mở "Các lần đã chạy",
+đánh dấu 2 đến 6 đơn đã tính rồi bấm "Cắt chung các đơn đã chọn". Dòng lệnh, kèm bảng so cắt riêng với cắt chung:
+
+```bash
+uv run python -m ke_hoach.gop a.json b.json --ra thu_muc [--giay 60]
+```
+
+`--giay` là tổng thời gian mỗi bên; mỗi đơn riêng được ít nhất 15 giây, đơn ghép được bằng tổng các đơn riêng. Đơn ghép là một đơn
+thường, tên cỡ "A·M", "B·M"…, tối đa 12 cỡ.
+
+**Chưa đo lợi ích trên đơn thật.** Phần mềm không biết loại vải và màu: người dùng tự xác nhận các đơn cùng loại vải, cùng màu, cùng
+cây vải.
+
 ## Cách tính
 1. Xếp nhanh vài khối ngắn của từng cỡ bằng `nest so-do`, để luôn có sẵn một kế hoạch dùng được.
 2. **Trộn cỡ** (`tron_co.py`): từ các sơ đồ đã xếp, học một mô hình "sơ đồ gồm chừng này bộ mỗi cỡ thì dài bao nhiêu". CP-SAT chọn

@@ -53,7 +53,7 @@ def them_phu(sd: dict[str, Any], sizes: list[dict[str, Any]]) -> dict[str, Any]:
 
 def _khong_dau(chu: str) -> str:
     """Chữ cho máy cắt, máy vẽ: bỏ dấu tiếng Việt, chỉ giữ ký tự in được."""
-    s = unicodedata.normalize("NFKD", chu.replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()
+    s = unicodedata.normalize("NFKD", chu.replace("·", "-").replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()
     return "".join(c for c in s if 32 <= ord(c) <= 126)
 
 
