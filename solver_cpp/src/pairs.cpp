@@ -452,7 +452,10 @@ int register_spoon_composite(Pairing& pr, const std::vector<int>& types, const s
 
   PieceType comp;
   comp.id = pr.inst.types[types[0]].id + "*stack" + std::to_string(k);
-  prep_outline(comp, std::move(simp), pr.inst, pp, 1e30, /*keep_orientation=*/capped);
+  const int rots = pr.inst.types[types[0]].rots;  // hướng khóa thì cả chồng cũng khóa
+  prep_outline(comp, std::move(simp), pr.inst, pp, rots ? 0.0 : 1e30, /*keep_orientation=*/capped);
+  comp.rots = rots;
+  limit_rotations(comp);
   if (comp.fit_angles.empty()) return -1;
   if (capped && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3])) return -1;
   const double aspect = std::max(bw, bh) / std::max(1.0, std::min(bw, bh));
@@ -542,8 +545,8 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
     }
   }
 
-  // Cross-type co-aligned spoon families (e.g. multiple curved waistband variants of similar curvature).
-  if (spoons.size() < 2 || dl.expired()) return;
+  // Cross-type co-aligned spoon families (e.g. multiple curved waistband variants of similar curvature); parts may turn 180 degrees.
+  if (spoons.size() < 2 || dl.expired() || orig.types[spoons[0].type].rots == 1) return;
   std::vector<char> used(spoons.size(), 0);
   for (size_t i = 0; i < spoons.size() && !dl.expired(); ++i) {
     if (used[i]) continue;

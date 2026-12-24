@@ -253,22 +253,37 @@ std::vector<Item> pack_straight(const Instance& inst, const Pairing* pr, const S
 
 // Xếp thẳng số mảnh cnt theo hàng: mảnh lớn xếp hàng bằng luyện kim (hang.hpp), rồi đặt mảnh nhỏ vào chỗ trống và
 // ép ngắn. Rỗng nếu đơn không có mảnh nằm ngang.
-std::vector<Item> pack_rows(const Instance& inst, const SearchParams& P, uint64_t seed, const std::vector<int>& cnt,
+std::vector<Item> pack_rows(const Instance& inst, const Pairing* pr, const SearchParams& P, uint64_t seed, const std::vector<int>& cnt,
                             Deadline dl, double part, const RowOpts& ro, RowShared* sh, double* len) {
   const RowStack R = stack_rows(inst, singles(cnt), seed, after(part * left_s(dl)), ro, sh);
   Layout L(inst, 2 * inst.L);
   if (R.items.empty()) return {};
-  // Luyện kim đo trên lưới nên có thể còn chồng nhau dưới 1 mm: gỡ ngay ở chiều dài đó, không được thì giãn dần.
+  // Bảng độ cao của luyện kim đã chừa khe nên thường không còn gì chồng nhau; có thì gỡ ngay ở chiều dài đó, không được thì giãn dần.
   Searcher S(inst, P, seed + 11, dl);
   bool ok = false;
-  for (double g : {1.001, 1.004, 1.01, 1.03}) {
+  for (double g : {1.0, 1.001, 1.004, 1.01, 1.03}) {
     std::vector<Item> its = R.items;
     for (Item& it : its) it.pose.x *= g;
     L.rebuild(its, R.len * g);
     if ((ok = S.separate(L))) break;
   }
   if (!ok) return {};
-  S.complete_strip(L, R.rest);
+  const double fill = (ro.flip ? 0.84 : 0.80) + 0.001 * static_cast<double>(seed % 13);  // mỗi luồng thử độ phủ hơi khác nhau
+  if (pr && pr->has_spoon) {  // mảnh cong (đáp túi, moi quần...) chèn theo từng chồng lồng khít, rồi tách ra ép tiếp
+    std::vector<int> left(static_cast<size_t>(pr->n_orig), 0);
+    for (int t : R.rest) ++left[t];
+    SearchParams Pg = P;
+    Pg.nen = 0;
+    Searcher G(pr->inst, Pg, seed + 13, after(0.45 * left_s(dl)));
+    Layout LP(pr->inst, L.strip);
+    LP.rebuild(L.items, L.strip);
+    G.complete_strip(LP, paired(*pr, left, 0), fill);
+    L.rebuild(expand_pairs(*pr, LP.items), LP.strip);
+    if (S.separate(L)) S.continue_strip(L);
+  } else {
+    S.complete_strip(L, R.rest, fill);
+  }
+  if (L.n_pairs() > 0) return {};
   *len = L.max_x() + kEdge;
   if (std::getenv("SASTAT")) std::fprintf(stderr, "hàng %.1f, thêm %zu mảnh nhỏ: %.1f\n", R.len, R.rest.size(), *len);
   return L.items;
@@ -288,7 +303,7 @@ Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint
   st.copies = pl.copies;
   const uint64_t variant = seed % 3;
   if (pl.copies <= 1) {
-    if (rows > 0) st.items = pack_rows(inst, P, seed, counts_of(o, pl.block), dl, rows, ro, sh, &st.len);
+    if (rows > 0) st.items = pack_rows(inst, pr, P, seed, counts_of(o, pl.block), dl, rows, ro, sh, &st.len);
     if (st.items.empty()) st.items = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl, variant, &st.len);
     return st;
   }
@@ -298,7 +313,7 @@ Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint
   double len = 0;
   std::vector<Item> b;
   const Deadline dl_b = after(0.5 * left_s(dl_block));
-  if (rows > 0) b = pack_rows(inst, P, seed, counts_of(o, pl.block), dl_b, rows, ro, sh, &len);
+  if (rows > 0) b = pack_rows(inst, pr, P, seed, counts_of(o, pl.block), dl_b, rows, ro, sh, &len);
   if (b.empty()) b = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl_b, variant, &len);
   Layout Q(inst, inst.L);
   Q.periodic = true;
@@ -623,7 +638,7 @@ struct Opts {
   int threads = 0;
   uint64_t seed = 1;
   bool quiet = false;
-  double build = 0.5;     // phần thời gian dựng khối; còn lại ép cả bản vẽ
+  double build = -1;      // phần thời gian dựng bản vẽ ban đầu; còn lại ép cả bản vẽ (< 0: tự chọn)
   double target = 1200;   // chiều dài khối nhắm tới (mm)
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
@@ -637,6 +652,7 @@ struct Opts {
   int win_rot = 0;        // tu_do: 1 = cho xoay liên tục khi ép từng đoạn
   int win_nen = 0;        // ép từng đoạn: 2 = gỡ chồng bằng QP khi GLS chưa gỡ hết, 3 = thêm nén QP sau mỗi lần thành công
   double win2 = 0;        // tu_do: phần thời gian (sau lượt ép đoạn đầu) để nén có xoay rồi ép từng đoạn có xoay
+  int stack = 2;          // xếp hàng: chèn các mảnh cong theo chồng lồng nhau (0: không, 1: nửa số luồng, 2: mọi luồng)
   int win_pool = 3;       // số lần thoát kẹt ở bước ép nhỏ nhất trong một đoạn
   int ni = 100;           // số vòng GLS không cải thiện trước khi bỏ một lượt gỡ chồng
   int nfp = 1;            // tính sẵn vùng va chạm từng cặp mảnh (0: thử va chạm trực tiếp như cũ)
@@ -647,11 +663,14 @@ struct Opts {
   int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
   double hang_len = 7000; // đơn dài hơn mức này (mm) thì xếp hàng theo khối lặp
-  double hang_part = 0.25;// phần thời gian dựng dành cho luyện kim hàng
+  double hang_part = -1;  // phần thời gian dựng dành cho luyện kim hàng (< 0: tự chọn)
+  double hang_small = 0.08;  // tu_do: mảnh nhỏ chiếm hơn chừng này phần diện tích thì chỉ nửa số luồng dựng theo hàng
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
+  int upright = -1;       // tu_do: 1 dựng đứng mọi mảnh lớn khi xếp hàng, 0 không, < 0 luyện thử cả hai
+  double try_part = 0.04; // phần thời gian luyện thử mỗi cách
   double probe_rows = 0;  // > 0: chỉ chạy luyện kim xếp hàng chừng này giây mỗi luồng rồi in kết quả
-  int free_nfp = 0;       // tu_do: dựng và ép từng đoạn với góc khóa 0/180 theo hộp nhỏ nhất (dùng NFP), chỉ xoay nhẹ ở bước ép cuối
+  int free_nfp = -1;      // tu_do: dựng và ép từng đoạn với góc khóa 0/180 theo hộp nhỏ nhất (dùng NFP), chỉ xoay nhẹ ở bước ép cuối
   double rot_min = 0.25;  // tu_do + free_nfp: chỉ giữ hai góc 90/270 khi mô hình gợi ý xoay cho chúng ít nhất chừng này
   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
@@ -747,21 +766,55 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   P.scan_lines = a.scan >= 0 ? a.scan : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo ? 3 : 0);
   P.scan_top = a.scan_top;
   P.scan_focused = a.scan_near;
-  const bool free_nfp = o.dir == Dir::TuDo && a.free_nfp > 0 && a.nfp;
+  // Dựng bảng NFP tốn vài chục giây-luồng nên chạy ngắn thì tu_do thử va chạm trực tiếp như cũ.
+  const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+  const bool free_nfp = o.dir == Dir::TuDo && a.nfp && (a.free_nfp < 0 ? a.time * threads >= 60.0 : a.free_nfp > 0);
   if (free_nfp && a.scan < 0) P.scan_lines = 3;
   P.swap_trapped = a.swap_trapped > 0;
   if (o.dir != Dir::TuDo || free_nfp) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
   preprocess(inst, pp);
-  if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
-  if (free_nfp)  // ít khuôn góc hơn thì bảng NFP nhỏ và dựng nhanh
-    for (PieceType& t : inst.types)
-      if (!t.circle && t.fit_axis[0] && t.fit_axis[2] && t.rot_w[1] + t.rot_w[3] < a.rot_min) t.fit_axis[1] = t.fit_axis[3] = false;
   for (const PieceType& t : inst.types)
     if (t.fit_angles.empty()) throw std::runtime_error("mảnh " + t.id + " không vừa khổ vải ở hướng cho phép");
-
-  const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+  if (o.dir == Dir::TuDo) apply_rotation_prior(inst);
   RowOpts ro = a.ro;
   ro.flip = o.dir == Dir::TuDo || o.dir == Dir::Manh180;
+  // Xếp theo hàng cần hàng dài nhiều mảnh: xếp thẳng cả đơn, chỉ lặp khối (dài gấp đôi) khi đơn rất dài.
+  const double est_len = total / (0.8 * inst.W);
+  std::vector<Plan> row_plans;
+  if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
+  if (row_plans.size() > 1) row_plans.resize(1);
+  // Đơn có mảnh lớn nằm dài chiếm đa số thì dựng theo hàng, không thì lặp khối.
+  const bool lock = o.dir == Dir::MotChieu || o.dir == Dir::MoiBo;
+  const PieceMix mix = piece_mix(inst, singles(counts_of(o, o.sets)), ro.big, o.dir == Dir::TuDo);
+  const bool hang = a.hang > 0 || (a.hang < 0 && mix.flat >= 0.6 && (lock || free_nfp));
+  // tu_do: luyện thử ngắn cả hai cách đặt mảnh lớn (nằm dọc vải, dựng đứng), giữ cách ngắn hơn và lát nữa đi tiếp từ bản đó.
+  std::shared_ptr<RowShared> head;
+  if (hang && free_nfp && a.upright != 0 && a.probe_rows <= 0) {
+    double len[2] = {1e300, 1e300};
+    std::shared_ptr<RowShared> sh[2];
+    for (int u = a.upright > 0 ? 1 : 0; u < 2; ++u) {
+      RowOpts mine = ro;
+      mine.upright = u > 0;
+      sh[u] = share_rows();
+      const Deadline end = after(a.try_part * a.time);
+      std::mutex mx;
+      std::vector<std::thread> pool;
+      for (int k = 0; k < threads; ++k)
+        pool.emplace_back([&, k] {
+          const RowStack R = stack_rows(inst, singles(counts_of(o, row_plans.empty() ? o.sets : row_plans[0].block)), a.seed * 1000003ULL + 17ULL * k + u, end, mine, sh[u].get());
+          std::lock_guard<std::mutex> lk(mx);
+          if (!R.items.empty()) len[u] = std::min(len[u], R.len);
+        });
+      for (auto& th : pool) th.join();
+    }
+    ro.upright = len[1] < len[0];
+    head = sh[ro.upright];
+    log("luyện thử: nằm dọc vải %.1f, dựng đứng %.1f", len[0], len[1]);
+  }
+  if (free_nfp && !ro.upright)  // ít khuôn góc hơn thì bảng NFP nhỏ và dựng nhanh
+    for (PieceType& t : inst.types)
+      if (!t.circle && t.fit_axis[0] && t.fit_axis[2] && t.rot_w[1] + t.rot_w[3] < a.rot_min) t.fit_axis[1] = t.fit_axis[3] = false;
+
   if (a.probe_rows > 0) {  // in: luồng, chiều dài, độ phủ nếu mọi mảnh còn lại lọt vào chỗ trống, độ phủ của các mảnh đã xếp, số phép thử
     std::mutex mx;
     std::vector<std::thread> pool;
@@ -779,7 +832,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   }
 
   // Mảnh ghép: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định.
-  Pairing pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo,
+  Pairing pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), o.dir == Dir::TuDo || (hang && a.stack > 0),
                                 std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
   log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
 
@@ -796,7 +849,6 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   Plan whole;
   whole.block = o.sets;
   whole.rest.assign(o.sets.size(), 0);
-  const double est_len = total / (0.8 * inst.W);
   long long n_items = 0;
   for (const TypeInfo& t : o.info) n_items += (t.down ? 0LL : 1LL) * t.per_set * o.sets[t.size];
   const bool few = n_items <= a.few;
@@ -806,23 +858,23 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     const bool direct = plans.empty() || ((est_len < 2.0 * a.target || few) && k % 2 == 1);
     jobs.push_back(direct ? whole : plans[static_cast<size_t>(few ? k / 2 : k) % plans.size()]);
   }
-  // Xếp theo hàng cần hàng dài nhiều mảnh: xếp thẳng cả đơn, chỉ lặp khối (dài gấp đôi) khi đơn rất dài.
-  std::vector<Plan> row_plans;
-  if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
-  if (row_plans.size() > 1) row_plans.resize(1);
-  // Đơn có mảnh lớn nằm dài chiếm đa số: 3/4 số luồng dựng theo hàng.
-  const bool lock = o.dir == Dir::MotChieu || o.dir == Dir::MoiBo;
-  const double flat = lock ? row_share(inst, singles(counts_of(o, o.sets))) : 0.0;
-  const bool hang = a.hang > 0 || (lock && a.hang < 0 && flat >= 0.6);
-  if (lock) log("mảnh lớn nằm dài: %.0f%% diện tích, %s", 100 * flat, hang ? "xếp theo hàng" : "xếp theo khối");
-  const Deadline dl1 = after(a.build * left_s(dl));
+  // tu_do mà nhiều mảnh nhỏ thì có đơn xếp hàng hơn, có đơn xếp khối hơn cả điểm, nên chia đôi số luồng rồi lấy bản ngắn nhất.
+  const int row_threads = a.hang > 0 ? a.hang : !lock && mix.small > a.hang_small ? 3 : 1;
+  if (lock || free_nfp)
+    log("mảnh lớn nằm dài: %.0f%% diện tích, mảnh nhỏ: %.0f%%, %s", 100 * mix.flat, 100 * mix.small,
+        !hang ? "xếp theo khối" : row_threads == 1 ? "xếp theo hàng" : "xếp cả theo hàng lẫn theo khối");
+  // Xếp theo hàng thì bước dựng đáng giá hơn bước ép cuối; càng ít mảnh nhỏ thì càng nên dành thời gian cho luyện kim.
+  const bool few_small = mix.small < 0.04;
+  const double build = a.build >= 0 ? a.build : !hang ? 0.5 : few_small ? 0.8 : 0.65;
+  const double row_part = a.hang_part >= 0 ? a.hang_part : few_small ? 0.8 : 0.6;
+  const Deadline dl1 = after(build * left_s(dl));
   std::vector<Start> starts(jobs.size());
   // Các luồng xếp hàng chia thành vài nhóm, mỗi nhóm hợp tác trong một bản và để lại phần mảnh nhỏ khác nhau.
   const int groups = std::max(1, std::min(a.row_groups, threads));
   std::vector<std::shared_ptr<RowShared>> shared;
   std::vector<RowOpts> row_opts(static_cast<size_t>(groups), ro);
   for (int g = 0; g < groups; ++g) {
-    shared.push_back(share_rows());
+    shared.push_back(g == 0 && head ? head : share_rows());
     if (g % 2) row_opts[g].rest *= 0.4;
   }
   auto parallel = [&](auto&& fn) {
@@ -848,12 +900,12 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
     auto by_rows = [&](Deadline d) {
-      return build_start(o, nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, a.hang_part, row_opts[k % groups], shared[k % groups].get());
+      return build_start(o, a.stack > 0 && (a.stack > 1 || k % 2 == 0) ? &pr : nullptr, P, seed + 7, row_plans.empty() ? whole : row_plans[0], d, row_part, row_opts[k % groups], shared[k % groups].get());
     };
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 != 3 && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
     };
-    const bool rows = a.hang == 1 || (a.hang == 3 ? k % 2 == 0 : k % 4 != 3);
+    const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
     starts[k] = hang && rows ? by_rows(dl1) : by_blocks(dl1);
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
@@ -863,7 +915,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
 
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
   // Ép 20 giây từ cùng xuất phát: +0,18 +- 0,08 điểm; chạy cả lượt 75 giây, 8 luồng: 0,00 +- 0,06 (không thấy lợi).
-  const double win = a.win >= 0 ? a.win : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo || free_nfp ? 0.5 : 0.0);
+  const double win = a.win >= 0 ? a.win : (free_nfp ? 0.7 : lock ? 0.5 : 0.0);
   // Mỗi luồng ép một đoạn của cùng một bản vẽ trong `secs` giây; kết quả đứng đầu danh sách `starts`.
   auto press_windows = [&](const SearchParams& Q, double secs, uint64_t salt) {
     Marker M;
@@ -980,6 +1032,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--win-dau") a.win_end = std::atof(val());
     else if (k == "--win-ni") a.win_ni = std::atoi(val());
     else if (k == "--win-strikes") a.win_strikes = std::atoi(val());
+    else if (k == "--chong") a.stack = std::atoi(val());
     else if (k == "--win-pool") a.win_pool = std::atoi(val());
     else if (k == "--coop") a.coop = std::atoi(val());
     else if (k == "--ni") a.ni = std::atoi(val());
@@ -989,9 +1042,12 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--phat-can") a.root = std::atoi(val());
     else if (k == "--hang") a.hang = std::atoi(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
+    else if (k == "--hang-nho") a.hang_small = std::atof(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
     else if (k == "--hang-nhom") a.row_groups = std::atoi(val());
     else if (k == "--hang-lon") a.ro.big = std::atof(val());
+    else if (k == "--hang-dung") a.upright = std::atoi(val()), a.ro.upright = a.upright > 0;
+    else if (k == "--hang-thu") a.try_part = std::atof(val());
     else if (k == "--hang-cao") a.ro.tall = std::atof(val());
     else if (k == "--hang-du") a.ro.rest = std::atof(val());
     else if (k == "--hang-manh") a.ro.slim = std::atof(val());

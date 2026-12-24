@@ -42,7 +42,7 @@ class Rng {
     return z ^ (z >> 31);
   }
   double uni() { return static_cast<double>(next() >> 11) * 0x1.0p-53; }
-  size_t below(size_t n) { return static_cast<size_t>(next() % n); }
+  size_t below(size_t n) { return static_cast<size_t>((static_cast<unsigned __int128>(next()) * n) >> 64); }  // nhân rồi dịch, nhanh hơn chia lấy dư
   double normal();
 
  private:
@@ -105,7 +105,7 @@ class Searcher {
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
   // Đặt thêm các mảnh `pool` (lớn trước) vào chỗ trống của bản vẽ L hợp lệ, cố giữ nguyên chiều dài, rồi ép ngắn.
-  void complete_strip(Layout& L, std::vector<int> pool);
+  void complete_strip(Layout& L, std::vector<int> pool, double fill);  // fill: độ phủ thử đầu tiên
   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout

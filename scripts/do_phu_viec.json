@@ -1,75 +1,62 @@
 [
  {
-  "ten": "s_mc",
-  "ho": "syn",
+  "ten": "s_btc_mc",
+  "tap": "val",
+  "ho": "btc",
   "che_do": "mot_chieu",
   "giay": 60,
-  "tu": 3,
-  "buoc": 10,
   "cau_hinh": {
-   "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "adm": "adm/solver_cpp/bin/nest --hang-het 1 --hang-lon 0.12",
+   "giac": "giac/solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "s_td",
-  "ho": "syn",
+  "ten": "s_btc_td",
+  "tap": "val",
+  "ho": "btc",
   "che_do": "tu_do",
   "giay": 60,
-  "tu": 3,
-  "buoc": 10,
   "cau_hinh": {
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
    "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "giac": "giac/solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "s_mb",
-  "ho": "syn",
-  "che_do": "moi_bo",
-  "giay": 60,
-  "tu": 3,
-  "buoc": 10,
-  "cau_hinh": {
-   "adm": "adm/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "k_td",
-  "che_do": "tu_do",
-  "giay": 60,
-  "buoc": 2,
-  "cau_hinh": {
-   "khoi": "solver_cpp/bin/nest --hang 0",
-   "coop": "solver_cpp/bin/nest --hang 0 --coop 1",
-   "xa16": "solver_cpp/bin/nest --hang 0 --target 1700"
-  }
- },
- {
-  "ten": "hang_mc",
+  "ten": "s_cc_mc",
+  "tap": "val",
+  "ho": "co_cau",
   "che_do": "mot_chieu",
-  "giay": 600,
+  "giay": 60,
   "tu": 2,
-  "buoc": 8,
+  "buoc": 5,
   "cau_hinh": {
-   "goc": "SA_DOWN=1 solver_cpp/bin/nest --chi-hang 120",
-   "buoc": "solver_cpp/bin/nest --chi-hang 120",
-   "pt8": "SA_PT=0.85 SA_K=8 solver_cpp/bin/nest --chi-hang 120",
-   "pt12": "SA_PT=0.85 SA_K=12 solver_cpp/bin/nest --chi-hang 120"
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "adm": "adm/solver_cpp/bin/nest",
+   "giac": "giac/solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "hang_td",
+  "ten": "s_cc_td",
+  "tap": "val",
+  "ho": "co_cau",
   "che_do": "tu_do",
-  "giay": 600,
+  "giay": 60,
   "tu": 2,
-  "buoc": 8,
+  "buoc": 5,
   "cau_hinh": {
-   "goc": "SA_DOWN=1 solver_cpp/bin/nest --chi-hang 120",
-   "buoc": "solver_cpp/bin/nest --chi-hang 120",
-   "pt8": "SA_PT=0.85 SA_K=8 solver_cpp/bin/nest --chi-hang 120",
-   "pt12": "SA_PT=0.85 SA_K=12 solver_cpp/bin/nest --chi-hang 120"
+   "tu": "solver_cpp/bin/nest",
+   "gop": "gop/solver_cpp/bin/nest",
+   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
+   "adm": "adm/solver_cpp/bin/nest",
+   "giac": "giac/solver_cpp/bin/nest"
   }
  }
 ]

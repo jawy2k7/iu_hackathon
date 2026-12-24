@@ -136,7 +136,7 @@ class NfpTable {
   // Cặp có thứ tự (a, b), kèm sẵn vài số để tìm ô mà không phải đọc thêm bộ nhớ.
   struct View {
     std::atomic<const Nfp*> nfp{nullptr};
-    double sign = 1;  // NFP chỉ tính cho a <= b; cặp ngược lại dùng chung với độ dời đổi dấu
+    double sign = 1;  // nhiều cặp dùng chung một NFP: cặp này tra ở độ dời nhân với sign
     const Nfp* get() const { return nfp.load(std::memory_order_acquire); }
   };
   int unusable() const { return bad_; }  // số cặp phải quay về phép thử trực tiếp
@@ -146,7 +146,7 @@ class NfpTable {
     return p ? *p : make(a, b);
   }
   int query(int a, int b, double tx, double ty, double g) const {
-    const double s = a <= b ? 1.0 : -1.0;
+    const double s = row(a)[b].sign;
     return get(a, b).query(s * tx, s * ty, g);
   }
 
@@ -155,6 +155,8 @@ class NfpTable {
   bool root_;
   std::unique_ptr<Shapes> shapes_;
   mutable std::vector<View> view_;
+  std::vector<int> twin_;       // khuôn là ảnh xoay 180 độ của khuôn này (-1: không có)
+  std::vector<uint32_t> same_;  // cặp đại diện (a * n + b) mà cặp này dùng chung NFP
   mutable std::mutex lock_[64];
   mutable std::atomic<int> built_{0}, bad_{0};
   static constexpr int kMaxPairs = 40000;  // khoảng 2 GB; quá mức này thì các cặp mới thử trực tiếp
