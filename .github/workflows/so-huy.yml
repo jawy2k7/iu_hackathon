@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  DE_THI: 0   # 1: đo cả 160 đề gốc cuộc thi (đã đo ở 288e0ce)
+
 jobs:
   so:
     runs-on: ubuntu-latest
@@ -25,7 +28,7 @@ jobs:
           path: huy
       - uses: actions/checkout@v7
         with:
-          ref: bbb220d32dac89f2e18d2defeae65681d61d8923   # giac-so-do mới nhất
+          ref: ff9a3c29f68737ddb2857b35284e5c2d5746ed24   # giac-so-do, bản 12:53 ngày 24/12 (Wave 6)
           path: giac
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng ba lõi và cài thư viện
@@ -44,11 +47,13 @@ jobs:
       - name: Đo trên ESICUP
         run: huy/.venv/bin/python scripts/so_ngoai.py "$RUNNER_TEMP/es" --minh solver_cpp/bin/nest --huy giac/solver_cpp/bin/nest --ra "$RUNNER_TEMP/ra/esicup.csv" --giay 60 --manh ${{ matrix.manh }}/20
       - name: Đo trên đề gốc
+        if: env.DE_THI == '1'
         run: huy/.venv/bin/python scripts/so_thi.py "$RUNNER_TEMP/bt/train" --huy huy --ds benchmarks/so_huy/de_thi.txt --ra "$RUNNER_TEMP/ra/thi.csv" --manh ${{ matrix.manh }}/20
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
           for t in esicup thi; do
+            [ -f "$RUNNER_TEMP/ra/$t.csv" ] || continue
             echo "::notice title=$t-${{ matrix.manh }}::$(tr -d '%\r' < "$RUNNER_TEMP/ra/$t.csv" | sed -z 's/\n/%0A/g')"
           done
       - uses: actions/upload-artifact@v4
