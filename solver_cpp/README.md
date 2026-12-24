@@ -39,6 +39,7 @@ Bảng bên dưới là của **bản cũ**, chạy trên máy 16 luồng.
 ```bash
 sh solver_cpp/build.sh                      # -> solver_cpp/bin/nest(.exe), cần g++ có C++17
 sh solver_cpp/build.sh --ml                 # thêm bin/harness để sinh dữ liệu huấn luyện
+PGO=1 NATIVE=1 sh solver_cpp/build.sh        # bản nhanh nhất cho máy có AVX2 (g++, khoảng 1,5 phút)
 STATIC= sh solver_cpp/build.sh              # Linux không có thư viện tĩnh: bỏ -static
 solver_cpp/bin/nest input.json output.json  # mặc định chạy 100 s, tối đa 8 luồng
 ```

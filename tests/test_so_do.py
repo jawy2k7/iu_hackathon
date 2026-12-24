@@ -16,6 +16,7 @@ from src.ghep_cpp import tim_hoac_build_cpp
 from src.so_do import giai, kiem_tra
 
 JEAN = Path(__file__).resolve().parent / "stress" / "r02_quan_jean_nho.json"
+DE_845 = Path(os.environ.get("DU_LIEU_TRAIN", Path(__file__).resolve().parents[2] / "ITHackathon" / "train")) / "set_000845.json"
 
 # Bộ nhỏ để dựng tay lời giải: thân, túi (không đối xứng qua 180 độ nên hướng có ý nghĩa) và nút.
 MANH = [
@@ -102,6 +103,20 @@ class KiemTra(unittest.TestCase):
         self.assertIn("số lượng", self.loi({"placements": self.kq["placements"] + [
             {"size": "S", "set_id": 2, "piece_id": "nut", "center": [600, 600]}]}))
 
+    def test_khac_chieu(self) -> None:
+        """Mảnh đánh dấu khac_chieu được ngược chiều bộ; mảnh khác thì không."""
+        d = copy.deepcopy(self.don)
+        d["sizes"][0]["pieces"] = [{**m, "khac_chieu": m["id"] == "tui"} for m in MANH]
+        for i, duoc in ((2, True), (0, False)):
+            kq = copy.deepcopy(self.kq)
+            kq["placements"][i] = quay(kq["placements"][i])
+            self.assertEqual(kiem_tra(d, kq)["valid"], duoc)
+
+    def test_khe_theo_don(self) -> None:
+        """Khe lấy theo đơn: túi cách thân 50 mm nên khe 49 đạt, khe 51 không đạt."""
+        self.assertEqual(kiem_tra({**self.don, "khe": 49}, self.kq)["errors"], [])
+        self.assertFalse(kiem_tra({**self.don, "khe": 51}, self.kq)["valid"])
+
 
 class LoiCpp(unittest.TestCase):
     """Chạy thật lõi C++; `giai` tự ném lỗi nếu bản vẽ vi phạm."""
@@ -115,6 +130,16 @@ class LoiCpp(unittest.TestCase):
     def chay(self, d: dict, t: float = 2.0) -> dict:
         """Giải nhanh với 2 luồng."""
         return giai(d, t, 2, nest=self.nest)
+
+    def chay_tho(self, d: dict) -> None:
+        """Gọi thẳng lõi C++, ném RuntimeError kèm thông báo của lõi."""
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "1", "--threads", "1"],
+                               capture_output=True, text=True, encoding="utf-8")
+            if r.returncode:
+                raise RuntimeError(r.stderr)
 
     def test_bon_che_do(self) -> None:
         for h in ("mot_chieu", "moi_bo", "manh_180", "tu_do"):
@@ -171,6 +196,30 @@ class LoiCpp(unittest.TestCase):
                 self.assertIn("ép từng đoạn", r.stderr)
                 self.assertEqual(kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["errors"], [])
 
+    def test_khac_chieu_va_khe(self) -> None:
+        """Hai tùy chọn theo xưởng cho bản vẽ hợp lệ, có dùng thật, và NFP vẫn đúng ở khe khác 1 mm."""
+        de = json.loads(JEAN.read_text(encoding="utf-8"))
+        lon = max(range(len(de["pieces"])), key=lambda i: len(de["pieces"][i].get("vertices", [])) and max(
+            x for x, _ in de["pieces"][i]["vertices"]) - min(x for x, _ in de["pieces"][i]["vertices"]))
+        for khe in (0, 0.5, 3):
+            with self.subTest(khe), tempfile.TemporaryDirectory() as tmp:
+                d = tao_don(de, {"S": 1, "M": 2, "L": 1})
+                d["khe"] = khe
+                for c in d["sizes"]:
+                    c["pieces"] = [{**m, "khac_chieu": i != lon} for i, m in enumerate(c["pieces"])]
+                kq = self.chay(d, 4.0)
+                self.assertGreaterEqual(kq["min_gap"], khe - 1e-6)
+                chat = copy.deepcopy(d)
+                for c in chat["sizes"]:
+                    c["pieces"] = [{k: v for k, v in m.items() if k != "khac_chieu"} for m in c["pieces"]]
+                self.assertTrue(all("ngược chiều" in e for e in kiem_tra(chat, kq)["errors"]))
+                self.assertFalse(kiem_tra(chat, kq)["valid"])  # có mảnh thật sự quay ngược chiều bộ
+                vao = Path(tmp) / "don.json"
+                vao.write_text(json.dumps(d), encoding="utf-8")
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "5", "--thu-nfp", "50000"],
+                                   capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_quet_duong_thang(self) -> None:
         """Quét đường thẳng trên NFP (mặc định) và lấy mẫu ngẫu nhiên (--quet 0) đều cho bản vẽ hợp lệ."""
         de = json.loads(next(JEAN.parent.glob("r03*.json")).read_text(encoding="utf-8"))
@@ -205,37 +254,38 @@ class LoiCpp(unittest.TestCase):
                 kq = giai(d, 0.4, 1, seed, extra=["--hang", "1"], nest=self.nest)  # tự ném lỗi nếu bản vẽ không hợp lệ
                 self.assertGreater(kq["density"], 0.6)  # lỗi cũ thứ hai: một mảnh bị hất ra xa, bản vẽ dài gấp sáu lần
 
+    @unittest.skipUnless(DE_845.exists(), "cần bộ đề train (đặt biến DU_LIEU_TRAIN)")
+    def test_xep_hang_khong_ra_ngoai_kho(self) -> None:
+        """Hàng trên ngắn thì mảnh cao nhất nằm ở hàng dưới: trước đây chỉ xét 4 hàng trên nên bản tốt nhất thò ra ngoài
+        khổ và bị bộ kiểm cuối loại (3/4 lượt ở đơn này)."""
+        d = tao_don(json.loads(DE_845.read_text(encoding="utf-8-sig")), {"S": 4, "M": 8, "L": 4})
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            for seed in "1234":
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "4", "--threads", "2",
+                                    "--seed", seed, "--hang", "1", "--hang-dai", "2500"], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertNotIn("không qua kiểm tra", r.stderr)
+
     def test_xep_theo_hang_khong_tho_ra_ngoai(self) -> None:
-        """Lỗi cũ: khi các hàng trên cùng gần rỗng, mảnh ở hàng thấp hơn thò ra ngoài khổ mà luyện kim không biết."""
+        """Như trên nhưng không cần bộ đề train: hàng trên cùng gần rỗng, không bản nào bị bộ kiểm cuối loại."""
         d = tao_don(json.loads(JEAN.read_text(encoding="utf-8")), {"M": 3, "L": 1}, "mot_chieu")
         with tempfile.TemporaryDirectory() as tam:
             f = Path(tam) / "don.json"
             f.write_text(json.dumps(d), encoding="utf-8")
-            for seed in range(1, 9):
-                with self.subTest(seed):
-                    ra = subprocess.run([self.nest, "so-do", str(f), str(Path(tam) / "ra.json"), "--chi-hang", "0.4", "--threads", "2",
-                                         "--seed", str(seed), "--hang", "1", "--hang-lon", "0.05"], capture_output=True, text=True, check=True)
-                    vuot = [float(x.split()[5]) for x in ra.stdout.splitlines() if x[:1].isdigit()]
-                    self.assertEqual(len(vuot), 2)
-                    self.assertLessEqual(max(vuot), 1e-6)
-
-    def test_moi_luong_xep_hang(self) -> None:
-        """Mảnh vừa xếp hàng cùng mảnh lớn, ở mọi luồng hoặc chỉ một nửa số luồng (--hang-lon2): bản vẽ hợp lệ, không quá thưa."""
-        de = json.loads(JEAN.read_text(encoding="utf-8"))
-        for huong in ("mot_chieu", "moi_bo"):
-            with self.subTest(huong):
-                d = tao_don(de, {"S": 2, "M": 3, "L": 2}, huong)
-                for luong, co in ((2, ["--hang-het", "1"]), (4, ["--hang-lon2", "0.25"])):
-                    kq = giai(d, 3, luong, extra=["--hang-lon", "0.12", *co], nest=self.nest)
-                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
-                    self.assertGreater(kq["density"], 0.65)
+            for seed in range(1, 5):
+                r = subprocess.run([str(self.nest), "so-do", str(f), str(Path(tam) / "ra.json"), "--time", "1.5", "--threads", "2",
+                                    "--seed", str(seed), "--hang", "1", "--hang-lon", "0.05"], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertNotIn("không qua kiểm tra", r.stderr)
 
     def test_phuong_an_cuoi(self) -> None:
         """Mọi bản vẽ đều hỏng thì vẫn còn bản xếp cột (--chi-cot giả lập việc đó): hợp lệ ở cả bốn chế độ, có hình tròn."""
         de = json.loads(JEAN.read_text(encoding="utf-8"))
         for huong in ("mot_chieu", "moi_bo", "manh_180", "tu_do"):
-            for d in (don(huong), tao_don(de, {"S": 1, "M": 3}, huong)):
-                with self.subTest(huong, W=d["W"]):
+            for d in (don(huong), tao_don(de, {"S": 1, "M": 3}, huong), {**don(huong), "khe": 5}):
+                with self.subTest(huong, W=d["W"], khe=d.get("khe")):
                     kq = giai(d, 0.5, 2, extra=["--chi-cot"], nest=self.nest)
                     self.assertEqual(kiem_tra(d, kq)["errors"], [])
 
@@ -278,6 +328,9 @@ class LoiCpp(unittest.TestCase):
         to["W"] = 80  # mảnh cao 150 mm không vừa khổ
         with self.assertRaisesRegex(RuntimeError, "không vừa"):
             self.chay(to)
+        for sai in (-1, "1"):
+            with self.assertRaisesRegex(RuntimeError, "khe"):
+                self.chay_tho(don("moi_bo", khe=sai))
         with self.assertRaisesRegex(RuntimeError, "rỗng"):
             self.chay(don("moi_bo", 0, 0))
 

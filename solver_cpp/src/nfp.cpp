@@ -2,11 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <fstream>
-#include <random>
 #include <stdexcept>
 
 #include "layout.hpp"
@@ -149,7 +144,7 @@ std::vector<std::pair<Vec, Vec>> contact_curve(const Poly& a, const Poly& b) {
   return out;
 }
 
-Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root, bool thua) : root_(root) {
+Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root) {
   Poly nb(b);
   for (Vec& v : nb) v = {-v.x, -v.y};
   for (const auto& [p, q] : border_of(convolution(a, nb))) {
@@ -158,7 +153,7 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root, bool thua) :
   }
   if (edges_.size() > 65000) throw std::runtime_error("NFP quá nhiều cạnh");
   const Box ba = bounds(a), bb = bounds(b);
-  constexpr double pad = kMaxGap + 0.01;
+  const double pad = kMaxGap + 0.01;
   x0_ = ba.x0 - bb.x1 - pad;
   y0_ = ba.y0 - bb.y1 - pad;
   const double w = ba.x1 - bb.x0 + pad - x0_, h = ba.y1 - bb.y0 + pad - y0_;
@@ -193,19 +188,9 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root, bool thua) :
     return in;
   };
   std::vector<float> corner(static_cast<size_t>(nx_ + 1) * (ny_ + 1), -1.0f);
-  auto node_cost = [&](int i, int j) {
+  auto corner_cost = [&](int i, int j) {
     float& c = corner[static_cast<size_t>(j) * (nx_ + 1) + i];
     if (c < 0) c = static_cast<float>(cost(x0_ + i * cell, y0_ + j * cell));
-    return c;
-  };
-  auto corner_cost = [&](int i, int j) {
-    if (!thua || !((i | j) & 1)) return node_cost(i, j);
-    float& c = corner[static_cast<size_t>(j) * (nx_ + 1) + i];
-    if (c >= 0) return c;
-    // nút lẻ: trung bình các nút chẵn kề bên (nút ở mép không đủ hai phía thì tính thật)
-    if (((i & 1) && i + 1 > nx_) || ((j & 1) && j + 1 > ny_)) return node_cost(i, j);
-    const int i0 = i - (i & 1), i1 = i + (i & 1), j0 = j - (j & 1), j1 = j + (j & 1);
-    c = 0.25f * (node_cost(i0, j0) + node_cost(i1, j0) + node_cost(i0, j1) + node_cost(i1, j1));
     return c;
   };
   for (int j = 0; j < ny_; ++j)
@@ -303,113 +288,63 @@ void Nfp::make_slices() {
   scale_ = static_cast<float>((root_ ? std::sqrt(top) : top) / deepest);
 }
 
-namespace {
-struct Head {
-  char magic[8];
-  double x0, y0, inv, size, s0[2], sinv[2];
-  float scale;
-  int nx, ny, root;
-  uint64_t n_cell, n_idx, n_edge, n_start, n_span;
-};
-constexpr char kMagic[8] = {'N', 'F', 'P', 'K', 'H', '0', '0', '1'};
-}  // namespace
-
-void Nfp::save(const std::string& path) const {
-  Head h{};
-  std::memcpy(h.magic, kMagic, 8);
-  h.x0 = x0_, h.y0 = y0_, h.inv = inv_, h.size = size_, h.scale = scale_;
-  for (int k = 0; k < 2; ++k) h.s0[k] = s0_[k], h.sinv[k] = sinv_[k];
-  h.nx = nx_, h.ny = ny_, h.root = root_;
-  h.n_cell = cells_.size(), h.n_idx = idx_.size(), h.n_edge = edges_.size(), h.n_start = start_.size(), h.n_span = span_.size();
-  // ghi file tạm tên riêng rồi đổi tên: tiến trình khác không bao giờ thấy file dở dang
-  static const unsigned tag = std::random_device{}();
-  static std::atomic<unsigned> count{0};
-  const std::string tmp = path + ".tmp" + std::to_string(tag) + "." + std::to_string(count.fetch_add(1));
-  {
-    std::ofstream f(tmp, std::ios::binary);
-    auto put = [&](const void* p, size_t n) { f.write(static_cast<const char*>(p), static_cast<std::streamsize>(n)); };
-    put(&h, sizeof h);
-    put(cells_.data(), cells_.size() * sizeof(Cell));
-    put(idx_.data(), idx_.size() * sizeof(uint16_t));
-    put(edges_.data(), edges_.size() * sizeof(Edge));
-    put(start_.data(), start_.size() * sizeof(uint16_t));
-    put(span_.data(), span_.size() * sizeof span_[0]);
-    f.close();
-    if (!f) {
-      std::remove(tmp.c_str());
-      return;
-    }
-  }
-  if (std::rename(tmp.c_str(), path.c_str()) != 0) std::remove(tmp.c_str());  // Windows: đích đã có thì bỏ
-}
-
-bool Nfp::load(const std::string& path) {
-  std::ifstream f(path, std::ios::binary);
-  if (!f) return false;
-  Head h{};
-  auto get = [&](void* p, size_t n) { return static_cast<bool>(f.read(static_cast<char*>(p), static_cast<std::streamsize>(n))); };
-  if (!get(&h, sizeof h) || std::memcmp(h.magic, kMagic, 8) != 0) return false;
-  if (h.nx < 1 || h.ny < 1 || h.nx > 4096 || h.ny > 4096 || h.n_cell != static_cast<uint64_t>(h.nx) * h.ny || h.n_edge > 65000 ||
-      h.n_idx > (1u << 26) || h.n_start > 4 * (kSlices + 1) || h.n_span > 65535)
-    return false;
-  cells_.resize(h.n_cell), idx_.resize(h.n_idx), edges_.resize(h.n_edge), start_.resize(h.n_start), span_.resize(h.n_span);
-  if (!get(cells_.data(), cells_.size() * sizeof(Cell)) || !get(idx_.data(), idx_.size() * sizeof(uint16_t)) ||
-      !get(edges_.data(), edges_.size() * sizeof(Edge)) || !get(start_.data(), start_.size() * sizeof(uint16_t)) ||
-      !get(span_.data(), span_.size() * sizeof span_[0])) {
-    cells_.clear();
-    return false;
-  }
-  x0_ = h.x0, y0_ = h.y0, inv_ = h.inv, size_ = h.size, scale_ = h.scale;
-  for (int k = 0; k < 2; ++k) s0_[k] = h.s0[k], sinv_[k] = h.sinv[k];
-  nx_ = h.nx, ny_ = h.ny, root_ = h.root != 0;
-  return true;
-}
-
 struct NfpTable::Shapes {
   std::vector<AxisTemplate> t;
 };
 
-NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root) : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_) {
-  for (size_t a = 0; a < n_; ++a)
-    for (size_t b = 0; b < a; ++b) view_[a * n_ + b].sign = -1;
-  const char* v = std::getenv("KH_NFP_THUA");
-  thua_ = v && *v && std::atoi(v) != 0;
-  if (const char* d = std::getenv("KH_NFP_THU_MUC")) kho_ = d;
-}
-
-NfpTable::~NfpTable() {
-  for (size_t a = 0; a < n_; ++a)
-    for (size_t b = a; b < n_; ++b) delete view_[a * n_ + b].get();
-}
-
 namespace {
-// Khóa của một cặp khuôn: mọi thứ quyết định nội dung NFP (đỉnh, cực, hệ số phạt). `seed` cho hai băm độc lập.
-uint64_t shape_key(const AxisTemplate& a, const AxisTemplate& b, double k_size, uint64_t seed) {
-  uint64_t h = 0xcbf29ce484222325ULL ^ (seed * 0x9E3779B97F4A7C15ULL);
-  auto mix = [&](double v) {
-    uint64_t u;
-    std::memcpy(&u, &v, sizeof u);
-    h = (h ^ u) * 0x100000001b3ULL;
-    h ^= h >> 29;
-  };
-  mix(k_size);
-  mix(kGap);
-  for (const AxisTemplate* t : {&a, &b}) {
-    mix(static_cast<double>(t->pts.size()));
-    for (const Vec& v : t->pts) mix(v.x), mix(v.y);
-    mix(static_cast<double>(t->poles.size()));
-    for (const Pole& p : t->poles) mix(p.c.x), mix(p.c.y), mix(p.r);
-    mix(t->n_poles);
-  }
-  return h;
+bool turned_copy(const AxisTemplate& a, const AxisTemplate& b) {  // b là a xoay 180 độ quanh gốc
+  auto opposite = [](double u, double v) { return std::fabs(u + v) < 1e-9; };
+  if (a.pts.size() != b.pts.size() || a.poles.size() != b.poles.size() || a.n_poles != b.n_poles) return false;
+  for (size_t k = 0; k < a.pts.size(); ++k)
+    if (!opposite(a.pts[k].x, b.pts[k].x) || !opposite(a.pts[k].y, b.pts[k].y)) return false;
+  for (size_t k = 0; k < a.poles.size(); ++k)
+    if (!opposite(a.poles[k].c.x, b.poles[k].c.x) || !opposite(a.poles[k].c.y, b.poles[k].c.y) || std::fabs(a.poles[k].r - b.poles[k].r) > 1e-9)
+      return false;
+  return true;
 }
 }  // namespace
 
+// Hàm chồng f(a, b)(t) = độ chồng của a và b + t. f(b, a)(t) = f(a, b)(-t); xoay cả hai mảnh 180 độ cũng chỉ đổi dấu t.
+// Vậy bốn cặp (a, b), (b, a), (a', b'), (b', a') dùng chung một NFP, a' là a xoay 180 độ.
+NfpTable::NfpTable(std::unique_ptr<Shapes> shapes, bool root)
+    : n_(shapes->t.size()), root_(root), shapes_(std::move(shapes)), view_(n_ * n_), twin_(n_, -1), same_(n_ * n_) {
+  for (size_t a = 0; a < n_; ++a)
+    for (size_t b = a + 1; b < n_ && twin_[a] < 0; ++b)
+      if (twin_[b] < 0 && turned_copy(shapes_->t[a], shapes_->t[b])) {
+        twin_[a] = static_cast<int>(b);
+        twin_[b] = static_cast<int>(a);
+      }
+  for (size_t a = 0; a < n_; ++a)
+    for (size_t b = 0; b < n_; ++b) {
+      size_t best = a * n_ + b;
+      double sign = 1;
+      auto offer = [&](size_t k, double s) {
+        if (k >= best) return;
+        best = k;
+        sign = s;
+      };
+      offer(b * n_ + a, -1);
+      if (twin_[a] >= 0 && twin_[b] >= 0) {
+        offer(static_cast<size_t>(twin_[a]) * n_ + twin_[b], -1);
+        offer(static_cast<size_t>(twin_[b]) * n_ + twin_[a], 1);
+      }
+      same_[a * n_ + b] = static_cast<uint32_t>(best);
+      view_[a * n_ + b].sign = sign;
+    }
+}
+
+NfpTable::~NfpTable() {
+  for (size_t k = 0; k < view_.size(); ++k)
+    if (same_[k] == k) delete view_[k].get();
+}
+
 const Nfp& NfpTable::make(int a, int b) const {
-  if (a > b) std::swap(a, b);
-  View &fwd = view_[static_cast<size_t>(a) * n_ + b], &rev = view_[static_cast<size_t>(b) * n_ + a];
+  const size_t key = same_[static_cast<size_t>(a) * n_ + b];
+  a = static_cast<int>(key / n_);
+  b = static_cast<int>(key % n_);
   std::lock_guard<std::mutex> lk(lock_[(static_cast<size_t>(a) * 31 + b) % 64]);
-  if (const Nfp* p = fwd.get()) return *p;  // luồng khác vừa tính xong
+  if (const Nfp* p = view_[key].get()) return *p;  // luồng khác vừa tính xong
   Placed pa, pb;
   pa.tmpl = &shapes_->t[a];
   pb.tmpl = &shapes_->t[b];
@@ -420,23 +355,12 @@ const Nfp& NfpTable::make(int a, int b) const {
     pb.box = {bb.x0 + tx, bb.y0 + ty, bb.x1 + tx, bb.y1 + ty};
   };
   const double k_size = root_ ? pair_size(pa, pb) : 1.0;
-  std::string file;
-  if (!kho_.empty()) {
-    char name[40];
-    std::snprintf(name, sizeof name, "%016llx%016llx.nfp", static_cast<unsigned long long>(shape_key(*pa.tmpl, *pb.tmpl, k_size, 1 + 4 * root_ + 8 * thua_)),
-                  static_cast<unsigned long long>(shape_key(*pa.tmpl, *pb.tmpl, k_size, 2 + 4 * root_ + 8 * thua_)));
-    file = kho_ + "/" + name;
-  }
   auto build = [&]() -> std::unique_ptr<const Nfp> {
     if (built_.fetch_add(1) >= kMaxPairs) return std::make_unique<const Nfp>();
-    if (!file.empty()) {
-      auto g = std::make_unique<Nfp>();
-      if (g->load(file)) return g;
-    }
-    auto f = std::make_unique<Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty) {
+    auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty) {
       shift(tx, ty);
       return k_size * overlap_proxy(pa, pb, kGap);
-    }, root_, thua_);
+    }, root_);
     pa.box = ba;
     for (int k = 1; k <= 64; ++k) {  // tự đối chiếu với phép thử trực tiếp ở các điểm rải đều
       const double u = k * 0.7548776662466927, v = k * 0.5698402909980532;
@@ -446,14 +370,17 @@ const Nfp& NfpTable::make(int a, int b) const {
       const int r = f->query(tx, ty, kGap);
       if (r >= 0 && (r == 1) != conflict(pa, pb, kGap)) return std::make_unique<const Nfp>();
     }
-    pa.box = ba;
-    if (!file.empty()) f->save(file);
     return f;
   };
   const Nfp* p = build().release();
   if (!p->ok()) ++bad_;
-  fwd.nfp.store(p, std::memory_order_release);
-  rev.nfp.store(p, std::memory_order_release);
+  auto put = [&](int u, int v) { view_[static_cast<size_t>(u) * n_ + v].nfp.store(p, std::memory_order_release); };
+  put(a, b);
+  put(b, a);
+  if (twin_[a] >= 0 && twin_[b] >= 0) {
+    put(twin_[a], twin_[b]);
+    put(twin_[b], twin_[a]);
+  }
   return *p;
 }
 

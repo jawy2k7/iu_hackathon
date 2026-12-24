@@ -15,13 +15,19 @@ struct RowStack {
   double table_s = 0;       // giây lấy hình các mảnh
 };
 
-// Tỷ lệ diện tích của các mảnh lớn nằm dài (rộng >= 1,8 lần cao): càng cao thì xếp theo hàng càng lợi.
-double row_share(const Instance& inst, const std::vector<int>& types);
+// Phần diện tích của các mảnh lớn nằm dài (rộng >= 1,8 lần cao; càng nhiều thì xếp theo hàng càng lợi) và của các mảnh
+// nhỏ hơn `big` lần mảnh lớn nhất (càng nhiều thì càng khó chèn vào chỗ trống giữa các hàng). turn: được đặt mảnh nằm lại.
+struct PieceMix {
+  double flat = 0, small = 0;
+};
+PieceMix piece_mix(const Instance& inst, const std::vector<int>& types, double big, bool turn);
 
 struct RowOpts {
   bool flip = false;  // mảnh nào cũng được xoay 180 độ riêng (tu_do, manh_180), luyện kim tự chọn chiều từng mảnh
-  double big = 0.25;  // mảnh có diện tích từ chừng này lần mảnh lớn nhất thì vào luyện kim, nhỏ hơn thì chèn sau
+  double big = 0.12;  // mảnh có diện tích từ chừng này lần mảnh lớn nhất thì vào luyện kim, nhỏ hơn thì chèn sau
   int look = 3;       // mỗi mảnh xét chừng này hàng phía dưới
+  double rest = 1.0;  // các mảnh để chèn sau chiếm tối đa chừng này phần diện tích; nhiều hơn thì cho cả mảnh nhỏ hơn vào
+  double slim = 9.0;  // mảnh có cạnh dài từ chừng này lần cạnh dài nhất cũng vào luyện kim, dù diện tích nhỏ
   double tall = 2.0;  // mảnh cao hơn chừng này lần rộng cũng để chèn sau
 };
 

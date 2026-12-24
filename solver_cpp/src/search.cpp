@@ -810,8 +810,12 @@ bool Searcher::swap_large(Layout& T) {
       const double qj = std::round(its[j].pose.th * (2.0 / kPi)) * (kPi / 2.0);
       std::swap(its[i].pose.x, its[j].pose.x);
       std::swap(its[i].pose.y, its[j].pose.y);
-      its[i].pose.th = qj;
-      its[j].pose.th = qi;
+      // Mảnh khóa hướng chỉ nhận góc của mảnh kia khi góc đó được phép; không thì giữ góc đang có.
+      const auto may_take = [](const PieceType& t, double q) {
+        return t.rots == 0 || t.fit_axis[static_cast<int>(std::lround(q * (2.0 / kPi))) & 3];
+      };
+      if (may_take(inst_.types[its[i].type], qj)) its[i].pose.th = qj;
+      if (may_take(inst_.types[its[j].type], qi)) its[j].pose.th = qi;
     }
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
@@ -973,12 +977,70 @@ void Searcher::minimize_pool(Layout& L, std::vector<int> pool) {
   continue_strip(L);
 }
 
-void Searcher::complete_strip(Layout& L, std::vector<int> pool) {
+// Đặt thêm một mảnh vào chỗ ít chồng nhất trong vài vị trí ngẫu nhiên, không kéo dài dải.
+void Searcher::insert_least(Layout& L, int type) {
+  const PieceType& t = inst_.types[type];
+  double best_c = kInf;
+  Pose best{choose_angle(t), 0, 0};
+  for (int s = 0; s < P_.lbf_samples && best_c > 0; ++s) {
+    Pose p{choose_angle(t), rng_.uni() * L.strip, rng_.uni() * inst_.W};
+    if (!fit_container(t, L, p, cand_)) continue;
+    const double c = L.eval(-1, cand_, best_c);
+    if (c < best_c) {
+      best_c = c;
+      best = p;
+      best_g_ = cand_;
+    }
+  }
+  if (best_c == kInf) transform_shape(t, best, best_g_);
+  L.add(type, best, best_g_);
+}
+
+// Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
+// chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
+// thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
+void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
+  using Clock = std::chrono::steady_clock;
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
-  double front = L.max_x();
-  L.rebuild(L.items, 2 * inst_.L);
-  for (int t : pool) place_lbf(L, t, front);
-  L.strip = front + kEdge;
+  const std::vector<Item> base = L.items;
+  const double len = L.max_x() + kEdge;
+  double area = 0;
+  for (const Item& it : base) area += inst_.types[it.type].area;
+  for (int t : pool) area += inst_.types[t].area;
+  const Deadline full = dl_;
+  const Clock::time_point start = Clock::now();
+  const Clock::duration span = full.t - start;
+  std::vector<Item> best;
+  double best_strip = kInf, step = 0.015, good = 0;  // good: độ phủ cao nhất đã xếp được
+  fill = std::min(fill, 0.99 * area / (len * inst_.W));
+  while (!pool.empty() && step > 0.003 && Clock::now() < start + span / 5 * 2) {
+    const double strip = std::max(len, area / (fill * inst_.W));
+    dl_.t = std::min(full.t, Clock::now() + span / 12);
+    L.rebuild(base, strip);
+    for (int t : pool) insert_least(L, t);
+    if (separate(L)) {
+      best = L.items;
+      best_strip = L.strip;
+      good = fill;
+      if (strip <= len) break;
+      fill += step;
+    } else if (!best.empty()) {
+      step *= 0.5;
+      fill = good + step;
+    } else {
+      fill -= step;
+    }
+  }
+  dl_ = full;
+  if (!best.empty()) {
+    L.rebuild(best, best_strip);
+  } else {
+    L.rebuild(base, pool.empty() ? len : 2 * inst_.L);
+    double front = L.max_x();
+    for (int t : pool) place_lbf(L, t, front);
+    L.strip = std::max(front, L.max_x()) + kEdge;
+  }
+  if (std::getenv("SASTAT")) std::fprintf(stderr, "chèn %zu mảnh: %.1f s, độ phủ %.4f\n", pool.size(), std::chrono::duration<double>(Clock::now() - start).count(), good);
   continue_strip(L);
 }
 
@@ -1004,9 +1066,10 @@ void Searcher::continue_strip(Layout& L, TileShared* coop) {
   const Deadline full = dl_;
   if (P_.nen) {
     L.pin_tilt = true;
-    // chừa tối đa 0,6 s cuối cho lượt nén chốt
+    // chừa tối đa 0,6 s cuối cho lượt nén chốt; còn quá ít giờ thì chia đôi
     const auto left = dl_.t - std::chrono::steady_clock::now();
-    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600), left / 10);
+    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600),
+                                                           left / (left < std::chrono::milliseconds(1500) ? 2 : 10));
   }
   while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
   dl_ = full;
