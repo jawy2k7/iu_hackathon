@@ -23,7 +23,7 @@ jobs:
       matrix:
         manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     env:
-      KHC: 6e012ce8b01ed95dbe17b19a66aa3a95cf8edaac   # ghep-hai-ban, cố định để lần chạy lặp lại được
+      KHC: 975a2628345cb135c09f8a6c040eb5a2e1e9d3cb   # ghep-hai-ban 975a262
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
