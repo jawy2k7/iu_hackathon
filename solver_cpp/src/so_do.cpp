@@ -781,10 +781,11 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   std::vector<Plan> row_plans;
   if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
   if (row_plans.size() > 1) row_plans.resize(1);
-  // Đơn có mảnh lớn nằm dài chiếm đa số thì dựng theo hàng, không thì lặp khối.
+  // Khóa hướng thì dựng theo hàng với mọi loại đồ (50 đơn theo cơ cấu sản phẩm, 60 giây: mot_chieu +0,3..0,5 điểm so với lặp khối).
+  // Xoay tự do thì chỉ khi mảnh lớn nằm dài chiếm đa số (quần), không thì lặp khối.
   const bool lock = o.dir == Dir::MotChieu || o.dir == Dir::MoiBo;
   const PieceMix mix = piece_mix(inst, singles(counts_of(o, o.sets)), ro.big, o.dir == Dir::TuDo);
-  const bool hang = a.hang > 0 || (a.hang < 0 && mix.flat >= 0.6 && (lock || free_nfp));
+  const bool hang = a.hang > 0 || (a.hang < 0 && (lock || (free_nfp && mix.flat >= 0.6)));
   // tu_do: luyện thử ngắn cả hai cách đặt mảnh lớn (nằm dọc vải, dựng đứng), giữ cách ngắn hơn và lát nữa đi tiếp từ bản đó.
   std::shared_ptr<RowShared> head;
   if (hang && free_nfp && a.upright != 0 && a.probe_rows <= 0) {

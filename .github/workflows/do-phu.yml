@@ -26,12 +26,16 @@ jobs:
           path: ghep
       - uses: actions/checkout@v7
         with:
+          ref: 5580c56c59a64551966db016d881726b476503b5   # để so: chính nhánh này lúc 8:17 ngày 24/12, bản Thịnh đang ghép thử
+          path: cu
+      - uses: actions/checkout@v7
+        with:
           ref: 761777f93dee42aeaa516672608bfd24e55606fe   # so-hai-ban: bộ sinh đơn Train-v1.1
           path: do
       - name: Dựng và cài thư viện
         run: |
           NATIVE=1 sh solver_cpp/build.sh
-          for x in ghep; do (cd $x && NATIVE=1 sh solver_cpp/build.sh); done
+          for x in ghep cu; do (cd $x && NATIVE=1 sh solver_cpp/build.sh); done
           pip install --quiet --break-system-packages numpy shapely
       - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
         working-directory: do/giac_so_do

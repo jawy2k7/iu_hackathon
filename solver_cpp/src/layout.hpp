@@ -98,6 +98,7 @@ void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
 bool conflict(const Placed& a, const Placed& b, double g);  // true if distance < g
 // Stops early (with a value above `limit`) once the sum exceeds limit: every term is positive.
+void overlap_proxy_row(const AxisTemplate& a, const AxisTemplate& b, double g, double tx, double ty, double step, int n, float* out);
 double overlap_proxy(const Placed& a, const Placed& b, double g,
                      double limit = std::numeric_limits<double>::infinity());
 
