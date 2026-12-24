@@ -1,0 +1,57 @@
+# So bản này với bản của Huy (jawy2k7) trên đề không do công cụ AI tạo: đề gốc cuộc thi và 7 bộ rập ESICUP. 20 máy, không dùng secret.
+name: So voi ban Huy
+
+on:
+  push:
+    branches: [ghep-hai-ban]
+    paths: [.github/workflows/so-huy.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  so:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: 47856558c59bb05acc4e49921b90d1e6859a8fc3   # main: bản thi gốc
+          path: huy
+      - uses: actions/checkout@v7
+        with:
+          ref: bbb220d32dac89f2e18d2defeae65681d61d8923   # giac-so-do mới nhất
+          path: giac
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Dựng ba lõi và cài thư viện
+        run: |
+          sh solver_cpp/build.sh
+          (cd huy && sh solver_cpp/build.sh && uv sync)
+          (cd giac && sh solver_cpp/build.sh)
+      - name: Tải đề
+        run: |
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          mkdir -p "$RUNNER_TEMP/es" "$RUNNER_TEMP/ra"
+          for t in trousers shirts swim albano mao marques dagli; do
+            curl -sSf -o "$RUNNER_TEMP/es/$t.json" https://raw.githubusercontent.com/JeroenGar/sparrow/{"message":"GitHub access to this repository is not enabled for this session. If this is the new name of a repository that this session has, use the old name. For any other repository: If this session has an add_repo tool (it may be a deferred tool that has to be loaded first), use it to request access to the repository you need, then retry. If add_repo answers that read access is already available and you need GitHub API or write access, call add_repo again with access:\"push\" to attach the repository with credentials. If this session has no add_repo tool, it cannot add a repository itself: use another way your instructions give to reach the repository if there is one, and otherwise say so in your answer and go on with whatever does not need it.","documentation_url":"https://docs.anthropic.com/en/docs/claude-code/github-actions"}/data/input/$t.json
+          done
+      - name: Đo trên ESICUP
+        run: huy/.venv/bin/python scripts/so_ngoai.py "$RUNNER_TEMP/es" --minh solver_cpp/bin/nest --huy giac/solver_cpp/bin/nest --ra "$RUNNER_TEMP/ra/esicup.csv" --giay 60 --manh ${{ matrix.manh }}/20
+      - name: Đo trên đề gốc
+        run: huy/.venv/bin/python scripts/so_thi.py "$RUNNER_TEMP/bt/train" --huy huy --ds benchmarks/so_huy/de_thi.txt --ra "$RUNNER_TEMP/ra/thi.csv" --manh ${{ matrix.manh }}/20
+      - name: Ghi bảng số vào phần chú thích của lần chạy
+        if: always()
+        run: |
+          for t in esicup thi; do
+            echo "::notice title=$t-${{ matrix.manh }}::$(tr -d '%\r' < "$RUNNER_TEMP/ra/$t.csv" | sed -z 's/\n/%0A/g')"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ra-${{ matrix.manh }}
+          path: ${{ runner.temp }}/ra
