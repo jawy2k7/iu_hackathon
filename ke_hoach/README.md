@@ -67,6 +67,7 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 | `chay.py` | Chia thời gian, gọi lõi, kiểm và ghi kết quả |
 | `dxf.py` | Đọc rập DXF kiểu AAMA: mọi cỡ trong file, mảnh lật gương, dấu bấm, dấu dùi, đường bên trong, đường may |
 | `xuat.py` | CSV, SVG, DXF, PLT (HPGL, 40 đơn vị = 1 mm) |
+| `gop.py` | Ghép nhiều đơn nhỏ cùng loại vải, cùng cài đặt để cắt chung |
 | `sua.py`, `cuon.py` | Sửa sơ đồ bằng tay, chia cuộn vải |
 | `goi_windows.py` | Gói bản Windows bấm đúp là chạy |
 | `server.py`, `API.md` | Máy chủ và hợp đồng với giao diện |
@@ -74,7 +75,7 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 | `mau/` | Đơn mẫu đã tính sẵn |
 | `dong_goi.py` | Đóng giao diện và đơn mẫu thành một file HTML chỉ xem |
 
-Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
+Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt tests.test_gop`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
 
 ## Kết quả đo
 200 đơn giữ riêng của bộ theo cơ cấu sản phẩm (`benchmarks/don_xuong`, `co_cau.json`, tập holdout, chấm đúng một lần), 402.010 cái,
@@ -95,6 +96,17 @@ So với `giac-so-do` bản `bbb220d` (24/12, 1:27) trên các đơn val đọc 
 `giac` 65/75 và 67/75 với hai cấu hình (các đơn còn lại hết giờ). Trên 68 đơn `giac` giải được bằng ít nhất một cấu hình, lấy cấu hình tốt hơn
 của `giac`: chi phí bản này −3,1% ± 0,3 khi chạy 60 giây và −4,4% ± 0,3 khi chạy 300 giây (`giac` trung bình 67 giây).
 Đơn có lớp tối thiểu, lớp chẵn hoặc cho cắt dư không đưa vào phép so này vì `giac` không có các lựa chọn đó.
+
+42 lượt trên 14 bộ đề ESICUP (mỗi bộ 3 lượt, đề công khai, không do công cụ AI tạo), cùng bản `bbb220d`: khít hơn 30, kém 9, bằng 3,
+trung bình +0,58 điểm độ phủ.
+Bài gốc cuộc thi (đếm số bộ trên tấm 6 × 1,5 m, 160 đề): bản của jawy2k7 trên `main` 2.955 bộ, ghép thêm lõi này 2.951 bộ (hơn 3 đề,
+kém 7, bằng 150). Bài đó nên giữ bản trên `main`.
+
+Bản chiều 24/12 lấy thêm lõi `5580c56` của nhánh `claude/day-do-phu`, dựng bằng PGO và AVX2. Trên 95 đơn val, 300 giây: chi phí −0,37% ± 0,06
+mỗi đơn, không đơn nào hỏng. Xoay tự do so với mỗi bộ một chiều (120 đơn train, 60 giây): −0,54% ± 0,26 mỗi đơn, tổng −0,90%.
+
+Ghép đơn nhỏ cùng loại vải (`gop.py`, 60 ca, mỗi ca 2–4 đơn, tổng 113–477 cái, số lượng tự sinh): chi phí −16,5% ± 0,7 so với làm riêng từng đơn,
+số lần cắt 351 còn 168, vải +0,44%, không ca nào đắt hơn. Lợi đến từ bớt lần cắt nên phụ thuộc giá một lần cắt.
 
 Chạy lại 1.027 đơn cũ, 60 giây mỗi đơn, để canh không hỏng gì: trên 599 đơn đọc được số ở cả hai bản, chi phí −1,48% ± 0,06 mỗi đơn, tổng
 −2,33%, rẻ hơn ở 483 đơn, đắt hơn ở 26 đơn. Có 1 đơn không ra kế hoạch, ở cả bản cũ lẫn bản này.
@@ -122,4 +134,4 @@ học chiều dài ở đây.
 Cách nghĩ "chọn kế hoạch cắt chứ không chỉ xếp khít một sơ đồ", nhiều mục tiêu và số lớp chẵn lấy từ tài liệu và bài nói công khai của
 Shapeshifter ([Platform](https://www.shapeshifter.com/platform), [Hamish Dean](https://www.youtube.com/watch?v=8s8rZhQY51U)). Không
 dùng mã hay dữ liệu của họ. Lõi xếp rập là `solver_cpp` của repo này.
-Phần NFP, quét đường và xếp theo hàng của lõi lấy từ các nhánh `claude/admiring-ptolemy-usnm4e` và `claude/day-do-phu` (tới `bf2fa00`) của đội.
+Phần NFP, quét đường và xếp theo hàng của lõi lấy từ các nhánh `claude/admiring-ptolemy-usnm4e` và `claude/day-do-phu` (tới `5580c56`) của đội.
