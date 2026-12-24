@@ -443,16 +443,18 @@ class SuaTay(unittest.TestCase):
 
     def test_luu_doi_dung_tong_vai(self):
         cuoi = max(range(len(self.sd["manh"])), key=lambda i: max(p[0] for p in self.sd["manh"][i]["dinh"]))
+        # kéo hẳn ra sau mọi mảnh: mảnh cuối có thể có mảnh nhỏ nằm lọt trong hõm bên phải, dời ít thì chạm mảnh đó
+        dx = round(self.sd["dai_mm"] - min(p[0] for p in self.sd["manh"][cuoi]["dinh"])) + 5
         with tempfile.TemporaryDirectory() as t:
             tm = Path(t) / "x"
             shutil.copytree(self.goc, tm)
-            manh = S.ap_dung(self.sd, self.don["sizes"], {str(cuoi): [100, 0, False]})
+            manh = S.ap_dung(self.sd, self.don["sizes"], {str(cuoi): [dx, 0, False]})
             b = S.kiem(self.don, self.sd, manh)
             self.assertTrue(b["hop_le"], b["loi"])
             ma = S.luu(tm, self.don, copy.deepcopy(self.kq), self.sd, manh, b)
             p, q = self.kq["phuong_an"][0], json.loads((tm / "ket_qua.json").read_text(encoding="utf-8"))["phuong_an"][0]
             self.assertEqual(q["so_do"][0]["id"], ma)
-            self.assertAlmostEqual(q["tong_vai_m"] - p["tong_vai_m"], 0.1 * p["so_do"][0]["tong_lop"], 1)
+            self.assertAlmostEqual(q["tong_vai_m"] - p["tong_vai_m"], dx / 1000 * p["so_do"][0]["tong_lop"], 1)
             self.assertLess(q["do_phu"], p["do_phu"])
 
     def test_du_lieu_xau(self):

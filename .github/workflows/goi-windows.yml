@@ -1,4 +1,4 @@
-# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản tối 24/12, lõi 4026d67, PGO + AVX2, ghép đơn). Tải ở mục Artifacts của lần chạy.
+# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản tối 24/12, đơn mẫu mới, lõi 4026d67, PGO + AVX2, ghép đơn). Tải ở mục Artifacts của lần chạy.
 name: Goi Windows
 
 on:
