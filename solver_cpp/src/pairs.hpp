@@ -35,3 +35,15 @@ std::vector<int> pair_pool(const Pairing& pr, int n_sets, uint64_t variant = 0, 
 std::vector<int> pair_pool_mode(const Pairing& pr, int n_sets, int mode, uint64_t seed = 1);
 // Replaces composite items by their parts (original types, exact relative poses).
 std::vector<Item> expand_pairs(const Pairing& pr, const std::vector<Item>& items);
+
+// Gom mảnh nhỏ mà dài (cạp cong, nẹp thẳng), kể cả khác cỡ, thành các chồng lồng khít để xếp như một mảnh lớn.
+struct StackOpts {
+  double big = 0.12;    // chỉ gom mảnh nhỏ hơn chừng này lần mảnh lớn nhất
+  double fit = 0.75;    // mảnh thêm vào phải lấp ít nhất chừng này phần chỗ nó chiếm
+  double post = 4;      // hoặc mảnh cao hơn chừng này lần rộng
+  double least = 100;   // cạnh dài từ chừng này (mm)
+  double wide = 250;    // chồng theo chiều dài vải rộng tối đa chừng này (mm)
+  double high = 150;    // chồng theo khổ vải cao tối đa chừng này (mm)
+};
+// Thêm các chồng vào `pr` (chỉ dùng khi mọi mảnh bị khóa góc 0) và trả về danh sách mảnh cho số lượng `cnt`.
+std::vector<int> stack_pool(Pairing& pr, const std::vector<int>& cnt, const PrepParams& pp, const StackOpts& so);

@@ -382,14 +382,22 @@ Poly slab_envelope(const std::vector<Poly>& polys, double ux, double uy) {
     if (vu.empty() || std::fabs(vu.back().x - v) > 1e-8 || std::fabs(vu.back().y - u) > 1e-8)
       vu.push_back({v, u});
   };
-  for (const Slab& s : slabs) {
-    push_vu(s.v0, s.lo0);
-    push_vu(s.v1, s.lo1);
+  // Hai lát kề nhau cao thấp khác nhau (mảnh dài ngắn khác nhau): dời bậc thang sang phía lát hẹp hơn một chút để không đỉnh nào nằm đúng trên biên.
+  auto step_at = [&](size_t r, bool wider_left) {  // r: ranh giới giữa lát r và r + 1
+    const Slab& s = wider_left ? slabs[r + 1] : slabs[r];
+    const double d = std::min(kPad, (s.v1 - s.v0) / 3);
+    return slabs[r].v1 + (wider_left ? d : -d);
+  };
+  const size_t ns = slabs.size();
+  for (size_t r = 0; r < ns; ++r) {
+    const bool l = r > 0 && std::fabs(slabs[r - 1].lo1 - slabs[r].lo0) > 1e-3, h = r + 1 < ns && std::fabs(slabs[r].lo1 - slabs[r + 1].lo0) > 1e-3;
+    push_vu(l ? step_at(r - 1, slabs[r - 1].lo1 < slabs[r].lo0) : slabs[r].v0, slabs[r].lo0);
+    push_vu(h ? step_at(r, slabs[r].lo1 < slabs[r + 1].lo0) : slabs[r].v1, slabs[r].lo1);
   }
-  for (size_t r = slabs.size(); r-- > 0;) {
-    const Slab& s = slabs[r];
-    push_vu(s.v1, s.hi1);
-    push_vu(s.v0, s.hi0);
+  for (size_t r = ns; r-- > 0;) {
+    const bool l = r > 0 && std::fabs(slabs[r - 1].hi1 - slabs[r].hi0) > 1e-3, h = r + 1 < ns && std::fabs(slabs[r].hi1 - slabs[r + 1].hi0) > 1e-3;
+    push_vu(h ? step_at(r, slabs[r].hi1 > slabs[r + 1].hi0) : slabs[r].v1, slabs[r].hi1);
+    push_vu(l ? step_at(r - 1, slabs[r - 1].hi1 > slabs[r].hi0) : slabs[r].v0, slabs[r].hi0);
   }
   vu = clean_poly(vu);
   if (vu.size() < 3 || signed_area(vu) <= 0) return {};
@@ -737,6 +745,95 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   }
 
   return pr;
+}
+
+std::vector<int> stack_pool(Pairing& pr, const std::vector<int>& cnt, const PrepParams& pp, const StackOpts& so) {
+  struct Chain {  // các mảnh nối tiếp nhau theo hướng (ux, uy), mảnh sau lồng khít vào mảnh trước
+    std::vector<int> types;
+    std::vector<Pose> poses;
+    double ux = 1, uy = 0;
+  };
+  double amax = 0;
+  for (int t = 0; t < pr.n_orig; ++t)
+    if (cnt[t] > 0) amax = std::max(amax, pr.inst.types[t].area);
+  auto dims = [&](int t, double ux) {  // bề dài theo hướng chồng và hướng ngang
+    const Box b = bounds(pr.inst.types[t].search);
+    const double w = b.x1 - b.x0, h = b.y1 - b.y0;
+    return ux > 0 ? std::pair<double, double>{w, h} : std::pair<double, double>{h, w};
+  };
+  std::vector<int> pool, small;
+  for (int t = 0; t < pr.n_orig; ++t) {
+    if (cnt[t] <= 0) continue;
+    const PieceType& p = pr.inst.types[t];
+    const Box b = p.circle ? Box{0, 0, 0, 0} : bounds(p.search);
+    const double w = b.x1 - b.x0, h = b.y1 - b.y0;
+    const bool post = h >= so.post * w && p.area < 0.5 * amax;  // thanh dựng đứng: không nằm vừa hàng nào nên cũng gom
+    if (p.circle || p.rots != 1 || (p.area >= so.big * amax && !post) || std::max(w, h) < so.least) pool.insert(pool.end(), cnt[t], t);
+    else small.push_back(t);
+  }
+  auto tall = [&](int t) { return std::max(dims(t, 1).first, dims(t, 1).second); };
+  std::stable_sort(small.begin(), small.end(), [&](int a, int b) { return tall(a) > tall(b); });
+  std::vector<Chain> chains;
+  // Nối thêm một mảnh loại t vào cuối chuỗi c; false nếu lồng không đủ khít.
+  auto append = [&](Chain& c, int t) {
+    const int last = c.types.back();
+    const PieceType& u = pr.inst.types[t];
+    const Box bl = bounds(pr.inst.types[last].search), bu = bounds(u.search);
+    const Pose& pl = c.poses.back();
+    // canh giữa theo hướng ngang, trượt theo hướng chồng cho tới khi chạm
+    const double bx = c.ux > 0 ? pl.x : pl.x + 0.5 * (bl.x0 + bl.x1 - bu.x0 - bu.x1);
+    const double by = c.ux > 0 ? pl.y + 0.5 * (bl.y0 + bl.y1 - bu.y0 - bu.y1) : pl.y;
+    Placed ga;
+    transform_shape(pr.inst.types[last], pl, ga);
+    const auto du = dims(t, c.ux), dl = dims(last, c.ux);
+    const double s = min_linear_shift(ga, u, 0.0, bx, by, c.ux, c.uy, du.first + dl.first + 3.0);
+    if (!std::isfinite(s) || u.area < so.fit * s * std::max(du.second, dl.second)) return false;
+    c.types.push_back(t);
+    c.poses.push_back({0.0, bx + s * c.ux, by + s * c.uy});
+    return true;
+  };
+  for (int t : small)
+    for (int k = 0; k < cnt[t]; ++k) {
+      bool done = false;
+      for (Chain& c : chains)
+        if ((done = append(c, t))) break;
+      if (done) continue;
+      Chain c;
+      const auto d = dims(t, 1);
+      if (d.first > d.second) c.ux = 0, c.uy = 1;
+      c.types.push_back(t);
+      c.poses.push_back({0, 0, 0});
+      chains.push_back(std::move(c));
+    }
+  for (const Chain& c : chains) {  // cắt chuỗi thành các chồng dài gần bằng nhau
+    const size_t n = c.types.size();
+    const double limit = c.ux > 0 ? so.wide : so.high;
+    auto at = [&](size_t k) { return c.ux > 0 ? c.poses[k].x : c.poses[k].y; };
+    const size_t m = static_cast<size_t>(std::ceil(std::max(1.0, (at(n - 1) - at(0) + at(std::min<size_t>(1, n - 1)) - at(0)) / limit) - 1e-9));
+    for (size_t j = 0; j < m; ++j) {
+      const size_t a = j * n / m, b = (j + 1) * n / m;
+      const std::vector<int> ty(c.types.begin() + a, c.types.begin() + b);
+      const std::vector<Pose> po(c.poses.begin() + a, c.poses.begin() + b);
+      int id = -1;
+      if (b - a >= 2) {
+        for (size_t q = 0; q < pr.parts.size() && id < 0; ++q) {  // chồng y hệt đã có
+          if (pr.is_filler[q] != 2 || pr.parts[q].size() != ty.size()) continue;
+          bool same = true;
+          for (size_t k = 0; k < ty.size(); ++k) same = same && pr.parts[q][k].type == ty[k];
+          if (same) id = pr.n_orig + static_cast<int>(q);
+        }
+        if (id < 0) {
+          std::vector<Placed> geo(ty.size());
+          for (size_t k = 0; k < ty.size(); ++k) transform_shape(pr.inst.types[ty[k]], po[k], geo[k]);
+          id = register_spoon_composite(pr, ty, po, geo, c.ux, c.uy, 0.0, pp);
+          if (id >= 0) pr.is_filler.back() = 2;
+        }
+      }
+      if (id >= 0) pool.push_back(id);
+      else pool.insert(pool.end(), ty.begin(), ty.end());
+    }
+  }
+  return pool;
 }
 
 std::vector<int> pair_pool(const Pairing& pr, int n_sets, uint64_t variant, size_t max_stack_sz) {

@@ -280,6 +280,27 @@ class LoiCpp(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertNotIn("không qua kiểm tra", r.stderr)
 
+    def test_gom_chong(self) -> None:
+        """--gom: cạp cong, nẹp dọc và nẹp ngang nhiều cỡ gom thành chồng khi xếp hàng; bản vẽ vẫn hợp lệ, đủ mảnh, đúng khe."""
+        def cong(h: float) -> list:  # cạp lưỡi liềm cao h, rộng 40
+            ys = [h * k / 8 for k in range(9)]
+            lech = [60 * (2 * k / 8 - 1) ** 2 for k in range(9)]
+            return [[x + 40, y] for x, y in zip(lech, ys)] + [[x, y] for x, y in reversed(list(zip(lech, ys)))]
+
+        def co(k: int) -> list:
+            s = 1 + 0.05 * k
+            hinh = {"than": [[0, 0], [450 * s, 20], [450 * s, 150], [120, 190], [0, 140]], "cap": cong(300 * s),
+                    "nep": [[0, 0], [280 * s, 0], [280 * s, 14], [0, 14]], "dung": [[0, 0], [30, 0], [30, 330 * s], [0, 330 * s]]}
+            return [{"id": i, "quantity": 2, "vertices": v} for i, v in hinh.items()]
+
+        for huong in ("mot_chieu", "moi_bo"):
+            for khe in (1, 4):
+                with self.subTest(huong, khe=khe):
+                    d = {"W": 1500, "huong": huong, "khe": khe, "sizes": [{"size": f"C{k}", "sets": 3, "pieces": co(k)} for k in range(3)]}
+                    kq = giai(d, 3, 2, extra=["--gom", "350", "--hang", "1"], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                    self.assertGreater(kq["density"], 0.6)
+
     def test_phuong_an_cuoi(self) -> None:
         """Mọi bản vẽ đều hỏng thì vẫn còn bản xếp cột (--chi-cot giả lập việc đó): hợp lệ ở cả bốn chế độ, có hình tròn."""
         de = json.loads(JEAN.read_text(encoding="utf-8"))
