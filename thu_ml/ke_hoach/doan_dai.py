@@ -215,6 +215,16 @@ class Cay:
         return y
 
 
+class CongThuc:
+    """Công thức ba số khớp trên cùng dữ liệu, thay cho cây (KH_ML=2): để đo xem cây học được thêm bao nhiêu."""
+
+    sai = 1.2
+    SD = (3.0, 1.0, 1.5, 1.0)
+
+    def __call__(self, x: Sequence[float]) -> float:
+        return 82.93 + (1.72 if x[0] else 0.0) - 4.10 * (min(3.0, math.exp(-x[1])) - 0.4)
+
+
 def doc_mo_hinh(f: Path = FILE) -> Cay:
     return Cay(json.loads(f.read_text(encoding="utf-8")))
 
@@ -222,17 +232,18 @@ def doc_mo_hinh(f: Path = FILE) -> Cay:
 class HieuChinh:
     """Độ phủ (%) = cây(v) + a + Σ b[cỡ] × tỉ lệ cỡ + c × (khổ / dài): hồi quy có tiên nghiệm quanh 0 trên các sơ đồ đã đo của đơn."""
 
-    SD_A, SD_B, SD_C, NHIEU = 1.5, 0.4, 0.5, 0.8
+    SD = (1.5, 0.4, 0.5, 0.8)  # độ lệch chuẩn tiên nghiệm của a, b, c và của một lần đo, tính bằng điểm độ phủ
 
     def __init__(self, don: Don, cay: Callable[[Sequence[float]], float], mau: Mapping[Vec, float], nho: dict[Vec, float] | None = None) -> None:
         import numpy as np
         self.np, self.don, self.cay, self.sai = np, don, cay, getattr(cay, "sai", 0.7)
         self.g = nho if nho is not None else {}
-        self.sd = np.array([self.SD_A] + [self.SD_B] * len(don.A) + [self.SD_C])
+        sd_a, sd_b, sd_c, nhieu = getattr(cay, "SD", self.SD)
+        self.sd = np.array([sd_a] + [sd_b] * len(don.A) + [sd_c])
         F = np.array([self.f(v) for v in mau]).reshape(len(mau), len(self.sd)) * self.sd
         r = np.array([100 * don.dt(v) / don.W / d - self.goc(v) for v, d in mau.items()])
-        self.P = np.linalg.inv(F.T @ F / self.NHIEU ** 2 + np.eye(len(self.sd)))
-        self.w = self.P @ (F.T @ r) / self.NHIEU ** 2 * self.sd
+        self.P = np.linalg.inv(F.T @ F / nhieu ** 2 + np.eye(len(self.sd)))
+        self.w = self.P @ (F.T @ r) / nhieu ** 2 * self.sd
 
     def goc(self, v: Vec) -> float:
         if v not in self.g:

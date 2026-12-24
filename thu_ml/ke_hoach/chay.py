@@ -767,7 +767,8 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     ml = None
     if os.environ.get("KH_ML", "0") != "0":
         try:
-            ml = DD.Don(don["sizes"], W, cd["huong"]), DD.doc_mo_hinh(Path(os.environ.get("KH_ML_FILE", DD.FILE)))
+            ml = DD.Don(don["sizes"], W, cd["huong"]), DD.CongThuc() if os.environ["KH_ML"] == "2" else \
+                DD.doc_mo_hinh(Path(os.environ.get("KH_ML_FILE", DD.FILE)))
         except (OSError, ValueError) as e:  # thiếu mô hình thì chạy như cũ
             print(f"không dùng được mô hình đoán chiều dài: {e}", file=sys.stderr, flush=True)
     xuat = Xuat(don, ra)
