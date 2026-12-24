@@ -3,6 +3,7 @@
 #pragma once
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -27,6 +28,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
   double r = 0.0;
   bool circle = false;
   bool poles_inside = false;
+  std::shared_ptr<const AxisTemplate> own;  // keeps *tmpl alive for arbitrary pinned tilt angles
   // Fallback storage used ONLY when tmpl == nullptr (non-90° free rotation or world_original):
   Poly pts;
   std::vector<Box> edge_boxes;
@@ -34,7 +36,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
 
   Placed() = default;
   Placed(const Placed& o)
-      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside) {
+      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside), own(o.own) {
     if (!tmpl) {
       pts = o.pts;
       edge_boxes = o.edge_boxes;
@@ -50,6 +52,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
     r = o.r;
     circle = o.circle;
     poles_inside = o.poles_inside;
+    own = o.own;
     if (!tmpl) {
       pts = o.pts;
       edge_boxes = o.edge_boxes;
@@ -58,7 +61,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
     return *this;
   }
   Placed(Placed&& o) noexcept
-      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside) {
+      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside), own(std::move(o.own)) {
     if (!tmpl) {
       pts = std::move(o.pts);
       edge_boxes = std::move(o.edge_boxes);
@@ -74,6 +77,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
     r = o.r;
     circle = o.circle;
     poles_inside = o.poles_inside;
+    own = std::move(o.own);
     if (!tmpl) {
       pts = std::move(o.pts);
       edge_boxes = std::move(o.edge_boxes);
@@ -86,7 +90,9 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
 Poly placed_pts(const Placed& g);
 
 void transform_shape(const PieceType& t, const Pose& p, Placed& out);
+void pin_template(const PieceType& t, const Pose& p, Placed& out);
 void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& out);
+void transform_tmpl(const PieceType& t, const AxisTemplate& a, double dx, double dy, Placed& out);
 void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
 bool conflict(const Placed& a, const Placed& b, double g);  // true if distance < g
@@ -127,6 +133,7 @@ class Layout {
   // Periodic along x: an item's left edge stays in [0, strip) and it also collides with every
   // other item shifted by +-strip, so copies of the layout laid every `strip` mm never overlap.
   bool periodic = false;
+  bool pin_tilt = false;  // cache owned AxisTemplate for arbitrary continuous angles (full SIMD)
   std::vector<Item> items;
   std::vector<Placed> geo;
 
@@ -134,6 +141,9 @@ class Layout {
   int add(int type, const Pose& p, const Placed& g);
   void set_pose(int i, const Pose& p, const Placed& g);
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
+  // Poles-first lazy evaluation: skips rotating polygon vertices/edge_boxes when poles already prove conflict.
+  double eval_lazy(int i, const PieceType& t, double c_rot, double s_rot, AxisTemplate& tmpl, const Placed& cand,
+                   double upper) const;
   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }

@@ -197,7 +197,8 @@ std::vector<int> target_tiles(const std::vector<Tile>& tiles, int target_sets) {
   return out;
 }
 
-std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& tiles, int* periodic_copies) {
+std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& tiles, int* periodic_copies,
+                                 bool allow_flip) {
   // 1) Collect periodic candidates and add their rewrapped single copies as straight candidates in `ext`.
   std::vector<Tile> ext = tiles;
   struct PerCand {
@@ -231,26 +232,27 @@ std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& 
 
   // 2) Expand straight tiles with interlocked T + rot180(T) super-tiles when they save length.
   const size_t n_straight_base = ext.size();
-  for (size_t i = 0; i < n_straight_base; ++i) {
-    const Tile& t = ext[i];
-    if (t.periodic || t.k <= 0 || t.items.empty() || t.items.size() > 400) continue;
-    const std::vector<Placed> g0 = build_geo(inst, t.items);
-    const Span s0 = span_of(g0);
-    const std::vector<Item> flipped = flip_tile_180(inst, t.items, s0);
-    const std::vector<Placed> g1 = build_geo(inst, flipped);
-    const double dx = abut_offset(g0, s0.x1, g1, s0);
-    const double len2 = std::max(s0.x1, s0.x1 + dx) - s0.x0;
-    if (len2 < 2.0 * t.len + kGap - 0.5 && len2 <= inst.L) {
-      Tile pair_tile;
-      pair_tile.k = 2 * t.k;
-      pair_tile.len = len2;
-      pair_tile.periodic = false;
-      pair_tile.paired = t.paired;
-      append(pair_tile.items, t.items, -s0.x0);
-      append(pair_tile.items, flipped, dx - s0.x0);
-      ext.push_back(std::move(pair_tile));
+  if (allow_flip)
+    for (size_t i = 0; i < n_straight_base; ++i) {
+      const Tile& t = ext[i];
+      if (t.periodic || t.k <= 0 || t.items.empty() || t.items.size() > 400) continue;
+      const std::vector<Placed> g0 = build_geo(inst, t.items);
+      const Span s0 = span_of(g0);
+      const std::vector<Item> flipped = flip_tile_180(inst, t.items, s0);
+      const std::vector<Placed> g1 = build_geo(inst, flipped);
+      const double dx = abut_offset(g0, s0.x1, g1, s0);
+      const double len2 = std::max(s0.x1, s0.x1 + dx) - s0.x0;
+      if (len2 < 2.0 * t.len + kGap - 0.5 && len2 <= inst.L) {
+        Tile pair_tile;
+        pair_tile.k = 2 * t.k;
+        pair_tile.len = len2;
+        pair_tile.periodic = false;
+        pair_tile.paired = t.paired;
+        append(pair_tile.items, t.items, -s0.x0);
+        append(pair_tile.items, flipped, dx - s0.x0);
+        ext.push_back(std::move(pair_tile));
+      }
     }
-  }
 
   const int cap = capacity(inst.L + kGap);
   const Knapsack ks(ext, cap);
@@ -274,8 +276,10 @@ std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& 
     sc.idx = static_cast<int>(i);
     sc.g0 = build_geo(inst, ext[i].items);
     sc.s = span_of(sc.g0);
-    sc.flip = flip_tile_180(inst, ext[i].items, sc.s);
-    sc.g1 = build_geo(inst, sc.flip);
+    if (allow_flip) {
+      sc.flip = flip_tile_180(inst, ext[i].items, sc.s);
+      sc.g1 = build_geo(inst, sc.flip);
+    }
     scache.push_back(std::move(sc));
   }
 
@@ -315,11 +319,16 @@ std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& 
     for (size_t si = 0; si < scache.size(); ++si) {
       const StraightCache& sc = scache[si];
       const double dx0 = abut_offset(last_copy, last_w, sc.g0, sc.s);
-      const double dx1 = abut_offset(last_copy, last_w, sc.g1, sc.s);
       const double ext0 = std::max(last_w, sc.s.x1 + dx0) - last_w;
-      const double ext1 = std::max(last_w, sc.s.x1 + dx1) - last_w;
-      if (ext1 < ext0) tail_fits.push_back({static_cast<int>(si), true, dx1, ext1});
-      else tail_fits.push_back({static_cast<int>(si), false, dx0, ext0});
+      if (allow_flip) {
+        const double dx1 = abut_offset(last_copy, last_w, sc.g1, sc.s);
+        const double ext1 = std::max(last_w, sc.s.x1 + dx1) - last_w;
+        if (ext1 < ext0) {
+          tail_fits.push_back({static_cast<int>(si), true, dx1, ext1});
+          continue;
+        }
+      }
+      tail_fits.push_back({static_cast<int>(si), false, dx0, ext0});
     }
 
     for (int m1 = 1; m1 <= m_max; ++m1) {
@@ -453,12 +462,20 @@ std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& 
       frontier_x1 = s.x1 - s.x0;
       continue;
     }
-    const std::vector<Item> flip = flip_tile_180(inst, t.items, s);
-    const std::vector<Placed> g1 = build_geo(inst, flip);
     const double dx0 = abut_offset(frontier_geo, frontier_x1, g0, s);
-    const double dx1 = abut_offset(frontier_geo, frontier_x1, g1, s);
-    const bool use_flip = dx1 < dx0;
-    const double dx = use_flip ? dx1 : dx0;
+    bool use_flip = false;
+    double dx = dx0;
+    std::vector<Item> flip;
+    std::vector<Placed> g1;
+    if (allow_flip) {
+      flip = flip_tile_180(inst, t.items, s);
+      g1 = build_geo(inst, flip);
+      const double dx1 = abut_offset(frontier_geo, frontier_x1, g1, s);
+      if (dx1 < dx0) {
+        use_flip = true;
+        dx = dx1;
+      }
+    }
     append(out, use_flip ? flip : t.items, dx);
     const std::vector<Placed>& chosen_g = use_flip ? g1 : g0;
     for (const Placed& g : chosen_g) {

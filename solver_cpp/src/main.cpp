@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <functional>
 #include <memory>
@@ -15,6 +16,7 @@
 #include <vector>
 
 #include "learned.hpp"
+#include "nen_xoay.hpp"
 #include "output.hpp"
 #include "pairs.hpp"
 #include "search.hpp"
@@ -47,6 +49,9 @@ struct Args {
   bool periodic = true;    // periodic tiles (blocks that interlock when repeated)
   bool pairs = true;       // tile stage packs nesting pairs / spoon stacks as rigid items
   bool spoon = true;       // parallel spoon-stacking for deeply concave strips (SPOON v2)
+  bool strip = false;      // pack 1 complete super-set (all qty) in shortest strip <= L
+  bool coop = false;       // share TileShared across Stage 2 strip threads
+  bool one_way = false;    // lock every piece strictly to 0.0 deg (pure translation, zero rotation)
   int group = 2;           // largest number of pieces merged into one rigid item (2: pairs only)
   double max_tilt_deg = 90.0;  // MBR grainline tilt limit in degrees (>= 45 = unrestricted)
   bool strict_tilt = false;    // true: tilt < max_tilt_deg; false: tilt <= max_tilt_deg
@@ -126,6 +131,7 @@ void usage() {
                "  --time     wall-clock budget in seconds including output (default 100)\n"
                "  --threads  worker threads (default: min(hardware threads, 8))\n"
                "  --free     allow continuous rotation (default: multiples of 90 degrees when they fit)\n"
+               "  --nen N    joint translate+rotate QP compaction: 0 off (default), 1 final, 2 +repair, 3 +micro-tilt\n"
                "  --tile-frac F  share of the budget for tile packing (default 0.92, 0 = off)\n"
                "  --tile-mm MM  tile length the preferred tile sizes aim at (default 800)\n"
                "  --stage-a F   share of the tile phase for stage A, fresh packing (default 0.5)\n"
@@ -134,6 +140,9 @@ void usage() {
                "  --no-periodic  only straight tiles (no wrap-around blocks)\n"
                "  --no-pairs only single pieces in the tile phase (no nesting pairs)\n"
                "  --no-spoon disable spoon-stacking of curved concave strips\n"
+               "  --strip    strip mode: pack 1 complete set of all qty in shortest length <= L\n"
+               "  --coop     cooperative Stage 2 sharing across threads in --strip mode\n"
+               "  --oneway   lock every piece strictly to 0.0 deg (all-one-way, zero rotation)\n"
                "  --no-halving  single-wave stage A (disable two-wave multi-seed screening)\n"
                "  --no-tail-window  whole-sheet global phase only (disable tail window compaction)\n"
                "  --group N  merge nesting pieces into groups of up to N pieces (default 2: pairs)\n"
@@ -154,11 +163,21 @@ bool parse_args(int argc, char** argv, Args& a) {
     if (s == "--quiet") a.quiet = true;
     else if (s == "--stats") a.stats = true;
     else if (s == "--free") a.params.free_rotation = true;
+    else if (s == "--nen") { const char* v = next(); if (!v) return false; a.params.nen = std::atoi(v); }
     else if (s == "--trace") a.params.trace = true;
     else if (s == "--no-ml") a.ml = false;
     else if (s == "--no-periodic") a.periodic = false;
     else if (s == "--no-pairs") a.pairs = false;
     else if (s == "--no-spoon") a.spoon = false;
+    else if (s == "--strip") a.strip = true;
+    else if (s == "--coop") a.coop = true;
+    else if (s == "--oneway") {
+      a.one_way = true;
+      a.params.one_way = true;
+      a.params.free_rotation = false;
+      a.max_tilt_deg = 0.0;
+      a.strict_tilt = false;
+    }
     else if (s == "--no-halving") a.halving = false;
     else if (s == "--no-tail-window") a.tail_window = false;
     else if (s == "--group") { const char* v = next(); if (!v) return false; a.group = std::clamp(std::atoi(v), 2, 8); }
@@ -204,6 +223,9 @@ void wrap_items_in_period(const Instance& inst, std::vector<Item>& items, double
 // A periodic tile keeps shrinking its period; supports both direct-periodic-from-scratch and cooperative Stage B.
 void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64_t seed, Deadline dl, Tile& tile,
                  TileShared* coop = nullptr) {
+  SearchParams Pg = P;  // rigid composites: keep cardinal MBR until expanded to singles
+  Pg.nen = 0;
+  Pg.free_rotation = false;
   try {
     if (tile.items.empty() && tile.paired && pr && !pr->parts.empty()) {
       const std::vector<int> pool = pair_pool(*pr, tile.k, tile.pair_var, tile.max_stack_sz);
@@ -211,7 +233,7 @@ void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64
         // Direct periodic packing of composites (60% of wave), then expand and keep shrinking periodic (40%).
         const auto now = Clock::now();
         const Deadline dl_p{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * 0.60)};
-        Searcher Sp(pr->inst, P, seed, dl_p);
+        Searcher Sp(pr->inst, Pg, seed, dl_p);
         Layout LP(pr->inst, inst.L);
         Sp.minimize_periodic_pool(LP, pool);
         std::vector<Item> exp = expand_pairs(*pr, LP.items);
@@ -236,7 +258,7 @@ void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64
       // Pack composites / spoon stacks (75% of Stage A budget), then expand and polish singles (25%).
       const auto now = Clock::now();
       const Deadline dl_pair{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * 0.75)};
-      Searcher S(pr->inst, P, seed, dl_pair);
+      Searcher S(pr->inst, Pg, seed, dl_pair);
       Layout L(pr->inst, inst.L);
       S.minimize_pool(L, pool);
       std::vector<Item> expanded = expand_pairs(*pr, L.items);
@@ -294,12 +316,13 @@ struct Joiner {
 
 void run_tiles(const Instance& inst, const Pairing* pr, const SearchParams& P, uint64_t seed, Deadline dl,
                std::vector<Tile>& jobs, const std::vector<TileShared*>* coops = nullptr,
-               const std::vector<char>* ruin_flags = nullptr) {
+               const std::vector<char>* ruin_flags = nullptr, const std::vector<int>* order_modes = nullptr) {
   Joiner j;
   for (size_t i = 0; i < jobs.size(); ++i) {
     TileShared* c = (coops && i < coops->size()) ? (*coops)[i] : nullptr;
     SearchParams Pi = P;
     if (ruin_flags && i < ruin_flags->size()) Pi.ruin_lns = (*ruin_flags)[i] != 0;
+    if (order_modes && i < order_modes->size()) Pi.order_mode = (*order_modes)[i];
     j.pool.emplace_back(tile_worker, std::cref(inst), pr, Pi, seed + i, dl, std::ref(jobs[i]), c);
   }
 }
@@ -471,7 +494,7 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
     for (const Tile& t : best)
       std::fprintf(stderr, "stage A: tile k=%d%s%s: length %.1f\n", t.k, t.periodic ? " periodic" : "",
                    t.paired ? " (pairs)" : "", t.len);
-  if (count_sets(inst, assemble_tiles(inst, best)) >= n_ub) return best;
+  if (count_sets(inst, assemble_tiles(inst, best, nullptr, !a.one_way)) >= n_ub) return best;
 
   // Stage B: prioritize tile sizes needed to reach (n_cur + 1) sets in shortest total length,
   // plus current knapsack combination (with densest tile fallback).
@@ -530,9 +553,200 @@ std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int 
                    t.periodic ? " periodic" : "", t.paired ? " (pairs)" : "", t.len,
                    t.k * inst.set_area / (inst.W * t.len));
   int copies = 0;
-  std::vector<Item> out = assemble_tiles(inst, best, &copies);
+  std::vector<Item> out = assemble_tiles(inst, best, &copies, !a.one_way);
   if (!a.quiet) std::fprintf(stderr, "[%6.2fs] assembled %d periodic cop%s\n", seconds_since(t0), copies, copies == 1 ? "y" : "ies");
   return out;
+}
+
+// Strip packing of 1 complete super-set (all qty of inst.types) in shortest length <= inst.L.
+std::vector<Item> strip_phase(const Instance& inst, const Args& a, int threads, Deadline dl,
+                              Clock::time_point t0) {
+  Pairing pr;
+  if (a.pairs && threads >= 1) {
+    pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.05 * a.time), a.spoon);
+    if (!a.quiet)
+      std::fprintf(stderr, "[%6.2fs] strip: %zu composite(s)%s\n", seconds_since(t0), pr.parts.size(),
+                   pr.has_spoon ? " [SPOON v2]" : "");
+  }
+  const bool has_pairs = a.pairs && !pr.parts.empty();
+  const auto now = Clock::now();
+  const auto total_dur = dl.t - now;
+  const double s3_sec = a.params.nen > 0
+      ? (a.one_way ? std::clamp(0.015 * a.time, 0.25, 1.0) : std::clamp(0.04 * a.time, 0.5, 4.0))
+      : 0.0;
+  const auto s3_dur = std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(s3_sec));
+  const Deadline dl2 = (a.params.nen > 0 && total_dur > s3_dur * 2) ? Deadline{dl.t - s3_dur} : dl;
+  const double s1_frac = a.one_way ? (has_pairs ? 0.42 : 0.36) : (has_pairs ? 0.50 : 0.40);
+  const double s12_sec = std::chrono::duration<double>(dl2.t - now).count();
+  // Cap Stage 1 wall time on long runs (180-300s) so saturated rigid-pair packing does not starve Stage 2.
+  const double s1_sec = std::min(s12_sec * s1_frac, has_pairs ? 24.0 : 16.0);
+  const Deadline dl1{now + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(s1_sec))};
+  const double eff_pshare = (!a.paired_share_set && (pr.has_spoon || a.one_way) && threads >= 4) ? 0.625 : a.paired_share;
+  const int n_paired = has_pairs ? std::clamp(static_cast<int>(std::round(threads * eff_pshare)), 1, threads) : 0;
+  const int n_single = threads - n_paired;
+  std::vector<Tile> jobs(threads);
+  std::vector<char> ruin_a(threads, 0);
+  std::vector<int> ord_a(threads, 0);
+  // Diversify constructive placement orders in Stage 1 (keep 50% classic area-DESC in free mode).
+  static constexpr int kOrdersOW[8] = {0, 1, 2, 3, 0, 1, 4, 1};
+  static constexpr int kOrdersFree[8] = {0, 1, 0, 2, 0, 1, 0, 3};
+  for (int j = 0; j < threads; ++j) {
+    jobs[j].k = 1;
+    jobs[j].periodic = false;
+    jobs[j].paired = j >= n_single;
+    if (jobs[j].paired) {
+      const int pi = j - n_single;
+      jobs[j].pair_var = static_cast<uint64_t>(pi);
+      if (a.one_way) {
+        // Portfolio of stack caps scaled cyclically for 8-64 threads: full stacks, medium (<=4), nimble pairs (<=2).
+        const int slot = pi % 5;
+        if (slot <= 1) jobs[j].max_stack_sz = 1000;
+        else if (slot <= 3) jobs[j].max_stack_sz = 4;
+        else jobs[j].max_stack_sz = 2;
+      } else {
+        // Mix full wedge ribbons/stacks (0,1), medium <=4 (2), and pure nimble pairs <=2 (3), scaling to 64t.
+        const int slot = pi % 4;
+        if (slot <= 1) jobs[j].max_stack_sz = 1000;
+        else if (slot == 2) jobs[j].max_stack_sz = 4;
+        else jobs[j].max_stack_sz = 2;
+      }
+    }
+    ruin_a[j] = (j % 2 == 1) ? 1 : 0;
+    ord_a[j] = a.one_way ? kOrdersOW[j % 8] : kOrdersFree[j % 8];
+  }
+  run_tiles(inst, has_pairs ? &pr : nullptr, a.params, a.seed * 7919ULL, dl1, jobs, nullptr, &ruin_a, &ord_a);
+
+  std::vector<Tile> valid;
+  for (Tile& t : jobs)
+    if (!t.items.empty() && t.len > 0.0) valid.push_back(std::move(t));
+  if (valid.empty()) return {};
+  std::sort(valid.begin(), valid.end(), [](const Tile& x, const Tile& y) { return x.len < y.len; });
+  if (!a.quiet)
+    std::fprintf(stderr, "[%6.2fs] strip stage 1 best: L=%.1f (density %.4f)\n", seconds_since(t0),
+                 valid[0].len, inst.set_area / (inst.W * valid[0].len));
+
+  if (!dl2.expired()) {
+    std::vector<Tile> jobs2(threads);
+    std::vector<char> ruin_b(threads, 0);
+    // Dynamic Multi-Island (1..8 cooperative islands, ~4 threads/island): prevents mutex contention and
+    // basin collapse when scaling from 8t (2 islands) up to rented 16-64 vCPU servers (4-8 islands).
+    const double s2_rem_sec = std::chrono::duration<double>(dl2.t - Clock::now()).count();
+    const bool use_multi = a.one_way || s2_rem_sec >= 25.0;
+    const int max_isl = std::clamp(threads / 4, 1, 8);
+    const int n_islands = (use_multi && a.coop && threads >= 4 && valid.size() >= 2)
+                              ? std::min(max_isl, static_cast<int>(valid.size()))
+                              : 1;
+    std::deque<TileShared> islands(static_cast<size_t>(n_islands));
+    std::vector<TileShared*> coops;
+    // Select diverse island seeds: island 0 = best overall, island 1 = opposite paired/single origin,
+    // remaining islands = distinct Stage-1 basins (|len diff| > 0.5 mm).
+    std::vector<size_t> seed_idx{0};
+    if (n_islands >= 2) {
+      size_t alt = 0;
+      for (size_t k = 1; k < valid.size(); ++k) {
+        if (valid[k].paired != valid[0].paired) {
+          alt = k;
+          break;
+        }
+      }
+      if (alt == 0) {
+        for (size_t k = 1; k < valid.size(); ++k) {
+          if (std::fabs(valid[k].len - valid[0].len) > 0.5) {
+            alt = k;
+            break;
+          }
+        }
+      }
+      seed_idx.push_back(alt > 0 ? alt : 1);
+    }
+    for (int isl = static_cast<int>(seed_idx.size()); isl < n_islands; ++isl) {
+      size_t pick = static_cast<size_t>(isl) % valid.size();
+      for (size_t k = 1; k < valid.size(); ++k) {
+        if (std::find(seed_idx.begin(), seed_idx.end(), k) != seed_idx.end()) continue;
+        bool distinct = true;
+        for (size_t s : seed_idx)
+          if (std::fabs(valid[k].len - valid[s].len) <= 0.5) {
+            distinct = false;
+            break;
+          }
+        if (distinct) {
+          pick = k;
+          break;
+        }
+      }
+      seed_idx.push_back(pick);
+    }
+    if (a.coop) {
+      coops.resize(static_cast<size_t>(threads));
+      for (int isl = 0; isl < n_islands; ++isl)
+        islands[static_cast<size_t>(isl)].offer(valid[seed_idx[static_cast<size_t>(isl)]].len,
+                                                valid[seed_idx[static_cast<size_t>(isl)]].items);
+    }
+    for (int j = 0; j < threads; ++j) {
+      const int isl = j % n_islands;
+      const size_t src = a.coop ? seed_idx[static_cast<size_t>(isl)] : (static_cast<size_t>(j) % valid.size());
+      jobs2[j] = valid[src];
+      jobs2[j].paired = false;
+      if (a.coop) coops[static_cast<size_t>(j)] = &islands[static_cast<size_t>(isl)];
+      ruin_b[j] = ((j / n_islands) % 2 == 1) ? 1 : 0;
+    }
+    SearchParams p2 = a.params;
+    // Stage 2 starts from an already-compressed Stage 1 basin: smaller initial shrink avoids wasting 2-3s on doomed 0.7% jumps.
+    if (!a.one_way) p2.shrink_init = std::min(p2.shrink_init, 0.0025);
+    run_tiles(inst, nullptr, p2, a.seed * 7919ULL + 104729ULL, dl2, jobs2, a.coop ? &coops : nullptr, &ruin_b);
+    for (Tile& t : jobs2)
+      if (!t.items.empty() && t.len > 0.0) valid.push_back(std::move(t));
+    std::sort(valid.begin(), valid.end(), [](const Tile& x, const Tile& y) { return x.len < y.len; });
+  }
+  // Stage 3: deep parallel joint translate+rotate QP compaction on top distinct basins.
+  if (a.params.nen > 0 && !dl.expired()) {
+    std::vector<Tile> top;
+    for (const Tile& t : valid) {
+      bool dup = false;
+      for (const Tile& u : top)
+        if (std::fabs(t.len - u.len) < 0.05) {
+          dup = true;
+          break;
+        }
+      if (!dup) top.push_back(t);
+      if (static_cast<int>(top.size()) >= std::min(threads, 8)) break;
+    }
+    if (!a.quiet)
+      std::fprintf(stderr, "[%6.2fs] strip stage 2 best: L=%.1f (density %.4f) -> deep nen_xoay on %zu basin(s)\n",
+                   seconds_since(t0), top[0].len, inst.set_area / (inst.W * top[0].len), top.size());
+    Joiner jp;
+    for (size_t i = 0; i < top.size(); ++i) {
+      jp.pool.emplace_back([&, i]() {
+        Layout L(inst, top[i].len);
+        L.pin_tilt = true;
+        L.rebuild(top[i].items, top[i].len);
+        if (L.n_pairs() > 0) return;
+        NenParams np;
+        np.cap_deg = a.params.nen_cap_deg;
+        np.rotate = !a.one_way;
+        np.max_it = 100;
+        np.tr = np.cap_deg >= 45.0 ? 8.0 : 10.0;
+        np.sweeps = 800;
+        np.p_mass = 120.0;
+        for (int rd = 0; rd < 2 && !dl.expired(); ++rd) {
+          if (!nen_xoay(L, np, dl)) break;
+          np.tr = 2.5;
+        }
+        if (L.n_pairs() == 0) {
+          const double nl = L.max_x() + kEdge;
+          if (nl < top[i].len) {
+            top[i].len = nl;
+            top[i].items = std::move(L.items);
+          }
+        }
+      });
+    }
+    for (auto& th : jp.pool)
+      if (th.joinable()) th.join();
+    for (Tile& t : top) valid.push_back(std::move(t));
+    std::sort(valid.begin(), valid.end(), [](const Tile& x, const Tile& y) { return x.len < y.len; });
+  }
+  return valid[0].items;
 }
 
 void worker_body(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, int n_ub, Shared& sh,
@@ -601,14 +815,31 @@ int main(int argc, char** argv) {
     pp.max_tilt_deg = a.max_tilt_deg;
     pp.strict_tilt = a.strict_tilt;
     pp.clamp_tilt_deg = a.strict_tilt ? 0.0 : 2.0 * a.max_tilt_deg;
+    pp.one_way = a.one_way;
+    a.params.nen_cap_deg = a.max_tilt_deg;
     preprocess(inst, pp);
     // Both models were trained on features of the default preprocessing; rot_w survives a re-run.
-    if (a.ml) apply_rotation_prior(inst);
-    if (a.ml || a.config >= 0) {
+    if (a.ml && !a.one_way) apply_rotation_prior(inst);
+    if (a.strip) {
+      const int c = a.config >= 0 ? a.config : 1;  // fine (simplify 0.001, 24 poles)
+      apply_config(c, pp, a.params);
+      a.params.shrink_init = 0.007;
+      a.params.shrink_min = 0.0005;
+      if (a.one_way) a.params.lbf_samples = 280;
+      if (c != 0) preprocess(inst, pp);
+      if (a.ml && !a.one_way) apply_rotation_prior(inst);
+      a.prep = pp;
+    } else if (a.ml || a.config >= 0) {
       double gain = 0;
       const int c = a.config >= 0 ? a.config : choose_config(inst, &gain);
       apply_config(c, pp, a.params);
       if (c != 0) preprocess(inst, pp);
+      if (a.one_way) {
+        for (PieceType& t : inst.types) {
+          t.rot_w[0] = 1.0;
+          t.rot_w[1] = t.rot_w[2] = t.rot_w[3] = 0.0;
+        }
+      }
       a.prep = pp;
       if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
     } else {
@@ -645,6 +876,9 @@ int main(int argc, char** argv) {
     const double search_budget = std::max(0.5, a.time - reserve);
     const Deadline dl{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(search_budget))};
     int threads = a.threads > 0 ? a.threads : static_cast<int>(std::min(8u, std::max(1u, std::thread::hardware_concurrency())));
+    if (a.strip) {
+      best = strip_phase(inst, a, threads, dl, t0);
+    } else {
     Shared sh;
     sh.floor_file = a.floor_file;
     if (sh.poll_floor(true) < n_ub && a.tile_frac > 0 && n_ub >= 2) {
@@ -669,6 +903,7 @@ int main(int argc, char** argv) {
       for (auto& th : pool) th.join();
     }
     best = sh.best;
+    }
   }
 
   int n = 0;
@@ -690,7 +925,11 @@ int main(int argc, char** argv) {
     const PieceType& pt = inst.types[it.type];
     transform_shape(pt, it.pose, g);
     used = std::max(used, g.box.x1);
-    if (!pt.circle) max_tilt_deg = std::max(max_tilt_deg, axis_deviation(it.pose.th + pt.theta0) * 180.0 / kPi);
+    if (!pt.circle) {
+      const double dev = a.one_way ? std::fabs(std::remainder(it.pose.th + pt.theta0, 2.0 * kPi))
+                                   : axis_deviation(it.pose.th + pt.theta0);
+      max_tilt_deg = std::max(max_tilt_deg, dev * 180.0 / kPi);
+    }
   }
   if (!a.quiet)
     std::fprintf(stderr, "done: n=%d (upper bound %d), utilization=%.4f, used length %.1f (density %.4f), max_tilt=%.2fdeg, WA=%.2f, time=%.2fs\n",

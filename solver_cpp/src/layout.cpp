@@ -93,8 +93,7 @@ void fill_edge_boxes(Placed& g) {
   for (size_t k = 0; k < nv; ++k) g.edge_boxes[k] = edge_box(g.pts[k], g.pts[k + 1 == nv ? 0 : k + 1]);
 }
 
-void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& out) {
-  const AxisTemplate& a = t.axis[rot & 3];
+void transform_tmpl(const PieceType& t, const AxisTemplate& a, double dx, double dy, Placed& out) {
   out.box = {a.box.x0 + dx, a.box.y0 + dy, a.box.x1 + dx, a.box.y1 + dy};
   out.tmpl = &a;
   out.ox = dx;
@@ -102,6 +101,40 @@ void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& o
   out.r = t.radius;
   out.circle = t.circle;
   out.poles_inside = t.poles_inside;
+  out.own.reset();
+}
+
+void pin_template(const PieceType& t, const Pose& p, Placed& out) {
+  const double q = p.th * (2.0 / kPi);
+  if (t.circle || std::fabs(q - std::round(q)) < 1e-12) {
+    transform_shape(t, p, out);
+    return;
+  }
+  if (!t.fast_angles.empty()) {
+    double a = std::fmod(p.th, 2.0 * kPi);
+    if (a < 0) a += 2.0 * kPi;
+    for (size_t k = 0; k < t.fast_angles.size(); ++k) {
+      const double d = std::fabs(a - t.fast_angles[k]);
+      if (d < 1e-9 || 2.0 * kPi - d < 1e-9) {
+        transform_tmpl(t, t.fast_tmpl[k], p.x, p.y, out);
+        return;
+      }
+    }
+  }
+  auto a = std::make_shared<AxisTemplate>();
+  fill_template(t, std::cos(p.th), std::sin(p.th), *a);
+  out.box = {a->box.x0 + p.x, a->box.y0 + p.y, a->box.x1 + p.x, a->box.y1 + p.y};
+  out.tmpl = a.get();
+  out.ox = p.x;
+  out.oy = p.y;
+  out.r = t.radius;
+  out.circle = false;
+  out.poles_inside = t.poles_inside;
+  out.own = std::move(a);
+}
+
+void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& out) {
+  transform_tmpl(t, t.axis[rot & 3], dx, dy, out);
 }
 
 void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
@@ -112,9 +145,21 @@ void transform_shape(const PieceType& t, const Pose& p, Placed& out) {
     transform_axis(t, static_cast<int>(rq) & 3, p.x, p.y, out);
     return;
   }
+  if (!t.fast_angles.empty()) {
+    double a = std::fmod(p.th, 2.0 * kPi);
+    if (a < 0) a += 2.0 * kPi;
+    for (size_t k = 0; k < t.fast_angles.size(); ++k) {
+      const double d = std::fabs(a - t.fast_angles[k]);
+      if (d < 1e-9 || 2.0 * kPi - d < 1e-9) {
+        transform_tmpl(t, t.fast_tmpl[k], p.x, p.y, out);
+        return;
+      }
+    }
+  }
   const double c = std::cos(p.th), s = std::sin(p.th);
   const Vec off{p.x, p.y};
   out.tmpl = nullptr;
+  out.own.reset();
   out.ox = 0.0;
   out.oy = 0.0;
   out.circle = t.circle;
@@ -165,6 +210,7 @@ void translated(const Placed& src, double dx, double dy, Placed& out) {
   out.r = src.r;
   out.circle = src.circle;
   out.poles_inside = src.poles_inside;
+  out.own = src.own;
   if (src.tmpl) {
     out.ox = src.ox + dx;
     out.oy = src.oy + dy;
@@ -191,6 +237,26 @@ namespace {
 // Check up to the 6 largest poles: catches deep overlaps along long garment panels before exact poly_poly.
 bool poles_touch(const Placed& a, const Placed& b, double g) {
   if (!a.poles_inside || !b.poles_inside) return false;
+  if (a.tmpl && b.tmpl && a.tmpl->n_poles > 0 && b.tmpl->n_poles > 0) {
+    const int na = std::min(a.tmpl->n_poles, 6), nb = std::min(b.tmpl->n_poles, 6);
+    const float dox = static_cast<float>(a.ox - b.ox), doy = static_cast<float>(a.oy - b.oy);
+    // Conservative inward margin (1e-3 mm) guarantees float32 rounding never produces false positives.
+    const float gf = static_cast<float>(g) - 1e-3f;
+    const float* axp = a.tmpl->px;
+    const float* ayp = a.tmpl->py;
+    const float* arp = a.tmpl->pr;
+    const float* bxp = b.tmpl->px;
+    const float* byp = b.tmpl->py;
+    const float* brp = b.tmpl->pr;
+    for (int i = 0; i < na; ++i) {
+      const float ax = axp[i] + dox, ay = ayp[i] + doy, arg = arp[i] + gf;
+      for (int j = 0; j < nb; ++j) {
+        const float dx = ax - bxp[j], dy = ay - byp[j], r = arg + brp[j];
+        if (dx * dx + dy * dy < r * r) return true;
+      }
+    }
+    return false;
+  }
   const auto& ap = a.tmpl ? a.tmpl->poles : a.poles;
   const auto& bp = b.tmpl ? b.tmpl->poles : b.poles;
   const double dox = a.ox - b.ox, doy = a.oy - b.oy;
@@ -384,6 +450,8 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   const size_t n = its.size();
   if (w_adj_.size() != n) w_adj_.assign(n, {});
   if (row_w_.size() < n) row_w_.resize(n, 1.0);
+  std::vector<Item> old = items;
+  old.resize(n, Item{-1, {}});
   items = its;
   geo.resize(n);
   bx0_.resize(n);
@@ -396,7 +464,17 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   npairs_ = 0;
   overhang_ = 0;
   for (size_t i = 0; i < n; ++i) {
-    transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
+    if (pin_tilt && geo[i].own && old[i].type == items[i].type && old[i].pose.th == items[i].pose.th) {
+      const Pose& p = items[i].pose;
+      const Box& b = geo[i].tmpl->box;
+      geo[i].ox = p.x;
+      geo[i].oy = p.y;
+      geo[i].box = {b.x0 + p.x, b.y0 + p.y, b.x1 + p.x, b.y1 + p.y};
+    } else if (!pin_tilt) {
+      transform_shape(inst_->types[items[i].type], items[i].pose, geo[i]);
+    } else {
+      pin_template(inst_->types[items[i].type], items[i].pose, geo[i]);
+    }
     set_box(static_cast<int>(i), geo[i].box);
     overhang_ = std::max(overhang_, geo[i].box.x1 - strip);
   }
@@ -470,11 +548,40 @@ void Layout::set_pose(int i, const Pose& p, const Placed& g) {
   unlink(i);
   if (use_grid_) grid_.erase(i, geo[i].box);
   items[i].pose = p;
-  geo[i] = g;
-  if (!geo[i].tmpl && geo[i].edge_boxes.size() != geo[i].pts.size()) fill_edge_boxes(geo[i]);
-  set_box(i, g.box);
-  overhang_ = std::max(overhang_, g.box.x1 - strip);
-  if (use_grid_) grid_.insert(i, g.box);
+  if (pin_tilt && !g.tmpl && !g.circle) {
+    if (geo[i].own && geo[i].own.use_count() == 1) {
+      AxisTemplate* dst = const_cast<AxisTemplate*>(geo[i].own.get());
+      fill_template(inst_->types[items[i].type], std::cos(p.th), std::sin(p.th), *dst);
+      geo[i].box = {dst->box.x0 + p.x, dst->box.y0 + p.y, dst->box.x1 + p.x, dst->box.y1 + p.y};
+      geo[i].tmpl = dst;
+      geo[i].ox = p.x;
+      geo[i].oy = p.y;
+      geo[i].r = g.r;
+      geo[i].circle = false;
+      geo[i].poles_inside = g.poles_inside;
+    } else {
+      pin_template(inst_->types[items[i].type], p, geo[i]);
+    }
+  } else if (g.tmpl && !g.own && geo[i].own && geo[i].own.use_count() == 1 &&
+             g.tmpl != &inst_->types[items[i].type].axis[0] && g.tmpl != &inst_->types[items[i].type].axis[1] &&
+             g.tmpl != &inst_->types[items[i].type].axis[2] && g.tmpl != &inst_->types[items[i].type].axis[3]) {
+    // Reuse existing owned AxisTemplate buffer in-place (zero heap alloc when updating continuous angle).
+    AxisTemplate* dst = const_cast<AxisTemplate*>(geo[i].own.get());
+    *dst = *g.tmpl;
+    geo[i].box = g.box;
+    geo[i].tmpl = dst;
+    geo[i].ox = g.ox;
+    geo[i].oy = g.oy;
+    geo[i].r = g.r;
+    geo[i].circle = g.circle;
+    geo[i].poles_inside = g.poles_inside;
+  } else {
+    geo[i] = g;
+    if (!geo[i].tmpl && geo[i].edge_boxes.size() != geo[i].pts.size()) fill_edge_boxes(geo[i]);
+  }
+  set_box(i, geo[i].box);
+  overhang_ = std::max(overhang_, geo[i].box.x1 - strip);
+  if (use_grid_) grid_.insert(i, geo[i].box);
   link(i);
 }
 
@@ -511,6 +618,46 @@ double Layout::eval(int i, const Placed& cand, double upper) const {
       if (j == i || stamp_[j] == s) return false;
       stamp_[j] = s;
       if (!boxes_overlap(qc, geo[j].box) || !conflict(c, geo[j], kGap)) return false;
+      const double w = (i == active_row_) ? row_w_[j] : 1.0;
+      cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
+      return cost > upper;
+    });
+  });
+  return cost;
+}
+
+double Layout::eval_lazy(int i, const PieceType& t, double c_rot, double s_rot, AxisTemplate& tmpl,
+                         const Placed& cand, double upper) const {
+  prepare_row_w(i);
+  const int n = static_cast<int>(items.size());
+  double cost = 0;
+  auto hit = [&](const Placed& c, const Placed& gj) {
+    if (gj.circle) return circle_poly(gj, c, kGap);
+    if (poles_touch(c, gj, kGap)) return true;
+    if (tmpl.edge_boxes.empty()) fill_template_pts(t, c_rot, s_rot, tmpl);
+    return poly_poly(c, gj, kGap);
+  };
+  images(cand, [&](const Placed& c) {
+    if (!use_grid_) {
+      const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
+      const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
+      const float cx1 = static_cast<float>(c.box.x1 + kGap) + 1e-3f;
+      const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
+      for (int j = 0; j < n; ++j) {
+        if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+        if (!hit(c, geo[j])) continue;
+        const double w = (i == active_row_) ? row_w_[j] : 1.0;
+        cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
+        if (cost > upper) return true;
+      }
+      return false;
+    }
+    const uint32_t s = next_stamp();
+    const Box qc = inflate(c.box, kGap);
+    return grid_.query(qc, [&](int j) {
+      if (j == i || stamp_[j] == s) return false;
+      stamp_[j] = s;
+      if (!boxes_overlap(qc, geo[j].box) || !hit(c, geo[j])) return false;
       const double w = (i == active_row_) ? row_w_[j] : 1.0;
       cost += w * overlap_proxy(c, geo[j], kGap, (upper - cost) / w);
       return cost > upper;

@@ -207,12 +207,17 @@ std::vector<Pole> compute_poles(const Poly& p, int max_poles, bool& inside) {
 // When max_tilt_deg < 45, keeps only rotations whose total angle (th + theta0) stays within
 // max_tilt_deg of a cardinal axis, falling back to diagonal angles only if nothing fits.
 std::vector<double> fit_angles(const Poly& outline, double theta0, double L, double W, double max_tilt_deg,
-                               bool axis[4]) {
+                               bool axis[4], bool one_way = false) {
   auto fits = [&](double th) {
     double w, h;
     rotated_box_area(outline, th, &w, &h);
     return w <= L - 2 * kEdge && h <= W - 2 * kEdge;
   };
+  if (one_way) {
+    axis[0] = fits(0.0);
+    axis[1] = axis[2] = axis[3] = false;
+    return axis[0] ? std::vector<double>{0.0} : std::vector<double>{};
+  }
   const bool capped = max_tilt_deg >= 0.0 && max_tilt_deg < 45.0;
   const double max_rad = capped ? max_tilt_deg * kPi / 180.0 + 1e-9 : kPi;
   std::vector<double> out, fallback;
@@ -238,47 +243,114 @@ std::vector<double> fit_angles(const Poly& outline, double theta0, double L, dou
   return out;
 }
 
+void build_one_template(const PieceType& t, double c, double s, AxisTemplate& a) {
+  fill_template(t, c, s, a);
+}
+
+double wrap_2pi(double th) {
+  double r = std::fmod(th, 2.0 * kPi);
+  return r < 0 ? r + 2.0 * kPi : r;
+}
+
+double ang_dist_2pi(double a, double b) {
+  const double d = std::fabs(wrap_2pi(a) - wrap_2pi(b));
+  return std::min(d, 2.0 * kPi - d);
+}
+
+std::vector<double> extract_hull_edge_angles(Poly p, int max_edges = 6) {
+  if (p.size() < 3) return {};
+  std::sort(p.begin(), p.end(), [](Vec a, Vec b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+  p.erase(std::unique(p.begin(), p.end(), [](Vec a, Vec b) { return a.x == b.x && a.y == b.y; }), p.end());
+  if (p.size() < 3) return {};
+  Poly h(2 * p.size());
+  size_t k = 0;
+  for (size_t i = 0; i < p.size(); ++i) {
+    while (k >= 2 && cross(h[k - 1] - h[k - 2], p[i] - h[k - 2]) <= 0) --k;
+    h[k++] = p[i];
+  }
+  for (size_t i = p.size() - 1, lo = k + 1; i-- > 0;) {
+    while (k >= lo && cross(h[k - 1] - h[k - 2], p[i] - h[k - 2]) <= 0) --k;
+    h[k++] = p[i];
+  }
+  h.resize(k - 1);
+  struct HE {
+    double len, ang;
+  };
+  std::vector<HE> es;
+  double hp = 0.0;
+  for (size_t i = 0; i < h.size(); ++i) {
+    const Vec e = h[(i + 1) % h.size()] - h[i];
+    const double l = norm(e);
+    if (l < 1e-6) continue;
+    hp += l;
+    double a = std::atan2(e.y, e.x);
+    if (a < 0) a += kPi;
+    if (a >= kPi) a -= kPi;
+    es.push_back({l, a});
+  }
+  std::sort(es.begin(), es.end(), [](const HE& u, const HE& v) { return u.len > v.len; });
+  std::vector<double> out;
+  constexpr double kMinSep = 2.5 * kPi / 180.0;
+  for (const HE& e : es) {
+    if (static_cast<int>(out.size()) >= max_edges) break;
+    if (!out.empty() && e.len < 0.05 * hp) break;
+    bool dup = false;
+    for (double a : out) {
+      const double d = std::fabs(e.ang - a);
+      if (std::min(d, kPi - d) < kMinSep) {
+        dup = true;
+        break;
+      }
+    }
+    if (!dup) out.push_back(e.ang);
+  }
+  return out;
+}
+
 void build_axis_templates(PieceType& t) {
   static constexpr double kCos[4] = {1.0, 0.0, -1.0, 0.0};
   static constexpr double kSin[4] = {0.0, 1.0, 0.0, -1.0};
-  for (int r = 0; r < 4; ++r) {
-    AxisTemplate& a = t.axis[r];
-    const double c = kCos[r], s = kSin[r];
-    a.poles.resize(t.poles.size());
-    a.n_poles = t.poles.size() <= AxisTemplate::kFastPoles ? static_cast<int>(t.poles.size()) : 0;
-    for (size_t k = 0; k < t.poles.size(); ++k) {
-      const Vec pc = rotate(t.poles[k].c, c, s);
-      a.poles[k] = {pc, t.poles[k].r};
-      if (a.n_poles > 0) {
-        a.px[k] = static_cast<float>(pc.x);
-        a.py[k] = static_cast<float>(pc.y);
-        a.pr[k] = static_cast<float>(t.poles[k].r);
-      }
-    }
-    if (t.circle) {
-      a.pts.clear();
-      a.edge_boxes.clear();
-      a.box = {-t.radius, -t.radius, t.radius, t.radius};
-      continue;
-    }
-    const size_t nv = t.search.size();
-    a.pts.resize(nv);
-    Box b{kInf, kInf, -kInf, -kInf};
-    for (size_t k = 0; k < nv; ++k) {
-      const Vec v = rotate(t.search[k], c, s);
-      a.pts[k] = v;
-      b.x0 = std::min(b.x0, v.x);
-      b.y0 = std::min(b.y0, v.y);
-      b.x1 = std::max(b.x1, v.x);
-      b.y1 = std::max(b.y1, v.y);
-    }
-    a.edge_boxes.resize(nv);
-    for (size_t k = 0; k < nv; ++k) {
-      const Vec& p0 = a.pts[k];
-      const Vec& p1 = a.pts[k + 1 == nv ? 0 : k + 1];
-      a.edge_boxes[k] = {std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::max(p0.x, p1.x), std::max(p0.y, p1.y)};
-    }
-    a.box = b;
+  for (int r = 0; r < 4; ++r) build_one_template(t, kCos[r], kSin[r], t.axis[r]);
+}
+
+void build_fast_templates(PieceType& t, const Instance& inst, const PrepParams& pp) {
+  t.fast_angles.clear();
+  t.fast_tmpl.clear();
+  t.n_hull_tmpl = 0;
+  if (t.circle || pp.one_way || (pp.max_tilt_deg >= 0.0 && pp.max_tilt_deg < 45.0)) return;
+  auto fits = [&](double th) {
+    double w, h;
+    rotated_box_area(t.search, th, &w, &h);
+    return w <= inst.L - 2 * kEdge && h <= inst.W - 2 * kEdge;
+  };
+  constexpr double kMinSep = 3.0 * kPi / 180.0;
+  constexpr size_t kMaxFast = 20;
+  auto try_add = [&](double th) {
+    if (t.fast_angles.size() >= kMaxFast) return;
+    const double a = wrap_2pi(th);
+    if (axis_deviation(a) < kMinSep) return;  // already covered by axis[0..3]
+    for (double e : t.fast_angles)
+      if (ang_dist_2pi(a, e) < kMinSep) return;
+    if (!fits(a)) return;
+    t.fast_angles.push_back(a);
+    AxisTemplate tmpl;
+    build_one_template(t, std::cos(a), std::sin(a), tmpl);
+    t.fast_tmpl.push_back(std::move(tmpl));
+  };
+  // Priority 1: orient top convex-hull edges flush with horizontal/vertical sheet walls.
+  const size_t nh = std::min<size_t>(t.hull_edges.size(), 4);
+  for (size_t i = 0; i < nh; ++i) {
+    const double base = -t.hull_edges[i];
+    try_add(base);
+    try_add(base + kPi);
+    try_add(base + 0.5 * kPi);
+    try_add(base - 0.5 * kPi);
+  }
+  t.n_hull_tmpl = static_cast<int>(t.fast_angles.size());
+  // Priority 2: fill uniform 15-deg coverage across [0, 360) for full free-rotation speed.
+  for (int deg = 15; deg < 360 && t.fast_angles.size() < kMaxFast; deg += 15) {
+    if (deg % 90 == 0) continue;
+    try_add(deg * kPi / 180.0);
   }
 }
 
@@ -318,7 +390,10 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   for (Vec& v : p) v = v - t.centroid;
   Poly exact = drop_straight(p);
   Poly s = simplify_outer(exact, pp.simplify_frac * t.area);
-  if (pp.max_tilt_deg < 0.0 || pp.max_tilt_deg >= 45.0) {
+  if (pp.one_way) {
+    t.locked_tilt = true;
+    t.theta0 = 0.0;
+  } else if (pp.max_tilt_deg < 0.0 || pp.max_tilt_deg >= 45.0) {
     t.locked_tilt = false;
     t.theta0 = normal_angle(s, -1.0);
   } else if (pp.strict_tilt) {
@@ -342,19 +417,25 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   for (Vec& v : exact) v = rotate(v, c, sn);
   // The simplified outline is slightly larger; keep the exact one when that costs feasible rotations.
   bool axis_exact[4];
-  std::vector<double> fa_exact = fit_angles(exact, t.theta0, inst.L, inst.W, pp.max_tilt_deg, axis_exact);
-  t.fit_angles = fit_angles(s, t.theta0, inst.L, inst.W, pp.max_tilt_deg, t.fit_axis);
+  std::vector<double> fa_exact = fit_angles(exact, t.theta0, inst.L, inst.W, pp.max_tilt_deg, axis_exact, pp.one_way);
+  t.fit_angles = fit_angles(s, t.theta0, inst.L, inst.W, pp.max_tilt_deg, t.fit_axis, pp.one_way);
   if (t.fit_angles.size() < fa_exact.size()) {
     s = exact;
     t.fit_angles = fa_exact;
     std::copy(axis_exact, axis_exact + 4, t.fit_axis);
+  }
+  if (pp.one_way) {
+    t.rot_w[0] = 1.0;
+    t.rot_w[1] = t.rot_w[2] = t.rot_w[3] = 0.0;
   }
   double rmax = 0;
   for (const Vec& v : s) rmax = std::max(rmax, norm(v));
   t.search = s;
   t.size = 2 * rmax;
   t.poles = compute_poles(s, pp.max_poles, t.poles_inside);
+  t.hull_edges = extract_hull_edge_angles(s);
   build_axis_templates(t);
+  build_fast_templates(t, inst, pp);
 }
 
 }  // namespace
@@ -479,7 +560,9 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
   t.perim = perimeter(p);
   t.centroid = area_centroid(p);
   for (Vec& v : p) v = v - t.centroid;
-  if (std::fabs(forced_theta0) < 1e20) {
+  if (pp.one_way) {
+    t.theta0 = 0.0;
+  } else if (std::fabs(forced_theta0) < 1e20) {
     t.theta0 = forced_theta0;
   } else if (keep_orientation) {
     t.theta0 = axis_long_angle(p);
@@ -492,11 +575,65 @@ void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& 
     v = rotate(v, c, sn);
     rmax = std::max(rmax, norm(v));
   }
-  t.fit_angles = fit_angles(p, t.theta0, inst.L, inst.W, keep_orientation ? 0.0 : pp.max_tilt_deg, t.fit_axis);
+  t.fit_angles = fit_angles(p, t.theta0, inst.L, inst.W, keep_orientation ? 0.0 : pp.max_tilt_deg, t.fit_axis, pp.one_way);
+  if (pp.one_way) {
+    t.rot_w[0] = 1.0;
+    t.rot_w[1] = t.rot_w[2] = t.rot_w[3] = 0.0;
+  }
   t.search = p;
   t.size = 2 * rmax;
   t.poles = compute_poles(p, pp.max_poles, t.poles_inside);
+  t.hull_edges = extract_hull_edge_angles(p);
   build_axis_templates(t);
+  build_fast_templates(t, inst, pp);
+}
+
+void fill_template_poles_box(const PieceType& t, double c, double s, AxisTemplate& a) {
+  a.poles.resize(t.poles.size());
+  a.n_poles = t.poles.size() <= AxisTemplate::kFastPoles ? static_cast<int>(t.poles.size()) : 0;
+  for (size_t k = 0; k < t.poles.size(); ++k) {
+    const Vec pc = rotate(t.poles[k].c, c, s);
+    a.poles[k] = {pc, t.poles[k].r};
+    if (a.n_poles > 0) {
+      a.px[k] = static_cast<float>(pc.x);
+      a.py[k] = static_cast<float>(pc.y);
+      a.pr[k] = static_cast<float>(t.poles[k].r);
+    }
+  }
+  a.edge_boxes.clear();
+  if (t.circle) {
+    a.pts.clear();
+    a.box = {-t.radius, -t.radius, t.radius, t.radius};
+    return;
+  }
+  const size_t nv = t.search.size();
+  a.pts.resize(nv);
+  Box b{kInf, kInf, -kInf, -kInf};
+  for (size_t k = 0; k < nv; ++k) {
+    const Vec v = rotate(t.search[k], c, s);
+    a.pts[k] = v;
+    b.x0 = std::min(b.x0, v.x);
+    b.y0 = std::min(b.y0, v.y);
+    b.x1 = std::max(b.x1, v.x);
+    b.y1 = std::max(b.y1, v.y);
+  }
+  a.box = b;
+}
+
+void fill_template_pts(const PieceType& t, double /*c*/, double /*s*/, AxisTemplate& a) {
+  if (t.circle) return;
+  const size_t nv = a.pts.size();
+  a.edge_boxes.resize(nv);
+  for (size_t k = 0; k < nv; ++k) {
+    const Vec& p0 = a.pts[k];
+    const Vec& p1 = a.pts[k + 1 == nv ? 0 : k + 1];
+    a.edge_boxes[k] = {std::min(p0.x, p1.x), std::min(p0.y, p1.y), std::max(p0.x, p1.x), std::max(p0.y, p1.y)};
+  }
+}
+
+void fill_template(const PieceType& t, double c, double s, AxisTemplate& a) {
+  fill_template_poles_box(t, c, s, a);
+  fill_template_pts(t, c, s, a);
 }
 
 void preprocess(Instance& inst, const PrepParams& pp) {

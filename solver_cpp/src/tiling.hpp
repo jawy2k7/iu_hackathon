@@ -23,7 +23,8 @@ std::vector<int> choose_tiles(const Instance& inst, const std::vector<Tile>& til
 std::vector<int> target_tiles(const std::vector<Tile>& tiles, int target_sets);
 // Best layout from straight tiles, optionally after m copies of one periodic tile; empty if none fits.
 // periodic_copies (optional) receives m (0: straight tiles only).
-std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& tiles, int* periodic_copies = nullptr);
+std::vector<Item> assemble_tiles(const Instance& inst, const std::vector<Tile>& tiles, int* periodic_copies = nullptr,
+                                 bool allow_flip = true);
 // Re-wraps a periodic layout (items shifted by multiples of `period`, which keeps it feasible) so that
 // it starts where the fewest items stick out; returns the resulting extent max x1 - min x0.
 double rewrap_min_extent(const Instance& inst, std::vector<Item>& items, double period);

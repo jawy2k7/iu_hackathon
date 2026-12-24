@@ -19,13 +19,56 @@ Box merge(const Box& a, const Box& b) {
 }
 double box_area(const Box& b) { return (b.x1 - b.x0) * (b.y1 - b.y0); }
 
+// Exact rotated minimum bounding rectangle area of the union of two placed polygons (Inf if min_dim > W).
+double union_mbr_area(const Placed& a, const Placed& b, double W) {
+  const Poly& pa = a.tmpl ? a.tmpl->pts : a.pts;
+  const Poly& pb = b.tmpl ? b.tmpl->pts : b.pts;
+  Poly pts;
+  pts.reserve(pa.size() + pb.size());
+  for (const Vec& v : pa) pts.push_back({v.x + a.ox, v.y + a.oy});
+  for (const Vec& v : pb) pts.push_back({v.x + b.ox, v.y + b.oy});
+  if (pts.size() < 3) return std::numeric_limits<double>::infinity();
+  std::sort(pts.begin(), pts.end(), [](Vec u, Vec v) { return u.x < v.x || (u.x == v.x && u.y < v.y); });
+  Poly h(2 * pts.size());
+  size_t k = 0;
+  for (size_t i = 0; i < pts.size(); ++i) {
+    while (k >= 2 && cross(h[k - 1] - h[k - 2], pts[i] - h[k - 2]) <= 0) --k;
+    h[k++] = pts[i];
+  }
+  for (size_t i = pts.size() - 1, lo = k + 1; i-- > 0;) {
+    while (k >= lo && cross(h[k - 1] - h[k - 2], pts[i] - h[k - 2]) <= 0) --k;
+    h[k++] = pts[i];
+  }
+  h.resize(k - 1);
+  double best = std::numeric_limits<double>::infinity();
+  const size_t nh = h.size();
+  for (size_t i = 0; i < nh; ++i) {
+    const Vec e = h[(i + 1) % nh] - h[i];
+    const double l = norm(e);
+    if (l < 1e-9) continue;
+    const double c = e.x / l, s = -e.y / l;
+    double x0 = 1e30, x1 = -1e30, y0 = 1e30, y1 = -1e30;
+    for (const Vec& v : h) {
+      const double rx = c * v.x - s * v.y;
+      const double ry = s * v.x + c * v.y;
+      if (rx < x0) x0 = rx;
+      if (rx > x1) x1 = rx;
+      if (ry < y0) y0 = ry;
+      if (ry > y1) y1 = ry;
+    }
+    const double w = x1 - x0, ht = y1 - y0;
+    if (std::min(w, ht) <= W && w * ht < best) best = w * ht;
+  }
+  return best;
+}
+
 struct Contact {
   double da_rel = 0;    // relative rotation applied to the first piece in its own local frame
   Pose pose;            // pose of the second piece in the merge frame
-  double area = std::numeric_limits<double>::infinity();  // bounding-box area of the pair
+  double area = std::numeric_limits<double>::infinity();  // bounding-box (or MBR) area of the pair
 };
 
-void refine_contact(const PieceType& u, const Placed& ga, double W, Contact& c) {
+void refine_contact(const PieceType& u, const Placed& ga, double W, Contact& c, bool allow_rot = false) {
   Placed gu;
   auto free_at = [&](const Pose& p) {
     transform_shape(u, p, gu);
@@ -37,7 +80,8 @@ void refine_contact(const PieceType& u, const Placed& ga, double W, Contact& c) 
     return b.y1 - b.y0 > W ? std::numeric_limits<double>::infinity() : box_area(b);
   };
   static const double dirs[8][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
-  for (double step = 0.05 * u.size; step > 0.05; step *= 0.5) {
+  double astep = allow_rot ? 0.04 : 0.0;
+  for (double step = 0.05 * u.size; step > 0.05; step *= 0.5, astep *= 0.5) {
     for (bool moved = true; moved;) {
       moved = false;
       for (const auto& d : dirs) {
@@ -49,13 +93,24 @@ void refine_contact(const PieceType& u, const Placed& ga, double W, Contact& c) 
           moved = true;
         }
       }
+      if (allow_rot && astep > 1e-3) {
+        for (double sg : {1.0, -1.0}) {
+          const Pose q{c.pose.th + sg * astep, c.pose.x, c.pose.y};
+          const double a = area_at(q);
+          if (a < c.area - 1e-9 && free_at(q)) {
+            c.pose = q;
+            c.area = a;
+            moved = true;
+          }
+        }
+      }
     }
   }
 }
 
 // Second piece u around the first piece t at fixed relative angle da_rel/db_offset: touching poses + refine.
 Contact ray_contact(const PieceType& t, const PieceType& u, double da_rel, double db_offset,
-                    const int* rots, int n_rots, int n_dirs, double W) {
+                    const int* rots, int n_rots, int n_dirs, double W, bool allow_rot = false) {
   Placed ga, gu;
   transform_shape(t, {da_rel, 0, 0}, ga);
   if (ga.box.y1 - ga.box.y0 > W) return {};
@@ -86,14 +141,19 @@ Contact ray_contact(const PieceType& t, const PieceType& u, double da_rel, doubl
   }
   if (cs.empty()) return {};
   std::sort(cs.begin(), cs.end(), [](const Contact& a, const Contact& b) { return a.area < b.area; });
-  cs.resize(std::min<size_t>(cs.size(), kRefined));
-  for (Contact& c : cs) refine_contact(u, ga, W, c);
-  return *std::min_element(cs.begin(), cs.end(), [](const Contact& a, const Contact& b) { return a.area < b.area; });
+  cs.resize(std::min<size_t>(cs.size(), allow_rot ? 2u : static_cast<size_t>(kRefined)));
+  for (Contact& c : cs) refine_contact(u, ga, W, c, allow_rot);
+  Contact best = *std::min_element(cs.begin(), cs.end(), [](const Contact& a, const Contact& b) { return a.area < b.area; });
+  if (allow_rot && std::isfinite(best.area)) {
+    transform_shape(u, best.pose, gu);
+    best.area = std::min(best.area, union_mbr_area(ga, gu, W));
+  }
+  return best;
 }
 
 // Interior cavity search: samples a grid inside ga.box so small pieces can nest inside deep concavities
 // (crotch notches, curved waistbands, L/U/T/star) that outward ray binary search skips over.
-Contact cavity_contact(const PieceType& t, const PieceType& u, double W) {
+Contact cavity_contact(const PieceType& t, const PieceType& u, double W, bool one_way = false) {
   Placed ga, gu;
   transform_shape(t, {0, 0, 0}, ga);
   if (ga.box.y1 - ga.box.y0 > W) return {};
@@ -106,10 +166,11 @@ Contact cavity_contact(const PieceType& t, const PieceType& u, double W) {
     const Box b = merge(ga.box, gu.box);
     return b.y1 - b.y0 > W ? std::numeric_limits<double>::infinity() : box_area(b);
   };
-  constexpr int kGrid = 7;
+  const int kGrid = one_way ? 13 : 7;
   const double gw = ga.box.x1 - ga.box.x0, gh = ga.box.y1 - ga.box.y0;
   std::vector<Contact> cs;
-  for (int r = 0; r < 4; ++r) {
+  const int n_r = one_way ? 1 : 4;
+  for (int r = 0; r < n_r; ++r) {
     const double th = r * (kPi / 2.0);
     for (int gx = 0; gx < kGrid; ++gx) {
       const double x = ga.box.x0 + (gx + 0.5) * gw / kGrid;
@@ -171,16 +232,52 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
   const double max_rad = safe_deg * kPi / 180.0;
 
   static const int all_rots[4] = {0, 1, 2, 3};
+  static const int only_zero[1] = {0};
   Contact c;
   if (cavity_mode) {
-    c = cavity_contact(t, u, pr.inst.W);
+    c = cavity_contact(t, u, pr.inst.W, pp.one_way);
     if (!std::isfinite(c.area)) return -1;
   } else {
-    c = ray_contact(t, u, 0.0, 0.0, all_rots, 4, kDirections, pr.inst.W);
+    const bool free_unres = !group && !capped && !pp.one_way;
+    c = ray_contact(t, u, 0.0, 0.0, pp.one_way ? only_zero : all_rots, pp.one_way ? 1 : 4,
+                    free_unres ? 12 : kDirections, pr.inst.W, free_unres);
+    // Fast Edge-to-Edge Free-Angle Matching: align dominant convex-hull edges flush along x
+    // (top 3 hull edges, up to 3 distinct non-cardinal relative angles, exact MBR score).
+    if (free_unres && !t.hull_edges.empty() && !u.hull_edges.empty() && !dl.expired()) {
+      struct EP {
+        double da, db;
+      };
+      std::vector<EP> eps;
+      const size_t na = std::min<size_t>(t.hull_edges.size(), 3);
+      const size_t nb = std::min<size_t>(u.hull_edges.size(), 3);
+      for (size_t ia = 0; ia < na; ++ia) {
+        for (size_t ib = 0; ib < nb; ++ib) {
+          double rel = std::fmod(t.hull_edges[ia] - u.hull_edges[ib], kPi);
+          if (rel < 0) rel += kPi;
+          if (axis_deviation(rel) < 2.5 * kPi / 180.0) continue;
+          bool dup = false;
+          for (const EP& e : eps) {
+            const double r0 = std::fmod(e.db - e.da + 2.0 * kPi, kPi);
+            const double d = std::fabs(rel - r0);
+            if (std::min(d, kPi - d) < 3.0 * kPi / 180.0) {
+              dup = true;
+              break;
+            }
+          }
+          if (!dup && eps.size() < 3) eps.push_back({-t.hull_edges[ia], -u.hull_edges[ib]});
+        }
+      }
+      static const int flip_rots[2] = {0, 2};
+      for (const EP& e : eps) {
+        if (dl.expired()) break;
+        const Contact cand_c = ray_contact(t, u, e.da, e.db, flip_rots, 2, 8, pr.inst.W, true);
+        if (cand_c.area < c.area - 1e-6) c = cand_c;
+      }
+    }
     // Micro-tilt search strictly within [-safe_deg, +safe_deg] for single-piece pairs:
     // allows up to +-2*max_tilt relative tilt between tapered edges (closes wedge gaps) while
     // keeping every constituent piece strictly within max_tilt_deg of 0/90/180/270 deg.
-    if (!group && capped && !pp.strict_tilt && safe_deg > 0.5 && !dl.expired()) {
+    if (!group && capped && !pp.one_way && !pp.strict_tilt && safe_deg > 0.5 && !dl.expired()) {
       const double off_a = signed_axis_offset(t.theta0);
       const double off_b = signed_axis_offset(u.theta0);
       const double half = 0.5 * max_rad;
@@ -216,7 +313,9 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
     const double swallow = saved / std::min(box_a, box_b);
     const double weighted_before = (t.area + u.area) / boxes;
     const double weighted_after = (t.area + u.area) / c.area;
-    if (swallow >= 0.55 && c.area <= std::max(box_a, box_b) * 1.05 && weighted_after >= weighted_before + 0.02) {
+    const double min_swallow = pp.one_way ? 0.45 : 0.55;
+    const double max_bloat = pp.one_way ? 1.12 : 1.05;
+    if (swallow >= min_swallow && c.area <= std::max(box_a, box_b) * max_bloat && weighted_after >= weighted_before + 0.025) {
       ok = true;
       gain = std::max(gain, weighted_after - weighted_before);
     }
@@ -229,11 +328,15 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
   PieceType comp;
   comp.id = t.id + "+" + u.id;
   // Use placed_pts() so Zero-Copy AxisTemplate Placed objects produce valid world-space polygons.
-  prep_outline(comp, keyhole(placed_pts(ga), placed_pts(gu)), pr.inst, pp, 1e30, /*keep_orientation=*/capped);
+  prep_outline(comp, keyhole(placed_pts(ga), placed_pts(gu)), pr.inst, pp, pp.one_way ? 0.0 : 1e30,
+               /*keep_orientation=*/capped || pp.one_way);
   if (comp.fit_angles.empty()) return -1;
-  if (capped && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3])) return -1;
-  comp.rot_w[0] = comp.rot_w[2] = 0.15;  // long side across the sheet preferred (see ml/report.json)
-  comp.rot_w[1] = comp.rot_w[3] = 0.35;
+  if ((capped || pp.one_way) && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3]))
+    return -1;
+  if (!pp.one_way) {
+    comp.rot_w[0] = comp.rot_w[2] = 0.15;  // long side across the sheet preferred (see ml/report.json)
+    comp.rot_w[1] = comp.rot_w[3] = 0.35;
+  }
 
   // Frame change of the composite: local = Rot(theta0) * (p - centroid), p in the merge frame.
   const double c0 = std::cos(comp.theta0), s0 = std::sin(comp.theta0);
@@ -245,8 +348,11 @@ int try_merge(Pairing& pr, int a, int b, const PrepParams& pp, double min_gain, 
   for (const Part& p : members(pr, a)) parts.push_back({p.type, compose(to_a, p.rel)});
   for (const Part& p : members(pr, b)) parts.push_back({p.type, compose(to_b, p.rel)});
 
-  // Airtight safety guard: reject if any constituent piece would violate max_tilt_deg.
-  if (capped) {
+  // Airtight safety guard: reject if any constituent piece would violate one_way or max_tilt_deg.
+  if (pp.one_way) {
+    for (const Part& p : parts)
+      if (std::fabs(std::remainder(p.rel.th + pr.inst.types[p.type].theta0, 2.0 * kPi)) > 1e-9) return -1;
+  } else if (capped) {
     for (const Part& p : parts) {
       const double dev = axis_deviation(p.rel.th + pr.inst.types[p.type].theta0);
       if (dev > max_rad + 1e-6) return -1;
@@ -431,11 +537,26 @@ int register_spoon_composite(Pairing& pr, const std::vector<int>& types, const s
     polys.push_back(placed_pts(geos[i]));
   }
   const double bw = b.x1 - b.x0, bh = b.y1 - b.y0;
-  if (std::min(bw, bh) > pr.inst.W - 2 * kEdge || std::max(bw, bh) > pr.inst.L - 2 * kEdge) return -1;
+  if (pp.one_way) {
+    if (bh > pr.inst.W - 2 * kEdge || bw > pr.inst.L - 2 * kEdge) return -1;
+  } else if (std::min(bw, bh) > pr.inst.W - 2 * kEdge || std::max(bw, bh) > pr.inst.L - 2 * kEdge) {
+    return -1;
+  }
 
   Poly env = slab_envelope(polys, ux, uy);
   if (env.size() < 3) return -1;
   const double env_area = std::fabs(signed_area(env));
+  if (pp.one_way && env_area > 0.0) {
+    double sum_a = 0.0;
+    for (int ti : types) sum_a += pr.inst.types[ti].area;
+    const double env_fill = sum_a / env_area;
+    // Use true tight envelope fill gain (accounts for oblique shingle parallelism without bbox bloat).
+    double avg_f1 = 0.0;
+    for (int ti : types) avg_f1 += fill(pr.inst.types[ti]);
+    avg_f1 /= static_cast<double>(k);
+    gain = std::max(gain, env_fill - avg_f1);
+    if (gain < 0.03) return -1;
+  }
   const double simp_frac = std::max(pp.simplify_frac, 0.002);
   Poly simp = simplify_outer(env, simp_frac * env_area);
   if (simp.size() < 3 || signed_area(simp) <= 0) simp = env;
@@ -445,15 +566,18 @@ int register_spoon_composite(Pairing& pr, const std::vector<int>& types, const s
 
   PieceType comp;
   comp.id = pr.inst.types[types[0]].id + "*stack" + std::to_string(k);
-  prep_outline(comp, std::move(simp), pr.inst, pp, 1e30, /*keep_orientation=*/capped);
+  prep_outline(comp, std::move(simp), pr.inst, pp, pp.one_way ? 0.0 : 1e30, /*keep_orientation=*/capped || pp.one_way);
   if (comp.fit_angles.empty()) return -1;
-  if (capped && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3])) return -1;
+  if ((capped || pp.one_way) && !(comp.fit_axis[0] || comp.fit_axis[1] || comp.fit_axis[2] || comp.fit_axis[3]))
+    return -1;
   const double aspect = std::max(bw, bh) / std::max(1.0, std::min(bw, bh));
-  if (aspect <= 1.35) {
-    comp.rot_w[0] = comp.rot_w[1] = comp.rot_w[2] = comp.rot_w[3] = 0.25;
-  } else {
-    comp.rot_w[0] = comp.rot_w[2] = 0.15;
-    comp.rot_w[1] = comp.rot_w[3] = 0.35;
+  if (!pp.one_way) {
+    if (aspect <= 1.35) {
+      comp.rot_w[0] = comp.rot_w[1] = comp.rot_w[2] = comp.rot_w[3] = 0.25;
+    } else {
+      comp.rot_w[0] = comp.rot_w[2] = 0.15;
+      comp.rot_w[1] = comp.rot_w[3] = 0.35;
+    }
   }
 
   const double c0 = std::cos(comp.theta0), s0 = std::sin(comp.theta0);
@@ -462,7 +586,8 @@ int register_spoon_composite(Pairing& pr, const std::vector<int>& types, const s
   for (size_t i = 0; i < k; ++i) {
     const Vec p = rotate(Vec{poses[i].x, poses[i].y} - comp.centroid, c0, s0);
     const Pose rel{comp.theta0 + poses[i].th, p.x, p.y};
-    if (capped && axis_deviation(rel.th + pr.inst.types[types[i]].theta0) > max_rad + 1e-6) return -1;
+    if (pp.one_way && std::fabs(std::remainder(rel.th + pr.inst.types[types[i]].theta0, 2.0 * kPi)) > 1e-9) return -1;
+    if (!pp.one_way && capped && axis_deviation(rel.th + pr.inst.types[types[i]].theta0) > max_rad + 1e-6) return -1;
     parts.push_back({types[i], rel});
   }
 
@@ -486,7 +611,9 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
     double dim_v;     // bounding span perpendicular to stacking axis
     double f1;        // single-piece bounding-box fill
   };
-  const double max_stack_span = std::min({0.45 * orig.W, 0.45 * orig.L, 450.0});
+  const double max_stack_span = pp.one_way
+      ? std::min(0.92 * orig.W, 0.55 * orig.L)
+      : std::min({0.45 * orig.W, 0.45 * orig.L, 450.0});
   std::vector<SpoonInfo> spoons;
 
   for (int ti : all_polys) {
@@ -498,27 +625,103 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
     const double w = ga.box.x1 - ga.box.x0, h = ga.box.y1 - ga.box.y0;
     if (w <= 0 || h <= 0) continue;
     const double f1 = t.area / (w * h);
-    if (f1 >= 0.78) continue;
+    if (f1 >= (pp.one_way ? 0.84 : 0.78)) continue;
 
-    const double sx = min_linear_shift(ga, t, 0.0, 0.0, 0.0, 1.0, 0.0, w + kGap + 2.0);
-    const double sy = min_linear_shift(ga, t, 0.0, 0.0, 0.0, 0.0, 1.0, h + kGap + 2.0);
-    const double f4_x = std::isfinite(sx) ? (4.0 * t.area) / ((w + 3.0 * sx) * h) : 0.0;
-    const double f4_y = std::isfinite(sy) ? (4.0 * t.area) / (w * (h + 3.0 * sy)) : 0.0;
-    const bool use_x = f4_x >= f4_y;
-    const double ux = use_x ? 1.0 : 0.0, uy = use_x ? 0.0 : 1.0;
-    const double step = use_x ? sx : sy;
-    const double dim_u = use_x ? w : h, dim_v = use_x ? h : w;
-    const double f4 = use_x ? f4_x : f4_y;
+    const double max_step_r = pp.one_way ? 0.86 : 0.78;
+    const double min_marg = pp.one_way ? 0.68 : 0.75;
+    const double min_f4_gain = pp.one_way ? 0.05 : 0.12;
+    double ux = 1.0, uy = 0.0, step = std::numeric_limits<double>::infinity();
+    double dim_u = w, dim_v = h, f4 = 0.0;
+    if (pp.one_way) {
+      // Oblique-shift 0.0-deg shingle search: enforce interlocking step & marginal fill INSIDE eval_dir
+      // so non-interlocking end-to-end shifts never shadow true side-by-side stacks (e.g. f04 trouser legs).
+      auto eval_dir = [&](double rad, double& out_step, double& out_du, double& out_dv, double& out_f4) {
+        const double dux = std::cos(rad), duy = std::sin(rad);
+        double u0 = 1e30, u1 = -1e30, v0 = 1e30, v1 = -1e30;
+        for (const Vec& p : t.search) {
+          const double u = dux * p.x + duy * p.y;
+          const double v = duy * p.x - dux * p.y;
+          if (u < u0) u0 = u;
+          if (u > u1) u1 = u;
+          if (v < v0) v0 = v;
+          if (v > v1) v1 = v;
+        }
+        out_du = u1 - u0;
+        out_dv = v1 - v0;
+        if (out_du <= 0 || out_dv <= 0) {
+          out_step = std::numeric_limits<double>::infinity();
+          out_f4 = 0.0;
+          return -1.0;
+        }
+        out_step = min_linear_shift(ga, t, 0.0, 0.0, 0.0, dux, duy, out_du + kGap + 2.0);
+        if (!std::isfinite(out_step) || out_step <= 0 || out_step > max_step_r * out_du) {
+          out_f4 = 0.0;
+          return -1.0;
+        }
+        const double marg_d = t.area / (out_step * out_dv);
+        out_f4 = (4.0 * t.area) / ((out_du + 3.0 * out_step) * out_dv);
+        if (marg_d < min_marg || out_f4 - f1 < min_f4_gain) return -1.0;
+        // Prefer tight vertical/near-vertical columns that tile cleanly inside [0, W].
+        const double diag_pen = 0.08 * std::fabs(2.0 * dux * duy);
+        return out_f4 - diag_pen;
+      };
+      double best_sc = -1.0, best_deg = 0.0;
+      for (int deg = 0; deg < 180; deg += 10) {
+        if (dl.expired()) break;
+        double ts, tdu, tdv, tf4;
+        const double sc = eval_dir(deg * kPi / 180.0, ts, tdu, tdv, tf4);
+        if (sc > best_sc) {
+          best_sc = sc;
+          best_deg = deg;
+          ux = std::cos(deg * kPi / 180.0);
+          uy = std::sin(deg * kPi / 180.0);
+          step = ts;
+          dim_u = tdu;
+          dim_v = tdv;
+          f4 = tf4;
+        }
+      }
+      if (best_sc > 0.0) {
+        for (double off : {-5.0, 5.0}) {
+          if (dl.expired()) break;
+          const double rad = (best_deg + off) * kPi / 180.0;
+          double ts, tdu, tdv, tf4;
+          const double sc = eval_dir(rad, ts, tdu, tdv, tf4);
+          if (sc > best_sc) {
+            best_sc = sc;
+            ux = std::cos(rad);
+            uy = std::sin(rad);
+            step = ts;
+            dim_u = tdu;
+            dim_v = tdv;
+            f4 = tf4;
+          }
+        }
+      }
+    } else {
+      const double sx = min_linear_shift(ga, t, 0.0, 0.0, 0.0, 1.0, 0.0, w + kGap + 2.0);
+      const double sy = min_linear_shift(ga, t, 0.0, 0.0, 0.0, 0.0, 1.0, h + kGap + 2.0);
+      const double f4_x = std::isfinite(sx) ? (4.0 * t.area) / ((w + 3.0 * sx) * h) : 0.0;
+      const double f4_y = std::isfinite(sy) ? (4.0 * t.area) / (w * (h + 3.0 * sy)) : 0.0;
+      const bool use_x = f4_x >= f4_y;
+      ux = use_x ? 1.0 : 0.0;
+      uy = use_x ? 0.0 : 1.0;
+      step = use_x ? sx : sy;
+      dim_u = use_x ? w : h;
+      dim_v = use_x ? h : w;
+      f4 = use_x ? f4_x : f4_y;
+    }
     if (!std::isfinite(step) || step <= 0) continue;
     const double marg = t.area / (step * dim_v);
-    if (step > 0.78 * dim_u || marg < 0.75 || f4 - f1 < 0.12) continue;
+    if (step > max_step_r * dim_u || marg < min_marg || f4 - f1 < min_f4_gain) continue;
 
     spoons.push_back({ti, ux, uy, step, dim_u, dim_v, f1});
     spoon_set.insert(ti);
 
-    static const int kSizes[] = {2, 3, 4, 6, 8, 12};
+    static const int kSizes[] = {2, 3, 4, 5, 6, 8, 10, 12};
     for (int k : kSizes) {
       if (dl.expired()) break;
+      if (pp.one_way && k > t.qty) break;
       const double span_u = dim_u + (k - 1) * step;
       if (span_u > max_stack_span) break;
       std::vector<int> types(static_cast<size_t>(k), ti);
@@ -558,11 +761,15 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
       const SpoonInfo& b = spoons[j];
       if (std::min(a.dim_v, b.dim_v) < 0.70 * std::max(a.dim_v, b.dim_v)) continue;
       const PieceType& tb = orig.types[b.type];
-      const bool same_axis = std::fabs(a.ux * b.ux + a.uy * b.uy) > 0.5;
+      const double cos_align = std::fabs(a.ux * b.ux + a.uy * b.uy);
+      const bool same_axis = pp.one_way ? (cos_align > 0.92) : (cos_align > 0.5);
+      if (pp.one_way && !same_axis) continue;
       const double rots[2] = {same_axis ? 0.0 : 0.5 * kPi, same_axis ? kPi : 1.5 * kPi};
+      const int n_frots = pp.one_way ? 1 : 2;
       double best_max_s = std::numeric_limits<double>::infinity();
       double best_th = 0.0;
-      for (double th : rots) {
+      for (int ri = 0; ri < n_frots; ++ri) {
+        const double th = rots[ri];
         Placed gb0;
         transform_shape(tb, {th, 0, 0}, gb0);
         const double vb_mid = a.uy * 0.5 * (gb0.box.x0 + gb0.box.x1) - a.ux * 0.5 * (gb0.box.y0 + gb0.box.y1);
@@ -577,7 +784,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
           best_th = th;
         }
       }
-      if (best_max_s <= 0.72 * std::max(a.dim_u, b.dim_u)) {
+      if (best_max_s <= (pp.one_way ? 0.85 : 0.72) * std::max(a.dim_u, b.dim_u)) {
         fam.push_back({j, best_th});
         used[j] = 1;
       }
@@ -591,8 +798,10 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
 
     int qty_sum = 0;
     for (const Member& m : fam) qty_sum += orig.types[spoons[m.idx].type].qty;
-    for (int sets = 1; sets <= 3 && !dl.expired(); ++sets) {
-      const int total_k = sets * qty_sum;
+    const int max_sets = pp.one_way ? 2 : 3;
+    for (int sets = 1; sets <= max_sets && !dl.expired(); ++sets) {
+      // In multi-size one_way strips, qty per type can be 6-12; cap to 1-2 copies per member to form nimble S+M+L+XL stacks.
+      const int total_k = pp.one_way ? static_cast<int>(fam.size()) * sets : sets * qty_sum;
       if (total_k < 3 || total_k > 16) continue;
       std::vector<int> types;
       std::vector<Pose> poses;
@@ -607,7 +816,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
       for (const Member& m : fam) {
         const SpoonInfo& si = spoons[m.idx];
         const PieceType& tm = orig.types[si.type];
-        const int cnt = sets * tm.qty;
+        const int cnt = pp.one_way ? std::min(sets, tm.qty) : sets * tm.qty;
         Placed g0;
         transform_shape(tm, {m.th, 0, 0}, g0);
         const double vm = a.uy * 0.5 * (g0.box.x0 + g0.box.x1) - a.ux * 0.5 * (g0.box.y0 + g0.box.y1);
@@ -653,13 +862,104 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
         if (!ok) break;
       }
       if (!ok || geos.size() < 3) continue;
-      Box b = geos[0].box;
-      for (size_t gi = 1; gi < geos.size(); ++gi) b = merge(b, geos[gi].box);
-      const double span_u = std::fabs(a.ux) > 0.5 ? (b.x1 - b.x0) : (b.y1 - b.y0);
-      if (span_u > max_stack_span) break;
-      const double fk = area_sum / box_area(b);
+      double u_lo = 1e30, u_hi = -1e30, v_lo = 1e30, v_hi = -1e30;
+      for (const Placed& g : geos) {
+        for (const Vec& p : placed_pts(g)) {
+          const double u = a.ux * p.x + a.uy * p.y;
+          const double v = a.uy * p.x - a.ux * p.y;
+          if (u < u_lo) u_lo = u;
+          if (u > u_hi) u_hi = u;
+          if (v < v_lo) v_lo = v;
+          if (v > v_hi) v_hi = v;
+        }
+      }
+      const double span_u = u_hi - u_lo, span_v = v_hi - v_lo;
+      if (span_u > max_stack_span || span_v <= 0) break;
+      const double fk = area_sum / (span_u * span_v);
       const double avg_f1 = f1_sum / static_cast<double>(geos.size());
-      if (fk - avg_f1 >= 0.12) register_spoon_composite(pr, types, poses, geos, a.ux, a.uy, fk - avg_f1, pp);
+      const double min_fg = pp.one_way ? 0.05 : 0.12;
+      if (fk - avg_f1 >= min_fg) register_spoon_composite(pr, types, poses, geos, a.ux, a.uy, fk - avg_f1, pp);
+    }
+  }
+}
+
+// Alternating 0/180-deg tapered wedge ribbons for unrestricted free rotation:
+// mates 2 copies head-to-toe (with continuous relative angle refinement), then tiles 2-3 bricks
+// (4-6 pieces) linearly along their tightest axis using slab_envelope to amortize slanted ends.
+void add_wedge_ribbons(const Instance& orig, Pairing& pr, const std::vector<int>& all_polys, const PrepParams& pp,
+                       const std::unordered_set<int>& spoon_set, const Deadline& dl) {
+  if (pp.one_way || (pp.max_tilt_deg >= 0.0 && pp.max_tilt_deg < 45.0)) return;
+  const double max_ribbon_span = std::min(0.85 * orig.W, 0.45 * orig.L);
+  static const int rot_180[1] = {2};
+  int tried = 0;
+  for (int ti : all_polys) {
+    if (dl.expired() || tried >= 12) break;
+    if (spoon_set.count(ti)) continue;
+    const PieceType& t = orig.types[ti];
+    if (t.qty < 4 || t.area <= 0) continue;
+    const double f1 = fill(t);
+    if (f1 >= 0.85) continue;
+    ++tried;
+    const Contact c = ray_contact(t, t, 0.0, 0.0, rot_180, 1, 16, orig.W, true);
+    if (!std::isfinite(c.area) || c.area <= 0) continue;
+    const double f2 = (2.0 * t.area) / c.area;
+    if (f2 - f1 < 0.04) continue;
+    Placed g0, g1;
+    transform_shape(t, {0.0, 0.0, 0.0}, g0);
+    transform_shape(t, c.pose, g1);
+    const Box bb = merge(g0.box, g1.box);
+    const double bw = bb.x1 - bb.x0, bh = bb.y1 - bb.y0;
+    if (bw <= 0 || bh <= 0) continue;
+    auto brick_shift = [&](double ux, double uy, double max_hi) {
+      double lo = 0.0, hi = max_hi;
+      auto clear = [&](double s) {
+        Placed h0, h1;
+        translated(g0, s * ux, s * uy, h0);
+        translated(g1, s * ux, s * uy, h1);
+        return !conflict(g0, h0, kGap + 2e-5) && !conflict(g0, h1, kGap + 2e-5) &&
+               !conflict(g1, h0, kGap + 2e-5) && !conflict(g1, h1, kGap + 2e-5);
+      };
+      if (!clear(hi)) return std::numeric_limits<double>::infinity();
+      for (int it = 0; it < 20; ++it) {
+        const double mid = 0.5 * (lo + hi);
+        (clear(mid) ? hi : lo) = mid;
+      }
+      return hi;
+    };
+    const double sx = brick_shift(1.0, 0.0, bw + kGap + 2.0);
+    const double sy = brick_shift(0.0, 1.0, bh + kGap + 2.0);
+    const double fx = std::isfinite(sx) ? (6.0 * t.area) / ((bw + 2.0 * sx) * bh) : 0.0;
+    const double fy = std::isfinite(sy) ? (6.0 * t.area) / (bw * (bh + 2.0 * sy)) : 0.0;
+    const bool use_x = fx >= fy;
+    const double ux = use_x ? 1.0 : 0.0, uy = use_x ? 0.0 : 1.0;
+    const double step = use_x ? sx : sy;
+    const double dim_u = use_x ? bw : bh, dim_v = use_x ? bh : bw;
+    if (!std::isfinite(step) || step <= 0) continue;
+    for (int nb : {2, 3}) {
+      const int k = 2 * nb;
+      if (k > t.qty || dl.expired()) break;
+      const double span_u = dim_u + (nb - 1) * step;
+      if (span_u > max_ribbon_span) break;
+      const double fk = (k * t.area) / (span_u * dim_v);
+      if (fk - f1 < 0.08) continue;
+      std::vector<int> types(static_cast<size_t>(k), ti);
+      std::vector<Pose> poses;
+      std::vector<Placed> geos;
+      poses.reserve(static_cast<size_t>(k));
+      geos.reserve(static_cast<size_t>(k));
+      for (int bi = 0; bi < nb; ++bi) {
+        const double ox = bi * step * ux, oy = bi * step * uy;
+        const Pose p0{0.0, ox, oy};
+        const Pose p1{c.pose.th, c.pose.x + ox, c.pose.y + oy};
+        Placed h0, h1;
+        transform_shape(t, p0, h0);
+        transform_shape(t, p1, h1);
+        poses.push_back(p0);
+        poses.push_back(p1);
+        geos.push_back(std::move(h0));
+        geos.push_back(std::move(h1));
+      }
+      register_spoon_composite(pr, types, poses, geos, ux, uy, fk - f1, pp);
     }
   }
 }
@@ -684,25 +984,34 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   std::unordered_set<int> spoon_set;
   if (spoon) add_spoon_stacks(inst, pr, all_polys, pp, spoon_set, dl);
   pr.has_spoon = !spoon_set.empty() && !pr.parts.empty();
+  // Alternating 0/180-deg tapered wedge ribbons in unrestricted free rotation.
+  if (spoon && !pp.one_way && (pp.max_tilt_deg < 0.0 || pp.max_tilt_deg >= 45.0))
+    add_wedge_ribbons(inst, pr, all_polys, pp, spoon_set, dl);
 
   std::vector<int> cand = all_polys;
-  if (cand.size() > kMaxTypes) cand.resize(kMaxTypes);
+  const bool free_unres = !pp.one_way && (pp.max_tilt_deg < 0.0 || pp.max_tilt_deg >= 45.0);
+  const size_t max_types = pp.one_way ? 24u : (free_unres ? 20u : static_cast<size_t>(kMaxTypes));
+  if (cand.size() > max_types) cand.resize(max_types);
 
   std::vector<int> fresh;  // composites created in the last round
+  const double eff_gain = pp.one_way ? std::min(min_gain, 0.03)
+                                     : (free_unres ? std::min(min_gain, 0.035) : min_gain);
   for (size_t i = 0; i < cand.size() && !dl.expired(); ++i)
     for (size_t j = i; j < cand.size() && !dl.expired(); ++j) {
       if (i == j && spoon_set.count(cand[i])) continue;  // already have cleaner slab-envelope spoon stacks
-      if (const int c = try_merge(pr, cand[i], cand[j], pp, min_gain, false, dl); c >= 0) fresh.push_back(c);
+      if (const int c = try_merge(pr, cand[i], cand[j], pp, eff_gain, false, dl); c >= 0) fresh.push_back(c);
     }
 
-  // Cavity-filling pairs: nest smaller pieces (including types outside top-8) into concave large pieces.
+  // Cavity-filling pairs: nest smaller pieces (including types outside top-N) into concave large pieces.
+  const double cav_fill_cap = pp.one_way ? 0.92 : 0.88;
+  const double cav_area_ratio = pp.one_way ? 0.55 : 0.45;
   for (int big : cand) {
     if (dl.expired()) break;
-    if (fill(inst.types[big]) >= 0.88) continue;
+    if (fill(inst.types[big]) >= cav_fill_cap) continue;
     for (int sm : all_polys) {
       if (dl.expired()) break;
-      if (sm == big || inst.types[sm].area >= 0.45 * inst.types[big].area) continue;
-      if (const int c = try_merge(pr, big, sm, pp, min_gain, true, dl); c >= 0) fresh.push_back(c);
+      if (sm == big || inst.types[sm].area >= cav_area_ratio * inst.types[big].area) continue;
+      if (const int c = try_merge(pr, big, sm, pp, eff_gain, true, dl); c >= 0) fresh.push_back(c);
     }
   }
 

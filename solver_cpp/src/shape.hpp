@@ -45,6 +45,10 @@ struct PieceType {
   bool fit_axis[4] = {false, false, false, false};  // fits at 0, 90, 180, 270 degrees
   double rot_w[4] = {0.35, 0.15, 0.35, 0.15};       // sampling weights of the axis rotations
   AxisTemplate axis[4];             // pre-rotated search outline + poles + edge boxes at 0, 90, 180, 270 deg
+  std::vector<double> hull_edges;   // top dominant convex-hull edge angles (rad) in local frame
+  std::vector<double> fast_angles;  // extra non-cardinal pre-cached angles (rad) in [0, 2*pi)
+  std::vector<AxisTemplate> fast_tmpl;  // zero-copy SIMD templates matching fast_angles
+  int n_hull_tmpl = 0;              // first n_hull_tmpl entries of fast_tmpl align dominant hull edges to walls
 };
 
 struct Instance {
@@ -61,6 +65,7 @@ struct PrepParams {
   double max_tilt_deg = 90.0;    // MBR grainline tilt limit in degrees (>= 45 = unrestricted)
   bool strict_tilt = false;      // true: tilt < max_tilt_deg (duoi5); false: tilt <= max_tilt_deg (duoi8)
   double clamp_tilt_deg = 16.0;  // pieces in (max_tilt_deg, clamp_tilt_deg] clamp toward MBR at max_tilt_deg
+  bool one_way = false;          // true: lock every piece strictly to 0.0 deg (pure translation, zero rotation)
 };
 
 // Signed offset (rad) from the nearest multiple of pi/2, in (-pi/4, +pi/4].
@@ -78,3 +83,6 @@ Poly simplify_outer(const Poly& ccw, double area_budget);
 void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp,
                   double forced_theta0 = 1e30, bool keep_orientation = false);
 double outline_mbr_angle(const Poly& outline);
+void fill_template(const PieceType& t, double c, double s, AxisTemplate& out);
+void fill_template_poles_box(const PieceType& t, double c, double s, AxisTemplate& out);
+void fill_template_pts(const PieceType& t, double c, double s, AxisTemplate& out);

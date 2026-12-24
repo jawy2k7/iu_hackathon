@@ -69,12 +69,19 @@ struct SearchParams {
   int disrupt_every = 3;       // failures at minimum step between two disruptions
   int pool_tries = 20;         // >0: a failed separation at minimum step keeps working at that length (persist)
   bool ruin_lns = false;       // true: alternate vertical-band ruin-and-recreate inside persist() (enabled on portfolio slots)
-  bool free_rotation = false;  // true: continuous tilt too (axis-aligned packs denser on garment data)
+  bool free_rotation = false;  // true: continuous tilt + hull-aligned templates
+  bool one_way = false;        // true: lock every piece strictly to 0.0 deg (pure translation)
+  int order_mode = 0;          // 0: area desc, 1: jittered area, 2: width desc, 3: height desc, 4: perimeter desc
   bool trace = false;          // print strip-shrinking progress to stderr
+  int nen = 0;                 // joint translate+rotate QP compaction: 0 off, 1 final, 2 +repair, 3 +micro-tilt
+  int nen_wait = 35;           // GLS non-improving iterations before QP overlap repair
+  int nen_pairs = 16;          // max overlapping pairs eligible for QP repair
+  double nen_cap_deg = 90.0;   // grainline tilt limit for nen_xoay (>= 45: unrestricted)
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
 
 struct SearchStats {
+  long long nen_try = 0, nen_ok = 0;
   long long evals = 0, moves = 0, seps = 0, sep_ok = 0, attempts = 0, attempt_ok = 0;
 };
 
@@ -107,22 +114,32 @@ class Searcher {
   Rng rng_;
   Deadline dl_;
   Placed tmp_, best_g_, cand_;
+  AxisTemplate tmpl_buf_[2];
+  int cand_slot_ = 0;
   std::vector<char> fixed_;  // non-empty in tail-window mode: 1 = frozen obstacle, 0 = movable
+  double nen_limit_ = 0.0;   // > 0: separate() may invoke QP repair when strip < nen_limit_
   double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode
 
   bool is_fixed(int i) const { return i >= 0 && static_cast<size_t>(i) < fixed_.size() && fixed_[i] != 0; }
 
   double choose_angle(const PieceType& t);
+  const AxisTemplate* choose_angle_tmpl(const PieceType& t, double& th);
   bool fit_container(const PieceType& t, const Layout& L, Pose& p, Placed& g);
+  bool fit_container_lazy(const PieceType& t, const Layout& L, Pose& p, double& c_rot, double& s_rot, Placed& g);
   bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
   void place_lbf(Layout& L, int type, double& front);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
   void compact(Layout& L);
+  void dag_compact_left(Layout& L);
+  void evacuate_tail(Layout& L);
   void disrupt(Layout& T);
   bool swap_large(Layout& T);
   bool disrupt_hotspot(Layout& T);
   bool ruin_band(Layout& T);
+  bool ruin_heavy(Layout& T);
+  bool ruin_void(Layout& T);
   bool persist(Layout& T);
+  bool nen(Layout& T, Deadline dl, double limit = 0.0);
   void move_item(Layout& L, int i);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);
