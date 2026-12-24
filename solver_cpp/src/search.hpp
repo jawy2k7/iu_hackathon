@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstdint>
 #include <limits>
+#include <atomic>
 #include <mutex>
 #include <vector>
 
@@ -29,6 +30,22 @@ struct TileShared {
     strip = best_strip;
     items = best_items;
     return true;
+  }
+};
+
+// Các luồng cùng chèn mảnh nhỏ vào một bộ hàng: mỗi luồng thử một độ phủ, bản phủ cao nhất dùng chung.
+struct FillShared {
+  std::mutex m;
+  std::atomic<double> good{0};
+  double strip = 0;
+  std::vector<Item> items;
+
+  void offer(double fill, double s, const std::vector<Item>& v) {
+    std::lock_guard<std::mutex> lk(m);
+    if (fill <= good.load()) return;
+    items = v;
+    strip = s;
+    good.store(fill);
   }
 };
 
@@ -107,7 +124,8 @@ class Searcher {
   void minimize_strip(Layout& L, int n_sets);
   void minimize_pool(Layout& L, std::vector<int> pool);  // same for an explicit list of item types
   // Đặt thêm các mảnh `pool` (lớn trước) vào chỗ trống của bản vẽ L hợp lệ, cố giữ nguyên chiều dài, rồi ép ngắn.
-  void complete_strip(Layout& L, std::vector<int> pool, double fill);  // fill: độ phủ thử đầu tiên
+  // fill: độ phủ thử đầu tiên. team, coop: các luồng khác đang chèn cùng những mảnh này.
+  void complete_strip(Layout& L, std::vector<int> pool, double fill, FillShared* team = nullptr, TileShared* coop = nullptr);
   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout
@@ -129,6 +147,8 @@ class Searcher {
   std::vector<char> fixed_;  // non-empty in tail-window mode: 1 = frozen obstacle, 0 = movable
   double nen_limit_ = 0.0;   // > 0: separate() được gỡ chồng bằng QP, nhận chiều dài < nen_limit_
   double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode
+  const std::atomic<double>* beaten_ = nullptr;  // separate(): bỏ dở khi giá trị này đạt beaten_at_ (luồng khác đã có bản không kém)
+  double beaten_at_ = 0;
 
   bool is_fixed(int i) const { return i >= 0 && static_cast<size_t>(i) < fixed_.size() && fixed_[i] != 0; }
 
@@ -137,6 +157,7 @@ class Searcher {
   bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
   void place_lbf(Layout& L, int type, double& front);
   void insert_least(Layout& L, int type);
+  void insert_scan(Layout& L, int type, int lines);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
   void compact(Layout& L);
   void disrupt(Layout& T);
