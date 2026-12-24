@@ -1,62 +1,72 @@
 [
  {
-  "ten": "c_mc",
+  "ten": "d_mc",
   "tap": "train",
   "ho": "co_cau",
-  "che_do": "mot_chieu",
   "giay": 60,
-  "tu": 0,
+  "tu": 6,
   "buoc": 12,
+  "che_do": "mot_chieu",
   "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
    "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "h1": "solver_cpp/bin/nest --hang 1",
-   "h2": "solver_cpp/bin/nest --hang 2",
-   "h3": "solver_cpp/bin/nest --hang 3",
-   "h1p": "GLS_POOL=200 solver_cpp/bin/nest --hang 1"
+   "v0": "solver_cpp/bin/nest --hang 1",
+   "v1": "solver_cpp/bin/nest --hang 1 --build 0.5 --hang-phan 0.5",
+   "v2": "solver_cpp/bin/nest --hang 1 --build 0.4 --hang-phan 0.3",
+   "v3": "solver_cpp/bin/nest --hang 1 --build 0.4 --hang-phan 0.3 --win 0.7"
   }
  },
  {
-  "ten": "c_td",
+  "ten": "d_td",
   "tap": "train",
   "ho": "co_cau",
-  "che_do": "tu_do",
   "giay": 60,
-  "tu": 0,
+  "tu": 6,
   "buoc": 12,
-  "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "h1": "solver_cpp/bin/nest --hang 1",
-   "h3": "solver_cpp/bin/nest --hang 3",
-   "p200": "GLS_POOL=200 solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "q_mc",
-  "tap": "train",
-  "ho": "btc",
-  "che_do": "mot_chieu",
-  "giay": 60,
-  "tu": 0,
-  "buoc": 3,
-  "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "don": "solver_cpp/bin/nest --don 0.5",
-   "pgo": "solver_cpp/bin/nest_pgo"
-  }
- },
- {
-  "ten": "q_td",
-  "tap": "train",
-  "ho": "btc",
   "che_do": "tu_do",
-  "giay": 60,
-  "tu": 0,
-  "buoc": 3,
   "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "don": "solver_cpp/bin/nest --don 0.5",
-   "pgo": "solver_cpp/bin/nest_pgo"
+   "f0": "solver_cpp/bin/nest",
+   "f1": "solver_cpp/bin/nest --hang 3",
+   "f2": "solver_cpp/bin/nest --hang 3 --build 0.35",
+   "f3": "solver_cpp/bin/nest --hang 3 --build 0.35 --win 0.85"
+  }
+ },
+ {
+  "ten": "d_mb",
+  "tap": "train",
+  "ho": "co_cau",
+  "giay": 60,
+  "tu": 6,
+  "buoc": 12,
+  "che_do": "moi_bo",
+  "cau_hinh": {
+   "m0": "solver_cpp/bin/nest",
+   "m1": "solver_cpp/bin/nest --hang 1"
+  }
+ },
+ {
+  "ten": "d_qmc",
+  "tap": "train",
+  "ho": "btc",
+  "giay": 60,
+  "tu": 1,
+  "buoc": 3,
+  "che_do": "mot_chieu",
+  "cau_hinh": {
+   "truoc": "truoc/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "d_qtd",
+  "tap": "train",
+  "ho": "btc",
+  "giay": 60,
+  "tu": 1,
+  "buoc": 3,
+  "che_do": "tu_do",
+  "cau_hinh": {
+   "truoc": "truoc/solver_cpp/bin/nest",
+   "tu": "solver_cpp/bin/nest"
   }
  }
 ]

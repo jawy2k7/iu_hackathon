@@ -11,7 +11,7 @@
 #include "shape.hpp"
 
 constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
-constexpr size_t kFlatScanLimit = 256;
+constexpr size_t kFlatScanLimit = 600;  // nhiều mảnh hơn thì tra lưới ô
 
 struct Pose {
   double th = 0, x = 0, y = 0;  // world = Rot(th) * local + (x, y)
@@ -173,7 +173,12 @@ class Layout {
   bool root_ = false;  // hàm phạt kiểu căn bậc hai (NfpTable::root)
   std::vector<int> nid_;
   std::vector<double> ox_, oy_;
-  std::vector<float> bx0_, by0_, bx1_, by1_;  // flat AABB arrays for fast L1-cache scan when N <= kFlatScanLimit
+  // Hộp bao xếp phẳng để quét thẳng khi N <= kFlatScanLimit; đệm cho tròn 8 bằng hộp rỗng không chạm gì.
+  std::vector<float> bx0_, by0_, bx1_, by1_;
+  void pad_boxes(size_t n);
+  // Gọi f(j) với mọi mảnh j < n có hộp bao (thêm khe) chạm hộp b; f trả về true để dừng.
+  template <class F>
+  bool scan_boxes(const Box& b, int n, F&& f) const;
   std::vector<std::vector<std::pair<int, double>>> coll_;
   double total_ov_ = 0;
   int npairs_ = 0;
