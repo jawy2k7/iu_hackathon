@@ -240,6 +240,23 @@ class BanNhanh(unittest.TestCase):
                 with self.subTest(chu), mock.patch("os.name", "posix"), mock.patch.object(Path, "read_text", return_value=chu):
                     self.assertEqual(Path(ban_nhanh(str(nest))).name, mong)
 
+    @unittest.skipUnless(tim_hoac_build_cpp(), "cần lõi C++")
+    def test_ban_nhanh_sap(self) -> None:
+        """`nest_avx2` sập (Windows từng bị) thì đổi về bản thường, vẫn ra kế hoạch."""
+        from ke_hoach.chay import lap_ke_hoach
+        with tempfile.TemporaryDirectory() as t:
+            nest = Path(t) / "nest"
+            shutil.copy2(tim_hoac_build_cpp(), nest)
+            gia = Path(t) / "nest_avx2"
+            gia.write_text("#!/bin/sh\necho x >> \"$0.dem\"\nkill -SEGV $$\n", encoding="utf-8")
+            gia.chmod(0o755)
+            vao = {"rap": {"mau": "r01_quan_jean"}, "co": [{"ten": "M", "so_luong": 20}], "cai_dat": {"giay": 15}}
+            with mock.patch("ke_hoach.chay.tim_hoac_build_cpp", return_value=str(nest)), \
+                    mock.patch("ke_hoach.chay.ban_nhanh", return_value=str(gia)):
+                kq = lap_ke_hoach(vao, Path(t) / "ra")
+            self.assertTrue(kq["phuong_an"])
+            self.assertLessEqual(len(Path(f"{gia}.dem").read_text().split()), 8)  # chỉ các lượt đầu chạy song song mới gặp
+
 
 @unittest.skipUnless(tim_hoac_build_cpp(), "cần lõi C++")
 class ChiaLop(unittest.TestCase):

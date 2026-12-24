@@ -12,6 +12,11 @@ PROXY_FLAGS="-std=c++17 -O3 -ffast-math -fno-finite-math-only -fno-math-errno -f
 if [ "$NATIVE" = "1" ]; then
   BASE_FLAGS="$BASE_FLAGS -mavx2 -mfma"
   PROXY_FLAGS="$PROXY_FLAGS -mavx2 -mfma"
+  # g++ trên Windows không căn ngăn xếp 32 byte (lỗi GCC 54412) nên lệnh chép có căn làm sập: đổi hết sang lệnh không cần căn
+  case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*)
+    BASE_FLAGS="$BASE_FLAGS -Wa,-muse-unaligned-vector-move"
+    PROXY_FLAGS="$PROXY_FLAGS -Wa,-muse-unaligned-vector-move" ;;
+  esac
 fi
 PROXY_OBJ="$(dirname "$OUT_BIN")/proxy.o"
 $CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o "$PROXY_OBJ"

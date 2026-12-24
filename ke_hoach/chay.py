@@ -20,6 +20,7 @@ import argparse
 import json
 import math
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -628,7 +629,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     nest = tim_hoac_build_cpp()
     if not nest:
         raise LoiDon("Chưa có lõi xếp rập. Chạy: sh solver_cpp/build.sh")
-    nest = ban_nhanh(nest)
+    loi_xep = [ban_nhanh(nest)]  # bản đang dùng để xếp; bản nhanh mà sập thì đổi về `nest`
     Q = [s["sets"] for s in don["sizes"]]
     A = [dien_tich_bo(s["pieces"]) for s in don["sizes"]]
     W = cd["kho_mm"]
@@ -644,7 +645,15 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
         them = ["--save-best", str(moi), *os.environ.get("KH_CO", "" if cd["huong"] == "tu_do" else CO_LOI).split()]  # KH_CO: đổi cờ của lõi khi đo thử
 
         def chay(them_nua: list[str]) -> dict[str, Any]:
-            return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=nest)
+            dung = loi_xep[0]  # các lượt chạy song song có thể cùng gặp lỗi
+            try:
+                return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=dung)
+            except RuntimeError as e:
+                if dung == nest or not re.match(r"lõi C\+\+ lỗi (?!1:)", str(e)):  # mã 1: lõi tự báo lỗi, không phải sập
+                    raise
+                print(f"{Path(dung).name} sập, đổi về {Path(nest).name}: {e}", file=sys.stderr, flush=True)
+                loi_xep[0] = nest
+                return giai(d, max(0.4, giay), max(1, int(luong * phan)), seed, them + them_nua, nest=nest)
 
         try:
             k = None

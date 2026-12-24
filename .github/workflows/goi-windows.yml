@@ -1,4 +1,4 @@
-# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản 24/12, lõi NFP và xếp theo hàng). Tải ở mục Artifacts của lần chạy.
+# Đóng gói bản Windows bấm đúp là chạy, rồi thử ngay trên máy Windows sạch (bản 24/12 chiều, lõi 5580c56, PGO + AVX2, ghép đơn). Tải ở mục Artifacts của lần chạy.
 name: Goi Windows
 
 on:
@@ -39,7 +39,7 @@ jobs:
       - name: Chạy thử như người dùng
         run: PYTHONUTF8=1 "$PY_GOC/python.exe" tests/thu_goi_windows.py "$(cygpath -m "$RUNNER_TEMP")/goi/KeHoachCat"
       - name: Chạy test của phần kế hoạch cắt
-        run: PYTHONUTF8=1 "$PY_GOC/python.exe" -m unittest tests.test_ke_hoach tests.test_dxf_plt
+        run: PYTHONUTF8=1 "$PY_GOC/python.exe" -m unittest tests.test_ke_hoach tests.test_dxf_plt tests.test_gop
       - uses: actions/upload-artifact@v4
         with:
           name: KeHoachCat-Windows
