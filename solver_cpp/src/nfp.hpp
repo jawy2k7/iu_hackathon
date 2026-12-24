@@ -24,7 +24,8 @@ class Nfp {
  public:
   Nfp() = default;  // không dùng được: mọi truy vấn phải thử trực tiếp
   bool ok() const { return !cells_.empty(); }
-  using Cost = std::function<double(double, double)>;  // độ chồng (điểm số dẫn đường) khi B dời (tx, ty)
+  // Độ chồng (điểm số dẫn đường) khi B dời tới n vị trí cách đều (tx + k * step, ty); out có chỗ cho n làm tròn lên bội số 8.
+  using Cost = std::function<void(double tx, double ty, double step, int n, float* out)>;
   // root: hàm phạt là căn bậc hai của `cost`
   Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root = false);  // a, b: đa giác đơn, ngược chiều kim đồng hồ
 

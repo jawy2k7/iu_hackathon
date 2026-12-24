@@ -21,6 +21,7 @@ import sys
 import tempfile
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from shapely import STRtree
@@ -183,7 +184,8 @@ def main():
         khoa = (p.get("tap", "train"), p.get("ho", "btc"))
         if khoa not in kho:
             kho[khoa] = don_co_cau(o.co_cau, khoa[0]) if khoa[1] == "co_cau" else cac_don(o.don, *khoa, dung_duoc)
-        for h in p.get("hat", [1]):
+        hat = p.get("hat", [1])  # chạy song song thì gộp mọi hạt giống của một đơn vào một việc cho kín các luồng
+        for h in [hat] if p.get("song_song", 1) > 1 else [[h] for h in hat]:
             for L in p.get("dai", [5000]):
                 viec += [(p, d, L, h) for d in kho[khoa][p.get("tu", 0): p.get("den"): p.get("buoc", 1)]]
     i, n = map(int, o.manh.split("/"))
@@ -193,13 +195,13 @@ def main():
         for p, d, L, h in viec[i::n]:
             W, sd = so_do(d, (lambda d, s: d["rap"][s["name"]]) if "rap" in d else rap_cat, L, p.get("tran", 400))
             cfg, c, giay, luong = p["cau_hinh"], p["che_do"], p.get("giay", 60), p.get("luong", 4)
-            thu_tu = list(cfg)
-            random.Random(f"{d['id']}{L}{c}{h}").shuffle(thu_tu)
-            for t in thu_tu:
-                r = chay(cfg[t].split(), W, sd, c, giay, luong, h)
-                w.writerow([p["ten"], d["id"], p.get("ho", "btc"), L, c, t, h, giay, luong, r.get("n"), r.get("len"), round(r["dens"], 3), r["ok"], r.get("khe"), round(r["wall"], 1), r.get("hang", ""), r.get("chen", "")])
-                f.flush()
-                print(p["ten"], d["id"], c, L, t, round(r["dens"], 2), r["ok"], r.get("loi", ""), flush=True)
+            thu_tu = [(t, s) for s in h for t in cfg]
+            random.Random(f"{d['id']}{L}{c}{h[0]}").shuffle(thu_tu)
+            with ThreadPoolExecutor(p.get("song_song", 1)) as ex:
+                for (t, s), r in zip(thu_tu, ex.map(lambda x: chay(cfg[x[0]].split(), W, sd, c, giay, luong, x[1]), thu_tu)):
+                    w.writerow([p["ten"], d["id"], p.get("ho", "btc"), L, c, t, s, giay, luong, r.get("n"), r.get("len"), round(r["dens"], 3), r["ok"], r.get("khe"), round(r["wall"], 1), r.get("hang", ""), r.get("chen", "")])
+                    f.flush()
+                    print(p["ten"], d["id"], c, L, t, round(r["dens"], 2), r["ok"], r.get("loi", ""), flush=True)
 
 
 if __name__ == "__main__":

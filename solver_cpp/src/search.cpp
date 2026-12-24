@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 
 namespace {
@@ -372,11 +373,14 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
   const PieceType& t = inst_.types[L.items[i].type];
   const bool use_rot = !t.circle && P_.free_rotation;
   const int ndims = use_rot ? 3 : 2;
-  double step[3] = {0.05 * t.size, 0.05 * t.size, use_rot ? 0.02 : 0.0};
+  double step[3] = {P_.refine_init * t.size, P_.refine_init * t.size, use_rot ? 0.02 : 0.0};
   const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
   const int max_it = use_rot ? 120 : 80;
+  // Còn chồng sâu hơn vài mm thì bước nhỏ không đưa về 0 được, và mảnh này sẽ còn được dời lại: dừng ở bước refine_coarse.
+  const double deep = P_.refine_coarse > 0 && !use_rot && L.rooted() ? L.shallow_cost(i, 2.0 * P_.refine_coarse) : kInf;
   for (int it = 0; it < max_it && cost > 0; ++it) {
     const int d = it % ndims;
+    if (cost > deep && step[0] < P_.refine_coarse && step[1] < P_.refine_coarse) break;
     if (step[0] < min_step[0] && step[1] < min_step[1] && (!use_rot || step[2] < min_step[2])) break;
     if (step[d] < min_step[d]) continue;
     ++st_.evals;
@@ -398,7 +402,7 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
         break;
       }
     }
-    step[d] *= improved ? 1.5 : 0.5;
+    step[d] *= improved ? P_.refine_grow : P_.refine_cut;
   }
 }
 
@@ -450,8 +454,8 @@ bool Searcher::separate(Layout& L) {
   return L.n_pairs() == 0 || repair();
 }
 
-// Thay cho việc đẩy cả nửa bên phải: nhấc các mảnh thò quá chiều dài mới, đặt lại (to trước) vào chỗ chồng ít
-// nhất trên toàn bản vẽ. Mảnh nhỏ có thể rơi vào khe trống. Trả về false nếu quá nhiều mảnh thò ra.
+// Co bằng cách khác: nhấc các mảnh thò quá chiều dài mới, đặt lại (to trước) vào chỗ chồng ít nhất trên toàn bản vẽ,
+// thay cho đẩy cả nửa bên phải. Ý của nhánh gop-tat-ca. Trả về false nếu quá nhiều mảnh thò ra.
 bool Searcher::refill_tail(Layout& L, double new_strip) {
   std::vector<Item> base;
   std::vector<int> out;
@@ -473,9 +477,8 @@ bool Searcher::refill_tail(Layout& L, double new_strip) {
       transform_shape(t, p, cand_);
       const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
       if (h > inst_.W - 2 * kEdge || w > new_strip - 2 * kEdge) continue;
-      const double x0 = kEdge + rng_.uni() * (new_strip - 2 * kEdge - w);
-      const double y0 = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h);
-      const double dx = x0 - cand_.box.x0, dy = y0 - cand_.box.y0;
+      const double dx = kEdge + rng_.uni() * (new_strip - 2 * kEdge - w) - cand_.box.x0;
+      const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
       translate(cand_, dx, dy);
       p.x += dx;
       p.y += dy;
@@ -552,7 +555,12 @@ bool Searcher::nen(Layout& T, Deadline dl, double limit) {
   if (limit <= 0) return nen_xoay(T, np, dl, fix);
   if (T.n_pairs() > P_.nen_pairs) return false;
   ++st_.nen_try;
+  static const bool vet = std::getenv("GLS_QP") != nullptr;
+  const int np0 = T.n_pairs();
+  const double ov0 = T.total_overlap(), len0 = T.strip;
+  const auto t0 = std::chrono::steady_clock::now();
   const bool ok = nen_xoay(T, np, dl, fix);
+  if (vet) std::fprintf(stderr, "QP %d %.5f %.2f %.2f %d %.4f %.2f\n", np0, ov0, len0, limit, ok, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), T.strip);
   st_.nen_ok += ok;
   return ok;
 }

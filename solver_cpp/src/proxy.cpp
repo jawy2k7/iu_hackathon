@@ -55,3 +55,38 @@ double overlap_proxy(const Placed& a, const Placed& b, double g, double limit) {
   }
   return total;
 }
+
+// Như overlap_proxy(a, b) không giới hạn, cho n vị trí của b cách đều trên một hàng ngang: (tx + k * step, ty), a ở gốc.
+// Vòng trong chạy theo vị trí nên véc-tơ hóa trọn vẹn. out phải chứa được n làm tròn lên bội số 8.
+void overlap_proxy_row(const AxisTemplate& a, const AxisTemplate& b, double g, double tx, double ty, double step, int n, float* out) {
+  if (a.n_poles <= 0 || b.n_poles <= 0) {
+    Placed pa, pb;
+    pa.tmpl = &a;
+    pb.tmpl = &b;
+    pb.oy = ty;
+    for (int k = 0; k < n; ++k) {
+      pb.ox = tx + k * step;
+      out[k] = static_cast<float>(overlap_proxy(pa, pb, g));
+    }
+    return;
+  }
+  constexpr int kMax = 264;
+  const int m = std::min(kMax, (n + 7) / 8 * 8);
+  alignas(32) float at[kMax], sum[kMax];
+  for (int k = 0; k < m; ++k) {
+    at[k] = static_cast<float>(k * step);
+    sum[k] = 0.0f;
+  }
+  const float ftx = static_cast<float>(tx), fty = static_cast<float>(ty), gf = static_cast<float>(g);
+  for (int i = 0; i < a.n_poles; ++i)
+    for (int j = 0; j < b.n_poles; ++j) {
+      const float x = a.px[i] - ftx - b.px[j], y = a.py[i] - fty - b.py[j], y2 = y * y;
+      const float reach = a.pr[i] + b.pr[j] + gf, r = std::min(a.pr[i], b.pr[j]);
+      const float eps = std::max(0.05f * r, 0.5f), e2 = eps * eps, twice = 2.0f * eps;
+      for (int k = 0; k < m; ++k) {
+        const float dx = x - at[k], pd = reach - std::sqrt(dx * dx + y2);
+        sum[k] += r * (pd >= eps ? pd : e2 / (twice - pd));
+      }
+    }
+  for (int k = 0; k < n; ++k) out[k] = sum[k];
+}

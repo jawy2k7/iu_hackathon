@@ -62,6 +62,33 @@ Vec snap(Vec v) {  // đầu mút chung của hai cạnh kề phải trùng nhau
 }
 
 // Các đoạn thật sự ngăn trong và ngoài vùng va chạm (đường tích chập còn nhiều đoạn nằm khuất bên trong).
+// Chia các đoạn theo dải vuông góc với một trục, để chỉ xét những đoạn có thể gặp nhau.
+struct Slabs {
+  double lo = 0, inv = 0;
+  int n = 1;
+  std::vector<int> start, item;
+  int at(double v) const { return std::clamp(static_cast<int>((v - lo) * inv), 0, n - 1); }
+  template <class Lo, class Hi>
+  void build(int count, Lo&& a, Hi&& b) {  // đoạn k phủ từ a(k) tới b(k)
+    double top = -1e300;
+    lo = 1e300;
+    for (int k = 0; k < count; ++k) {
+      lo = std::min(lo, a(k));
+      top = std::max(top, b(k));
+    }
+    n = std::clamp(count / 4, 1, 64);
+    inv = n / std::max(1e-9, top - lo);
+    start.assign(static_cast<size_t>(n) + 1, 0);
+    for (int k = 0; k < count; ++k)
+      for (int s = at(a(k)); s <= at(b(k)); ++s) ++start[static_cast<size_t>(s) + 1];
+    for (int s = 0; s < n; ++s) start[static_cast<size_t>(s) + 1] += start[static_cast<size_t>(s)];
+    item.resize(static_cast<size_t>(start[static_cast<size_t>(n)]));
+    std::vector<int> put(start.begin(), start.end() - 1);
+    for (int k = 0; k < count; ++k)
+      for (int s = at(a(k)); s <= at(b(k)); ++s) item[static_cast<size_t>(put[static_cast<size_t>(s)]++)] = k;
+  }
+};
+
 std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
   constexpr double kSame = 1e-7;
   const size_t n = segs.size();
@@ -70,6 +97,9 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
     const Vec a = segs[i].a, b = segs[i].b;
     box[i] = {std::min(a.x, b.x), std::min(a.y, b.y), std::max(a.x, b.x), std::max(a.y, b.y)};
   }
+  Slabs by_x, by_y;  // nới 2 * kSame để đoạn sát mép dải không bị sót
+  by_x.build(static_cast<int>(n), [&](int k) { return box[static_cast<size_t>(k)].x0 - 2 * kSame; }, [&](int k) { return box[static_cast<size_t>(k)].x1 + 2 * kSame; });
+  by_y.build(static_cast<int>(n), [&](int k) { return box[static_cast<size_t>(k)].y0 - 2 * kSame; }, [&](int k) { return box[static_cast<size_t>(k)].y1 + 2 * kSame; });
   std::vector<std::pair<Vec, Vec>> out;
   std::vector<double> cut;
   for (size_t i = 0; i < n; ++i) {
@@ -77,8 +107,13 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
     const double l2 = norm2(d), len = std::sqrt(l2);
     if (len < 1e-9) continue;
     cut.assign({0.0, 1.0});
-    for (size_t j = 0; j < n; ++j) {
-      if (j == i || !boxes_overlap(inflate(box[i], kSame), box[j])) continue;
+    const bool steep = std::fabs(d.y) >= std::fabs(d.x);  // bắn tia vuông góc với chiều chính của cạnh
+    const Box near = inflate(box[i], kSame);
+    const Slabs& across = steep ? by_x : by_y;  // đoạn i phủ ít dải theo chiều này
+    const int s0 = across.at(steep ? near.x0 : near.y0), s1 = across.at(steep ? near.x1 : near.y1);
+    for (int q = across.start[static_cast<size_t>(s0)]; q < across.start[static_cast<size_t>(s1) + 1]; ++q) {  // có thể gặp lại một đoạn: chỉ thừa vết cắt
+      const size_t j = static_cast<size_t>(across.item[static_cast<size_t>(q)]);
+      if (j == i || !boxes_overlap(near, box[j])) continue;
       const Vec c = segs[j].a, e = segs[j].b - c;
       const double c0 = cross(d, c - a) / len, c1 = cross(d, segs[j].b - a) / len;  // khoảng cách có dấu tới đường i
       if (std::fabs(c0) <= kSame) cut.push_back(dot(c - a, d) / l2);
@@ -89,7 +124,6 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
       }
     }
     std::sort(cut.begin(), cut.end());
-    const bool steep = std::fabs(d.y) >= std::fabs(d.x);  // bắn tia vuông góc với chiều chính của cạnh
     bool open = false;
     double from = 0, last = 0;
     auto close = [&] {
@@ -102,7 +136,10 @@ std::vector<std::pair<Vec, Vec>> border_of(const std::vector<Seg>& segs) {
       const Vec m = a + d * (0.5 * (last + c));
       int beyond = 0, here = 0;  // số vòng quấn phía bên kia, và thay đổi khi bước qua chính đoạn này
       bool first = true;         // đoạn trùng nhau chỉ giữ một bản
-      for (size_t j = 0; j < n; ++j) {
+      const Slabs& along = steep ? by_y : by_x;
+      const int sm = along.at(steep ? m.y : m.x);
+      for (int q = along.start[static_cast<size_t>(sm)]; q < along.start[static_cast<size_t>(sm) + 1]; ++q) {
+        const size_t j = static_cast<size_t>(along.item[static_cast<size_t>(q)]);
         double p0 = segs[j].a.y - m.y, p1 = segs[j].b.y - m.y, q0 = segs[j].a.x - m.x, q1 = segs[j].b.x - m.x;
         int up = 1;
         if (!steep) {
@@ -163,64 +200,93 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root
   nx_ = static_cast<int>(w * inv_) + 1;
   ny_ = static_cast<int>(h * inv_) + 1;
   cells_.resize(static_cast<size_t>(nx_) * ny_);
-  std::vector<std::vector<uint16_t>> near(cells_.size());
-  for (size_t k = 0; k < edges_.size(); ++k) {  // cạnh thuộc mọi ô mà nó tới gần hơn pad
-    const Edge& e = edges_[k];
-    const double lo = std::min(e.ay, e.by), hi = std::max(e.ay, e.by);
-    const int j0 = std::max(0, static_cast<int>((lo - pad - y0_) * inv_)), j1 = std::min(ny_ - 1, static_cast<int>((hi + pad - y0_) * inv_));
-    for (int j = j0; j <= j1; ++j) {
-      double u0 = 0, u1 = 1;  // phần cạnh nằm trong hàng ô đã nới pad
-      if (hi - lo > 1e-9) {
-        const double a0 = (y0_ + j * cell - pad - 1e-6 - e.ay) / (e.by - e.ay), a1 = (y0_ + (j + 1) * cell + pad + 1e-6 - e.ay) / (e.by - e.ay);
-        u0 = std::clamp(std::min(a0, a1), 0.0, 1.0);
-        u1 = std::clamp(std::max(a0, a1), 0.0, 1.0);
+  // Cạnh thuộc mọi ô mà nó tới gần hơn pad. Đi hai lượt: đếm rồi mới ghi, khỏi cấp phát cho từng ô.
+  auto each_cell = [&](auto&& f) {
+    for (size_t k = 0; k < edges_.size(); ++k) {
+      const Edge& e = edges_[k];
+      const double lo = std::min(e.ay, e.by), hi = std::max(e.ay, e.by);
+      const int j0 = std::max(0, static_cast<int>((lo - pad - y0_) * inv_)), j1 = std::min(ny_ - 1, static_cast<int>((hi + pad - y0_) * inv_));
+      for (int j = j0; j <= j1; ++j) {
+        double u0 = 0, u1 = 1;  // phần cạnh nằm trong hàng ô đã nới pad
+        if (hi - lo > 1e-9) {
+          const double a0 = (y0_ + j * cell - pad - 1e-6 - e.ay) / (e.by - e.ay), a1 = (y0_ + (j + 1) * cell + pad + 1e-6 - e.ay) / (e.by - e.ay);
+          u0 = std::clamp(std::min(a0, a1), 0.0, 1.0);
+          u1 = std::clamp(std::max(a0, a1), 0.0, 1.0);
+        }
+        const double xa = e.ax + u0 * (e.bx - e.ax), xb = e.ax + u1 * (e.bx - e.ax);
+        const int i0 = std::max(0, static_cast<int>((std::min(xa, xb) - pad - x0_) * inv_));
+        const int i1 = std::min(nx_ - 1, static_cast<int>((std::max(xa, xb) + pad - x0_) * inv_));
+        for (int i = i0; i <= i1; ++i) f(cells_[static_cast<size_t>(j) * nx_ + i], static_cast<uint16_t>(k));
       }
-      const double xa = e.ax + u0 * (e.bx - e.ax), xb = e.ax + u1 * (e.bx - e.ax);
-      const int i0 = std::max(0, static_cast<int>((std::min(xa, xb) - pad - x0_) * inv_));
-      const int i1 = std::min(nx_ - 1, static_cast<int>((std::max(xa, xb) + pad - x0_) * inv_));
-      for (int i = i0; i <= i1; ++i) near[static_cast<size_t>(j) * nx_ + i].push_back(static_cast<uint16_t>(k));
     }
+  };
+  each_cell([](Cell& c, uint16_t) { ++c.n; });
+  int total = 0;
+  for (Cell& c : cells_) {
+    c.first = total;
+    total += c.n;
+    c.n = 0;
   }
+  idx_.resize(static_cast<size_t>(total));
+  each_cell([&](Cell& c, uint16_t k) { idx_[static_cast<size_t>(c.first) + c.n++] = k; });
   auto inside = [&](Vec t) {
     bool in = false;
     for (const Edge& e : edges_)
       if ((e.ay > t.y) != (e.by > t.y) && t.x < e.ax + (t.y - e.ay) * (e.bx - e.ax) / (e.by - e.ay)) in = !in;
     return in;
   };
-  std::vector<float> corner(static_cast<size_t>(nx_ + 1) * (ny_ + 1), -1.0f);
-  auto corner_cost = [&](int i, int j) {
-    float& c = corner[static_cast<size_t>(j) * (nx_ + 1) + i];
-    if (c < 0) c = static_cast<float>(cost(x0_ + i * cell, y0_ + j * cell));
-    return c;
-  };
   for (int j = 0; j < ny_; ++j)
     for (int i = 0; i < nx_; ++i) {
       Cell& c = cells_[static_cast<size_t>(j) * nx_ + i];
-      const auto& nb_e = near[static_cast<size_t>(j) * nx_ + i];
+      if (c.n == 0 && i > 0 && (&c)[-1].n == 0) {  // không có biên nào ở gần cả hai ô: cùng trong hoặc cùng ngoài
+        c.in = (&c)[-1].in;
+        continue;
+      }
       Vec best;
       double far = -1;
       for (int r = 0; r < 5; ++r) {  // điểm mốc phải cách xa mọi cạnh để phép đếm cắt chắc chắn
         const Vec t{x0_ + (i + kRef[r][0]) * cell, y0_ + (j + kRef[r][1]) * cell};
         double d2 = 1e300;
-        for (uint16_t k : nb_e) d2 = std::min(d2, point_seg_dist2(t, {edges_[k].ax, edges_[k].ay}, {edges_[k].bx, edges_[k].by}));
+        for (int k = c.first; k < c.first + c.n; ++k) {
+          const Edge& e = edges_[idx_[static_cast<size_t>(k)]];
+          d2 = std::min(d2, point_seg_dist2(t, {e.ax, e.ay}, {e.bx, e.by}));
+        }
         if (d2 > far) {
           far = d2;
           best = t;
           c.ref = static_cast<uint8_t>(r);
         }
-        if (nb_e.empty() || far > 1.0) break;
+        if (c.n == 0 || far > 1.0) break;
       }
-      c.first = static_cast<int>(idx_.size());
-      c.n = static_cast<uint16_t>(nb_e.size());
       c.in = inside(best);
-      idx_.insert(idx_.end(), nb_e.begin(), nb_e.end());
-      if (c.n || c.in) {
-        c.c00 = corner_cost(i, j);
-        c.c10 = corner_cost(i + 1, j);
-        c.c01 = corner_cost(i, j + 1);
-        c.c11 = corner_cost(i + 1, j + 1);
+    }
+  // Độ chồng ở góc các ô có dùng tới, tính theo từng hàng nút.
+  auto used = [&](int i, int j) {
+    if (i < 0 || i >= nx_ || j < 0 || j >= ny_) return false;
+    const Cell& c = cells_[static_cast<size_t>(j) * nx_ + i];
+    return c.n > 0 || c.in;
+  };
+  std::vector<float> row(static_cast<size_t>(nx_) + 16);
+  for (int j = 0; j <= ny_; ++j) {
+    int lo = 0, hi = nx_ - 1;  // các ô chạm hàng nút này
+    while (lo <= hi && !used(lo, j) && !used(lo, j - 1)) ++lo;
+    while (hi >= lo && !used(hi, j) && !used(hi, j - 1)) --hi;
+    if (lo > hi) continue;
+    cost(x0_ + lo * cell, y0_ + j * cell, cell, hi - lo + 2, row.data());
+    for (int i = lo; i <= hi; ++i) {
+      const float a0 = row[static_cast<size_t>(i - lo)], a1 = row[static_cast<size_t>(i - lo) + 1];
+      if (used(i, j)) {
+        Cell& c = cells_[static_cast<size_t>(j) * nx_ + i];
+        c.c00 = a0;
+        c.c10 = a1;
+      }
+      if (used(i, j - 1)) {
+        Cell& c = cells_[static_cast<size_t>(j - 1) * nx_ + i];
+        c.c01 = a0;
+        c.c11 = a1;
       }
     }
+  }
   make_slices();
 }
 
@@ -357,9 +423,9 @@ const Nfp& NfpTable::make(int a, int b) const {
   const double k_size = root_ ? pair_size(pa, pb) : 1.0;
   auto build = [&]() -> std::unique_ptr<const Nfp> {
     if (built_.fetch_add(1) >= kMaxPairs) return std::make_unique<const Nfp>();
-    auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty) {
-      shift(tx, ty);
-      return k_size * overlap_proxy(pa, pb, kGap);
+    auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty, double step, int n, float* out) {
+      overlap_proxy_row(*pa.tmpl, *pb.tmpl, kGap, tx, ty, step, n, out);
+      for (int k = 0; k < n; ++k) out[k] *= static_cast<float>(k_size);
     }, root_);
     pa.box = ba;
     for (int k = 1; k <= 64; ++k) {  // tự đối chiếu với phép thử trực tiếp ở các điểm rải đều

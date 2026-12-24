@@ -62,6 +62,8 @@ struct SearchParams {
   int sep_no_improve = 100;  // iterations without improvement before a strike
   int sep_strikes = 3;
   double refine_min = 0.05;  // smallest coordinate-descent step (mm)
+  double refine_init = 0.05, refine_cut = 0.5, refine_grow = 1.5;  // bước đầu (phần cỡ mảnh), hệ số khi trượt / trúng
+  double refine_coarse = 0;  // > 0: bỏ các bước nhỏ hơn mức này (mm) khi mảnh còn chồng sâu (xem refine)
   double w_low = 1.2, w_high = 2.0, w_decay = 0.95;  // GLS weight update
   double shrink_init = 0.01;   // largest strip shrink step, fraction of the current strip
   double shrink_min = 0.001;   // smallest shrink step, fraction of the current strip
@@ -147,5 +149,5 @@ class Searcher {
   bool scan_move(Layout& L, int i, Pose& best, double& best_c);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
   void squeeze(Layout& L, double new_strip);
-  bool refill_tail(Layout& L, double new_strip);  // đặt lại các mảnh ở đuôi khi co (P_.don)
+  bool refill_tail(Layout& L, double new_strip);
 };

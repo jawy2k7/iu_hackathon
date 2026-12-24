@@ -22,20 +22,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: 9828ae24dcc842b6b09a95a8cb5ff40d8a76e00a   # để so: claude/admiring-ptolemy-usnm4e, commit cuối 0:37 ngày 24/12
-          path: adm
-      - uses: actions/checkout@v7
-        with:
           ref: b1cf29b0676ebc2562612c740eb409e94e24c4b8   # để so: ghep-hai-ban, commit cuối 7:21 ngày 24/12
           path: ghep
       - uses: actions/checkout@v7
         with:
-          ref: c85885ce24ac7f9ef78c1f0f036ed5874e49ef45   # để so: gop-tat-ca, commit cuối 6:26 ngày 24/12
-          path: gop
-      - uses: actions/checkout@v7
-        with:
-          ref: bbb220d32dac89f2e18d2defeae65681d61d8923   # để so: giac-so-do, commit cuối 1:27 ngày 24/12
-          path: giac
+          ref: 5580c56c59a64551966db016d881726b476503b5   # để so: chính nhánh này lúc 8:17 ngày 24/12, bản Thịnh đang ghép thử
+          path: cu
       - uses: actions/checkout@v7
         with:
           ref: 761777f93dee42aeaa516672608bfd24e55606fe   # so-hai-ban: bộ sinh đơn Train-v1.1
@@ -43,7 +35,7 @@ jobs:
       - name: Dựng và cài thư viện
         run: |
           NATIVE=1 sh solver_cpp/build.sh
-          for x in adm ghep gop giac; do (cd $x && NATIVE=1 sh solver_cpp/build.sh); done
+          for x in ghep cu; do (cd $x && NATIVE=1 sh solver_cpp/build.sh); done
           pip install --quiet --break-system-packages numpy shapely
       - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
         working-directory: do/giac_so_do

@@ -1,62 +1,254 @@
 [
  {
-  "ten": "s_btc_mc",
-  "tap": "val",
-  "ho": "btc",
-  "che_do": "mot_chieu",
-  "giay": 60,
-  "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "adm": "adm/solver_cpp/bin/nest --hang-het 1 --hang-lon 0.12",
-   "giac": "giac/solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_btc_td",
-  "tap": "val",
-  "ho": "btc",
-  "che_do": "tu_do",
-  "giay": 60,
-  "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
-   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
-   "adm": "adm/solver_cpp/bin/nest",
-   "giac": "giac/solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_cc_mc",
-  "tap": "val",
+  "ten": "s_cc_mc3",
+  "tap": "train",
   "ho": "co_cau",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 3,
+  "buoc": 12,
   "che_do": "mot_chieu",
-  "giay": 60,
-  "tu": 2,
-  "buoc": 5,
+  "giay": 3,
   "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
    "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "adm": "adm/solver_cpp/bin/nest",
-   "giac": "giac/solver_cpp/bin/nest"
+   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "tu": "solver_cpp/bin/nest"
   }
  },
  {
-  "ten": "s_cc_td",
-  "tap": "val",
+  "ten": "s_cc_td3",
+  "tap": "train",
   "ho": "co_cau",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 3,
+  "buoc": 12,
   "che_do": "tu_do",
-  "giay": 60,
-  "tu": 2,
-  "buoc": 5,
+  "giay": 3,
   "cau_hinh": {
-   "tu": "solver_cpp/bin/nest",
-   "gop": "gop/solver_cpp/bin/nest",
-   "ghep": "ghep/solver_cpp/bin/nest --td-nfp 1 --win 0.7",
-   "adm": "adm/solver_cpp/bin/nest",
-   "giac": "giac/solver_cpp/bin/nest"
+   "ghep": "ghep/solver_cpp/bin/nest",
+   "cu": "cu/solver_cpp/bin/nest",
+   "k": "solver_cpp/bin/nest --td-nfp 0",
+   "n": "solver_cpp/bin/nest --td-nfp 1",
+   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
+  }
+ },
+ {
+  "ten": "s_cc_mc8",
+  "tap": "train",
+  "ho": "co_cau",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 3,
+  "buoc": 12,
+  "che_do": "mot_chieu",
+  "giay": 8,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "s_cc_td8",
+  "tap": "train",
+  "ho": "co_cau",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 3,
+  "buoc": 12,
+  "che_do": "tu_do",
+  "giay": 8,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest",
+   "cu": "cu/solver_cpp/bin/nest",
+   "k": "solver_cpp/bin/nest --td-nfp 0",
+   "n": "solver_cpp/bin/nest --td-nfp 1",
+   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
+  }
+ },
+ {
+  "ten": "s_cc_mc20",
+  "tap": "train",
+  "ho": "co_cau",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 3,
+  "buoc": 12,
+  "che_do": "mot_chieu",
+  "giay": 20,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "s_cc_td20",
+  "tap": "train",
+  "ho": "co_cau",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 3,
+  "buoc": 12,
+  "che_do": "tu_do",
+  "giay": 20,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest",
+   "cu": "cu/solver_cpp/bin/nest",
+   "k": "solver_cpp/bin/nest --td-nfp 0",
+   "n": "solver_cpp/bin/nest --td-nfp 1",
+   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
+  }
+ },
+ {
+  "ten": "s_q_mc3",
+  "tap": "train",
+  "ho": "btc",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 2,
+  "buoc": 3,
+  "che_do": "mot_chieu",
+  "giay": 3,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "s_q_td3",
+  "tap": "train",
+  "ho": "btc",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 2,
+  "buoc": 3,
+  "che_do": "tu_do",
+  "giay": 3,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest",
+   "cu": "cu/solver_cpp/bin/nest",
+   "k": "solver_cpp/bin/nest --td-nfp 0",
+   "n": "solver_cpp/bin/nest --td-nfp 1",
+   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
+  }
+ },
+ {
+  "ten": "s_q_mc8",
+  "tap": "train",
+  "ho": "btc",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 2,
+  "buoc": 3,
+  "che_do": "mot_chieu",
+  "giay": 8,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "s_q_td8",
+  "tap": "train",
+  "ho": "btc",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 2,
+  "buoc": 3,
+  "che_do": "tu_do",
+  "giay": 8,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest",
+   "cu": "cu/solver_cpp/bin/nest",
+   "k": "solver_cpp/bin/nest --td-nfp 0",
+   "n": "solver_cpp/bin/nest --td-nfp 1",
+   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
+  }
+ },
+ {
+  "ten": "s_q_mc20",
+  "tap": "train",
+  "ho": "btc",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 2,
+  "buoc": 3,
+  "che_do": "mot_chieu",
+  "giay": 20,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
+   "tu": "solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "s_q_td20",
+  "tap": "train",
+  "ho": "btc",
+  "luong": 2,
+  "song_song": 2,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 2,
+  "buoc": 3,
+  "che_do": "tu_do",
+  "giay": 20,
+  "cau_hinh": {
+   "ghep": "ghep/solver_cpp/bin/nest",
+   "cu": "cu/solver_cpp/bin/nest",
+   "k": "solver_cpp/bin/nest --td-nfp 0",
+   "n": "solver_cpp/bin/nest --td-nfp 1",
+   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
   }
  }
 ]

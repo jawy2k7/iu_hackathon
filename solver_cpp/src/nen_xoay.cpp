@@ -119,9 +119,9 @@ struct Problem {
     if (!boxes_overlap(inflate(A.box, kGap + reach), bb)) return;
     // Gỡ chồng: hướng gần nhất lấy ở vị trí ảo đã dời B thêm `e` cho hết chồng, còn b tính theo vị trí thật.
     const Vec e_v = repair ? escape(A.g, B.g, {sh, 0}, reach) : Vec{0, 0};
+    const size_t first = rows.size();
     const size_t na = A.pts.size(), nb = B.pts.size();
     const double gr = G + reach;
-    const size_t first = rows.size();
     nrms.clear();
     nearb.clear();
     for (size_t v = 0; v < nb; ++v) {
@@ -156,7 +156,7 @@ struct Problem {
             for (int c = 0; c < (nb > 1 ? 2 : 1); ++c) sl = std::min(sl, dot(nrm, (c ? q1 : q0) - e_v - (a ? p1 : p0)) - G);
           if (sl > reach) continue;
           size_t k = first;
-          while (k < rows.size() && nrms[k - first].x * nrm.x + nrms[k - first].y * nrm.y < 1.0 - 1e-9) ++k;
+          while (k < rows.size() && dot(nrms[k - first], nrm) < 1.0 - 1e-9) ++k;
           if (k < rows.size()) {
             rows[k].b = std::max(rows[k].b, -sl);
             continue;
@@ -314,7 +314,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
     }
     q.x.assign(3 * n + 1, 0.0);
     q.x[3 * n] = -pull;
-    // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (949 lượt đo: không ca nào vượt 0,1 mm rồi lại đạt).
+    // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (nhánh gop-tat-ca đo 949 lượt: không ca nào vượt 0,1 mm rồi lại đạt).
     const double w = q.solve(np.sweeps, repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity());
     for (int i = 0; i < n; ++i) {
       if (q.side(i)) {
