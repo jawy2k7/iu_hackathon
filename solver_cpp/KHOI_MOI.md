@@ -36,15 +36,17 @@ python scripts/do_de.py DE_TRAIN --tap huan_luyen --moi-buoc 30 --ra kq.csv \
 
 ## Số đo hiện có
 
-120 đề của tập `huan_luyen`, 110 giây, 4 luồng, mọi nghiệm qua `src/verifier.py`:
+1.000 đề, mỗi đề chạy lần lượt `main` rồi bản này trên cùng máy GitHub, 110 giây, 4 luồng. Mọi nghiệm qua `src/verifier.py`: 0 lỗi, không mảnh nào lệch quá 8°, lâu nhất 107,4 giây. Bản này dùng `nest_avx2`; `main` không có bản đó.
 
-| Bản | Tổng số bộ | Hơn / bằng / kém `main` |
-|---|---|---|
-| `main` | 2.174 | |
-| `--khoi moi` | 2.200 | 27 / 92 / 1 |
-| `--khoi moi --ep-tam 1` | 2.203 | 30 / 89 / 1 |
+| Nhóm đề | Số đề | `main` | Bản này | Hơn / bằng / kém |
+|---|---:|---:|---:|---|
+| Tất cả | 1.000 | 19.026 | 19.320 (+1,55%) | 301 / 692 / 7 |
+| `huan_luyen` | 600 | 11.434 | 11.605 | 177 / 417 / 6 |
+| `phat_trien` | 200 | 3.754 | 3.815 | 62 / 137 / 1 |
+| `giu_rieng` | 200 | 3.838 | 3.900 | 62 / 138 / 0 |
 
-Phần thêm của `--ep-tam` (3 bộ) chưa vượt sai số. Đây là các đề dùng để chỉnh; lượt đo 1.000 đề đang chờ chạy.
+Trung bình thêm 0,294 ± 0,015 bộ mỗi đề; độ phủ trung bình từ 82,1% lên 83,4%. Số từng đề nằm trong `results/cai_tien_main/`.
+Trong nhóm `giu_rieng` có một đề (71) từng được chạy thử một lần trước khi chia tập.
 
 ## Chỗ còn cải tiến được
 
@@ -53,7 +55,7 @@ Phần thêm của `--ep-tam` (3 bộ) chưa vượt sai số. Đây là các đ
 3. **Độ dài khối.** Khối ngắn 200–400 mm kém khối tốt nhất 3,4 điểm phủ, 800–1600 mm kém khoảng 0,8 điểm. Nhưng dựng khối 1500 hoặc 2000 mm thay cho 1000 mm không thêm bộ nào (120 đề), vì khối dài tốn thời gian hơn.
 
 Đã thử và không có lợi: tắt xếp theo hàng (`hang 0`), đổi số phương án xếp (`plans` 0 và 5).
-`--noi 1`, `--khoi-ep 0` và `--cpp chi` hơn 5 đến 8 bộ trên 120 đề `huan_luyen`, nhưng trên 50 đề `phat_trien` đầu tiên thì không còn hơn, nên để tắt.
+`--noi 1`, `--khoi-ep 0` và `--cpp chi` hơn 5 đến 8 bộ trên 120 đề `huan_luyen`, nhưng trên 200 đề `phat_trien` thì chênh từ −1 đến +2 bộ, nên để tắt.
 
 ## Khi đo
 
