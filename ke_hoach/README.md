@@ -77,9 +77,13 @@ mỗi đơn 300 giây, 2 luồng, máy GitHub Actions, đêm 23/12/2026. Chi ph�
 - Theo nhóm hàng: denim 84,5% (54 đơn), dệt kim 84,2% (90), dệt thoi 85,0% (46), khác 83,5% (10). Thấp nhất là áo ngực thể thao 81,0%.
 - Cơ cấu denim 27, dệt kim 45, dệt thoi 23, khác 5 là **ước lượng**; sửa `co_cau.json` rồi sinh lại nếu có số thật.
 
-So với `giac-so-do` bản `bbb220d` (24/12, 1:27) trên các đơn val đọc được số (75 đơn), 4 nhân mỗi đơn: bản này ra kế hoạch 75/75 đơn,
+So với `giac-so-do` bản `bbb220d` (24/12, 1:27) trên các đơn val đọc được số (75 đơn), 2 luồng mỗi công cụ, hai đơn song song: bản này ra kế hoạch 75/75 đơn,
 `giac` 65/75 và 67/75 với hai cấu hình (các đơn còn lại hết giờ). Trên 68 đơn `giac` giải được bằng ít nhất một cấu hình, lấy cấu hình tốt hơn
 của `giac`: chi phí bản này −3,1% ± 0,3 khi chạy 60 giây và −4,4% ± 0,3 khi chạy 300 giây (`giac` trung bình 67 giây).
+Đơn có lớp tối thiểu, lớp chẵn hoặc cho cắt dư không đưa vào phép so này vì `giac` không có các lựa chọn đó.
+
+Chạy lại 1.027 đơn cũ, 60 giây mỗi đơn, để canh không hỏng gì: trên 599 đơn đọc được số ở cả hai bản, chi phí −1,48% ± 0,06 mỗi đơn, tổng
+−2,33%, rẻ hơn ở 483 đơn, đắt hơn ở 26 đơn. Có 1 đơn không ra kế hoạch, ở cả bản cũ lẫn bản này.
 
 Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng. Bộ đơn và script đo do cùng một công cụ AI viết ra.
 Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_CO=""` (để lõi
