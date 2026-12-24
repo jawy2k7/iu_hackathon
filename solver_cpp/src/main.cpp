@@ -622,10 +622,8 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
     const int k = k0 + d;
     if (k >= 1 && k <= k_max && est(k) <= inst.L && static_cast<int>(ks.size()) < a.khoi_so) ks.push_back(k);
   }
-  // Ít thời gian quá thì so-do không kịp dựng. Đường viền rất nhiều đỉnh thì dựng bảng NFP lâu hơn cả hạn giờ.
-  size_t nhieu_dinh = 0;
-  for (const PieceType& t : inst.types) nhieu_dinh = std::max(nhieu_dinh, t.search.size());
-  if (ks.empty() || con_lai() < 12.0 || nhieu_dinh > 96) return tile_phase(inst, a, n_ub, threads, dl, t0, tiles_out);
+  // Ít thời gian quá thì so-do không kịp dựng. Mảnh quá nhiều đỉnh thì pack_block tự rút gọn thêm hoặc bỏ bảng NFP.
+  if (ks.empty() || con_lai() < 12.0) return tile_phase(inst, a, n_ub, threads, dl, t0, tiles_out);
 
   std::vector<Tile> best;
   if (a.khoi_cu > 0) {

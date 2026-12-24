@@ -322,6 +322,9 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
   for (Vec& v : p) v = v - t.centroid;
   Poly exact = drop_straight(p);
   Poly s = simplify_outer(exact, pp.simplify_frac * t.area);
+  if (pp.max_verts > 0)  // vẫn chỉ phình ra ngoài; dừng ở 4,8% diện tích
+    for (double f = 2 * pp.simplify_frac; static_cast<int>(s.size()) > pp.max_verts && f > 0 && f < 0.05; f *= 2)
+      s = simplify_outer(exact, f * t.area);
   if (pp.max_tilt_deg < 0.0 || pp.max_tilt_deg >= 45.0) {
     t.locked_tilt = false;
     t.theta0 = normal_angle(s, -1.0);

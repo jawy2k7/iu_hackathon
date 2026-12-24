@@ -262,5 +262,18 @@ class LoiCpp(unittest.TestCase):
             self.chay(don("moi_bo", 0, 0))
 
 
+class NhieuDinh(unittest.TestCase):
+    """--max-dinh: mảnh 256 đỉnh phải xếp xong trong hạn giờ (không rút gọn thêm thì quá 90 giây vẫn chưa xong)."""
+
+    def test_poly256(self) -> None:
+        de = json.loads((JEAN.parent / "s08_poly256.json").read_text())
+        with tempfile.TemporaryDirectory() as t:
+            vao, ra = Path(t) / "v.json", Path(t) / "r.json"
+            vao.write_text(json.dumps({"W": de["W"], "huong": "tu_do", "sizes": [{"size": "A", "sets": 2, "pieces": de["pieces"]}]}))
+            subprocess.run([str(tim_hoac_build_cpp()), "so-do", str(vao), str(ra), "--time", "8", "--threads", "2",
+                            "--max-tilt", "8", "--max-dinh", "96", "--quiet"], check=True, timeout=45)
+            self.assertGreater(json.loads(ra.read_text())["density"], 0.4)
+
+
 if __name__ == "__main__":
     unittest.main()

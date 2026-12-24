@@ -625,6 +625,7 @@ struct Opts {
   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
+  int max_verts = 0;      // xem PrepParams::max_verts
   double max_tilt = 90;   // tu_do: độ lệch canh sợi tối đa so với 0/90/180/270 độ (>= 45: không giới hạn)
 };
 
@@ -710,6 +711,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     pp.clamp_tilt_deg = 2.0 * a.max_tilt;
   }
   const double tilt_cap = std::min(90.0, a.max_tilt);
+  pp.max_verts = a.max_verts;
   P.nen = a.nen;
   P.sep_no_improve = a.ni;
   // Núm thử nghiệm: KH_VET in vết ép, KH_DON xác suất đặt lại mảnh ở đuôi.
@@ -812,7 +814,11 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   if (!try_stacks) pr = pairs_now();
   log("%zu loại mảnh, %zu mảnh ghép, %d luồng", inst.types.size(), pr.parts.size(), threads);
 
-  if (a.nfp && (o.dir != Dir::TuDo || free_nfp)) {
+  // Rút gọn thêm rồi mà vẫn quá nhiều đỉnh thì không dựng bảng NFP, thử va chạm trực tiếp.
+  bool qua_dinh = false;
+  if (a.max_verts > 0)
+    for (const PieceType& t : inst.types) qua_dinh = qua_dinh || (!t.circle && t.search.size() > static_cast<size_t>(a.max_verts));
+  if (a.nfp && !qua_dinh && (o.dir != Dir::TuDo || free_nfp)) {
     const bool root = a.root >= 0 ? a.root > 0 : (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo || free_nfp);
     attach_nfp(inst, root);
     attach_nfp(pr.inst, root);
@@ -1078,6 +1084,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
     else if (k == "--it-manh") a.few = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
+    else if (k == "--max-dinh") a.max_verts = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;
     else if (out.empty()) out = k;
@@ -1122,6 +1129,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   a.seed = seed;
   a.quiet = true;
   a.max_tilt = max_tilt;
+  a.max_verts = 96;
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;

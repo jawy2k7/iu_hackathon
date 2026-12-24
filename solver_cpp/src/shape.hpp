@@ -67,6 +67,7 @@ struct Instance {
 struct PrepParams {
   double simplify_frac = 0.003;  // area each search outline may grow by, relative to the piece area
   int max_poles = 8;
+  int max_verts = 0;             // > 0: mảnh nhiều đỉnh hơn mức này thì rút gọn ra ngoài thêm (bảng NFP của hình quá nhiều đỉnh rất chậm)
   double max_tilt_deg = 90.0;    // MBR grainline tilt limit in degrees (>= 45 = unrestricted)
   bool strict_tilt = false;      // true: tilt < max_tilt_deg (duoi5); false: tilt <= max_tilt_deg (duoi8)
   double clamp_tilt_deg = 16.0;  // pieces in (max_tilt_deg, clamp_tilt_deg] clamp toward MBR at max_tilt_deg
