@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: train
-  BUOC: 5
+  TAP: val
+  BUOC: 2
   BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"cu": {"giay": 60, "huong": "tu_do", "GOC": "cu"}, "moi": {"giay": 60, "huong": "tu_do"}, "thang": {"giay": 60, "huong": "tu_do", "KH_TD": 0}, "khoa": {"giay": 60, "huong": "moi_bo"}}
+    {"cu": {"giay": 300, "GOC": "cu"}, "moi": {"giay": 300, "KH_AVX2": 0}, "nhanh": {"giay": 300}}
 
 jobs:
   do:
@@ -41,6 +41,7 @@ jobs:
         run: |
           sh solver_cpp/build.sh
           (cd cu && sh solver_cpp/build.sh)
+          PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
           uv sync
       - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
         working-directory: do/giac_so_do
