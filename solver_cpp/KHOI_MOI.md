@@ -1,12 +1,12 @@
 # Dựng khối bằng lõi `so-do` (nhánh `cai-tien-main`)
 
-Nhánh này tách từ `main` (4785655). `main` không bị sửa. Cách mới **chưa bật mặc định**: phải thêm cờ như dưới đây.
+Nhánh này tách từ `main` (4785655). `main` không bị sửa. Cách mới **đã bật mặc định**; muốn chạy cách cũ thì đặt `NEST_CO="--khoi cu --ep-tam 0"`.
 
 ## Đổi gì so với `main`
 
 `main` xếp một khối nhỏ gồm k bộ rồi lặp khối đó dọc tấm 6000 mm. Nhánh này giữ khung đó và đổi các bước sau:
 
-| Cờ của `bin/nest` | Việc | Mã nguồn |
+| Cờ của `bin/nest` (hai cờ đầu là mặc định) | Việc | Mã nguồn |
 |---|---|---|
 | `--khoi moi` | Dựng khối bằng lõi `so-do` (bảng NFP, xếp theo hàng có luyện kim, dồn chặt), dài khoảng 1000 mm | `tile_phase_moi` trong `main.cpp`, `pack_block` trong `so_do.cpp` |
 | `--ep-tam 1` | Lấy tấm n+1 bộ hơi dài rồi ép cho vừa 6000 mm | `ep_tam.cpp` |
@@ -18,16 +18,20 @@ Luật giữ nguyên: khe từ 1 mm, không lật, góc lệch tối đa 8°. Đ
 
 ```
 sh solver_cpp/build.sh
-NEST_CO="--khoi moi --ep-tam 1" python solve.py de.json ra.json
+python solve.py de.json ra.json
 ```
 
-Trên Windows PowerShell thì gõ `$env:NEST_CO="--khoi moi --ep-tam 1"` trước, rồi chạy `python solve.py de.json ra.json`.
+Muốn nhanh hơn trên CPU có AVX2 (cần g++, dựng khoảng 3 phút) thì dựng thêm bản sau; `solve.py` tự chọn nó khi máy chạy được:
+
+```
+PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
+```
 
 So hai bản trên cùng máy, với `../goc` là một bản tải `main` đã build:
 
 ```
 python scripts/do_de.py DE_TRAIN --tap huan_luyen --moi-buoc 30 --ra kq.csv \
-  --bien '{"main":{"GOC":"../goc"},"moi":{"NEST_CO":"--khoi moi --ep-tam 1"}}'
+  --bien '{"main":{"GOC":"../goc"},"moi":{}}'
 ```
 
 ## Số đo hiện có
@@ -46,9 +50,10 @@ Phần thêm của `--ep-tam` (3 bộ) chưa vượt sai số. Đây là các đ
 
 1. **Bước ghép khối vào tấm.** Trên 200 đề, khối tốt nhất phủ trung bình 86,1%, còn cả tấm của `main` phủ 82,4%. Phần chênh nằm ở chỗ nối khối và đuôi tấm.
 2. **Thêm bộ thứ n+1.** Ép tấm mới thêm được rất ít; nên thử bỏ ra vài mảnh ở đuôi rồi xếp lại cả đoạn cuối.
-3. **Độ dài khối.** Khối ngắn 200–400 mm kém khối tốt nhất 3,4 điểm phủ, 800–1600 mm kém khoảng 0,8 điểm. Đang đo 1000, 1500 và 2000 mm.
+3. **Độ dài khối.** Khối ngắn 200–400 mm kém khối tốt nhất 3,4 điểm phủ, 800–1600 mm kém khoảng 0,8 điểm. Nhưng dựng khối 1500 hoặc 2000 mm thay cho 1000 mm không thêm bộ nào (120 đề), vì khối dài tốn thời gian hơn.
 
 Đã thử và không có lợi: tắt xếp theo hàng (`hang 0`), đổi số phương án xếp (`plans` 0 và 5).
+`--noi 1`, `--khoi-ep 0` và `--cpp chi` hơn 5 đến 8 bộ trên 120 đề `huan_luyen`, nhưng trên 50 đề `phat_trien` đầu tiên thì không còn hơn, nên để tắt.
 
 ## Khi đo
 

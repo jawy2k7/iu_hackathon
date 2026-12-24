@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  LENH: scripts/do_de.py --tap phat_trien --moi-buoc 1
+  LENH: scripts/do_de.py --tap tat_ca
   BIEN: >-
-    {"goc_moi": {"NEST_CO": "--khoi moi --ep-tam 1", "KH_AVX2": 0}, "noi_ep0": {"NEST_CO": "--khoi moi --ep-tam 1 --noi 1 --khoi-ep 0"}, "noi_ep0_chi": {"NEST_CO": "--khoi moi --ep-tam 1 --noi 1 --khoi-ep 0", "co": "--cpp chi"}, "noi_chi": {"NEST_CO": "--khoi moi --ep-tam 1 --noi 1", "co": "--cpp chi"}}
+    {"main": {"GOC": "goc"}, "moi": {}}
 
 jobs:
   do:

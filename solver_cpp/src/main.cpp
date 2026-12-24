@@ -47,7 +47,7 @@ struct Args {
   bool tail_window = true;  // freeze left ~70% of pieces and compact only the rightmost tail window
   bool adaptive_tail = true;  // stop Stage B early at 92% only when tail slack >= 72% of one set
   bool ml = true;          // learned rotation prior + configuration choice
-  bool khoi_moi = false;   // --khoi moi: dựng khối bằng lõi so-do (pack_block)
+  bool khoi_moi = true;    // dựng khối bằng lõi so-do (pack_block); --khoi cu: cách dựng cũ
   double khoi_cu = 0.0;    // phần thời gian đầu vẫn chạy cách cũ, hai bên chung kho khối
   double khoi_a = 0.40;    // phần thời gian (còn lại) cho lượt dựng đầu
   double khoi_c = 0.20;    // phần thời gian (còn lại) cuối để làm khối tuần hoàn
@@ -68,7 +68,7 @@ struct Args {
   PrepParams prep;         // preprocessing actually used (pairs are built from the same outlines)
   int config = -1;         // forced configuration index (-1: learned choice)
   SearchParams params;
-  bool ep_tam = false;      // --ep-tam 1: thêm bộ n+1 bằng cách ép cả tấm (ep_tam.hpp) thay cho pha toàn cục
+  bool ep_tam = true;       // thêm bộ n+1 bằng cách ép cả tấm (ep_tam.hpp) thay cho pha toàn cục
   double ep_phan = 0.15;    // phần thời gian tìm kiếm dành cho ép tấm
   double ep_max = 5.0;      // chỉ ép khi bản n+1 bộ dài hơn tấm không quá chừng này %
   std::string ep_luu, ep_doc;  // ghi / đọc bản n+1 bộ trước khi ép, để đo riêng bước ép
