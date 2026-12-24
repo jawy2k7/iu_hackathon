@@ -1,0 +1,39 @@
+# Đo cắt chung đơn nhỏ (ke_hoach/gop.py) so với cắt riêng từng đơn: 60 ca, 20 máy. Không dùng secret.
+name: Do ghep don
+
+on:
+  push:
+    branches: [ghep-hai-ban]
+    paths: [.github/workflows/do-gop.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Dựng lõi, cài thư viện, tải đề
+        run: |
+          sh solver_cpp/build.sh
+          uv sync
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          mkdir -p "$RUNNER_TEMP/ra"
+      - name: Đo
+        run: .venv/bin/python scripts/do_gop.py "$RUNNER_TEMP/bt/train" --ra "$RUNNER_TEMP/ra/gop.csv" --so-ca 60 --giay 90 --luong 4 --manh ${{ matrix.manh }}/20
+      - name: Ghi bảng số vào phần chú thích của lần chạy
+        if: always()
+        run: |
+          echo "::notice title=kq-${{ matrix.manh }}::$(tr -d '%\r' < "$RUNNER_TEMP/ra/gop.csv" | sed -z 's/\n/%0A/g')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ra-${{ matrix.manh }}
+          path: ${{ runner.temp }}/ra

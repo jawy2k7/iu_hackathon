@@ -224,6 +224,8 @@ tbody th .nut-chu { font-size: .9rem; }
 #ds-cu { list-style: none; margin: 0; padding: 0; }
 #ds-cu li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 8px; border-top: 1px solid var(--vien); }
 #ds-cu li.chon { background: var(--nhan-nhat); }
+.chon-gop { width: 18px; height: 18px; flex: none; }
+#khoi-gop { padding-top: 10px; border-top: 1px solid var(--vien); }
 .tt-cu { display: flex; flex-direction: column; min-width: 0; flex: 1 1 220px; }
 .nut-ben { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 

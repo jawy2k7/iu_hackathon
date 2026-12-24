@@ -32,6 +32,7 @@ from ke_hoach import cuon, sua
 from ke_hoach import don as D
 from ke_hoach.chay import ghi_json
 from ke_hoach.dxf import doc_dxf
+from ke_hoach.gop import gop_don
 from ke_hoach.xuat import csv_ke_hoach, dxf_so_do, plt_so_do, svg_so_do, them_phu
 
 GOC = Path(__file__).resolve().parent.parent
@@ -125,6 +126,16 @@ class QuanLy:
             self._luu(j)
             self.co_viec.notify_all()
             return ma
+
+    def tao_gop(self, vao: Any) -> str:
+        """Ghép các đơn đã lưu (POST /api/gop-don) thành một đơn mới."""
+        ds = vao.get("id") if isinstance(vao, dict) else None
+        if not isinstance(ds, list) or not all(isinstance(m, str) for m in ds) or len(set(ds)) != len(ds):
+            raise D.LoiDon("Danh sách đơn cần ghép không đúng dạng hoặc có đơn chọn hai lần")
+        don = [doc_json(self.thu_muc(m) / "don.json") if self.co(m) else None for m in ds]
+        if any(d is None for d in don):
+            raise D.LoiDon("Có đơn không còn dữ liệu nhập, hãy tải lại trang rồi chọn lại")
+        return self.tao(gop_don(don, str(vao.get("ten") or "")))
 
     def _vong(self) -> None:
         while not self.dung:
@@ -485,6 +496,13 @@ class XuLy(BaseHTTPRequestHandler):
             except D.LoiDon as e:
                 return self._loi(400, str(e))
             except (ValueError, RecursionError):
+                return self._loi(400, "Dữ liệu gửi lên không đọc được")
+        if d == "/api/gop-don":
+            try:
+                return self._json({"id": q.tao_gop(json.loads(than.decode("utf-8")))})
+            except D.LoiDon as e:
+                return self._loi(400, str(e))
+            except (ValueError, TypeError, KeyError, RecursionError):
                 return self._loi(400, "Dữ liệu gửi lên không đọc được")
         if d == "/api/goi-y":
             try:

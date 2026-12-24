@@ -280,6 +280,11 @@ def doc_don(vao: Any) -> dict[str, Any]:
                         "hoặc để trống ô đó.")
     if tung_co is None and len(sizes) > 1:
         canh_bao.append("Các cỡ đang được phóng từ một rập, chỉ là ước lượng. Muốn số chắc thì tải rập thật của từng cỡ.")
+    ghep = vao.get("ghep")  # đơn do `gop.py` tạo: nói rõ chữ nào là đơn nào
+    if isinstance(ghep, dict) and isinstance(ghep.get("don"), list):
+        canh_bao.append("Đơn ghép: " + ", ".join(f"{c} = {str(t)[:80]}" for c, t in zip("ABCDEF", ghep["don"]))
+                        + ". Phần mềm không biết loại vải và màu: chỉ cắt chung khi cùng loại vải, cùng màu, cùng cây vải.")
+        canh_bao += [str(x)[:300] for x in (ghep.get("canh_bao") or [])[:20]]
     return {"ten": (str(vao.get("ten") or "").strip() or "Đơn cắt")[:80], "sizes": sizes, "cai_dat": cd, "canh_bao": canh_bao}
 
 
