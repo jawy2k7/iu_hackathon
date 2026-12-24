@@ -182,6 +182,37 @@ Wave 1 tích hợp đồng bộ 3 lớp (đã kiểm duyệt chéo, `205/205` un
 
 Trên Track 1 ESICUP (23 cấu hình): **14 thắng / 0 hòa / 9 thua** — nổi bật `swim` (`hai_chieu` `+1,28 đ%`, `mot_chieu` `+1,72 đ%`, `nghieng_2` `+0,32 đ%`), `marques` (4/4 thắng: `+0,10..+0,40 đ%`), `dagli` (`hai_chieu` `+0,45 đ%`, `mot_chieu` `+0,35 đ%`).
 
+### 5.5. Wave 2 → Wave 4, giao diện Swiss CAD & gói demo 25/12
+
+**Chạy demo bằng 1 lệnh** (trong `giac_so_do/`, cần `uv sync` một lần trước đó):
+```bash
+sh scripts/chay_demo.sh            # đổi cổng: PORT=9000 sh scripts/chay_demo.sh
+```
+Lời thoại 3 phút và checklist 24h chung kết: [`docs/KICH_BAN_DEMO_3PHUT.md`](docs/KICH_BAN_DEMO_3PHUT.md).
+
+| Đợt | Nội dung chính |
+|---|---|
+| **Wave 2 + 2.1** | Lõi C++ xếp né vùng lỗi vải (`--defects`) và khóa pha sọc/caro (`--repeat-x/-y/-tol`, `match_group`); nén 2 pha; tách mã vải `CHINH`/`LOT`/`KEO`; snap và lớp đường dao CNC trên giao diện |
+| **Swiss CAD UI + Wave 3** | `SS-Opt` nén chặt sơ đồ có sẵn (`nest --init`), 6 chế độ góc xoay, khóa mảnh và giác phần còn lại, điểm nối vải (Splice Marks), cảnh báo lệch màu ngang khổ (Y-band), Pareto 3 mục tiêu |
+| **Wave 4** | Tăng tốc vòng đánh giá C++ và tổ hợp `CORE` (`FLIP3` + `SEAT` + `SHARE1`) |
+| **Wave 5** | **`Xuất báo cáo SX` 1-click** (`POST /api/export-report`): một file HTML A4 offline gồm KPI, Shadow Mode, Pareto, đa cuộn, bảng sơ đồ và SVG vector, bấm **In / Lưu PDF** để in; `so_sanh.py` tự vẽ biểu đồ SVG khi không có `matplotlib` |
+
+**`PPJ-Core`, hiệu suất trọng số (Wave 4 so với Wave 2.1):**
+
+| Chế độ canh sợi | Wave 4 | Chênh so với Wave 2.1 |
+|---|---:|---:|
+| 2 chiều (`0°/180°`) | **85,18%** | — |
+| Nghiêng `±1°` | **85,14%** | `+0,18 đ%` |
+| Nghiêng `±2°` | **85,17%** | `+0,13 đ%` |
+| Nghiêng `±3°` | **85,26%** (`-0,10%` vải so với 2 chiều) | `+0,18 đ%` |
+| Cùng chiều áo | **84,01%** | `+0,23 đ%` |
+| 1 chiều (`0°`) | **82,41%** | `+0,32 đ%` |
+
+- **`ESICUP`** (chênh so với SOTA quy đổi khe 1 mm): `trousers/nghieng_2` **89,25%** (`-0,46 đ%`), `mao/chuan_esicup` **85,04%** (`-0,06 đ%`), `swim/nghieng_2` **73,78%** (`-2,17 đ%` so với SOTA quy đổi khe 1 mm; **`+1,28 đ%` so với Wave 2.1**). Trung bình **`+0,133 đ%`** so với Wave 2.1.
+- **12 PO doanh nghiệp** (`48/48` PASS): tiết kiệm **`245,5 m` vải / `15,29 triệu VNĐ`** so với Wave 2.1.
+- **Tốc độ lõi**: `evals/s` **`+13,0%`** (`631k → 713k`).
+- **Kiểm định Wave 4**: `333/333` PPJ-Bench v1, ASan/UBSan `6/6`, stress + train `15/15`, unittest Python `255/255`, `12/12` gói sạch giấy phép.
+
 ---
 
 ## 6. Thiết kế Giai đoạn 4–5 — Canh sọc, Caro & Hoa văn lớn trong lõi C++ GLS

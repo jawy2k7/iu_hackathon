@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giác Sơ Đồ Tự Động — IT Hackathon 2026 (Chung kết)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ok: #047857;
+      --ok-soft: #ecfdf5;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --slate: #1e293b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0b1120;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 4px;
+      background: var(--primary);
+      width: 8.33%;
+      transition: width 0.25s ease;
+      z-index: 50;
+    }
+
+    .deck {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      background: var(--bg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 44px 54px 58px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; }
+
+    .slide.cover {
+      background: linear-gradient(135deg, #0f172a 0%, #172554 68%, #0f172a 100%);
+      color: #f8fafc;
+    }
+
+    .slide-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      gap: 16px;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .cover .kicker { color: #60a5fa; }
+
+    h1 {
+      font-size: clamp(32px, 4.1vw, 54px);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+
+    h2 {
+      font-size: clamp(22px, 2.35vw, 31px);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      font-weight: 800;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    p, li {
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: stretch; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: stretch; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: stretch; }
+    .grid-60-40 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; align-items: stretch; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card.accent { border-left: 4px solid var(--primary); }
+    .card.ok { border-left: 4px solid var(--ok); background: var(--ok-soft); border-color: #a7f3d0; }
+    .card.warn { border-left: 4px solid var(--warn); background: var(--warn-soft); border-color: #fde68a; }
+    .card.dark { background: #0f172a; color: #f8fafc; border-color: #334155; }
+    .card.dark h3, .card.dark p { color: #e2e8f0; }
+
+    .kpi-num {
+      font-family: var(--font-mono);
+      font-size: clamp(24px, 2.7vw, 36px);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+    .kpi-num.primary { color: var(--primary); }
+    .kpi-num.ok { color: var(--ok); }
+    .kpi-num.light { color: #60a5fa; }
+    .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .cover .subtitle { font-size: 18px; color: #cbd5e1; max-width: 780px; line-height: 1.45; }
+    .cover .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .pill {
+      display: inline-flex; align-items: center;
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 700;
+      padding: 4px 10px; border-radius: 4px;
+      border: 1px solid #334155; background: rgba(255,255,255,0.08); color: #e2e8f0;
+    }
+    .pill.ok { border-color: #10b981; background: rgba(16,185,129,0.16); color: #6ee7b7; }
+    .pill.blue { border-color: #60a5fa; background: rgba(59,130,246,0.16); color: #93c5fd; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #f1f5f9;
+      color: var(--ink);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+    td.num, th.num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+    tr.hi td { background: var(--ok-soft); font-weight: 700; color: #064e3b; }
+    tr:last-child td { border-bottom: none; }
+
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #64748b;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 8px;
+      margin-top: 10px;
+    }
+    .cover .foot { border-top-color: #334155; color: #94a3b8; }
+
+    .nav {
+      position: fixed;
+      bottom: 14px;
+      right: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.86);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .nav button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .nav button:hover { background: var(--primary); border-color: var(--primary); }
+
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    ul.clean li { padding-left: 16px; position: relative; }
+    ul.clean li::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+    .cover code { background: rgba(255,255,255,0.14); color: #e2e8f0; }
+
+    @media print {
+      body { background: #fff; overflow: visible; display: block; height: auto; width: auto; }
+      .progress, .nav { display: none !important; }
+      .deck { width: 100%; height: auto; box-shadow: none; overflow: visible; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 297mm;
+        height: 167mm;
+        page-break-after: always;
+        break-after: page;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      @page { size: 297mm 167mm; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progressBar"></div>
+
+  <main class="deck" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide cover active">
+      <div>
+        <div class="kicker">IT HACKATHON 2026 · VÒNG CHUNG KẾT</div>
+      </div>
+      <div class="slide-body" style="gap: 22px;">
+        <h1>Hệ thống Chia Đơn &amp;<br/>Giác Sơ Đồ Tự Động</h1>
+        <p class="subtitle">
+          Từ file rập CAD <strong>AAMA/ASTM DXF</strong> đến sơ đồ cắt tối ưu <strong>ISO .cut / HPGL .plt</strong> —
+          vận hành trên lõi hình học vector C++ chính xác, tối ưu đa cuộn CP-SAT và báo cáo sản xuất 1-click.
+        </p>
+        <div class="tag-row">
+          <span class="pill ok">100% OFFLINE</span>
+          <span class="pill ok">0 GPL / AGPL (12/12 GÓI)</span>
+          <span class="pill blue">KHE VECTOR ≥ 1,0005 MM</span>
+          <span class="pill blue">333/333 PPJ-BENCH v1</span>
+        </div>
+        <div class="grid-4" style="margin-top: 8px;">
+          <div class="card dark">
+            <div class="kpi-num light">85,26%</div>
+            <div class="kpi-label" style="color:#94a3b8;">PPJ-Core ±3° (Wave 4)</div>
+          </div>
+          <div class="card dark">
+            <div class="kpi-num light">-15,29 tr</div>
+            <div class="kpi-label" style="color:#94a3b8;">Tiết kiệm 12 PO vs W2.1</div>
+          </div>
+          <div class="card dark">
+            <div class="kpi-num light">+13,0%</div>
+            <div class="kpi-label" style="color:#94a3b8;">Tốc độ lõi (evals/s)</div>
+          </div>
+          <div class="card dark">
+            <div class="kpi-num light">275/275</div>
+            <div class="kpi-label" style="color:#94a3b8;">Kiểm thử Python PASS</div>
+          </div>
+        </div>
+      </div>
+      <div class="foot">
+        <span>Nhánh: <code>giac-so-do</code> · Commit nền: <code>bbb220d</code></span>
+        <span>01 / 12 · Phím ← / → để chuyển trang · Ctrl+P xuất PDF</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEM -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">01 · Bài toán thực tiễn</div>
+          <h2>Vì sao giác sơ đồ tại xưởng may khó tự động hóa?</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card accent">
+            <h3>1. Lệch chuẩn toán học &amp; xưởng</h3>
+            <p>Solver học thuật thường bỏ qua khe dao <code>1 mm</code>, xoay tự do không canh sợi, không bù co rút hoặc để mảnh lọt vùng lỗi vải.</p>
+          </div>
+          <div class="card accent">
+            <h3>2. Đơn hàng đa size bùng nổ</h3>
+            <p>Với 8–10 size, tổ hợp tỷ lệ bàn cắt lên tới hàng trăm triệu phương án. Chia bàn kém gây dư vải đầu cây và tăng chi phí trải/cắt.</p>
+          </div>
+          <div class="card accent">
+            <h3>3. Đứt gãy quy trình CAD → CNC</h3>
+            <p>Kỹ thuật viên phải tự sửa tay mảnh lỗi, tính điểm nối vải (splice), kiểm lệch màu ngang khổ (Y-band) rồi xuất lại đường dao cắt.</p>
+          </div>
+        </div>
+        <div class="card ok" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 20px;">
+          <div>
+            <h3>Mục tiêu thiết kế của đội</h3>
+            <p style="color:#065f46;"><strong>Một hệ thống duy nhất, chạy offline tại xưởng:</strong> giữ nguyên hình học vector chính xác (không bitmap), tuân thủ đủ ràng buộc công nghiệp và tạo khác biệt trực quan cho kỹ thuật viên ra quyết định.</p>
+          </div>
+          <div style="text-align:right;">
+            <div class="kpi-num ok">1,0005 mm</div>
+            <div class="kpi-label" style="color:#065f46;">Biên an toàn khe dao</div>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Bối cảnh: 94% vải trơn/canh sợi + 6% sọc/caro/lỗi cục bộ</span><span>02 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 3: ARCHITECTURE -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">02 · Kiến trúc hệ thống</div>
+          <h2>Đường ống khép kín từ DXF AAMA đến máy cắt CNC</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <svg viewBox="0 0 1120 230" width="100%" aria-label="Kiến trúc hệ thống">
+          <rect x="8" y="45" width="190" height="125" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="103" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">1. ĐẦU VÀO CAD</text>
+          <text x="103" y="100" text-anchor="middle" font-size="12" fill="#0f172a">DXF AAMA/ASTM + .rul</text>
+          <text x="103" y="120" text-anchor="middle" font-size="11" fill="#475569">Layer 4/8/13/14, V/T-notch</text>
+          <text x="103" y="138" text-anchor="middle" font-size="11" fill="#475569">Fold-line, CHINH/LOT/KEO</text>
+          <text x="103" y="156" text-anchor="middle" font-size="11" fill="#475569">Tự sửa đa giác tự cắt</text>
+
+          <path d="M198 108 L228 108" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="228,102 240,108 228,114" fill="#0f172a"/>
+
+          <rect x="240" y="45" width="196" height="125" rx="6" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+          <text x="338" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">2. LẬP KẾ HOẠCH</text>
+          <text x="338" y="100" text-anchor="middle" font-size="12" fill="#0f172a">OR-Tools CP-SAT</text>
+          <text x="338" y="120" text-anchor="middle" font-size="11" fill="#475569">Column Generation (≥ 6 size)</text>
+          <text x="338" y="138" text-anchor="middle" font-size="11" fill="#475569">Ridge LOO · 2 pha · SQLite</text>
+          <text x="338" y="156" text-anchor="middle" font-size="11" fill="#475569">Đa khổ cuộn &amp; nhóm co</text>
+
+          <path d="M436 108 L466 108" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="466,102 478,108 466,114" fill="#0f172a"/>
+
+          <rect x="478" y="30" width="212" height="155" rx="6" fill="#0f172a" stroke="#0f172a" stroke-width="2"/>
+          <text x="584" y="60" text-anchor="middle" font-size="13" font-weight="800" fill="#60a5fa">3. LÕI C++ NEST</text>
+          <text x="584" y="85" text-anchor="middle" font-size="12" fill="#f8fafc">GLS Vector + Keyhole</text>
+          <text x="584" y="105" text-anchor="middle" font-size="11" fill="#cbd5e1">wm_ phẳng (N≤512) · bound_r</text>
+          <text x="584" y="123" text-anchor="middle" font-size="11" fill="#cbd5e1">SharedStrip · FLIP3 · SEAT</text>
+          <text x="584" y="141" text-anchor="middle" font-size="11" fill="#cbd5e1">defects · pattern_repeat</text>
+          <text x="584" y="159" text-anchor="middle" font-size="11" fill="#6ee7b7">--init (SS-Optimiser) · 6 mode</text>
+
+          <path d="M690 108 L720 108" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="720,102 732,108 720,114" fill="#0f172a"/>
+
+          <rect x="732" y="45" width="174" height="125" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+          <text x="819" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#047857">4. KIỂM ĐỊNH</text>
+          <text x="819" y="100" text-anchor="middle" font-size="12" fill="#064e3b">src/verifier.py</text>
+          <text x="819" y="120" text-anchor="middle" font-size="11" fill="#065f46">Độc lập hoàn toàn C++</text>
+          <text x="819" y="138" text-anchor="middle" font-size="11" fill="#065f46">Khe vector ≥ 1,0005 mm</text>
+          <text x="819" y="156" text-anchor="middle" font-size="11" fill="#065f46">Góc, lỗi vải, pha sọc</text>
+
+          <path d="M906 108 L936 108" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="936,102 948,108 936,114" fill="#0f172a"/>
+
+          <rect x="948" y="45" width="164" height="125" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="1030" y="75" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">5. XUẤT &amp; UI</text>
+          <text x="1030" y="100" text-anchor="middle" font-size="12" fill="#0f172a">DXF · SVG · PLT · .cut</text>
+          <text x="1030" y="120" text-anchor="middle" font-size="11" fill="#475569">CNC NN+2-opt (-58..65%)</text>
+          <text x="1030" y="138" text-anchor="middle" font-size="11" fill="#475569">Báo cáo SX in A4/PDF</text>
+          <text x="1030" y="156" text-anchor="middle" font-size="11" fill="#475569">Lưu vết SHA-256</text>
+
+          <text x="560" y="212" text-anchor="middle" font-size="11.5" font-family="ui-monospace, monospace" fill="#475569">
+            Toàn bộ Python stdlib + ezdxf + ortools (MIT/BSD/Apache-2.0/PSF-2.0) · Không phụ thuộc mạng internet
+          </text>
+        </svg>
+        <div class="grid-3">
+          <div class="card"><h3>Tăng tốc vòng lặp GĐ 3</h3><p>Đơn 600 áo giảm từ <strong>32,67 s → 6,67 s</strong> (lạnh, <strong>4,9×</strong>) và <strong>0,75 s</strong> khi đổi đơn ấm qua cache SQLite (<strong>43,6×</strong>).</p></div>
+          <div class="card"><h3>An toàn bộ nhớ &amp; luồng</h3><p><code>ASan/UBSan 6/6 PASS</code>, fallback <code>unordered_map</code> khi <code>N &gt; 512</code> (<code>s13</code>: <code>n=9.610</code>), mutex copy-only.</p></div>
+          <div class="card"><h3>Chuẩn sản xuất thật</h3><p>Khởi động offline bằng 1 lệnh <code>sh scripts/chay_demo.sh</code> — không Docker, không Node.js, không CDN.</p></div>
+        </div>
+      </div>
+      <div class="foot"><span>Kiến trúc end-to-end kiểm chứng bởi verifier độc lập</span><span>03 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 4: SHAPESHIFTER PARITY & RULES -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">03 · Quy tắc công nghiệp &amp; Tương đương ShapeShifter</div>
+          <h2>6 chế độ canh sợi + ràng buộc sọc, lỗi vải &amp; góc từng mảnh</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <table>
+            <thead>
+              <tr><th>Chế độ canh sợi</th><th>Cờ C++</th><th>Góc hợp lệ</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>2 chiều</strong> (<code>hai_chieu</code>)</td><td><code>--grain</code></td><td>0° / 180° (+ <code>±t</code> độc lập)</td></tr>
+              <tr><td><strong>1 chiều</strong> (<code>mot_chieu</code>)</td><td><code>--one-way</code></td><td>0° (+ <code>±t</code> độc lập)</td></tr>
+              <tr><td><strong>Nghiêng nhẹ</strong> (<code>nghieng_nhe</code>)</td><td><code>--grain --tilt t</code></td><td>{0, ±t, 180, 180±t}</td></tr>
+              <tr><td><strong>Cùng chiều áo</strong></td><td><code>--one-way</code> nhóm</td><td>Mỗi áo đồng nhất 0°±t / 180°±t</td></tr>
+              <tr><td><strong>4 chiều</strong> (<code>bon_chieu</code>)</td><td>mặc định</td><td>0° / 90° / 180° / 270°</td></tr>
+              <tr><td><strong>Tự do</strong> (<code>tu_do</code>)</td><td><code>--free</code></td><td>Liên tục [0°, 360°)</td></tr>
+            </tbody>
+          </table>
+          <div class="card accent" style="justify-content:center; gap: 10px;">
+            <h3>Ràng buộc gốc trong vòng tìm kiếm C++ GLS</h3>
+            <ul class="clean">
+              <li><strong>Góc riêng từng chi tiết:</strong> <code>allowed_angles</code> / <code>--piece-rules</code> (vd thân 2c, tay/túi 4c).</li>
+              <li><strong>Vùng lỗi vải (<code>defects</code>):</strong> đa giác bất kỳ + <code>defect_gap ≥ 1,0005 mm</code>, tự né khi xếp.</li>
+              <li><strong>Canh sọc &amp; caro (<code>pattern_repeat</code>):</strong> khóa pha <code>match_group</code> bằng đẳng thức tọa độ chính xác.</li>
+              <li><strong>Bù độ co X/Y &amp; nhóm co Denim:</strong> phóng 1 lần cả đường cắt lẫn layer AAMA 4/8/13/14.</li>
+              <li><strong>Gom khối ép keo &amp; chống lệch màu:</strong> đóng gói, giác đồng thời rồi bung tọa độ chính xác.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Bổ sung tương thích đầy đủ với 7 quy tắc vải Bước 9 + Wave 1–3</span><span>04 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 5: WAVE 4 C++ OPTIMIZATION -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">04 · Đột phá thuật toán (Wave 4 &amp; Ablation Wave 5)</div>
+          <h2>Tối ưu lõi C++ theo bằng chứng — giữ cái lãi, loại cái lỗ</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card ok">
+            <h3>Cải tiến đã giữ lại ở Wave 4</h3>
+            <ul class="clean">
+              <li><strong>Ma trận GLS phẳng (<code>wm_</code>):</strong> truy cập O(1) khi <code>N ≤ 512</code>; tự rơi về <code>unordered_map</code> khi <code>N &gt; 512</code> và cho vùng lỗi.</li>
+              <li><strong><code>eval()</code> xét va chạm cũ trước:</strong> vượt ngưỡng <code>upper</code> sớm hơn + guard <code>i ≥ 0</code>.</li>
+              <li><strong>Đường tròn bao <code>bound_r</code>:</strong> lọc nhanh trước <code>poly_poly()</code>; mặc định <code>1e100</code> tránh tràn số.</li>
+              <li><strong><code>FLIP3</code>:</strong> kiểm lật 180° trước <code>refine()</code> ở chế độ 2 chiều.</li>
+              <li><strong><code>SEAT</code>:</strong> bật <code>reseat_tail()</code> 1-pass trọng lực (không đảo Y) cho rập lõm.</li>
+              <li><strong><code>SHARE1</code> (<code>SharedStrip</code>):</strong> chia sẻ basin qua mutex (margin 0,2%, tách <code>tilt</code>, gọi <code>sync_phases()</code>).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Kỷ luật ablation (Wave 4 &amp; Wave 5-A)</h3>
+            <table>
+              <thead><tr><th>Ý tưởng thử nghiệm</th><th class="num">Kết quả</th><th>Quyết định</th></tr></thead>
+              <tbody>
+                <tr><td>Wave 4 <code>CORE</code> (8 ca × 3 seed)</td><td class="num" style="color:#047857;font-weight:700;">+0,302 đ%</td><td>Giữ</td></tr>
+                <tr><td>Wave 4 gộp A+B (25 ca × 2 seed)</td><td class="num" style="color:#047857;font-weight:700;">+0,182 đ%</td><td>Giữ</td></tr>
+                <tr><td>Float32 pole pack</td><td class="num">-0,054 đ%</td><td>Revert</td></tr>
+                <tr><td><code>kMaxTypes=20</code> / <code>max_parts=3</code></td><td class="num">-0,05 / -0,10</td><td>Revert</td></tr>
+                <tr><td>Bước trượt <code>0,02 mm</code></td><td class="num"><code>s13</code> tụt 410</td><td>Revert</td></tr>
+                <tr><td>W5-A <code>kDirections=24</code> (10×2)</td><td class="num">-0,091 đ%</td><td>Revert</td></tr>
+                <tr><td>W5-A pocket <code>grid_n=11</code></td><td class="num">-0,193 đ%</td><td>Revert</td></tr>
+                <tr><td>W5-A <code>ruin</code> mép phải</td><td class="num">+0,020 đ%</td><td>Revert (nhiễu)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Tốc độ set_000000 (3s × 4t): 631.212 → 713.265 evals/s (+13,0%)</span><span>05 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 6: PPJ-BENCH V1 PROGRESSION -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">05 · Hiệu quả định lượng (PPJ-Bench v1)</div>
+          <h2>Tăng liên tục qua 4 thế hệ · 333/333 PASS kiểm định độc lập</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-60-40">
+          <div class="card" style="padding:12px 14px;">
+            <h3>Hiệu suất trọng số PPJ-Core (12 mã × 6 chế độ × 3 seed)</h3>
+            <svg viewBox="0 0 640 275" width="100%" aria-label="Biểu đồ PPJ-Core Baseline đến Wave 4">
+              <!-- Axes & grid -->
+              <line x1="56" y1="220" x2="620" y2="220" stroke="#94a3b8" stroke-width="1"/>
+              <line x1="56" y1="175" x2="620" y2="175" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="56" y1="130" x2="620" y2="130" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="56" y1="85" x2="620" y2="85" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="56" y1="40" x2="620" y2="40" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <text x="48" y="224" text-anchor="end" font-size="11" fill="#64748b">80%</text>
+              <text x="48" y="179" text-anchor="end" font-size="11" fill="#64748b">81.5%</text>
+              <text x="48" y="134" text-anchor="end" font-size="11" fill="#64748b">83%</text>
+              <text x="48" y="89" text-anchor="end" font-size="11" fill="#64748b">84.5%</text>
+              <text x="48" y="44" text-anchor="end" font-size="11" fill="#64748b">86%</text>
+              <!-- Scale: y = 220 - (v - 80) * 30 -->
+              <!-- hai_chieu: base 84.63 -> 81.1, w21 85.18 -> 64.6, w4 85.18 -> 64.6 -->
+              <rect x="74" y="81.1" width="22" height="138.9" fill="#94a3b8"/>
+              <rect x="98" y="64.6" width="22" height="155.4" fill="#1d4ed8"/>
+              <rect x="122" y="64.6" width="22" height="155.4" fill="#047857"/>
+              <text x="133" y="59" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">85.18</text>
+              <text x="109" y="238" text-anchor="middle" font-size="11" fill="#0f172a">2 chiều</text>
+              <!-- nghieng_1: base 84.13 -> 96.1, w21 84.96 -> 71.2, w4 85.14 -> 65.8 -->
+              <rect x="166" y="96.1" width="22" height="123.9" fill="#94a3b8"/>
+              <rect x="190" y="71.2" width="22" height="148.8" fill="#1d4ed8"/>
+              <rect x="214" y="65.8" width="22" height="154.2" fill="#047857"/>
+              <text x="225" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">85.14</text>
+              <text x="201" y="238" text-anchor="middle" font-size="11" fill="#0f172a">±1°</text>
+              <!-- nghieng_2: base 83.93 -> 102.1, w21 85.04 -> 68.8, w4 85.17 -> 64.9 -->
+              <rect x="258" y="102.1" width="22" height="117.9" fill="#94a3b8"/>
+              <rect x="282" y="68.8" width="22" height="151.2" fill="#1d4ed8"/>
+              <rect x="306" y="64.9" width="22" height="155.1" fill="#047857"/>
+              <text x="317" y="59" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">85.17</text>
+              <text x="293" y="238" text-anchor="middle" font-size="11" fill="#0f172a">±2°</text>
+              <!-- nghieng_3: base 83.54 -> 113.8, w21 85.08 -> 67.6, w4 85.26 -> 62.2 -->
+              <rect x="350" y="113.8" width="22" height="106.2" fill="#94a3b8"/>
+              <rect x="374" y="67.6" width="22" height="152.4" fill="#1d4ed8"/>
+              <rect x="398" y="62.2" width="22" height="157.8" fill="#047857"/>
+              <text x="409" y="56" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">85.26</text>
+              <text x="385" y="238" text-anchor="middle" font-size="11" fill="#0f172a">±3°</text>
+              <!-- cung_chieu_ao: base 82.25 -> 152.5, w21 83.78 -> 106.6, w4 84.01 -> 99.7 -->
+              <rect x="442" y="152.5" width="22" height="67.5" fill="#94a3b8"/>
+              <rect x="466" y="106.6" width="22" height="113.4" fill="#1d4ed8"/>
+              <rect x="490" y="99.7" width="22" height="120.3" fill="#047857"/>
+              <text x="501" y="94" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">84.01</text>
+              <text x="477" y="238" text-anchor="middle" font-size="11" fill="#0f172a">Cùng áo</text>
+              <!-- mot_chieu: base 81.33 -> 180.1, w21 82.09 -> 157.3, w4 82.41 -> 147.7 -->
+              <rect x="534" y="180.1" width="22" height="39.9" fill="#94a3b8"/>
+              <rect x="558" y="157.3" width="22" height="62.7" fill="#1d4ed8"/>
+              <rect x="582" y="147.7" width="22" height="72.3" fill="#047857"/>
+              <text x="593" y="142" text-anchor="middle" font-size="10.5" font-weight="700" fill="#047857">82.41</text>
+              <text x="569" y="238" text-anchor="middle" font-size="11" fill="#0f172a">1 chiều</text>
+              <!-- Legend -->
+              <rect x="155" y="256" width="12" height="10" fill="#94a3b8"/><text x="172" y="265" font-size="11" fill="#334155">Baseline (318/333)</text>
+              <rect x="300" y="256" width="12" height="10" fill="#1d4ed8"/><text x="317" y="265" font-size="11" fill="#334155">Wave 2.1 (333/333)</text>
+              <rect x="442" y="256" width="12" height="10" fill="#047857"/><text x="459" y="265" font-size="11" font-weight="700" fill="#047857">Wave 4 (333/333)</text>
+            </svg>
+          </div>
+          <table>
+            <thead><tr><th>Chế độ</th><th class="num">Base</th><th class="num">W4</th><th class="num">Δ tổng</th></tr></thead>
+            <tbody>
+              <tr><td>2 chiều</td><td class="num">84,63%</td><td class="num">85,18%</td><td class="num">+0,55</td></tr>
+              <tr><td>Nghiêng ±1°</td><td class="num">84,13%</td><td class="num">85,14%</td><td class="num">+1,01</td></tr>
+              <tr class="hi"><td>Nghiêng ±2°</td><td class="num">83,93%</td><td class="num">85,17%</td><td class="num">+1,24</td></tr>
+              <tr class="hi"><td>Nghiêng ±3°</td><td class="num">83,54%</td><td class="num">85,26%</td><td class="num">+1,72</td></tr>
+              <tr class="hi"><td>Cùng chiều áo</td><td class="num">82,25%</td><td class="num">84,01%</td><td class="num">+1,76</td></tr>
+              <tr><td>1 chiều</td><td class="num">81,33%</td><td class="num">82,41%</td><td class="num">+1,08</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card accent" style="padding:10px 16px;">
+          <p><strong>Phạt vải so với 2 chiều đã co hẹp mạnh:</strong> <code>±3°</code> từ <code>+1,28%</code> → <strong><code>-0,10%</code></strong> (tiết kiệm hơn cả 2 chiều), <code>±2°</code> hòa <code>0,00%</code>, <code>Cùng chiều áo</code> từ <code>+3,02%</code> → <strong><code>+1,45%</code></strong>, <code>1 chiều</code> từ <code>+4,24%</code> → <strong><code>+3,51%</code></strong>.</p>
+        </div>
+      </div>
+      <div class="foot"><span>Nguồn: <code>ket_qua/ppj_v1/wave4/ppj_bench_summary.json</code></span><span>06 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 7: ESICUP & 12 PO BUSINESS VALUE -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">06 · Đối chứng quốc tế &amp; Giá trị doanh nghiệp</div>
+          <h2>Áp sát ESICUP SOTA (quy đổi khe 1 mm) &amp; tiết kiệm 15,29 tr trên 12 PO</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <table>
+            <thead><tr><th>Bộ ESICUP (3 seed)</th><th class="num">W4</th><th class="num">SOTA~1</th><th class="num">vs SOTA~1</th><th class="num">vs W2.1</th></tr></thead>
+            <tbody>
+              <tr class="hi"><td><code>mao</code> chuẩn 4c</td><td class="num">85,04%</td><td class="num">85,10%</td><td class="num">-0,06</td><td class="num">0,00</td></tr>
+              <tr class="hi"><td><code>trousers</code> ±2°</td><td class="num">89,25%</td><td class="num">89,70%</td><td class="num">-0,46</td><td class="num">+0,30</td></tr>
+              <tr><td><code>dagli</code> ±2°</td><td class="num">86,15%</td><td class="num">87,76%</td><td class="num">-1,60</td><td class="num">+0,51</td></tr>
+              <tr><td><code>albano</code> 2c</td><td class="num">86,90%</td><td class="num">88,75%</td><td class="num">-1,84</td><td class="num">+0,18</td></tr>
+              <tr><td><code>marques</code> chuẩn 4c</td><td class="num">88,10%</td><td class="num">90,15%</td><td class="num">-2,05</td><td class="num">-0,23</td></tr>
+              <tr><td><code>swim</code> ±2°</td><td class="num">73,78%</td><td class="num">75,95%</td><td class="num">-2,17</td><td class="num">+1,28</td></tr>
+              <tr><td><code>shirts</code> 2c</td><td class="num">84,60%</td><td class="num">88,57%</td><td class="num">-3,97</td><td class="num">-0,17</td></tr>
+            </tbody>
+          </table>
+          <table>
+            <thead><tr><th>12 PO xuất khẩu (48/48 PASS)</th><th class="num">Wave 2.1</th><th class="num">Wave 4</th><th class="num">Tiết kiệm</th></tr></thead>
+            <tbody>
+              <tr><td>2 chiều</td><td class="num">28.489,0 m</td><td class="num"><strong>28.445,3 m</strong></td><td class="num" style="color:#047857;">-43,7 m / -1,75 tr</td></tr>
+              <tr><td>Nghiêng nhẹ</td><td class="num">28.580,9 m</td><td class="num"><strong>28.499,9 m</strong></td><td class="num" style="color:#047857;">-81,0 m / -6,20 tr</td></tr>
+              <tr><td>1 chiều</td><td class="num">29.276,1 m</td><td class="num"><strong>29.153,3 m</strong></td><td class="num" style="color:#047857;">-122,8 m / -7,14 tr</td></tr>
+              <tr><td>Cùng chiều áo</td><td class="num">28.910,5 m</td><td class="num"><strong>28.912,5 m</strong></td><td class="num" style="color:#047857;">+2,0 m / -0,20 tr</td></tr>
+              <tr class="hi"><td><strong>Tổng cộng (4 chế độ)</strong></td><td class="num">115.256,5 m</td><td class="num"><strong>115.011,0 m</strong></td><td class="num"><strong>-245,5 m / -15,29 tr</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card warn" style="padding:9px 15px;">
+          <p style="color:#78350f;"><strong>Minh bạch khoa học:</strong> Số liệu SOTA~1 là ước lượng quy đổi từ bài báo gốc sang khe <code>1 mm</code>. Khoảng tiết kiệm <code>-245,5 m / -15,29 tr VNĐ</code> là so với phiên bản <strong>Wave 2.1</strong> của chính hệ thống trên 12 PO; khi so với xưởng thật, dùng tính năng <strong>Shadow Mode</strong>.</p>
+        </div>
+      </div>
+      <div class="foot"><span>Trung bình ESICUP 23 cấu hình × 3 seed: Wave 4 +0,133 đ% vs Wave 2.1</span><span>07 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 8: 11 SHAPESHIFTER MODES -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">07 · Độ phủ xoay &amp; Ràng buộc mở rộng</div>
+          <h2>Đối chứng 11 chế độ góc xoay kiểu ShapeShifter trên PPJ-Core</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-60-40">
+          <table>
+            <thead><tr><th>Chế độ mở rộng (Wave 4 · 3 seed × 8t)</th><th class="num">PPJ-Core</th><th class="num">vs 2 chiều</th></tr></thead>
+            <tbody id="modes-table-body">
+              <tr><td>1 chiều (0°)</td><td class="num">82,41%</td><td class="num">+3,51% vải</td></tr>
+              <tr><td>1 chiều nghiêng ±2°</td><td class="num" id="m-1c2">82,95%</td><td class="num" id="p-1c2">+2,89% vải</td></tr>
+              <tr><td>Cùng chiều áo</td><td class="num">84,01%</td><td class="num">+1,45% vải</td></tr>
+              <tr><td>2 chiều (0°/180°)</td><td class="num">85,18%</td><td class="num">0,00%</td></tr>
+              <tr><td>Nghiêng ±1° / ±2° / ±3°</td><td class="num">85,14–85,26%</td><td class="num">+0,05 → -0,10%</td></tr>
+              <tr><td>Chi tiết nhỏ 4 chiều</td><td class="num" id="m-small4">85,96%</td><td class="num" id="p-small4">-0,88% vải</td></tr>
+              <tr class="hi"><td>4 chiều (0°/90°/180°/270°)</td><td class="num" id="m-4c">86,03%</td><td class="num" id="p-4c">-0,96% vải</td></tr>
+              <tr><td>8 chiều (45°)</td><td class="num" id="m-8c">84,88%</td><td class="num" id="p-8c">+0,39% vải</td></tr>
+              <tr><td>Tự do (<code>--free</code>)</td><td class="num" id="m-free">84,30%</td><td class="num" id="p-free">+1,03% vải</td></tr>
+            </tbody>
+          </table>
+          <div class="card accent" style="justify-content:center; gap: 10px;">
+            <h3>Bài học kỹ thuật đắt giá</h3>
+            <p>Trên rập may mặc trục đứng (quần, áo sơ mi), <strong><code>4 chiều</code> (86,03%) và <code>±3°</code> (85,26%) đều thắng <code>--free</code> (84,30%)</strong> vì tận dụng cạnh thẳng song song biên vải.</p>
+            <p>Ngược lại, mảnh cong/lõm mạnh như <code>swim</code> lại hưởng lợi lớn khi xoay tự do (<strong><code>74,44%</code></strong>, 3 seed × 4s).</p>
+            <p style="font-size:12px;color:#047857;font-weight:600;" id="modes-footnote">Đã đo đồng nhất 100% trên Wave 4: 618/618 ca PASS verifier.py.</p>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Hỗ trợ trực tiếp cả trên CLI lẫn Web UI offline</span><span>08 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 9: FINALS DIFFERENTIATORS -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">08 · Lợi thế cạnh tranh trực tiếp tại xưởng</div>
+          <h2>Vượt khỏi "giác tự động": Human-in-the-Loop &amp; Công cụ quản trị</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card accent">
+            <h3>Khóa mảnh &amp; Giác phần còn lại</h3>
+            <p>Kỹ thuật viên khóa các mảnh ưng ý thành vùng <code>defects</code> bất khả xâm phạm rồi gọi <code>nest</code> giác lại phần còn lại — giữ nguyên khe ≥ 1,0005 mm.</p>
+          </div>
+          <div class="card accent">
+            <h3>Nén chặt SS-Optimiser (<code>--init</code>)</h3>
+            <p>Nhận sơ đồ bất kỳ (đã sửa tay hoặc từ xưởng), chạy tinh chỉnh lại đảm bảo <strong>không bao giờ dài hơn bản gốc</strong>. Live demo rút ngắn <strong>-13,6 mm</strong> trong 1,7 s.</p>
+          </div>
+          <div class="card accent">
+            <h3>Điểm nối vải (Splice Marks)</h3>
+            <p>Quét vector trục X tìm tối đa 3 vị trí nối cuộn cắt qua ít mảnh nhất, phủ nhãn <code>SPLICE #1..3</code> trực tiếp lên SVG để tránh lãng phí khi hết cây vải.</p>
+          </div>
+          <div class="card ok">
+            <h3>Cảnh báo lệch màu ngang khổ</h3>
+            <p><code>Y-band shading</code> đo biên độ trọng tâm Y theo từng size, báo <code>TOT / TRUNG_BINH / CANH_BAO</code> để tránh lệch ánh sắc giữa thân trước – sau.</p>
+          </div>
+          <div class="card ok">
+            <h3>Pareto 3 mục tiêu (~14 s)</h3>
+            <p>Chạy song song <code>Ít vải nhất</code> / <code>Rẻ nhất</code> / <code>Ít bàn cắt nhất</code> dùng chung cache SQLite để quản đốc cân đối tiền vải và công trải/cắt.</p>
+          </div>
+          <div class="card ok">
+            <h3>Báo cáo SX in A4/PDF 1-click</h3>
+            <p><code>POST /api/export-report</code> sinh file HTML 100% offline kèm KPI, Shadow, Pareto, SVG từng sơ đồ, mã SHA-256 và nút <strong>In / Lưu PDF</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Thiết kế chuẩn Swiss Industrial CAD · WCAG AA+ · Zero external CDN</span><span>09 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 10: DEMO FLOW -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">09 · Demo trực tiếp (3 phút)</div>
+          <h2>Kịch bản 1-click trên Web UI offline (<code>sh scripts/chay_demo.sh</code>)</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <div class="kicker">0:25 – 0:55</div>
+            <h3>1. Demo sọc + lỗi</h3>
+            <p>1 cú bấm tạo rập áo có sọc dọc + 2 vùng lỗi vải, tự né lỗi và khớp pha (~7 s, khe <code>1,0008 mm</code>), hiện lớp CNC <code>NN+2-opt</code>.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">0:55 – 1:30</div>
+            <h3>2. Khóa mảnh &amp; SS-Opt</h3>
+            <p>Chọn mảnh để khóa → <strong>Giác phần còn lại</strong> → bấm <strong>Nén chặt (SS-Opt)</strong> thu gọn thêm chiều dài mà vẫn <code>HỢP LỆ</code>.</p>
+          </div>
+          <div class="card">
+            <div class="kicker">1:30 – 2:30</div>
+            <h3>3. Phân tích &amp; Xuất file</h3>
+            <p>Bật <strong>Điểm nối vải</strong>, xem badge <strong>Lệch Y</strong>, chạy <strong>Pareto 3 mục tiêu</strong>, xuất <strong>Báo cáo SX (PDF)</strong> + <code>DXF/PLT/ISO .cut</code>.</p>
+          </div>
+        </div>
+        <div class="card dark" style="flex-direction: row; align-items:center; justify-content: space-between; padding:14px 20px;">
+          <div>
+            <h3>Đã kiểm QA trình duyệt thật ở Desktop 1440×900 &amp; Mobile 375×812</h3>
+            <p style="font-size:13px;">0 lỗi console · 0 tràn ngang · Card 05 không bị che viền · Nhãn <code>Ít bàn cắt nhất</code> 1 dòng · Auto-fit SVG khi resize.</p>
+          </div>
+          <code style="font-size:13px; padding:6px 12px;">http://127.0.0.1:8765</code>
+        </div>
+      </div>
+      <div class="foot"><span>Chi tiết lời thoại &amp; checklist 24h: <code>giac_so_do/docs/KICH_BAN_DEMO_3PHUT.md</code></span><span>10 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 11: VERIFICATION & COMPLIANCE -->
+    <section class="slide">
+      <div class="slide-head">
+        <div>
+          <div class="kicker">10 · Kiểm định, An toàn &amp; Tuân thủ thể lệ</div>
+          <h2>Kiểm thử đa lớp · 100% minh bạch AI &amp; giấy phép sạch</h2>
+        </div>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card ok"><div class="kpi-num ok">333/333</div><div class="kpi-label">PPJ-Bench v1 PASS</div><p>Track 1 ESICUP + Track 2 PPJ-Core + Track 3 12 PO doanh nghiệp.</p></div>
+          <div class="card ok"><div class="kpi-num ok">275/275</div><div class="kpi-label">Python Unit &amp; E2E PASS</div><p>264 test sandbox + 11 HTTP Web ERP (Wave 1→5, XSS escape).</p></div>
+          <div class="card ok"><div class="kpi-num ok">6/6 · 15/15</div><div class="kpi-label">ASan/UBSan &amp; Stress</div><p>0 lỗi sanitizer; 14 ca stress (<code>s13 n=9.610</code>) + <code>set_000000 n=30</code>.</p></div>
+        </div>
+        <div class="grid-2">
+          <div class="card accent">
+            <h3>Tuân thủ thể lệ IT Hackathon 2026</h3>
+            <ul class="clean">
+              <li><strong>Hình học vector chính xác:</strong> <code>src/verifier.py</code> tách rời C++, không dùng chung code.</li>
+              <li><strong>Phép biến đổi cứng:</strong> chỉ xoay + tịnh tiến, cấm lật gương / scale.</li>
+              <li><strong>Giấy phép sạch (12/12 gói):</strong> MIT / BSD / Apache-2.0 / PSF-2.0, 0 GPL/AGPL.</li>
+              <li><strong>Chạy offline:</strong> 0 gọi API/CDN bên ngoài; báo cáo SVG fallback khi thiếu <code>matplotlib</code>.</li>
+            </ul>
+          </div>
+          <div class="card accent">
+            <h3>Khai báo AI &amp; Truy xuất nguồn gốc</h3>
+            <ul class="clean">
+              <li>Mọi phiên làm việc AI đều ghi đầy đủ trong <code>AI_USAGE.md</code> &amp; <code>PROGRESS.md</code>.</li>
+              <li>Kiểm toán độc lập đa vòng trước mỗi lần gộp nhánh (Wave 1→5).</li>
+              <li>Mỗi file <code>ke_hoach.json</code> &amp; Báo cáo SX đính kèm SHA-256 rập, binary <code>nest</code> và commit git.</li>
+              <li>Tự tin sẵn sàng <strong>phòng thủ 24h Chung kết</strong> với checklist &amp; cờ chỉnh nhanh <code>nest</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="foot"><span>Bằng chứng: <code>so_sanh.py</code> → <code>ppj_bench_v1_truoc_sau.svg</code></span><span>11 / 12</span></div>
+    </section>
+
+    <!-- SLIDE 12: CLOSING -->
+    <section class="slide cover">
+      <div><div class="kicker">11 · Tổng kết &amp; Hướng mở rộng</div></div>
+      <div class="slide-body" style="gap: 20px;">
+        <h1>Sẵn sàng cho xưởng may thật.<br/>Sẵn sàng cho 24 giờ Chung kết.</h1>
+        <div class="grid-3">
+          <div class="card dark">
+            <h3 style="color:#60a5fa;">Hôm nay (Vòng loại → 25/12)</h3>
+            <p>Repo sạch, lõi C++ <code>0</code> warning, <code>333/333</code> PPJ-Bench v1, Demo 1-click offline, Báo cáo SX in A4/PDF &amp; slide 12 trang.</p>
+          </div>
+          <div class="card dark">
+            <h3 style="color:#6ee7b7;">Trong 24h Chung kết (26–27/12)</h3>
+            <p>Thích nghi nhanh định dạng đề ẩn (lỗ khoét, nhiều tấm, <code>--free</code>), tinh chỉnh deadline 15–105 s và kiểm định <code>verifier.py</code> tức thì.</p>
+          </div>
+          <div class="card dark">
+            <h3 style="color:#fde68a;">Sau cuộc thi (Tích hợp ERP/MES)</h3>
+            <p>Đấu nối file DXF/RUL thật của doanh nghiệp PPJ, đo Shadow Mode trực tiếp trên đơn hàng sản xuất và xuất ISO <code>.cut</code> thẳng xuống bàn cắt.</p>
+          </div>
+        </div>
+        <p style="font-size:16px; color:#cbd5e1;">Cảm ơn Ban Giám khảo đã lắng nghe — mời BGK trải nghiệm demo trực tiếp &amp; đặt câu hỏi!</p>
+      </div>
+      <div class="foot">
+        <span><code>github.com/jawy2k7/iu_hackathon</code> · nhánh <code>giac-so-do</code></span>
+        <span>12 / 12 · Cảm ơn!</span>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="nav">
+    <button type="button" id="prevBtn" aria-label="Trang trước">←</button>
+    <span id="counter">1 / 12</span>
+    <button type="button" id="nextBtn" aria-label="Trang sau">→</button>
+  </div>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const bar = document.getElementById("progressBar");
+      const counter = document.getElementById("counter");
+      let idx = 0;
+
+      function show(i) {
+        idx = Math.max(0, Math.min(slides.length - 1, i));
+        slides.forEach((s, k) => s.classList.toggle("active", k === idx));
+        bar.style.width = (((idx + 1) / slides.length) * 100).toFixed(2) + "%";
+        counter.textContent = (idx + 1) + " / " + slides.length;
+      }
+
+      document.getElementById("prevBtn").addEventListener("click", () => show(idx - 1));
+      document.getElementById("nextBtn").addEventListener("click", () => show(idx + 1));
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+          e.preventDefault();
+          show(idx + 1);
+        } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+          e.preventDefault();
+          show(idx - 1);
+        } else if (e.key === "Home") {
+          show(0);
+        } else if (e.key === "End") {
+          show(slides.length - 1);
+        }
+      });
+      show(0);
+    })();
+  </script>
+</body>
+</html>

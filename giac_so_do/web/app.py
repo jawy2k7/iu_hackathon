@@ -10,16 +10,20 @@ from __future__ import annotations
 
 import base64
 import dataclasses
+import html
 import importlib
 import json
 import math
+import re
 import tempfile
 import threading
 import time
+import unicodedata
 import urllib.parse
 import uuid
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
+from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -1347,6 +1351,312 @@ def _xu_ly_multi_fabric(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {**ra, "ten_rap": ten_rap}
 
 
+# --- Báo cáo sản xuất A4 offline ---
+MAU_SIZE_BAO_CAO = (*xuat_mod.MAU, "#0ea5e9", "#d97706", "#14b8a6", "#9333ea")  # cùng thứ tự với PALETTE trong app.js
+SO_SPLICE_VE = 3  # chỉ vẽ các điểm nối tốt nhất cho dễ đọc
+TEN_CANH_SOI = {
+    "hai_chieu": "2 chiều (0° / 180°)", "mot_chieu": "1 chiều (0°)", "nghieng_nhe": "Nghiêng nhẹ",
+    "cung_chieu_ao": "Cùng chiều mỗi áo", "bon_chieu": "4 chiều (0° / 90° / 180° / 270°)", "tu_do": "Xoay tự do",
+}
+TEN_UU_TIEN = {"it_vai": "Ít vải nhất", "re_nhat": "Rẻ nhất", "it_ban": "Ít bàn cắt nhất"}
+TEN_Y_BAND = {"TOT": "Tốt", "TRUNG_BINH": "Trung bình", "CANH_BAO": "Cảnh báo"}
+CSS_BAO_CAO = """
+@page { size: A4 landscape; margin: 10mm; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; padding: 16px; max-width: 1120px; color: #0f172a; background: #fff;
+  font: 13px/1.45 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start;
+  border-bottom: 2px solid #0f172a; padding-bottom: 10px; }
+h1 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+h2 { margin: 20px 0 8px; font-size: 15px; break-after: avoid; }
+h3 { margin: 0 0 6px; font-size: 13px; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; }
+dt { color: #475569; } dd { margin: 0; overflow-wrap: anywhere; }
+.ma { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; }
+button { padding: 9px 16px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff;
+  font: 600 13px/1 inherit; white-space: nowrap; cursor: pointer; }
+.kpi { display: grid; grid-template-columns: repeat(5, auto); gap: 8px; margin-top: 14px; }
+.kpi div { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; }
+.kpi span { display: block; color: #475569; font-size: 11px; }
+.kpi b { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: right; }
+th { background: #f1f5f9; font-weight: 600; } th:first-child, td:first-child { text-align: left; }
+tr, .so-do { break-inside: avoid; } thead { display: table-header-group; }
+.so-do { margin-top: 14px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; }
+.so-do svg { display: block; width: 100%; height: auto; max-height: 165mm; }
+.bao { margin: 12px 0 0; padding: 8px 12px; border: 1px solid; border-radius: 6px; }
+.bao ul { margin: 4px 0 0; padding-left: 18px; }
+.loi { color: #991b1b; background: #fef2f2; } .dat { color: #065f46; background: #ecfdf5; }
+.ghi-chu { color: #475569; font-size: 12px; margin: 6px 0 0; }
+.mau { display: inline-block; width: 10px; height: 10px; margin: 0 4px 0 10px; border-radius: 2px; }
+@media screen and (max-width: 720px) { .kpi { grid-template-columns: 1fr 1fr; } .cuon { overflow-x: auto; } }
+@media print { .no-print { display: none !important; } body { padding: 0; max-width: none; } }
+"""
+
+
+def _chu(v: Any) -> str:
+    """Chuỗi an toàn để chèn vào HTML/SVG; None thành gạch ngang."""
+    return "—" if v is None else html.escape(str(v), quote=True)
+
+
+def _so_vn(v: Any, le: int = 2, don_vi: str = "", dau: bool = False) -> str:
+    """Số kiểu Việt Nam (1.234,56). Dữ liệu trình duyệt gửi lên không phải số hữu hạn thì trả gạch ngang."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not abs(v) < 1e15:
+        return "—"
+    so = f"{v:{'+' if dau else ''},.{le}f}".translate(str.maketrans(",.", ".,"))
+    return f"{so}\u00a0{don_vi}" if don_vi else so
+
+
+def _bang(cot: Sequence[str], dong: Sequence[Sequence[str]]) -> str:
+    """Bảng HTML; mọi ô phải được `_chu` / `_so_vn` xử lý trước."""
+    dau = "".join(f"<th>{c}</th>" for c in cot)
+    than = "".join("<tr>" + "".join(f"<td>{o}</td>" for o in d) + "</tr>" for d in dong)
+    return f'<div class="cuon"><table><thead><tr>{dau}</tr></thead><tbody>{than}</tbody></table></div>'
+
+
+def _ds_dict(v: Any) -> list[Mapping[str, Any]]:
+    """Các phần tử là đối tượng trong một danh sách không tin cậy."""
+    return [x for x in v if isinstance(x, Mapping)] if isinstance(v, list) else []
+
+
+def _svg_so_do(sd: Mapping[str, Any], mau_size: Mapping[str, str]) -> str:
+    """Vẽ một sơ đồ đã đóng gói bằng SVG nhúng (không cần xmlns): khung vải, mảnh, vùng lỗi, điểm nối vải."""
+    dai, kho = sd["dai_mm"], sd["kho_vai"]
+    if not dai or not sd["chi_tiet"]:
+        return '<p class="ghi-chu">Sơ đồ chưa có lời giải để vẽ.</p>'
+    # Mảnh sửa tay có thể nằm ngoài vải: nới khung nhìn để vẫn thấy được
+    xs = [x for ct in sd["chi_tiet"] for x, _ in ct["vertices"]]
+    ys = [y for ct in sd["chi_tiet"] for _, y in ct["vertices"]]
+    x0, x1 = min(0.0, *xs), max(dai, *xs)
+    y0, y1 = min(0.0, *ys), max(kho, *ys)
+    chu = max((x1 - x0) / 95.0, kho / 60.0)  # cỡ chữ theo mm vải
+    noi_vai = (sd["phan_tich"].get("noi_vai") or {}).get("goi_y") or []
+    noi_vai = noi_vai[:SO_SPLICE_VE]
+    dem_tren = chu * (1.4 * len(noi_vai) + 0.6)
+    net = chu / 9.0
+    ma_vung = f"vung-loi-{int(sd['index'])}"
+
+    def khung(xa: float, ya: float, xb: float, yb: float, thuoc_tinh: str) -> str:
+        """Hình chữ nhật theo tọa độ vải (trục y hướng lên)."""
+        return f'<rect x="{xa:.1f}" y="{kho - yb:.1f}" width="{xb - xa:.1f}" height="{yb - ya:.1f}" {thuoc_tinh}/>'
+
+    ra = [
+        f'<svg role="img" aria-label="Sơ đồ {int(sd["index"]) + 1}" viewBox="{x0 - chu:.1f} '
+        f'{kho - y1 - dem_tren:.1f} {x1 - x0 + 2 * chu:.1f} {y1 - y0 + dem_tren + chu:.1f}">',
+        f'<defs><pattern id="{ma_vung}" width="{chu:.1f}" height="{chu:.1f}" patternUnits="userSpaceOnUse" '
+        f'patternTransform="rotate(45)"><rect width="{chu / 2:.1f}" height="{chu:.1f}" fill="#dc2626"/></pattern></defs>',
+        khung(0.0, 0.0, dai, kho, f'fill="#f8fafc" stroke="#0f172a" stroke-width="{net * 1.5:.2f}"'),
+    ]
+    xau = set(sd["bad_placements"])
+    for ct in sd["chi_tiet"]:
+        dinh = " ".join(f"{x:.1f},{kho - y:.1f}" for x, y in ct["vertices"])
+        mau = mau_size.get(ct["size"], MAU_SIZE_BAO_CAO[0])
+        vien = f'stroke="#dc2626" stroke-width="{net * 3:.2f}"' if ct["idx"] in xau else \
+            f'stroke="#0f172a" stroke-width="{net:.2f}"'
+        ra.append(f'<polygon points="{dinh}" fill="{mau}" fill-opacity="0.55" {vien}>'
+                  f'<title>{_chu(ct["ten"])} {_chu(ct["size"])}</title></polygon>')
+    for ct in sd["chi_tiet"]:
+        px, py = [p[0] for p in ct["vertices"]], [p[1] for p in ct["vertices"]]
+        nhan = f"{ct['ten']} {ct['size']}".strip()
+        co = min(chu, (max(px) - min(px)) / (0.62 * max(len(nhan), 1)))
+        if co >= chu * 0.45 and max(py) - min(py) >= co * 1.4:  # mảnh quá nhỏ thì chỉ còn màu và <title>
+            ra.append(f'<text x="{(max(px) + min(px)) / 2:.1f}" y="{kho - (max(py) + min(py)) / 2 + co * 0.35:.1f}" '
+                      f'font-size="{co:.1f}" text-anchor="middle" fill="#0f172a">{_chu(nhan)}</text>')
+    for a, b, c, d in sd["vung_loi_vai"] or []:
+        # Vùng lỗi có thể khai quá đầu sơ đồ: chỉ vẽ phần nằm trong khung vải
+        a, b, c, d = max(a, 0.0), max(b, 0.0), min(c, dai), min(d, kho)
+        if c > a and d > b:
+            ra.append(khung(a, b, c, d, f'fill="url(#{ma_vung})" fill-opacity="0.75" stroke="#dc2626" '
+                                        f'stroke-width="{net * 1.5:.2f}"').replace(
+                "/>", "><title>Vùng lỗi vải</title></rect>"))
+    for hang, gy in enumerate(noi_vai):
+        x = float(gy["x_noi_mm"])
+        y_chu = kho - y1 - dem_tren + chu * (1.4 * hang + 1.1)
+        neo = "start" if x < x0 + (x1 - x0) * 0.12 else "end" if x > x1 - (x1 - x0) * 0.12 else "middle"
+        ra.append(f'<line x1="{x:.1f}" y1="{y_chu + chu * 0.2:.1f}" x2="{x:.1f}" y2="{kho:.1f}" stroke="#92400e" '
+                  f'stroke-width="{net * 2.5:.2f}" stroke-dasharray="{chu:.1f} {chu * 0.6:.1f}"/>'
+                  f'<text x="{x:.1f}" y="{y_chu:.1f}" font-size="{chu:.1f}" font-weight="700" text-anchor="{neo}" '
+                  f'fill="#92400e">SPLICE #{int(gy["thu_tu"])} · x = {_so_vn(x, 0)} mm</text>')
+    ra.append("</svg>")
+    return "".join(ra)
+
+
+def _html_shadow(sh: Mapping[str, Any], tong_vai_m: float) -> str:
+    """Bảng đối chứng Shadow Mode."""
+    ra = "<h2>Shadow Mode: đối chứng với sơ đồ của xưởng</h2>" + _bang(
+        ["Chỉ tiêu", "Hệ thống", "Xưởng", "Chênh lệch (dương = có lợi)"],
+        [
+            ["Tổng vải", _so_vn(sh.get("vai_ai_m"), 2, "m"), _so_vn(sh.get("vai_xuong_m"), 2, "m"),
+             f'{_so_vn(sh.get("tiet_kiem_vai_m"), 2, "m", True)} ({_so_vn(sh.get("tiet_kiem_pct"), 2, "%", True)})'],
+            ["Hiệu suất", _so_vn(sh.get("hieu_suat_ai_pct"), 2, "%"), _so_vn(sh.get("hieu_suat_xuong_pct"), 2, "%"),
+             _so_vn(sh.get("chenh_hieu_suat_pp"), 2, "điểm %", True)],
+            ["Tiền vải đơn này", "", "", _so_vn(sh.get("tiet_kiem_dong"), 0, "đ", True)],
+            [f'Ước tính một năm ({_so_vn(sh.get("san_luong_nam"), 0)} áo)', "", "",
+             _so_vn(sh.get("tiet_kiem_nam_uoc_tinh_dong"), 0, "đ", True)],
+        ])
+    if sh.get("ket_luan"):
+        ra += f'<p class="ghi-chu">{_chu(sh["ket_luan"])}</p>'
+    vai = sh.get("vai_ai_m")
+    if not isinstance(vai, bool) and isinstance(vai, (int, float)) and math.isfinite(vai) and abs(vai - tong_vai_m) > 0.01:
+        ra += ('<p class="ghi-chu"><b>Lưu ý:</b> bảng này được tính trước lần sửa sơ đồ gần nhất '
+               f"(hiện tại {_so_vn(tong_vai_m, 2, 'm')}). Hãy chạy lại đối chứng để có số mới.</p>")
+    return ra
+
+
+def _html_pareto(pa: Mapping[str, Any]) -> str:
+    """Bảng so 3 mục tiêu; phương án không có lời giải được ghi rõ."""
+    dong = []
+    for p in _ds_dict(pa.get("phuong_an")):
+        ma = p.get("uu_tien")
+        ten = _chu(p.get("nhan") or (TEN_UU_TIEN.get(ma, ma) if isinstance(ma, str) else None))
+        if p.get("hop_le") is not True:
+            dong.append([ten, "Không có phương án hợp lệ", *["—"] * 6])
+            continue
+        dong.append([
+            ten, _so_vn(p.get("tong_vai_m"), 2), _so_vn(p.get("dinh_muc_moi_ao_m"), 4), _so_vn(p.get("so_ban"), 0),
+            _so_vn(p.get("hieu_suat_tb_pct"), 2), _so_vn(p.get("tong_chi_phi_dong"), 0, "đ"),
+            _so_vn(p.get("chenh_vai_m"), 2, "", True), _so_vn(p.get("chenh_chi_phi_dong"), 0, "đ", True)])
+    if not dong:
+        return ""
+    return "<h2>Pareto: so 3 mục tiêu</h2>" + _bang(
+        ["Mục tiêu", "Tổng vải (m)", "Định mức (m/áo)", "Số bàn", "Hiệu suất TB (%)", "Tổng chi phí",
+         "Chênh vải (m)", "Chênh chi phí"], dong)
+
+
+def _html_da_cuon(mr: Mapping[str, Any]) -> str:
+    """Tóm tắt kế hoạch đa khổ cuộn / lô màu."""
+    dat = mr.get("hop_le") is True
+    ra = "<h2>Đa cuộn: phân bổ theo khổ và lô màu</h2>"
+    if not dat:
+        ds_loi = mr.get("loi") if isinstance(mr.get("loi"), list) else []
+        ra += '<div class="bao loi"><b>Kế hoạch đa cuộn KHÔNG HỢP LỆ</b><ul>' + "".join(
+            f"<li>{_chu(x)}</li>" for x in ds_loi) + "</ul></div>"
+    ra += (f'<p>Tổng vải <b>{_so_vn(mr.get("tong_vai_m"), 2, "m")}</b> · Đầu cây dư '
+           f'<b>{_so_vn(mr.get("tong_dau_cay_du_m"), 2, "m")}</b> · <b>{_so_vn(mr.get("tong_so_ban"), 0)}</b> bàn · '
+           f'Cắt/đặt <b>{_so_vn(mr.get("tong_ao_cat"), 0)}/{_so_vn(mr.get("tong_ao_dat"), 0)}</b> áo · '
+           f'Chi phí <b>{_so_vn(mr.get("tong_chi_phi_dong"), 0, "đ")}</b></p>')
+    dong = [[_chu(n.get("nhom_id")), _chu(n.get("lo_mau")), _so_vn(n.get("kho_vai"), 0), _so_vn(n.get("ton_kho_m"), 1),
+             _so_vn(n.get("vai_dung_m"), 2), _so_vn(n.get("dau_cay_du_m"), 2), _so_vn(n.get("so_ban"), 0),
+             _so_vn(n.get("chi_phi_dong"), 0, "đ")] for n in _ds_dict(mr.get("nhom"))]
+    return ra + (_bang(["Nhóm", "Lô màu", "Khổ (mm)", "Tồn kho (m)", "Vải dùng (m)", "Đầu cây dư (m)", "Số bàn",
+                        "Chi phí"], dong) if dong else "")
+
+
+def tao_bao_cao_html(
+    ten_rap: str,
+    cfg: CauHinh,
+    erp: Mapping[str, Any],
+    ds_so_do: Sequence[Mapping[str, Any]],
+    shadow: Mapping[str, Any] | None = None,
+    pareto: Mapping[str, Any] | None = None,
+    multi_roll: Mapping[str, Any] | None = None,
+    thoi_diem: datetime | None = None,
+) -> str:
+    """Báo cáo sản xuất A4 một file: không URL ngoài, không script tải thêm, mọi chuỗi đều được escape.
+
+    `ds_so_do` là kết quả của `_dong_goi_so_do`; `shadow`/`pareto`/`multi_roll` là JSON các API tương ứng đã trả.
+    """
+    mau_size = {s: MAU_SIZE_BAO_CAO[i % len(MAU_SIZE_BAO_CAO)] for i, s in enumerate(cfg.sizes)}
+    canh_soi = TEN_CANH_SOI.get(cfg.che_do_canh_soi, cfg.che_do_canh_soi)
+    if cfg.nghieng_toi_da and cfg.che_do_canh_soi not in ("bon_chieu", "tu_do"):
+        canh_soi += f", nghiêng tối đa ±{cfg.nghieng_toi_da:g}°"
+    if erp["hop_le"]:
+        bao = '<div class="bao dat"><b>HỢP LỆ</b>: mọi sơ đồ đạt kiểm tra khe cắt, biên vải và góc canh sợi.</div>'
+    else:
+        bao = ('<div class="bao loi"><b>KHÔNG HỢP LỆ: không đưa bản này xuống xưởng cắt</b><ul>'
+               + "".join(f"<li>{_chu(x)}</li>" for x in erp["loi"]) + "</ul></div>")
+    kpi = "".join(f"<div><span>{ten}</span><b>{gt}</b></div>" for ten, gt in (
+        ("Tổng vải", _so_vn(erp["tong_vai_m"], 2, "m")),
+        ("Định mức mỗi áo", _so_vn(erp["dinh_muc_moi_ao_m"], 4, "m")),
+        ("Hiệu suất trung bình", _so_vn(erp["hieu_suat_tb_pct"], 2, "%")),
+        ("Số bàn cắt", _so_vn(erp["so_ban"], 0)),
+        ("Tổng chi phí", _so_vn(erp["tong_chi_phi_dong"], 0, "VNĐ")),
+    ))
+
+    dong, hinh = [], []
+    for sd in ds_so_do:
+        so = int(sd["index"]) + 1
+        ty_le = _chu(", ".join(f"{s}×{n}" for s, n in sd["ty_le"].items() if n))
+        noi_vai, y_band = sd["phan_tich"].get("noi_vai"), sd["phan_tich"].get("lech_mau_y")
+        chu_y = "—"
+        if y_band:
+            chu_y = _chu(TEN_Y_BAND.get(y_band.get("muc_do_tong"), y_band.get("muc_do_tong")))
+            if y_band.get("so_size_canh_bao"):
+                chu_y += f" ({int(y_band['so_size_canh_bao'])} size)"
+        dong.append([f"#{so}", ty_le, _so_vn(sd["lop"], 0), _so_vn(sd["ban"], 0), _so_vn(sd["dai_mm"], 1),
+                     _so_vn(sd["hieu_suat_pct"], 2), _so_vn(sd["min_gap_mm"], 4),
+                     "Đạt" if sd["hop_le"] else "<b>KHÔNG ĐẠT</b>", chu_y,
+                     _so_vn(noi_vai["so_goi_y"], 0) if noi_vai else "—"])
+        chu_giai = "".join(f'<span class="mau" style="background:{mau_size[s]}"></span>{_chu(s)}'
+                           for s, n in sd["ty_le"].items() if n)
+        hinh.append(f'<section class="so-do"><h3>Sơ đồ #{so}: {ty_le} · {_so_vn(sd["lop"], 0)} lớp · dài '
+                    f'{_so_vn(sd["dai_mm"], 1, "mm")} · {_so_vn(sd["hieu_suat_pct"], 2, "%")}{chu_giai}</h3>'
+                    f"{_svg_so_do(sd, mau_size)}</section>")
+    bang_so_do = _bang(["Sơ đồ", "Tỷ lệ size", "Số lớp", "Số bàn", "Dài (mm)", "Hiệu suất (%)", "Khe nhỏ nhất (mm)",
+                        "Kiểm định", "Y-band", "Splice Marks"], dong) if dong else "<p>Chưa có sơ đồ nào.</p>"
+
+    than = "".join((
+        f'<header><div><h1>Báo cáo sản xuất: {_chu(ten_rap)}</h1><dl>'
+        f"<dt>Canh sợi</dt><dd>{_chu(canh_soi)}</dd>"
+        f"<dt>Khổ vải</dt><dd>{_so_vn(float(cfg.kho_vai), 0, 'mm')}</dd>"
+        f'<dt>Số áo đặt / cắt</dt><dd>{_so_vn(erp["tong_ao_dat"], 0)} / {_so_vn(erp["tong_ao_cat"], 0)}</dd>'
+        f"<dt>Ngày giờ xuất</dt><dd>{(thoi_diem or datetime.now()).strftime('%d/%m/%Y %H:%M:%S')}</dd>"
+        f'<dt>Mã lưu vết SHA-256</dt><dd class="ma">{_chu((erp.get("luu_vet") or {}).get("hash_tong"))}</dd>'
+        '</dl></div><button type="button" class="no-print" onclick="window.print()">In / Lưu PDF</button></header>',
+        bao, f'<div class="kpi">{kpi}</div>',
+        _html_shadow(shadow, float(erp["tong_vai_m"])) if shadow else "",
+        _html_pareto(pareto) if pareto else "",
+        _html_da_cuon(multi_roll) if multi_roll else "",
+        "<h2>Chi tiết sơ đồ cắt</h2>", bang_so_do,
+        '<p class="ghi-chu">Y-band: mức lệch màu theo khổ vải giữa các chi tiết cùng size. '
+        f"Splice Marks: số điểm nối vải gợi ý, hình vẽ tối đa {SO_SPLICE_VE} điểm tốt nhất. "
+        "Ô gạch chéo đỏ là vùng lỗi vải.</p>", *hinh,
+    ))
+    return ('<!DOCTYPE html>\n<html lang="vi"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f"<title>Báo cáo sản xuất: {_chu(ten_rap)}</title><style>{CSS_BAO_CAO}</style></head>"
+            f"<body>{than}</body></html>\n")
+
+
+def _slug(ten: str) -> str:
+    """Tên file ASCII an toàn, ví dụ 'Áo đầm 01' -> 'ao_dam_01'."""
+    khong_dau = unicodedata.normalize("NFKD", ten.replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "_", khong_dau.lower()).strip("_")[:60].strip("_") or "rap"
+
+
+def _xu_ly_xuat_bao_cao(payload: Mapping[str, Any], kho_phien: KhoPhien) -> dict[str, Any]:
+    """Xử lý `POST /api/export-report`: dựng báo cáo HTML từ trạng thái hiện tại của phiên."""
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not session_id:
+        raise LoiYeuCau("Thiếu 'session_id'")
+    kem = {k: payload.get(k) for k in ("shadow", "pareto", "multi_roll")}
+    for ten, gia_tri in kem.items():
+        if gia_tri is not None and not isinstance(gia_tri, dict):
+            raise LoiYeuCau(f"Trường '{ten}' phải là đối tượng JSON hoặc null")
+    phien = kho_phien.lay(session_id)
+    if phien is None:
+        raise LoiYeuCau("Phiên làm việc không tồn tại hoặc đã hết hạn", HTTPStatus.NOT_FOUND)
+    with phien.lock:
+        da_giac = dict(phien.da_giac)
+
+    erp = xuat_bao_gia_erp(phien.rap_cat, phien.ke_hoach, da_giac, phien.cfg_goc, uu_tien=phien.uu_tien,
+                           meta={"ten_rap": phien.ten_rap, "session_id": phien.session_id})
+    ds_so_do = [
+        _dong_goi_so_do(i, ty_le, *phien.ke_hoach[ty_le], da_giac[ty_le], phien.rap_cat, phien.cfg_chay,
+                        phien.quy_tac_mo_rong)
+        for i, ty_le in enumerate(phien.ds_ty_le)
+    ]
+    noi_dung = tao_bao_cao_html(phien.ten_rap, phien.cfg_chay, erp, ds_so_do, **kem)
+    return {
+        "ten_file": f"bao_cao_san_xuat_{_slug(phien.ten_rap)}.html",
+        "html": noi_dung,
+        "noi_dung_base64": base64.b64encode(noi_dung.encode("utf-8")).decode("ascii"),
+        "so_so_do": len(ds_so_do),
+    }
+
+
 class GiacHTTPServer(ThreadingHTTPServer):
     """ThreadingHTTPServer có kho phiên LRU riêng cho mỗi thực thể server."""
 
@@ -1475,6 +1785,8 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
                     self._doc_json(), self.server.kho_phien, khoa_manh=path == "/api/pin-renest"))
             elif path == "/api/pareto":
                 self._gui_json(HTTPStatus.OK, _xu_ly_pareto(self._doc_json()))
+            elif path == "/api/export-report":
+                self._gui_json(HTTPStatus.OK, _xu_ly_xuat_bao_cao(self._doc_json(), self.server.kho_phien))
             elif path == "/api/export":
                 self._api_export()
             elif path == "/api/erp/quote":
