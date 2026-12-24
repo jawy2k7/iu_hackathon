@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 env:
-  TAP: train
-  BUOC: 3
+  TAP: val
+  BUOC: 2
   BO: co_cau   # co_cau: 1.000 đơn theo cơ cấu sản phẩm; xuong: 1.000 đơn cỡ xưởng đầu tiên; v11: 1.027 đơn cũ
   LUONG: --luong 2 --song-song 2
   BIEN: >-
-    {"goc": {"giay": 60}, "im": {"giay": 60, "KH_IM": 30}, "goc5p": {"giay": 300}, "im5p": {"giay": 300, "KH_IM": 30}}
+    {"cu": {"giay": 60, "GOC": "cu"}, "moi": {"giay": 60}, "cutd": {"giay": 60, "GOC": "cu", "huong": "tu_do"}, "moitd": {"giay": 60, "huong": "tu_do"}, "cu5p": {"giay": 300, "GOC": "cu"}, "moi5p": {"giay": 300}}
 
 jobs:
   do:
@@ -34,13 +34,13 @@ jobs:
           path: do
       - uses: actions/checkout@v7
         with:
-          ref: a20780705462a7cf90b27ebf47be659916f16437   # bản đang dùng, trước khi ghép lõi 5580c56 (biến thể có "GOC": "cu")
+          ref: 19e63631b870f731b88b577fb5fe56319345e545   # bản trước khi ghép lõi 4026d67 (biến thể có "GOC": "cu")
           path: cu
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi xếp và cài thư viện
         run: |
           sh solver_cpp/build.sh
-          (cd cu && sh solver_cpp/build.sh)
+          (cd cu && sh solver_cpp/build.sh && PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh)
           PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
           uv sync
       - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
