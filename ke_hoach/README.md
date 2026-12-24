@@ -115,7 +115,11 @@ Bài gốc cuộc thi (đếm số bộ trên tấm 6 × 1,5 m, 160 đề): bả
 kém 7, bằng 150). Bài đó nên giữ bản trên `main`.
 
 Bản chiều 24/12 lấy thêm lõi `5580c56` của nhánh `claude/day-do-phu`, dựng bằng PGO và AVX2. Trên 95 đơn val, 300 giây: chi phí −0,37% ± 0,06
-mỗi đơn, không đơn nào hỏng. Xoay tự do so với mỗi bộ một chiều (120 đơn train, 60 giây): −0,54% ± 0,26 mỗi đơn, tổng −0,90%.
+mỗi đơn, không đơn nào hỏng.
+
+Bản tối 24/12 lấy thêm lõi `4026d67` của cùng nhánh. Trên 95 đơn val so với bản chiều: khóa chiều −0,25% ± 0,07 khi chạy 60 giây và
+−0,13% ± 0,05 khi chạy 300 giây; xoay tự do −1,08% ± 0,11 khi chạy 60 giây. Không đơn nào hỏng. Xoay tự do giờ rẻ hơn khóa chiều
+1,94% ± 0,21 mỗi đơn (tổng −1,85%), rẻ hơn ở 89/95 đơn. Bảng 200 đơn giữ riêng ở trên và các phép so với `giac-so-do` đo trước khi có lõi này.
 
 Ghép đơn nhỏ cùng loại vải (`gop.py`, 60 ca, mỗi ca 2–4 đơn, tổng 113–477 cái, số lượng tự sinh): chi phí −16,5% ± 0,7 so với làm riêng từng đơn,
 số lần cắt 351 còn 168, vải +0,44%, không ca nào đắt hơn. Lợi đến từ bớt lần cắt nên phụ thuộc giá một lần cắt.
@@ -146,4 +150,4 @@ học chiều dài ở đây.
 Cách nghĩ "chọn kế hoạch cắt chứ không chỉ xếp khít một sơ đồ", nhiều mục tiêu và số lớp chẵn lấy từ tài liệu và bài nói công khai của
 Shapeshifter ([Platform](https://www.shapeshifter.com/platform), [Hamish Dean](https://www.youtube.com/watch?v=8s8rZhQY51U)). Không
 dùng mã hay dữ liệu của họ. Lõi xếp rập là `solver_cpp` của repo này.
-Phần NFP, quét đường và xếp theo hàng của lõi lấy từ các nhánh `claude/admiring-ptolemy-usnm4e` và `claude/day-do-phu` (tới `5580c56`) của đội.
+Phần NFP, quét đường và xếp theo hàng của lõi lấy từ các nhánh `claude/admiring-ptolemy-usnm4e` và `claude/day-do-phu` (tới `4026d67`) của đội.
