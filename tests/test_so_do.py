@@ -268,6 +268,48 @@ class LoiCpp(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertNotIn("không qua kiểm tra", r.stderr)
 
+    def test_xep_theo_hang_khong_tho_ra_ngoai(self) -> None:
+        """Như trên nhưng không cần bộ đề train: hàng trên cùng gần rỗng, không bản nào bị bộ kiểm cuối loại."""
+        d = tao_don(json.loads(JEAN.read_text(encoding="utf-8")), {"M": 3, "L": 1}, "mot_chieu")
+        with tempfile.TemporaryDirectory() as tam:
+            f = Path(tam) / "don.json"
+            f.write_text(json.dumps(d), encoding="utf-8")
+            for seed in range(1, 5):
+                r = subprocess.run([str(self.nest), "so-do", str(f), str(Path(tam) / "ra.json"), "--time", "1.5", "--threads", "2",
+                                    "--seed", str(seed), "--hang", "1", "--hang-lon", "0.05"], capture_output=True, text=True, encoding="utf-8")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertNotIn("không qua kiểm tra", r.stderr)
+
+    def test_gom_chong(self) -> None:
+        """--gom: cạp cong, nẹp dọc và nẹp ngang nhiều cỡ gom thành chồng khi xếp hàng; bản vẽ vẫn hợp lệ, đủ mảnh, đúng khe."""
+        def cong(h: float) -> list:  # cạp lưỡi liềm cao h, rộng 40
+            ys = [h * k / 8 for k in range(9)]
+            lech = [60 * (2 * k / 8 - 1) ** 2 for k in range(9)]
+            return [[x + 40, y] for x, y in zip(lech, ys)] + [[x, y] for x, y in reversed(list(zip(lech, ys)))]
+
+        def co(k: int) -> list:
+            s = 1 + 0.05 * k
+            hinh = {"than": [[0, 0], [450 * s, 20], [450 * s, 150], [120, 190], [0, 140]], "cap": cong(300 * s),
+                    "nep": [[0, 0], [280 * s, 0], [280 * s, 14], [0, 14]], "dung": [[0, 0], [30, 0], [30, 330 * s], [0, 330 * s]]}
+            return [{"id": i, "quantity": 2, "vertices": v} for i, v in hinh.items()]
+
+        for huong in ("mot_chieu", "moi_bo"):
+            for khe in (1, 4):
+                with self.subTest(huong, khe=khe):
+                    d = {"W": 1500, "huong": huong, "khe": khe, "sizes": [{"size": f"C{k}", "sets": 3, "pieces": co(k)} for k in range(3)]}
+                    kq = giai(d, 3, 2, extra=["--gom", "350", "--hang", "1"], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                    self.assertGreater(kq["density"], 0.6)
+
+    def test_phuong_an_cuoi(self) -> None:
+        """Mọi bản vẽ đều hỏng thì vẫn còn bản xếp cột (--chi-cot giả lập việc đó): hợp lệ ở cả bốn chế độ, có hình tròn."""
+        de = json.loads(JEAN.read_text(encoding="utf-8"))
+        for huong in ("mot_chieu", "moi_bo", "manh_180", "tu_do"):
+            for d in (don(huong), tao_don(de, {"S": 1, "M": 3}, huong), {**don(huong), "khe": 5}):
+                with self.subTest(huong, W=d["W"], khe=d.get("khe")):
+                    kq = giai(d, 0.5, 2, extra=["--chi-cot"], nest=self.nest)
+                    self.assertEqual(kiem_tra(d, kq)["errors"], [])
+
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""
         for co in ([], ["--hang", "1"], ["--hang", "1", "--hang-lon", "0.1"], ["--win-nen", "3", "--win2", "0.5"]):

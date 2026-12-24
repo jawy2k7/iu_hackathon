@@ -136,7 +136,16 @@ void exchange(Row& a, Row& b) {  // đổi chỗ nội dung hai hàng, chỉ đ�
   std::swap(a.s, b.s);
   std::swap(a.top, b.top);
   std::swap(a.bot, b.bot);
-  std::swap_ranges(a.p, a.p + n, b.p);
+  // Đổi theo khối 32 byte: nhanh hơn đổi từng số của từng mảnh.
+  static_assert(sizeof(a.p) % 32 == 0 && std::is_trivially_copyable<Piece>::value);
+  char *x = reinterpret_cast<char*>(a.p), *y = reinterpret_cast<char*>(b.p);
+  for (size_t k = 0, e = static_cast<size_t>(n) * sizeof(Piece); k < e; k += 32) {
+    char u[32], v[32];
+    std::memcpy(u, x + k, 32);
+    std::memcpy(v, y + k, 32);
+    std::memcpy(x + k, v, 32);
+    std::memcpy(y + k, u, 32);
+  }
 }
 
 struct Stack {
@@ -215,7 +224,7 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
       for (int q = 0; q < 2; ++q)
         if (may(p, q) && p.axis[q].box.x1 - p.axis[q].box.x0 > p.axis[r].box.x1 - p.axis[r].box.x0) r = q;
     const Box b = p.axis[r].box;
-    if (p.circle || (p.area < least - 1e-9 && !slim(t)) || b.y1 - b.y0 > ro.tall * (b.x1 - b.x0)) {
+    if (p.circle || (t < ro.stacks && ((p.area < least - 1e-9 && !slim(t)) || b.y1 - b.y0 > ro.tall * (b.x1 - b.x0)))) {
       S.rest.push_back(t);
       continue;
     }

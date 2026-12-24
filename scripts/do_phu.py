@@ -3,6 +3,9 @@
     python scripts/do_phu.py --don <thư mục orders> --repo-do <giac_so_do của nhánh so-hai-ban> \\
         --viec scripts/do_phu_viec.json --ra kq.csv --manh 0/20
 
+--co-cau <thư mục orders>: thêm 1.000 đơn theo cơ cấu sản phẩm của benchmarks/don_xuong (nhánh ghep-hai-ban), gọi bằng "ho": "co_cau".
+Chương trình ở thư mục giac/ là lõi của nhánh giac-so-do, gọi theo cách của nó (giac/giac.py) rồi kiểm như các lõi khác.
+
 Mỗi bản vẽ được kiểm lại bằng Shapely, độc lập với bộ xếp: đủ mảnh, trong khổ, khe >= 1 mm, không biến dạng, đúng luật xoay.
 """
 import argparse
@@ -76,7 +79,32 @@ def kiem(W, dat, goc, can, che_do):
     return dai, bool(ok and khe >= 1 - 1e-6), khe
 
 
+def chay_giac(nest, co, W, sd, che_do, giay, luong, hat):
+    """Lõi `nest` của nhánh giac-so-do: đề và cờ giống hàm goi_nest trong giac/giac.py của nhánh đó."""
+    A = sum(k * p["quantity"] * dien_tich(p) for _, k, ps in sd for p in ps)
+    de = {"L": 2 * A / (0.8 * W), "W": W, "objective": "min_length", "demands": {"sets": 1},
+          "pieces": [{"id": f"{n}|{p['id']}", "quantity": k * p["quantity"], "vertices": p["vertices"]} for n, k, ps in sd for p in ps]}
+    with tempfile.TemporaryDirectory() as tm:
+        vao, ra, bc = (os.path.join(tm, x) for x in ("de.json", "ra.json", "bc.json"))
+        with open(vao, "w", encoding="utf-8") as f:
+            json.dump(de, f)
+        t0 = time.time()
+        r = subprocess.run([nest, vao, ra, "--sets", "1", {"mot_chieu": "--one-way", "tu_do": "--free"}[che_do], "--gap", "1.0005", "--time", str(giay),
+                            "--threads", str(luong), "--seed", str(hat), "--quiet", "--report", bc, *co], capture_output=True, text=True)
+        dt = time.time() - t0
+        try:
+            with open(ra, encoding="utf-8") as f:
+                dat = json.load(f)["placements"]
+        except (OSError, ValueError, KeyError):
+            return {"dens": math.nan, "ok": False, "wall": dt, "loi": r.stderr[-200:]}
+    goc = {f"{n}|{p['id']}": p for n, _, ps in sd for p in ps}
+    dai, ok, khe = kiem(W, [(p["piece_id"], p) for p in dat], goc, Counter({f"{n}|{p['id']}": k * p["quantity"] for n, k, ps in sd for p in ps}), che_do)
+    return {"dens": 100 * A / (dai * W), "ok": ok, "wall": dt, "len": dai, "khe": khe, "n": len(dat)}
+
+
 def chay(lenh, W, sd, che_do, giay, luong, hat):
+    if lenh[0].startswith("giac/"):
+        return chay_giac(lenh[0], lenh[1:], W, sd, che_do, giay, luong, hat)
     vao = {"W": W, "huong": che_do, "sizes": [{"size": n, "sets": k, "pieces": ps} for n, k, ps in sd]}
     mt = dict(os.environ, SASTAT="1")
     while "=" in lenh[0]:  # TEN=giá_trị đứng trước tên chương trình: biến môi trường
@@ -121,10 +149,25 @@ def cac_don(thu_muc, tap, ho, dung_duoc):
     return ra
 
 
+def don_co_cau(thu_muc, tap):
+    """Đơn của benchmarks/don_xuong đổi về dạng đơn Train-v1.1 (rập đã sẵn, không cần rap_cat). Bỏ đơn có mảnh tròn: lõi của giac-so-do không nhận."""
+    ra = []
+    for f in sorted(glob.glob(os.path.join(thu_muc, "*.json"))):
+        with open(f, encoding="utf-8") as g:
+            d = json.load(g)
+        rap = {s["size"]: s["pieces"] for s in d["rap"]["sizes"]}
+        if d["meta"]["split"] != tap or any("radius" in p for v in rap.values() for p in v):
+            continue
+        ra.append({"id": d["meta"]["id"], "family": d["meta"]["ho"], "fabric": {"width_W_mm": d["cai_dat"]["kho_mm"]}, "rap": rap,
+                   "sizes": [{"name": c["ten"], "demand": c["so_luong"]} for c in d["co"]]})
+    return ra
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--don", required=True, help="thư mục orders của Train-v1.1")
     a.add_argument("--repo-do", required=True, help="thư mục giac_so_do của nhánh so-hai-ban")
+    a.add_argument("--co-cau", help="thư mục orders của bộ đơn theo cơ cấu sản phẩm (benchmarks/don_xuong)")
     a.add_argument("--viec", required=True, help="tệp JSON: danh sách phép đo")
     a.add_argument("--ra", required=True)
     a.add_argument("--manh", default="0/1", help="i/n: chỉ chạy phần thứ i trong n phần")
@@ -139,7 +182,7 @@ def main():
     for p in phep:
         khoa = (p.get("tap", "train"), p.get("ho", "btc"))
         if khoa not in kho:
-            kho[khoa] = cac_don(o.don, *khoa, dung_duoc)
+            kho[khoa] = don_co_cau(o.co_cau, khoa[0]) if khoa[1] == "co_cau" else cac_don(o.don, *khoa, dung_duoc)
         for h in p.get("hat", [1]):
             for L in p.get("dai", [5000]):
                 viec += [(p, d, L, h) for d in kho[khoa][p.get("tu", 0): p.get("den"): p.get("buoc", 1)]]
@@ -148,7 +191,7 @@ def main():
         w = csv.writer(f)
         w.writerow("ten,id,ho,L,mode,cfg,seed,sec,thr,n,len,dens,ok,khe,wall,hang,chen".split(","))
         for p, d, L, h in viec[i::n]:
-            W, sd = so_do(d, rap_cat, L, p.get("tran", 400))
+            W, sd = so_do(d, (lambda d, s: d["rap"][s["name"]]) if "rap" in d else rap_cat, L, p.get("tran", 400))
             cfg, c, giay, luong = p["cau_hinh"], p["che_do"], p.get("giay", 60), p.get("luong", 4)
             thu_tu = list(cfg)
             random.Random(f"{d['id']}{L}{c}{h}").shuffle(thu_tu)
