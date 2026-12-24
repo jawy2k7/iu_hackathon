@@ -33,7 +33,9 @@ def doc(fs):
     return ra
 tr, va = doc(a.train), doc(a.val); json.dump(kho, open(KHO, 'w'))
 if a.bo_dev:
-    ids = sorted(r['id'] for r in csv.DictReader(open(Path(__file__).resolve().parents[1] / 'benchmarks/don_xuong/splits_co_cau.csv')) if r['split'] == 'train'); dev = set(ids[::6]); n0 = len(tr)
+    dev, n0 = set(), len(tr)
+    for f in ('splits_co_cau.csv', 'splits.csv'):
+        dev |= set(sorted(r['id'] for r in csv.DictReader(open(Path(__file__).resolve().parents[1] / 'benchmarks/don_xuong' / f)) if r['split'] == 'train')[::6])
     va = [r for r in tr if r[0] in dev] if a.val == ['dev'] else va; tr = [r for r in tr if r[0] not in dev]; print('chua', len(dev), 'don dev; train', n0, '->', len(tr))
 X, y, G = np.array([r[5] for r in tr]), np.array([r[4] for r in tr]), np.array([r[0] for r in tr])
 Xv, yv, Gv, tl = np.array([r[5] for r in va]), np.array([r[4] for r in va]), np.array([r[0] for r in va]), np.array([r[6] for r in va])
