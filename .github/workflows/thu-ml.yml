@@ -1,0 +1,73 @@
+# Thử nghiệm ML trên 20 máy song song: sửa thu_ml/viec.json rồi đẩy lên để chạy.
+# Chỉ chạy trên nhánh claude/day-do-phu. Không dùng secret nào. Lõi và ke_hoach lấy từ nhánh của Mihu (chỉ đọc).
+name: Thu ML
+
+on:
+  push:
+    branches: [claude/day-do-phu]
+    paths: [thu_ml/viec.json]
+
+permissions:
+  contents: read
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    env:
+      GOC: ${{ github.workspace }}/mihu
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: f8b1e208036e0199b05862063191d2db2dcd82ec   # claude/admiring-ptolemy-usnm4e lúc 15:05 ngày 24/12/2026
+          path: mihu
+      - uses: actions/checkout@v7
+        with:
+          ref: 761777f93dee42aeaa516672608bfd24e55606fe   # so-hai-ban: bộ sinh đơn Train-v1.1
+          path: do
+      - name: Dựng và cài thư viện
+        run: |
+          pip install --quiet --break-system-packages numpy shapely ortools ezdxf lightgbm
+          (cd mihu && if [ -f ../thu_ml/ke_hoach.patch ]; then git apply ../thu_ml/ke_hoach.patch; fi && NATIVE=1 sh solver_cpp/build.sh)
+      - name: Sinh đủ 1.040 đơn (đề train lấy từ repo công khai của BTC, không commit)
+        working-directory: do/giac_so_do
+        run: |
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          python3 -m benchmarks.train_v1.sinh_train --ra "$RUNNER_TEMP/dl" --train-dir "$RUNNER_TEMP/bt/train"
+          grep -q "$(sha256sum "$RUNNER_TEMP/dl/MANIFEST.json" | cut -d' ' -f1)" benchmarks/train_v1/KET_QUA.md
+      - name: Sinh hai bộ 1.000 đơn (cỡ xưởng, theo cơ cấu sản phẩm) và so với MANIFEST
+        run: |
+          python3 mihu/benchmarks/don_xuong/sinh_don.py --repo-do do/giac_so_do --v11 "$RUNNER_TEMP/dl" --ra "$RUNNER_TEMP/xuong"
+          cmp "$RUNNER_TEMP/xuong/MANIFEST.json" mihu/benchmarks/don_xuong/MANIFEST.json
+          python3 mihu/benchmarks/don_xuong/sinh_don.py --repo-do do/giac_so_do --v11 "$RUNNER_TEMP/dl" --co-cau mihu/benchmarks/don_xuong/co_cau.json --ra "$RUNNER_TEMP/co_cau"
+          cmp "$RUNNER_TEMP/co_cau/MANIFEST.json" mihu/benchmarks/don_xuong/MANIFEST_co_cau.json
+      - name: Chạy
+        run: |
+          mkdir -p "$RUNNER_TEMP/ra"
+          lscpu | grep "Model name"
+          python3 - ${{ matrix.manh }} <<'P'
+          import json, os, subprocess, sys
+          t = os.environ["RUNNER_TEMP"]
+          for ten, lenh in json.load(open("thu_ml/viec.json"))["lenh"]:
+              l = lenh.replace("{t}", t).replace("{manh}", sys.argv[1]).replace("{ra}", f"{t}/ra/{ten}.csv")
+              print("$", l, flush=True)
+              subprocess.run(l, shell=True)
+          P
+          (cd "$RUNNER_TEMP/ra" && tail -n +1 *.csv > "$RUNNER_TEMP/tat_ca.txt")
+      - name: Ghi kết quả vào phần chú thích của lần chạy (1)
+        if: always()
+        run: python3 thu_ml/ghi_chu.py "$RUNNER_TEMP/tat_ca.txt" ml-${{ matrix.manh }} 0
+      - name: (2)
+        if: always()
+        run: python3 thu_ml/ghi_chu.py "$RUNNER_TEMP/tat_ca.txt" ml-${{ matrix.manh }} 1
+      - name: (3)
+        if: always()
+        run: python3 thu_ml/ghi_chu.py "$RUNNER_TEMP/tat_ca.txt" ml-${{ matrix.manh }} 2
+      - name: (4)
+        if: always()
+        run: python3 thu_ml/ghi_chu.py "$RUNNER_TEMP/tat_ca.txt" ml-${{ matrix.manh }} 3

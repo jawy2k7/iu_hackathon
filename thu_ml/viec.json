@@ -1,0 +1,5 @@
+{"lenh": [
+  ["val_cc", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap val --manh {manh}/20 --moi-don 40 --giay 4 --song-song 4 --het-gio 900 --ra {ra}"],
+  ["train_cc", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap train --manh {manh}/20 --moi-don 32 --giay 4 --song-song 4 --het-gio 1500 --ra {ra}"],
+  ["train_xg", "python3 thu_ml/sinh_mau.py {t}/xuong --tap train --manh {manh}/20 --moi-don 32 --giay 4 --song-song 4 --het-gio 1500 --ra {ra}"]
+]}
