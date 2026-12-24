@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace {
 
@@ -62,6 +63,7 @@ struct Problem {
   std::vector<double> x;  // 3n + 1
   int n = 0;
   std::vector<size_t> nearb;  // đệm của pair_rows (tránh cấp phát lại)
+  std::vector<Vec> nrms;      // hướng của các ràng buộc đã có giữa cặp đang xét
   const std::vector<char>* fix = nullptr;
 
   int side(int i) const { return fix && i >= 0 ? (*fix)[i] : 0; }
@@ -117,9 +119,10 @@ struct Problem {
     if (!boxes_overlap(inflate(A.box, kGap + reach), bb)) return;
     // Gỡ chồng: hướng gần nhất lấy ở vị trí ảo đã dời B thêm `e` cho hết chồng, còn b tính theo vị trí thật.
     const Vec e_v = repair ? escape(A.g, B.g, {sh, 0}, reach) : Vec{0, 0};
-    const size_t first_row = rows.size();
+    const size_t first = rows.size();
     const size_t na = A.pts.size(), nb = B.pts.size();
     const double gr = G + reach;
+    nrms.clear();
     nearb.clear();
     for (size_t v = 0; v < nb; ++v) {
       const Box e{B.eb[v].x0 + sh, B.eb[v].y0, B.eb[v].x1 + sh, B.eb[v].y1};
@@ -147,19 +150,18 @@ struct Problem {
         take(to_seg(q1, p0, p1) * -1.0);
         if (d2 >= gr * gr || d2 < 1e-12) continue;
         const Vec nrm = w * (1.0 / std::sqrt(d2));
-        if (!rot) {  // chỉ dời: các ràng buộc cùng hướng chỉ cần giữ cái chặt nhất
-          double sl = 1e300;
+        if (!rot) {  // chỉ dời: mọi điểm của một mảnh dời như nhau, nên mỗi hướng chỉ cần ràng buộc chặt nhất
+          double sl = std::numeric_limits<double>::infinity();
           for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
             for (int c = 0; c < (nb > 1 ? 2 : 1); ++c)
               sl = std::min(sl, dot(nrm, (c ? q1 : q0) - e_v - (a ? p1 : p0)) - G);
           if (sl > reach) continue;
-          bool merged = false;
-          for (size_t k = first_row; k < rows.size() && !merged; ++k)
-            if (std::fabs(rows[k].aj[0] - nrm.x) < 1e-9 && std::fabs(rows[k].aj[1] - nrm.y) < 1e-9) {
-              rows[k].b = std::max(rows[k].b, -sl);
-              merged = true;
-            }
-          if (merged) continue;
+          size_t k = first;
+          while (k < rows.size() && dot(nrms[k - first], nrm) < 1.0 - 1e-9) ++k;
+          if (k < rows.size()) {
+            rows[k].b = std::max(rows[k].b, -sl);
+            continue;
+          }
           Row r{};
           r.i = i;
           r.j = j;
@@ -170,6 +172,7 @@ struct Problem {
           r.ap = s * nrm.x;
           r.b = -sl;
           push(r);
+          if (rows.size() - first > nrms.size()) nrms.push_back(nrm);
           continue;
         }
         for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
@@ -214,7 +217,8 @@ struct Problem {
     }
   }
 
-  double solve(int sweeps) {  // Hildreth: chiếu lần lượt, nhân tử >= 0; trả về vi phạm lớn nhất
+  // Hildreth: chiếu lần lượt, nhân tử >= 0; trả về vi phạm lớn nhất. Dừng sớm khi dP vượt `stop`.
+  double solve(int sweeps, double stop) {
     double worst = 0;
     const int ip = 3 * n;
     std::vector<int> act;
@@ -240,7 +244,7 @@ struct Problem {
         if (xj) for (int q = 0; q < 3; ++q) xj[q] += d * r.aj[q];
         x[ip] += d * r.ap * inv_mp;
       }
-      if (full && k > 8 && worst < 2e-4) break;
+      if (full && ((k > 8 && worst < 2e-4) || x[ip] > stop)) break;
     }
     return worst;
   }
@@ -310,7 +314,8 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
     }
     q.x.assign(3 * n + 1, 0.0);
     q.x[3 * n] = -pull;
-    const double w = q.solve(np.sweeps);
+    // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (nhánh gop-tat-ca đo 949 lượt: không ca nào vượt 0,1 mm rồi lại đạt).
+    const double w = q.solve(np.sweeps, repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity());
     for (int i = 0; i < n; ++i) {
       if (q.side(i)) {
         if (q.side(i) == 2) cur[i].pose.x += q.x[3 * n];
@@ -358,10 +363,11 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
     cur = T.items;
     double P = P0;
     bool ok = false;
-    for (int k = 0; k < 8 && !ok && !dl.expired(); ++k) {
-      step(P, 0.0, k < 4 ? 8.0 : 3.0, true);
-      if (P > np.limit + 0.01 * np.limit) return false;
-      ok = P < np.limit - 1e-3 && clean(P);
+    for (int k = 0; k < 20 && !ok && !dl.expired(); ++k) {
+      const double w = step(P, 0.0, k < 4 ? 8.0 : 3.0, true);
+      // Qua các vòng P chỉ dài thêm, nên đã vượt giới hạn là hỏng; sau 8 vòng chỉ đi tiếp nếu sắp hội tụ.
+      if (P >= np.limit - 1e-3 || (k >= 7 && w > 0.1)) return false;
+      ok = clean(P);
     }
     if (np.trace) std::fprintf(stderr, "  go chong: %.2f -> %.2f (limit %.2f) %s\n", P0, P, np.limit, ok ? "ok" : "hong");
     if (!ok) return false;

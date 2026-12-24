@@ -11,7 +11,7 @@
 #include "shape.hpp"
 
 constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
-constexpr size_t kFlatScanLimit = 256;
+constexpr size_t kFlatScanLimit = 600;  // nhiều mảnh hơn thì tra lưới ô
 
 struct Pose {
   double th = 0, x = 0, y = 0;  // world = Rot(th) * local + (x, y)
@@ -98,6 +98,7 @@ void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
 bool conflict(const Placed& a, const Placed& b, double g);  // true if distance < g
 // Stops early (with a value above `limit`) once the sum exceeds limit: every term is positive.
+void overlap_proxy_row(const AxisTemplate& a, const AxisTemplate& b, double g, double tx, double ty, double step, int n, float* out);
 double overlap_proxy(const Placed& a, const Placed& b, double g,
                      double limit = std::numeric_limits<double>::infinity());
 
@@ -150,7 +151,7 @@ class Layout {
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
   // Các vị trí ít chồng nhất khi trượt mảnh i (khuôn tm) dọc trục `axis` trong [lo, hi], trục kia giữ ở `at`.
   // Ước lượng bằng lát cắt NFP; trả về số vị trí (tối đa k), tốt nhất đứng đầu.
-  int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const;
+  int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first = false) const;
   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }
@@ -158,6 +159,9 @@ class Layout {
   const std::vector<std::pair<int, double>>& coll_neighbors(int i) const { return coll_[i]; }
   int n_pairs() const { return npairs_; }
   double total_overlap() const { return npairs_ ? total_ov_ : 0.0; }
+  bool rooted() const { return root_; }
+  // Cận trên của giá phạt khi mảnh i chỉ chồng một mảnh cỡ nó, sâu `depth` mm, với trọng số lớn nhất đang có của nó.
+  double shallow_cost(int i, double depth) const;
   double max_x() const;
   double pair_weight(int i, int j) const { return weight(i, j); }
 
@@ -173,7 +177,12 @@ class Layout {
   bool root_ = false;  // hàm phạt kiểu căn bậc hai (NfpTable::root)
   std::vector<int> nid_;
   std::vector<double> ox_, oy_;
-  std::vector<float> bx0_, by0_, bx1_, by1_;  // flat AABB arrays for fast L1-cache scan when N <= kFlatScanLimit
+  // Hộp bao xếp phẳng để quét thẳng khi N <= kFlatScanLimit; đệm cho tròn 8 bằng hộp rỗng không chạm gì.
+  std::vector<float> bx0_, by0_, bx1_, by1_;
+  void pad_boxes(size_t n);
+  // Gọi f(j) với mọi mảnh j < n có hộp bao (thêm khe) chạm hộp b; f trả về true để dừng.
+  template <class F>
+  bool scan_boxes(const Box& b, int n, F&& f) const;
   std::vector<std::vector<std::pair<int, double>>> coll_;
   double total_ov_ = 0;
   int npairs_ = 0;

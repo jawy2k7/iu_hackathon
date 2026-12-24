@@ -26,6 +26,7 @@ const double kLevel = env("SA_LEVEL", 0.12), kOver = env("SA_OVER", 0.0), kL0 = 
 const double kEarly = env("SA_EARLY", 1.0), kEarly0 = env("SA_EARLY0", 1.0);
 const double kSegment = env("SA_SEG", 0.1);
 const double kFlip = env("SA_FLIP", 0.20);
+const double kSync = env("SA_SYNC", 0.0);  // các luồng ủ riêng tới chừng này phần thời gian rồi mới theo bản tốt nhất
 const double kSlide = env("SA_SLIDE", 0.5), kPart = env("SA_PART", 0.5);
 const double kQuarter = env("SA_QUARTER", 0.4), kQuarterArea = env("SA_QAREA", 0.3), kQuarterLong = env("SA_QLONG", 1.6), kQuarterMost = env("SA_QMOST", 2.0);
 const double kDown = env("SA_DOWN", 0.5), kCutMin = env("SA_CUTMIN", 0.0008), kHotFail = env("SA_HOTF", 0.15);
@@ -869,6 +870,7 @@ void Annealer::run(Deadline dl) {
     cur = fill(up_ ? sh_.total / (kL0 * L_) : std::max(sh_.widest + 1.0, sh_.total / (kL0 * W_)));
   }
   const double span = left_s(dl);
+  auto coop = [&] { return kCoop > 0 && (kSync <= 0 || left_s(dl) < span * (1 - kSync)); };
   double hot = 1.0;
   int n_fill = 0, n_keep = 0, n_adopt = 0;
   double cut = kShrink;  // phần rút ngắn của lượt tới: hỏng thì nhắm gần hơn, được thì nới lại
@@ -883,7 +885,7 @@ void Annealer::run(Deadline dl) {
       if ((it & 255) == 0) {
         const double left = left_s(dl);
         if (left <= std::max(0.0, t_end)) break;
-        if (kCoop > 0 && sh_.len.load(std::memory_order_relaxed) <= size_ * (1 + 1e-9)) {
+        if (coop() && sh_.len.load(std::memory_order_relaxed) <= size_ * (1 + 1e-9)) {
           other = true;
           break;
         }
@@ -901,7 +903,7 @@ void Annealer::run(Deadline dl) {
         continue;
       }
       ++fails;
-      const double from = kCoop > 0 ? std::min(good_len > 0 ? good_len : 1e300, sh_.len.load()) : good_len;
+      const double from = coop() ? std::min(good_len > 0 ? good_len : 1e300, sh_.len.load()) : good_len;
       if (!good_len) {  // chưa có bản nào vừa khổ: nới dài ra
         resize(cur, size_ * 1.03);
         hot = 0.5;
@@ -923,7 +925,7 @@ void Annealer::run(Deadline dl) {
       good_len = size_;
       if (kCoop > 0) offer(cur);
     }
-    if (kCoop > 0 && sh_.len.load() < (good_len > 0 ? good_len : 1e300)) {
+    if (coop() && sh_.len.load() < (good_len > 0 ? good_len : 1e300)) {
       std::lock_guard<std::mutex> lk(sh_.m);
       cur = good = sh_.best;
       good_len = sh_.len.load();

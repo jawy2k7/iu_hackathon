@@ -1,8 +1,11 @@
 #include "layout.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
+
+#include "simd.hpp"
 
 namespace {
 
@@ -355,6 +358,32 @@ void Layout::set_box(int i, const Placed& g) {
   by1_[i] = static_cast<float>(b.y1);
 }
 
+void Layout::pad_boxes(size_t n) {
+  const size_t full = (n + kLane - 1) / kLane * kLane;
+  for (std::vector<float>* v : {&bx0_, &by0_}) {
+    v->resize(full);
+    std::fill(v->begin() + static_cast<long>(n), v->end(), std::numeric_limits<float>::infinity());
+  }
+  for (std::vector<float>* v : {&bx1_, &by1_}) {
+    v->resize(full);
+    std::fill(v->begin() + static_cast<long>(n), v->end(), -std::numeric_limits<float>::infinity());
+  }
+}
+
+template <class F>
+bool Layout::scan_boxes(const Box& b, int n, F&& f) const {
+  const FlatQuery q{static_cast<float>(b.x0 - kGap) - 1e-3f, static_cast<float>(b.y0 - kGap) - 1e-3f,
+                    static_cast<float>(b.x1 + kGap) + 1e-3f, static_cast<float>(b.y1 + kGap) + 1e-3f};
+  const float *x0 = bx0_.data(), *y0 = by0_.data(), *x1 = bx1_.data(), *y1 = by1_.data();
+  for (int s = 0; s < n; s += kLane) {
+    unsigned m = touch_mask(q, x0 + s, y0 + s, x1 + s, y1 + s);
+    if (n - s < kLane) m &= (1u << (n - s)) - 1u;
+    for (; m; m &= m - 1)
+      if (f(s + __builtin_ctz(m))) return true;
+  }
+  return false;
+}
+
 void Layout::enable_grid() {
   use_grid_ = true;
   grid_.clear();
@@ -405,17 +434,7 @@ void Layout::link(int i) {
       ++npairs_;
       return false;
     };
-    if (!use_grid_) {
-      const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
-      const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
-      const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
-      const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
-      for (int j = 0; j < n; ++j) {
-        if (j == i || bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-        visit(j);
-      }
-      return false;
-    }
+    if (!use_grid_) return scan_boxes(a.box, n, [&](int j) { return j != i && visit(j); });
     const uint32_t s = next_stamp();
     const Box qa = inflate(a.box, kGap);
     grid_.query(qa, [&](int j) {
@@ -455,10 +474,7 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
   old.resize(n, Item{-1, {}});
   items = its;
   geo.resize(n);
-  bx0_.resize(n);
-  by0_.resize(n);
-  bx1_.resize(n);
-  by1_.resize(n);
+  pad_boxes(n);
   nid_.resize(n);
   ox_.resize(n);
   oy_.resize(n);
@@ -483,41 +499,21 @@ void Layout::rebuild(const std::vector<Item>& its, double new_strip) {
     overhang_ = std::max(overhang_, geo[i].box.x1 - strip);
   }
   use_grid_ = n > kFlatScanLimit;
-  if (!periodic && !use_grid_) {
+  if (!use_grid_) {
     for (int i = 0; i < static_cast<int>(n); ++i) {
-      const Placed& a = geo[i];
-      const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
-      const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
-      const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
-      const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
-      for (int j = 0; j < i; ++j) {
-        if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
-        const double o = pair_cost(a, geo[j], kNoLimit, root_);
-        if (o <= 0) continue;
-        coll_[i].push_back({j, o});
-        coll_[j].push_back({i, o});
-        total_ov_ += o;
-        ++npairs_;
-      }
-    }
-  } else if (!use_grid_) {
-    for (int i = 0; i < static_cast<int>(n); ++i) {
-      images(geo[i], [&](const Placed& a) {
-        const float cx0 = static_cast<float>(a.box.x0 - kGap) - 1e-3f;
-        const float cy0 = static_cast<float>(a.box.y0 - kGap) - 1e-3f;
-        const float cx1 = static_cast<float>(a.box.x1 + kGap) + 1e-3f;
-        const float cy1 = static_cast<float>(a.box.y1 + kGap) + 1e-3f;
-        for (int j = 0; j < i; ++j) {
-          if (bx1_[j] < cx0 || bx0_[j] > cx1 || by1_[j] < cy0 || by0_[j] > cy1) continue;
+      auto with = [&](const Placed& a) {
+        return scan_boxes(a.box, i, [&](int j) {
           const double o = pair_cost(a, geo[j], kNoLimit, root_);
-          if (o <= 0) continue;
+          if (o <= 0) return false;
           coll_[i].push_back({j, o});
           coll_[j].push_back({i, o});
           total_ov_ += o;
           ++npairs_;
-        }
-        return false;
-      });
+          return false;
+        });
+      };
+      if (periodic) images(geo[i], with);
+      else with(geo[i]);
     }
   } else {
     grid_.clear();
@@ -533,7 +529,7 @@ int Layout::add(int type, const Pose& p, const Placed& g) {
   items.push_back({type, p});
   geo.push_back(g);
   if (!geo.back().tmpl && geo.back().edge_boxes.size() != geo.back().pts.size()) fill_edge_boxes(geo.back());
-  for (std::vector<float>* v : {&bx0_, &by0_, &bx1_, &by1_}) v->push_back(0);
+  if (static_cast<size_t>(i) >= bx0_.size()) pad_boxes(static_cast<size_t>(i) + 1);  // hết chỗ đệm
   nid_.push_back(-1);
   ox_.push_back(0);
   oy_.push_back(0);
@@ -559,6 +555,13 @@ void Layout::set_pose(int i, const Pose& p, const Placed& g) {
   overhang_ = std::max(overhang_, g.box.x1 - strip);
   if (use_grid_) grid_.insert(i, g.box);
   link(i);
+}
+
+double Layout::shallow_cost(int i, double depth) const {
+  double w = 1.0;
+  if (static_cast<size_t>(i) < w_adj_.size())
+    for (const auto& e : w_adj_[i]) w = std::max(w, static_cast<double>(e.second));
+  return w * std::sqrt(depth * pair_size(geo[i], geo[i]));
 }
 
 double Layout::current_cost(int i) const {
@@ -600,31 +603,7 @@ bool Layout::hits(int i, const Placed& c, F&& f) const {
     buf[n_buf++] = h;
     return n_buf == kGroup && flush();
   };
-  if (!use_grid_) {
-    const float cx0 = static_cast<float>(c.box.x0 - kGap) - 1e-3f;
-    const float cy0 = static_cast<float>(c.box.y0 - kGap) - 1e-3f;
-    const float cx1 = static_cast<float>(c.box.x1 + kGap) + 1e-3f;
-    const float cy1 = static_cast<float>(c.box.y1 + kGap) + 1e-3f;
-    const int n = static_cast<int>(items.size());
-    const float *x0 = bx0_.data(), *y0 = by0_.data(), *x1 = bx1_.data(), *y1 = by1_.data();
-    constexpr int kLane = 8;
-    for (int s = 0; s < n; s += kLane) {
-      const int m = std::min(kLane, n - s);
-      int hit[kLane] = {}, any = 0;
-      if (m == kLane) {  // vòng không rẽ nhánh để trình dịch dùng lệnh SIMD
-        for (int k = 0; k < kLane; ++k)
-          hit[k] = -static_cast<int>((x1[s + k] >= cx0) & (x0[s + k] <= cx1) & (y1[s + k] >= cy0) & (y0[s + k] <= cy1));
-        for (int k = 0; k < kLane; ++k) any |= hit[k];
-        if (!any) continue;
-      } else {
-        for (int k = 0; k < m; ++k)
-          hit[k] = x1[s + k] >= cx0 && x0[s + k] <= cx1 && y1[s + k] >= cy0 && y0[s + k] <= cy1;
-      }
-      for (int k = 0; k < m; ++k)
-        if (hit[k] && s + k != i && take(s + k)) return true;
-    }
-    return flush();
-  }
+  if (!use_grid_) return scan_boxes(c.box, static_cast<int>(items.size()), [&](int j) { return j != i && take(j); }) || flush();
   const uint32_t s = next_stamp();
   const Box qc = inflate(c.box, kGap);
   return grid_.query(qc, [&](int j) {
@@ -643,7 +622,7 @@ double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
   return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.nfp->cost(*h.cell, h.u, h.v);
 }
 
-int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const {
+int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first) const {
   prepare_row_w(i);
   near_.clear();
   cand_x_.clear();
@@ -656,26 +635,15 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
   // Bản vẽ tuần hoàn: cộng cả ảnh dời ± chu kỳ. Trục x thì dời khoảng cắt, trục y thì dời vị trí đường cắt.
   auto collect = [&](double cut) {
     const float c0 = static_cast<float>(cut + t0 - kGap), c1 = static_cast<float>(cut + t1 + kGap);
-    constexpr int kLane = 8;
-    for (int s = 0; s < n; s += kLane) {
-      const int m = std::min(kLane, n - s);
-      int hit[kLane] = {}, any = 0;
-      if (m == kLane) {
-        for (int q = 0; q < kLane; ++q) hit[q] = -static_cast<int>((b1[s + q] >= c0) & (b0[s + q] <= c1));
-        for (int q = 0; q < kLane; ++q) any |= hit[q];
-        if (!any) continue;
-      } else {
-        for (int q = 0; q < m; ++q) hit[q] = b1[s + q] >= c0 && b0[s + q] <= c1;
-      }
-      for (int q = 0; q < m; ++q) {
-        const int j = s + q;
-        if (!hit[q] || j == i || nid_[j] < 0) continue;
+    for (int s = 0; s < n; s += kLane)
+      for (unsigned m = touch_mask(c0, c1, b0 + s, b1 + s); m; m &= m - 1) {
+        const int j = s + __builtin_ctz(m);
+        if (j == i || nid_[j] < 0) continue;
         const Nfp* f = row[nid_[j]].get();
         if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
         __builtin_prefetch(reinterpret_cast<const char*>(f) + 64);
         near_.push_back({j, f, row[nid_[j]].sign, cut, 0.0});
       }
-    }
   };
   if (periodic && axis == 1) {
     for (int m = -1; m <= 1; ++m) collect(at + m * strip);
@@ -683,7 +651,7 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
     collect(at);
   }
   // Hàm chồng dọc đường quét là tổng các hình thang; mỗi chỗ gãy cộng (dốc, chặn) vào ô chứa nó rồi cộng dồn.
-  constexpr double kBin = 4.0;
+  constexpr double kBin = 8.0;
   const int nb = static_cast<int>((hi - lo) / kBin) + 2;
   bin_.assign(static_cast<size_t>(nb), {0.0, 0.0});
   const double off = 1.0 - lo / kBin;
@@ -725,7 +693,8 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
   k = std::min(k, 8);
   for (const double x : cand_x_) {
     const auto& b = bin_[std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1)];
-    const double val = b[0] * x + b[1];
+    double val = b[0] * x + b[1];
+    if (first && val < 1e-3) val = (x - hi) * 1e-6;  // các chỗ trống: chỗ nhỏ tọa độ nhất trước
     if (got == k && val >= best[k - 1]) continue;
     int p = got < k ? got++ : k - 1;
     for (; p > 0 && best[p - 1] > val; --p) {

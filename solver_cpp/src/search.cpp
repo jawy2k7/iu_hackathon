@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
 
 namespace {
@@ -372,11 +373,14 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
   const PieceType& t = inst_.types[L.items[i].type];
   const bool use_rot = !t.circle && P_.free_rotation;
   const int ndims = use_rot ? 3 : 2;
-  double step[3] = {0.05 * t.size, 0.05 * t.size, use_rot ? 0.02 : 0.0};
+  double step[3] = {P_.refine_init * t.size, P_.refine_init * t.size, use_rot ? 0.02 : 0.0};
   const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
   const int max_it = use_rot ? 120 : 80;
+  // Còn chồng sâu hơn vài mm thì bước nhỏ không đưa về 0 được, và mảnh này sẽ còn được dời lại: dừng ở bước refine_coarse.
+  const double deep = P_.refine_coarse > 0 && !use_rot && L.rooted() ? L.shallow_cost(i, 2.0 * P_.refine_coarse) : kInf;
   for (int it = 0; it < max_it && cost > 0; ++it) {
     const int d = it % ndims;
+    if (cost > deep && step[0] < P_.refine_coarse && step[1] < P_.refine_coarse) break;
     if (step[0] < min_step[0] && step[1] < min_step[1] && (!use_rot || step[2] < min_step[2])) break;
     if (step[d] < min_step[d]) continue;
     ++st_.evals;
@@ -398,7 +402,7 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
         break;
       }
     }
-    step[d] *= improved ? 1.5 : 0.5;
+    step[d] *= improved ? P_.refine_grow : P_.refine_cut;
   }
 }
 
@@ -422,6 +426,7 @@ bool Searcher::separate(Layout& L) {
   for (int strike = 0; strike < P_.sep_strikes && !dl_.expired(); ++strike) {
     int no_imp = 0;
     while (no_imp < P_.sep_no_improve && !dl_.expired()) {
+      if (beaten_ && beaten_->load(std::memory_order_relaxed) >= beaten_at_) return false;
       order.clear();
       for (int i = 0; i < static_cast<int>(L.items.size()); ++i)
         if (L.colliding(i) && !is_fixed(i)) order.push_back(i);
@@ -450,8 +455,8 @@ bool Searcher::separate(Layout& L) {
   return L.n_pairs() == 0 || repair();
 }
 
-// Thay cho việc đẩy cả nửa bên phải: nhấc các mảnh thò quá chiều dài mới, đặt lại (to trước) vào chỗ chồng ít
-// nhất trên toàn bản vẽ. Mảnh nhỏ có thể rơi vào khe trống. Trả về false nếu quá nhiều mảnh thò ra.
+// Co bằng cách khác: nhấc các mảnh thò quá chiều dài mới, đặt lại (to trước) vào chỗ chồng ít nhất trên toàn bản vẽ,
+// thay cho đẩy cả nửa bên phải. Ý của nhánh gop-tat-ca. Trả về false nếu quá nhiều mảnh thò ra.
 bool Searcher::refill_tail(Layout& L, double new_strip) {
   std::vector<Item> base;
   std::vector<int> out;
@@ -473,9 +478,8 @@ bool Searcher::refill_tail(Layout& L, double new_strip) {
       transform_shape(t, p, cand_);
       const double w = cand_.box.x1 - cand_.box.x0, h = cand_.box.y1 - cand_.box.y0;
       if (h > inst_.W - 2 * kEdge || w > new_strip - 2 * kEdge) continue;
-      const double x0 = kEdge + rng_.uni() * (new_strip - 2 * kEdge - w);
-      const double y0 = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h);
-      const double dx = x0 - cand_.box.x0, dy = y0 - cand_.box.y0;
+      const double dx = kEdge + rng_.uni() * (new_strip - 2 * kEdge - w) - cand_.box.x0;
+      const double dy = kEdge + rng_.uni() * (inst_.W - 2 * kEdge - h) - cand_.box.y0;
       translate(cand_, dx, dy);
       p.x += dx;
       p.y += dy;
@@ -552,7 +556,12 @@ bool Searcher::nen(Layout& T, Deadline dl, double limit) {
   if (limit <= 0) return nen_xoay(T, np, dl, fix);
   if (T.n_pairs() > P_.nen_pairs) return false;
   ++st_.nen_try;
+  static const bool vet = std::getenv("GLS_QP") != nullptr;
+  const int np0 = T.n_pairs();
+  const double ov0 = T.total_overlap(), len0 = T.strip;
+  const auto t0 = std::chrono::steady_clock::now();
   const bool ok = nen_xoay(T, np, dl, fix);
+  if (vet) std::fprintf(stderr, "QP %d %.5f %.2f %.2f %d %.4f %.2f\n", np0, ov0, len0, limit, ok, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), T.strip);
   st_.nen_ok += ok;
   return ok;
 }
@@ -810,8 +819,12 @@ bool Searcher::swap_large(Layout& T) {
       const double qj = std::round(its[j].pose.th * (2.0 / kPi)) * (kPi / 2.0);
       std::swap(its[i].pose.x, its[j].pose.x);
       std::swap(its[i].pose.y, its[j].pose.y);
-      its[i].pose.th = qj;
-      its[j].pose.th = qi;
+      // Mảnh khóa hướng chỉ nhận góc của mảnh kia khi góc đó được phép; không thì giữ góc đang có.
+      const auto may_take = [](const PieceType& t, double q) {
+        return t.rots == 0 || t.fit_axis[static_cast<int>(std::lround(q * (2.0 / kPi))) & 3];
+      };
+      if (may_take(inst_.types[its[i].type], qj)) its[i].pose.th = qj;
+      if (may_take(inst_.types[its[j].type], qi)) its[j].pose.th = qi;
     }
     if (!fit_container(inst_.types[its[i].type], T, its[i].pose, cand_) ||
         !fit_container(inst_.types[its[j].type], T, its[j].pose, cand_))
@@ -992,10 +1005,44 @@ void Searcher::insert_least(Layout& L, int type) {
   L.add(type, best, best_g_);
 }
 
+// Đặt mảnh mới bằng đường quét trên bảng NFP: chỗ trống sẵn có gần đầu bản vẽ nhất (hốc giữa các mảnh lớn trước, đuôi sau);
+// không còn chỗ trống thì chỗ chồng ít nhất.
+void Searcher::insert_scan(Layout& L, int type, int lines) {
+  const PieceType& t = inst_.types[type];
+  double best_c = kInf, best_x = kInf, at[4];
+  Pose best;
+  for (int k = 0; k < lines; ++k) {
+    const double th = choose_angle(t);
+    const int rot = static_cast<int>(std::round(th * (2.0 / kPi))) & 3;
+    const AxisTemplate& tm = t.axis[rot];
+    if (t.circle || !tm.nfp) break;
+    const Box& b = tm.box;
+    const double x0 = kEdge - b.x0, x1 = L.strip - kEdge - b.x1, y0 = kEdge - b.y0, y1 = inst_.W - kEdge - b.y1;
+    if (x1 < x0 || y1 < y0) continue;
+    const double y = y0 + rng_.uni() * (y1 - y0);
+    const int got = L.line_minima(-1, tm, 0, y, x0, x1, at, 2, true);
+    for (int m = 0; m < got; ++m) {
+      ++st_.evals;
+      const double x = at[m];
+      if (best_c <= 0 && x + b.x1 >= best_x) continue;
+      transform_axis(t, rot, x, y, cand_);
+      const double c = L.eval(-1, cand_, best_c);
+      if (c < best_c || (c <= 0 && x + b.x1 < best_x)) {
+        best_c = c;
+        best_x = x + b.x1;
+        best = {rot * kPi / 2, x, y};
+        best_g_ = cand_;
+      }
+    }
+  }
+  if (best_c == kInf) return insert_least(L, type);
+  L.add(type, best, best_g_);
+}
+
 // Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
 // chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
 // thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
-void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
+void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, FillShared* team, TileShared* coop) {
   using Clock = std::chrono::steady_clock;
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
   const std::vector<Item> base = L.items;
@@ -1009,17 +1056,35 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
   std::vector<Item> best;
   double best_strip = kInf, step = 0.015, good = 0;  // good: độ phủ cao nhất đã xếp được
   fill = std::min(fill, 0.99 * area / (len * inst_.W));
-  while (!pool.empty() && step > 0.003 && Clock::now() < start + span / 5 * 2) {
+  // Đo trên 108 đơn train x 2 hạt giống (so với 0,4 / 0,083 và đặt ngẫu nhiên): quần tu_do +0,33 +- 0,10 (4 giây), +0,27 +- 0,10 (12 giây);
+  // quần mot_chieu +0,20 +- 0,08 (4 giây); còn lại ngang nhau.
+  constexpr double kPart = 0.8, kTry = 0.2;  // phần thời gian cho cả vòng thử và cho mỗi lần gỡ chồng
+  constexpr int kLines = 8;                  // số đường quét khi đặt một mảnh
+  auto share = [&](double q) { return std::chrono::duration_cast<Clock::duration>(span * q); };
+  while (!pool.empty() && step > 0.003 && Clock::now() < start + share(kPart)) {
+    const double top = team ? team->good.load() : 0;
+    if (top > 0) fill = std::min(top + step * (0.6 + 0.8 * rng_.uni()), 0.999 * area / (len * inst_.W));  // các luồng nhắm lệch nhau một chút
     const double strip = std::max(len, area / (fill * inst_.W));
-    dl_.t = std::min(full.t, Clock::now() + span / 12);
     L.rebuild(base, strip);
-    for (int t : pool) insert_least(L, t);
-    if (separate(L)) {
+    for (int t : pool) insert_scan(L, t, kLines);
+    dl_.t = std::min(full.t, Clock::now() + share(kTry));  // không tính lúc đặt mảnh: lần đầu còn phải dựng bảng NFP
+    if (team) {
+      beaten_ = &team->good;
+      beaten_at_ = fill;
+    }
+    const bool sep = separate(L);
+    beaten_ = nullptr;
+    if (sep) {
       best = L.items;
       best_strip = L.strip;
       good = fill;
+      if (team) team->offer(fill, L.strip, L.items);
       if (strip <= len) break;
       fill += step;
+    } else if (team && team->good.load() > top) {
+      continue;  // luồng khác vừa đạt mức cao hơn: nhắm lại
+    } else if (top > 0) {
+      step *= 0.5;
     } else if (!best.empty()) {
       step *= 0.5;
       fill = good + step;
@@ -1028,6 +1093,14 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
     }
   }
   dl_ = full;
+  if (team) {
+    std::lock_guard<std::mutex> lk(team->m);
+    if (team->good.load() > good) {
+      best = team->items;
+      best_strip = team->strip;
+      good = team->good.load();
+    }
+  }
   if (!best.empty()) {
     L.rebuild(best, best_strip);
   } else {
@@ -1037,7 +1110,7 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
     L.strip = std::max(front, L.max_x()) + kEdge;
   }
   if (std::getenv("SASTAT")) std::fprintf(stderr, "chèn %zu mảnh: %.1f s, độ phủ %.4f\n", pool.size(), std::chrono::duration<double>(Clock::now() - start).count(), good);
-  continue_strip(L);
+  continue_strip(L, coop);
 }
 
 void Searcher::minimize_periodic_strip(Layout& L, int n_sets) {
