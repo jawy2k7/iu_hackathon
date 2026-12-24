@@ -39,6 +39,7 @@ from src.so_do import giai, kiem_tra
 
 Vec = tuple[int, ...]
 CHIA = "4"
+LOC = os.environ.get("KH_LOC") == "1"  # đo thử: mô hình đường thẳng cũng chỉ khớp theo các sơ đồ dài
 ML_LAC = float(os.environ.get("KH_ML_LAC", 0.5))  # sơ đồ chưa đo được đoán ngắn hơn chừng này lần độ lệch của mô hình, để vòng lặp chịu thử cái mới
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
 TOI_THIEU = 3.0      # giây ít nhất cho một lần xếp
@@ -371,7 +372,8 @@ class Lap:
                 break
             self.dem["vong"] += 1
             mau = {**self.so_do, **{v: {"length": d} for v, d in self.cam.items() if d < math.inf}}
-            mh = T.MoHinhDai({v: k["length"] for v, k in mau.items()}, self.A, self.cd["kho_mm"])
+            so_do = {v: k["length"] for v, k in mau.items()}
+            mh = T.MoHinhDai((self._mau_dai() if LOC else None) or so_do, self.A, self.cd["kho_mm"])
             re = self.re_nhat()
             kh = self._chon_mo_hinh(bo, mh, giay_chon * (2 if vong == 0 or yen else 1),
                                     lac_quan=mh.lech * (0.6 if yen == 0 else 1.2), goi_y=re, uu_tien=dung, moc="" if vong else "dau")
@@ -412,9 +414,16 @@ class Lap:
                     self._them(kh)
 
     def _hieu_chinh(self) -> DD.HieuChinh:
-        """Mô hình học sẵn, chỉnh theo mọi sơ đồ đã đo của đơn này."""
-        mau = {**{v: k["length"] for v, k in self.so_do.items()}, **{v: d for v, d in self.cam.items() if d < math.inf}}
-        return DD.HieuChinh(*self.ml, mau, self.ml_nho)
+        """Mô hình học sẵn, chỉnh theo các sơ đồ dài đã đo của đơn này.
+
+        Bỏ các khối ngắn đo ở bước đầu: khối ngắn thưa vì mép chứ không vì rập, chỉnh theo chúng thì sơ đồ dài đoán lệch 4..6% (11 đơn train).
+        """
+        return DD.HieuChinh(*self.ml, self._mau_dai(), self.ml_nho)
+
+    def _mau_dai(self) -> dict[Vec, float]:
+        """Chiều dài đo được của các sơ đồ dài từ nửa bàn, kể cả sơ đồ quá bàn."""
+        mau = {**{v: k["length"] for v, k in self.so_do.items()}, **self.cam}
+        return {v: d for v, d in mau.items() if 0.5 * self.D <= d < math.inf}
 
     def _chia_lai(self, bo: T.BoChon, hc: DD.HieuChinh, goc: Sequence[C.KeHoach | None], giay: float, hat: int,
                   lac_quan: float, K: int | None = None) -> list[tuple[float, C.KeHoach]]:
@@ -478,7 +487,12 @@ class Lap:
                 het_y += 1 if moi else 4
             if moi:
                 self.bao(f"Đang thử {len(moi)} sơ đồ mô hình đoán là khít nhất: " + " + ".join(self.ten(v) for v in moi)[:80])
+                doan = {v: hc(v) for v in moi}
                 self._xep_moi(moi, giay_xep)
+                if os.environ.get("KH_ML_XEM"):
+                    for v in moi:
+                        d = self.so_do[v]["length"] if v in self.so_do else self.cam.get(v, math.inf)
+                        print(f"vong {vong} {'/'.join(map(str, v))} doan {doan[v]:.0f} that {d:.0f} lech {100 * (doan[v] / d - 1):+.1f}% ban {self.D:.0f} {'QUA' if d > self.D else ''}", file=sys.stderr, flush=True)
             for k in [*chon, *([goc] if goc else [])]:
                 self._them(k)
             moi_re = self.re_nhat()
@@ -771,6 +785,16 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
                 DD.doc_mo_hinh(Path(os.environ.get("KH_ML_FILE", DD.FILE)))
         except (OSError, ValueError) as e:  # thiếu mô hình thì chạy như cũ
             print(f"không dùng được mô hình đoán chiều dài: {e}", file=sys.stderr, flush=True)
+    if os.environ.get("KH_ML_GHI"):  # ghi mọi lượt xếp thật để chỉnh mô hình ngoài giờ chạy
+        goc_xep, so = xep, open(os.environ["KH_ML_GHI"], "a", encoding="utf-8")
+
+        def xep(v: Vec, giay: float, phan: float, seed: int, tiep: bool = False) -> dict[str, Any] | None:  # noqa: F811
+            k = goc_xep(v, giay, phan, seed, tiep)
+            if k:
+                so.write(json.dumps({"don": don["ten"], "v": v, "giay": round(giay, 2), "luong": max(1, int(luong * phan)), "tiep": tiep, "dai": round(k["length"], 1),
+                                     "t": round(time.monotonic() - t0, 1)}) + "\n")
+                so.flush()
+            return k
     xuat = Xuat(don, ra)
     quy = 0.96 * cd["giay"] - 2 - (time.monotonic() - t0)
     lap = Lap(xep, Q, A, {**cd, "ten_co": xuat.ten}, quy,
