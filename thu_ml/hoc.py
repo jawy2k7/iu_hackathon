@@ -8,9 +8,9 @@ import numpy as np, lightgbm as lgb
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ke_hoach.tron_co import MoHinhDai
 from ke_hoach import doan_dai as M
-ap = argparse.ArgumentParser(); ap.add_argument('--train', nargs='+'); ap.add_argument('--val', nargs='+'); ap.add_argument('--luu'); ap.add_argument('--cay', type=int, default=500); ap.add_argument('--la', type=int, default=15); ap.add_argument('--kho', default='/tmp/ml_dt2.json'); ap.add_argument('--nap'); ap.add_argument('--ghi'); ap.add_argument('--luong', type=int, default=1); ap.add_argument('--giua', action='store_true', help='học độ lệch so với trung bình đơn')
+ap = argparse.ArgumentParser(); ap.add_argument('--train', nargs='+'); ap.add_argument('--val', nargs='+'); ap.add_argument('--luu'); ap.add_argument('--cay', type=int, default=400); ap.add_argument('--la', type=int, default=63); ap.add_argument('--kho', default='/tmp/ml_dt2.json'); ap.add_argument('--nap'); ap.add_argument('--ghi'); ap.add_argument('--luong', type=int, default=1); ap.add_argument('--giua', action='store_true', help='học độ lệch so với trung bình đơn')
 ap.add_argument('--bo-dev', action='store_true', help='chừa 1/6 đơn train theo cơ cấu sản phẩm để chỉnh vòng chọn')
-ap.add_argument('--tam', type=float, default=1.0, help='trọng số của sơ đồ ngắn hơn 0,75 bàn')
+ap.add_argument('--tam', type=float, default=0.3, help='trọng số của sơ đồ ngắn hơn 0,75 bàn')
 a = ap.parse_args()
 DON = {}
 def don(i):
@@ -40,7 +40,7 @@ Xv, yv, Gv, tl = np.array([r[5] for r in va]), np.array([r[4] for r in va]), np.
 print('train', len(tr), 'mau', len(set(G)), 'don; val', len(va), 'mau', len(set(Gv)), 'don; do phu val %.2f sd %.2f; so do dai >= 0,75 ban: %d' % (yv.mean(), yv.std(), (tl >= .75).sum()))
 def hoc(X, y, G, cay=a.cay, la=a.la, **k):
     # trọng số: mỗi đơn như nhau, và trừ bớt phần lệch chung giữa các đơn bằng cách học trên độ lệch trong đơn cộng trung bình đơn
-    P = dict(objective='l2', learning_rate=0.05, num_leaves=la, min_data_in_leaf=60, feature_fraction=0.6, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5, verbose=-1, seed=1, num_threads=a.luong); P.update(k)
+    P = dict(objective='l2', learning_rate=0.03, num_leaves=la, min_data_in_leaf=100, feature_fraction=0.6, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5, verbose=-1, seed=1, num_threads=a.luong); P.update(k)
     return lgb.train(P, lgb.Dataset(X, y, feature_name=M.TEN, weight=np.where(Lt >= .75, 1.0, a.tam)), cay)
 Lt = np.array([r[6] for r in tr])
 def trong(y, p, g):

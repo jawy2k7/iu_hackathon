@@ -40,10 +40,10 @@ def _bao(v: Sequence[Sequence[float]]) -> float:
     return _dt(nua(p) + nua(p[::-1]))
 
 
-def _day(v: Sequence[Sequence[float]], n: int = 24) -> float:
-    """Bề dày lớn nhất của mảnh theo phương ngang khổ, đo ở n cột."""
+def _bien(v: Sequence[Sequence[float]], n: int = 32) -> tuple[list[float], list[float]]:
+    """Biên trên và biên dưới của mảnh ở n cột đều nhau."""
     x0, x1 = min(p[0] for p in v), max(p[0] for p in v)
-    ra = 0.0
+    tren, duoi = [], []
     for k in range(n):
         x = x0 + (k + 0.5) * (x1 - x0) / n
         y = []
@@ -51,15 +51,30 @@ def _day(v: Sequence[Sequence[float]], n: int = 24) -> float:
             (a, b), (d, e) = v[i - 1], v[i]
             if (a <= x) != (d <= x):
                 y.append(b + (e - b) * (x - a) / (d - a))
-        if y:
-            ra = max(ra, max(y) - min(y))
-    return ra
+        tren.append(max(y) if y else 0.0)
+        duoi.append(min(y) if y else 0.0)
+    return tren, duoi
+
+
+def _buoc_hang(tren: list[float], duoi: list[float], lat: bool) -> float:
+    """Hai hàng cùng loại mảnh cách nhau bao nhiêu khi chồng khít nhất; lat: được xen kẽ mảnh quay đầu 180 độ."""
+    n = len(tren)
+
+    def cach(u: list[float], d: list[float]) -> float:  # mảnh có biên dưới d nằm trên mảnh có biên trên u, được lệch ngang tới 1/4 mảnh
+        return min(max(u[i] - d[i - k] for i in range(max(0, k), min(n, n + k))) for k in range(-n // 4, n // 4 + 1))
+
+    ra = cach(tren, duoi)
+    if lat:
+        t2, d2 = [-y for y in reversed(duoi)], [-y for y in reversed(tren)]
+        ra = min(ra, (cach(tren, d2) + cach(t2, duoi)) / 2)
+    return max(ra, 0.0)
 
 
 # Tên các đặc trưng, đúng thứ tự `Don.x` trả về. Đổi ở đây thì phải học lại mô hình.
 TEN = ["huong", "dai_dt", "so_bo", "so_manh", "so_co", "entropy", "co_lon_nhat", "nho_dt", "rat_nho_dt", "lap_khung", "lap_day", "loi",
        "max_day", "max_dai", "day_tb", "dai_tb", "dai_rong", "du_1", "le_khong", "dai_tham", "du_tham", "so_lon", "lon_moi_cot", "lech_day",
-       "chu_vi", "co_dung", "bo_le", "tong_le", "cot_le", "so_hang", "le_dai", "phu_1", "lech_bo", "co_nho_nhat"]
+       "chu_vi", "co_dung", "bo_le", "tong_le", "cot_le", "so_hang", "le_dai", "phu_1", "lech_bo", "co_nho_nhat",
+       "khit_tb", "khit_day", "le_khit", "dai_khit", "du_khit", "du_khit_1"]
 
 
 class Don:
@@ -67,18 +82,20 @@ class Don:
 
     def __init__(self, sizes: Sequence[Mapping[str, Any]], W: float, huong: str) -> None:
         self.W, self.huong = W, {"mot_chieu": 0, "moi_bo": 1, "manh_180": 2, "tu_do": 3}[huong]
-        m: list[list[tuple[float, ...]]] = []  # theo cỡ: (dt, rộng theo x, cao theo y, bề dày, chu vi, dt bao lồi, số lượng)
+        m: list[list[tuple[float, ...]]] = []  # theo cỡ: (dt, rộng theo x, cao theo y, bề dày, chu vi, dt bao lồi, số lượng, bước hàng khít nhất)
         for s in sizes:
             r: list[tuple[float, ...]] = []
             for p in s["pieces"]:
                 if "radius" in p:
                     R = p["radius"]
-                    r.append((math.pi * R * R, 2 * R, 2 * R, 2 * R, 2 * math.pi * R, math.pi * R * R, p["quantity"]))
+                    r.append((math.pi * R * R, 2 * R, 2 * R, 2 * R, 2 * math.pi * R, math.pi * R * R, p["quantity"], 2 * R))
                 else:
                     v = p["vertices"]
                     xs, ys = [q[0] for q in v], [q[1] for q in v]
                     cv = sum(math.hypot(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]) for i in range(len(v)))
-                    r.append((_dt(v), max(xs) - min(xs), max(ys) - min(ys), _day(v), cv, _bao(v), p["quantity"]))
+                    tren, duoi = _bien(v)
+                    r.append((_dt(v), max(xs) - min(xs), max(ys) - min(ys), max(a - b for a, b in zip(tren, duoi)), cv, _bao(v), p["quantity"],
+                              _buoc_hang(tren, duoi, huong != "mot_chieu")))
             m.append(r)
         self.A = [sum(p[0] * p[6] for p in r) for r in m]
         am = max(p[0] for r in m for p in r)
@@ -86,22 +103,28 @@ class Don:
         self.tong: list[tuple[float, ...]] = []            # các tổng theo một bộ của từng cỡ, cộng tuyến tính theo số bộ
         self.lon: list[tuple[float, float]] = []           # bề dày và chiều dài lớn nhất của mảnh lớn
         self.hang: list[list[tuple[int, float, float]]] = []  # (bề dày theo ô, chiều dài một bộ phải trải, chiều dài một mảnh)
+        self.khit: list[list[tuple[int, float, float]]] = []  # như trên, bề dày là bước hàng khít nhất
         for r in m:
             L = [p for p in r if p[0] >= LON * am] or [max(r)]
-            du = phu = 0.0
-            hang = []
-            for a, w, _, t, _, _, q in L:
+            du = phu = du_k = 0.0
+            hang, khit = [], []
+            for a, w, _, t, _, _, q, b in L:
                 k = max(1, int((W + 1) // (t + 1)))
                 du += a * q * (1 - min(1.0, k * (t + 1) / W))
                 phu += a * q * min(1.0, k * a / (w * W))
                 hang.append((min(self.o, max(1, round((t + 1) / O_DAY))), w * q, w))
+                khit.append((min(self.o, max(1, round((b + 1) / O_DAY))), w * q, w))
+                k = 1 + max(0, int((W - t) // (b + 1)))  # hàng đầu cao bằng cả mảnh, mỗi hàng sau thêm một bước
+                du_k += a * q * (1 - (t + (k - 1) * (b + 1)) / W)
             self.tong.append((
                 sum(p[0] * p[6] for p in r), sum(p[6] for p in r), sum(p[4] * p[6] for p in r), sum(p[5] * p[6] for p in r),
                 sum(p[0] * p[6] for p in r if p[0] < 0.02 * am), sum(p[0] * p[6] for p in L), sum(p[6] for p in L),
                 sum(p[1] * p[2] * p[6] for p in L), sum(p[1] * p[3] * p[6] for p in L), sum(p[3] * p[0] * p[6] for p in L),
-                sum(p[1] * p[0] * p[6] for p in L), sum(p[3] ** 2 * p[0] * p[6] for p in L), du, phu))
+                sum(p[1] * p[0] * p[6] for p in L), sum(p[3] ** 2 * p[0] * p[6] for p in L), du, phu,
+                sum(p[7] * p[0] * p[6] for p in L), du_k))
             self.lon.append((max(p[3] for p in L), max(p[1] for p in L)))
             self.hang.append(hang)
+            self.khit.append(khit)
         self.nho: dict[Vec, list[float]] = {}
 
     def dt(self, v: Vec) -> float:
@@ -112,10 +135,10 @@ class Don:
             self.nho[v] = self._x(v)
         return self.nho[v]
 
-    def _chong(self, v: Vec) -> tuple[float, float]:
+    def _chong(self, v: Vec, cac_hang: list[list[tuple[int, float, float]]]) -> tuple[float, float]:
         """Chồng hàng tham lam: mỗi cột lấy tập bề dày lấp khổ khít nhất từ các mảnh lớn còn lại. Trả về (chiều dài, tổng ô thừa × dài)."""
         con: dict[int, list[float]] = {}
-        for n, hang in zip(v, self.hang):
+        for n, hang in zip(v, cac_hang):
             if n:
                 for h, w, w1 in hang:
                     a = con.setdefault(h, [0.0, 0.0])
@@ -154,13 +177,15 @@ class Don:
 
     def _x(self, v: Vec) -> list[float]:
         W = self.W
-        dt, sm, cv, loi, rat_nho, dl, nl, khung, day, a_t, a_w, a_t2, du, phu = (
-            sum(n * t[k] for n, t in zip(v, self.tong) if n) for k in range(14))
+        dt, sm, cv, loi, rat_nho, dl, nl, khung, day, a_t, a_w, a_t2, du, phu, a_b, du_k = (
+            sum(n * t[k] for n, t in zip(v, self.tong) if n) for k in range(16))
         co = [(n * a / dt, a, n) for n, a in zip(v, self.A) if n]
         L, bo = dt / W, sum(v)
         tb_bo = dt / bo
         day_tb, dai_tb = a_t / dl, a_w / dl
-        dai, thua = self._chong(v)
+        dai, thua = self._chong(v, self.hang)
+        dai2, thua2 = self._chong(v, self.khit)
+        khit = a_b / dl
         so_hang = W / day_tb
         mx = [x for n, x in zip(v, self.lon) if n]
         return [self.huong, math.log(L / W), math.log(bo), math.log(sm), len(co), -sum(c * math.log(c) for c, _, _ in co), max(co)[0],
@@ -168,7 +193,8 @@ class Don:
                 day_tb / W, dai_tb / W, dai_tb / day_tb, du / dl, so_hang % 1.0, dai / L, thua / dai / self.o, math.log(nl), nl * dai_tb / L,
                 math.sqrt(max(0.0, a_t2 / dl - day_tb ** 2)) / day_tb, cv / dt, len(co) / len(self.A), sum(n % 2 for n in v) / bo, bo % 2,
                 nl / max(1.0, int(so_hang)) % 1.0, so_hang, L / dai_tb % 1.0, phu / dl,
-                math.sqrt(sum(n * (a - tb_bo) ** 2 for _, a, n in co) / bo) / tb_bo, min(co)[0]]
+                math.sqrt(sum(n * (a - tb_bo) ** 2 for _, a, n in co) / bo) / tb_bo, min(co)[0],
+                khit / W, khit / day_tb, (W - day_tb) / (khit + 1) % 1.0, dai2 / L, thua2 / dai2 / self.o, du_k / dl]
 
 
 class Cay:

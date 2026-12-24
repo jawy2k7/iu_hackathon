@@ -1,4 +1,3 @@
 {"lenh": [
-  ["ngan", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --moi-don 8 --dai 0.8 --hat 2 --giay 4 --luong 1 --song-song 4 --ra {ra}"],
-  ["lau", "python3 thu_ml/sinh_mau.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --moi-don 8 --dai 0.8 --hat 2 --giay 30 --luong 2 --song-song 2 --ra {ra}"]
+  ["doi_chung", "python3 thu_ml/doi_chung.py {t}/co_cau --tap train --moi-buoc 6 --manh {manh}/20 --giay 20 --ra {ra}"]
 ]}
