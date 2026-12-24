@@ -491,7 +491,7 @@ std::vector<SetCand> sets_stage1(const Instance& inst, const Args& a, int n, int
 // Keeps at least 1 worker on the best paired candidate (within 1.05 * best) when threads >= 4 without
 // starving the main focus_tol basin, and when --tilt > 0 runs a tilt=0 / tilt>0 portfolio.
 std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::vector<SetCand>& cands,
-                              int threads, Deadline dl, Clock::time_point t0) {
+                              int threads, Deadline dl, Clock::time_point t0, double share_margin = 0.002) {
   const size_t max_close = static_cast<size_t>(std::max(2, threads / 2));
   std::vector<const SetCand*> close;
   for (const SetCand& c : cands) {
@@ -582,7 +582,7 @@ std::vector<Item> sets_stage2(const Instance& inst, const Args& a, const std::ve
         // from slightly larger steps; already-converged single layouts resume near shrink_min.
         const double s0 = src.paired ? std::min(P.shrink_init, 4.0 * P.shrink_min)
                                      : std::min(P.shrink_init, 2.0 * P.shrink_min);
-        S.share(&shared[P.tilt > 0.0], (k % 2) == 1, 0.002);
+        S.share(&shared[P.tilt > 0.0], (k % 2) == 1, share_margin);
         S.continue_strip(L, s0);
         if (L.n_pairs() == 0 && !L.items.empty()) {
           res[k].items = std::move(L.items);
@@ -773,7 +773,7 @@ std::vector<Item> load_init(const Instance& inst, const SearchParams& P, const s
 
 // Shortens the valid layout `init` (exact length init_len) until the deadline. inst.L must already be relaxed.
 std::vector<Item> recompact(const Instance& inst, const Args& a, const std::vector<Item>& init, double init_len,
-                            int threads, Deadline dl, Clock::time_point t0) {
+                            int threads, Deadline dl, Clock::time_point t0, double share_margin = 0.002) {
   bool tilted = false;
   for (const Item& it : init) {
     const double phi = it.pose.th + inst.types[it.type].theta0;
@@ -792,9 +792,48 @@ std::vector<Item> recompact(const Instance& inst, const Args& a, const std::vect
       if (!S.separate(L)) continue;
     }
     const std::vector<SetCand> cands{{L.items, len, false, tilted && a.params.tilt > 0}};
-    return sets_stage2(inst, a, cands, threads, dl, t0);
+    return sets_stage2(inst, a, cands, threads, dl, t0, share_margin);
   }
   return init;
+}
+
+// MR2 Stage 3 (long runs): the search outlines of Stages 1-2 are grown by simplify_frac, which leaves slack
+// between neighbours. Continues from `best` on the exact outlines; returns `best` unless the result is strictly
+// shorter and passes the final check with every piece in place.
+std::vector<Item> exact_compress(const Instance& inst, double Lorig, const Args& a, const std::vector<Item>& best,
+                                 int threads, Deadline dl, Clock::time_point t0) {
+  if (best.empty() || dl.expired()) return best;
+  Instance exact = inst;
+  PrepParams pp = a.prep;
+  pp.simplify_frac = 0.0;
+  pp.max_poles = 24;
+  pp.pole_stop_frac = 0.17;
+  exact.L = Lorig;
+  preprocess(exact, pp);
+  exact.L = inst.L;
+  // theta0 is taken from the search outline, so the same world pose has another th in each instance
+  auto move_to = [](const Instance& from, const Instance& to, std::vector<Item> items) {
+    for (Item& it : items)
+      if (!from.types[it.type].circle) it.pose.th += from.types[it.type].theta0 - to.types[it.type].theta0;
+    return items;
+  };
+  Args a3 = a;
+  a3.prep = pp;
+  a3.params.shrink_min = std::min(a.params.shrink_min, 0.00015);
+  a3.params.refine_min = 0.02;
+  const double len = exact_length(inst, best);
+  const std::vector<Item> res = move_to(
+      exact, inst, recompact(exact, a3, move_to(inst, exact, best), len, threads, dl, t0, 0.0005));
+  Instance chk = inst;
+  chk.L = Lorig;
+  int ok = 0;
+  const double len3 = exact_length(inst, res);
+  const bool valid = res.size() == best.size() && len3 <= Lorig + 5e-7 &&
+                     finalize(chk, res, &ok, false).size() == best.size() && ok == a.sets;
+  if (!a.quiet)
+    std::fprintf(stderr, "[%6.2fs] stage3 exact outlines: %.3f -> %.3f (%s)\n", seconds_since(t0), len, len3,
+                 valid ? "valid" : "invalid");
+  return valid && len3 < len - 1e-9 ? res : best;
 }
 
 // Original problem: maximise the number of sets in the fixed sheet (tiles, then global workers).
@@ -996,6 +1035,7 @@ int main(int argc, char** argv) {
       return nd;
     };
 
+    bool used_stage3 = false;
     if (!init.empty()) {
       best = recompact(inst, a, init, init_len, threads, dl, t0);
     } else if (a.block > 0 && req > a.block) {
@@ -1017,7 +1057,19 @@ int main(int argc, char** argv) {
       }
       // Stage 2: req sets fit in Lorig -> use remaining budget to refine the best candidate(s)
       // on individual pieces (this also refines expanded paired layouts).
-      best = sets_stage2(inst, a, cands, threads, dl, t0);
+      // Long runs keep the last third of the post-Stage-1 budget for Stage 3 (exact outlines).
+      const bool stage3 = a.time >= 10.0 && a.stage1_frac < 0.95;
+      const double s2_frac = a.stage1_frac + (1.0 - a.stage1_frac) * (2.0 / 3.0);
+      const Deadline dl2 = stage3 ? Deadline{t0 + std::chrono::duration_cast<Clock::duration>(budget * s2_frac)} : dl;
+      best = sets_stage2(inst, a, cands, threads, dl2, t0);
+      if (stage3) {
+        std::vector<Item> exact = exact_compress(inst, Lorig, a, best, threads, dl, t0);
+        // exact_compress already verified len3 <= Lorig + 5e-7 and finalize() on Lorig.
+        if (exact.size() == best.size() && exact_length(inst, exact) < exact_length(inst, best) - 1e-9) {
+          best = std::move(exact);
+          used_stage3 = true;
+        }
+      }
     }
     inst.L = Lorig;
     if (!init.empty()) {
@@ -1029,14 +1081,25 @@ int main(int argc, char** argv) {
     std::vector<Item> kept;
     Placed g;
     for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); if (g.box.x1 <= Lorig + 1e-9) kept.push_back(it); }
-    const bool fits = !init.empty() || kept.size() == best.size();
+    const bool fits = !init.empty() || used_stage3 || kept.size() == best.size();
     double need = 0;
-    for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); need = std::max(need, g.box.x1); }
+    if (used_stage3) {
+      need = exact_length(inst, best);
+    } else {
+      for (const Item& it : best) { transform_shape(inst.types[it.type], it.pose, g); need = std::max(need, g.box.x1); }
+    }
     int ns = 0;
     std::vector<Placement> pl = finalize(inst, fits ? best : kept, &ns, allow_nudge && init.empty());
     write_solution(a.out, inst, pl);
     double used = 0;
-    for (const Placement& p : pl) { Placed h; Item tmp; tmp.type = p.type; tmp.pose = p.pose; transform_shape(inst.types[tmp.type], tmp.pose, h); used = std::max(used, h.box.x1); }
+    if (used_stage3) {
+      std::vector<Item> pl_items;
+      pl_items.reserve(pl.size());
+      for (const Placement& p : pl) pl_items.push_back({p.type, p.pose});
+      used = exact_length(inst, pl_items);
+    } else {
+      for (const Placement& p : pl) { Placed h; Item tmp; tmp.type = p.type; tmp.pose = p.pose; transform_shape(inst.types[tmp.type], tmp.pose, h); used = std::max(used, h.box.x1); }
+    }
     char buf[600];
     std::snprintf(buf, sizeof buf,
       "{\"mr2\":true,\"status\":\"%s\",\"sets\":%d,\"requested\":%d,\"length\":%.4f,\"length_needed\":%.4f,\"density\":%.4f,"

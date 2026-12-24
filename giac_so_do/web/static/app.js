@@ -28,6 +28,11 @@
     preCosting: null,
     multiRoll: null,
     multiFabric: null,
+    // Kết quả gần nhất để đính kèm báo cáo sản xuất
+    chuKyDon: null,
+    lastShadow: null, // {sessionId, data}
+    lastPareto: null, // {chuKy, data}
+    lastMultiRoll: null, // {chuKy, data}
     drag: null,
     recheckSeq: 0,
     cnc: null,
@@ -393,6 +398,16 @@
     }
   }
 
+  // Chữ ký đơn hàng: bỏ các khóa chỉ đổi cách giải, để báo cáo không ghép nhầm kết quả của đơn khác
+  const KHOA_NGOAI_DON = new Set([
+    "uu_tien", "giay_moi_so_do", "so_lan_giac", "song_song_so_do", "giay_nhanh",
+    "dung_uoc_tinh_thong_minh", "dung_column_generation", "thu_muc_cache", "cuon_vai", "nguong_gom_co",
+  ]);
+  function chuKyDon(payload) {
+    const khoa = Object.keys(payload).filter((k) => !KHOA_NGOAI_DON.has(k)).sort();
+    return JSON.stringify(khoa.map((k) => [k, payload[k]]));
+  }
+
   async function runPlan(payload) {
     setFormError("");
     state.busy = true;
@@ -414,6 +429,7 @@
         throw new Error(data.loi || `Lỗi máy chủ (${res.status})`);
       }
       state.sessionId = data.session_id;
+      state.chuKyDon = chuKyDon(payload);
       state.sizes = data.sizes || [];
       state.tenChiTiet = data.ten_chi_tiet || [];
       state.gocChoPhep = data.goc_cho_phep || [0, 180];
@@ -514,6 +530,7 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.loi || `Lỗi so 3 mục tiêu (${res.status})`);
+      state.lastPareto = { chuKy: chuKyDon(payload), data };
       renderPareto(data);
     } catch (err) {
       setFormError(err.message || String(err));
@@ -650,6 +667,7 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.loi || `Lỗi đa khổ cuộn (${res.status})`);
       state.multiRoll = data;
+      state.lastMultiRoll = { chuKy: chuKyDon(payload), data };
       renderMultiRoll(data);
     } catch (err) {
       setFormError(err.message || String(err));
@@ -883,6 +901,7 @@
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.loi || `Lỗi Shadow Mode (${res.status})`);
+      state.lastShadow = { sessionId: body.session_id || null, data };
       $("shadow-result").classList.remove("hidden");
       const chips = [
         ["Vải AI / Xưởng", `${fmtNum(data.vai_ai_m, 2)} / ${fmtNum(data.vai_xuong_m, 2)} m`],
@@ -1283,6 +1302,73 @@
     }
   }
 
+  // --- Báo cáo sản xuất 1-click ---
+  // Chỉ gửi kết quả thuộc đúng phiên / đúng đơn đang xem
+  function goiBaoCao() {
+    const cungDon = (kq) => (kq && kq.chuKy === state.chuKyDon ? kq.data : null);
+    const shadow = state.lastShadow;
+    return {
+      session_id: state.sessionId,
+      shadow: shadow && shadow.sessionId === state.sessionId ? shadow.data : null,
+      pareto: cungDon(state.lastPareto),
+      multi_roll: cungDon(state.lastMultiRoll),
+    };
+  }
+
+  function taiTuUrl(url, tenFile) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = tenFile;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function exportReport() {
+    if (!state.sessionId || !state.soDoList.length) return;
+    const btn = $("btn-export-report");
+    // Mở tab ngay trong cú bấm để không bị chặn popup; null nghĩa là trình duyệt đã chặn
+    let tab = null;
+    try {
+      tab = window.open("", "_blank");
+    } catch {
+      tab = null;
+    }
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    baoTrangThai("info", "Đang dựng báo cáo sản xuất...");
+    try {
+      const body = goiBaoCao();
+      const res = await fetch("/api/export-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi xuất báo cáo (${res.status})`);
+      const url = URL.createObjectURL(new Blob([data.html], { type: "text/html;charset=utf-8" }));
+      taiTuUrl(url, data.ten_file);
+      const daMoTab = Boolean(tab && !tab.closed);
+      if (daMoTab) {
+        tab.opener = null;
+        tab.location.replace(url);
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const kem = [["Shadow", body.shadow], ["Pareto", body.pareto], ["Đa cuộn", body.multi_roll]]
+        .filter(([, v]) => v)
+        .map(([ten]) => ten);
+      baoTrangThai("ok",
+        `Đã tải ${data.ten_file} (${data.so_so_do} sơ đồ${kem.length ? ", kèm " + kem.join(", ") : ""}). ` +
+        (daMoTab ? "Bản in đã mở ở tab mới." : "Trình duyệt chặn tab mới: hãy mở file vừa tải để in."));
+    } catch (err) {
+      if (tab && !tab.closed) tab.close();
+      baoTrangThai("danger", err.message || String(err));
+    } finally {
+      btn.disabled = !state.sessionId || !state.soDoList.length;
+      btn.removeAttribute("aria-busy");
+    }
+  }
+
   // --- Render tổng thể ---
   function activeSoDo() {
     return state.soDoList[state.activeIndex] || null;
@@ -1299,6 +1385,7 @@
     for (const btn of document.querySelectorAll(".export-btn")) {
       btn.disabled = !state.sessionId || !state.soDoList.length;
     }
+    $("btn-export-report").disabled = !state.sessionId || !state.soDoList.length;
     $("btn-copy-erp").disabled = !state.erp;
     $("btn-shadow-compare").disabled = !(state.sessionId || state.erp);
   }
@@ -1992,6 +2079,12 @@
       state.zoom = 1.0;
       renderSVG();
     });
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (!state.soDoList.length || state.zoom !== 1.0) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => renderSVG(), 120);
+    });
 
     // Phím mũi tên dời mảnh đang chọn (1 mm hoặc 10 mm khi giữ Shift)
     window.addEventListener("keydown", (ev) => {
@@ -2031,6 +2124,7 @@
     for (const btn of document.querySelectorAll(".export-btn")) {
       btn.addEventListener("click", () => exportMarker(btn.dataset.fmt));
     }
+    $("btn-export-report").addEventListener("click", exportReport);
 
     // Sao chép JSON ERP
     $("btn-copy-erp").addEventListener("click", async () => {
