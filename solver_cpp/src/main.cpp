@@ -54,6 +54,8 @@ struct Args {
   double khoi_mm = 1000;   // chiều dài khối nhắm tới
   int khoi_so = 3;         // số giá trị k được dựng
   int khoi_vong = 4;       // số lượt dồn cho n+1
+  bool noi = false;        // --noi 1: ghép khối kiểu mới (assemble_noi) và chọn k theo ước lượng
+  std::string luu_khoi, doc_khoi;  // ghi / đọc kho khối, để đo riêng bước ghép
   bool periodic = true;    // periodic tiles (blocks that interlock when repeated)
   bool pairs = true;       // tile stage packs nesting pairs / spoon stacks as rigid items
   bool spoon = true;       // parallel spoon-stacking for deeply concave strips (SPOON v2)
@@ -180,6 +182,9 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--khoi-c") { const char* v = next(); if (!v) return false; a.khoi_c = std::clamp(std::atof(v), 0.0, 0.6); }
     else if (s == "--khoi-mm") { const char* v = next(); if (!v) return false; a.khoi_mm = std::max(100.0, std::atof(v)); }
     else if (s == "--khoi-so") { const char* v = next(); if (!v) return false; a.khoi_so = std::clamp(std::atoi(v), 1, 5); }
+    else if (s == "--noi") { const char* v = next(); if (!v) return false; a.noi = std::atoi(v) > 0; }
+    else if (s == "--luu-khoi") { const char* v = next(); if (!v) return false; a.luu_khoi = v; }
+    else if (s == "--doc-khoi") { const char* v = next(); if (!v) return false; a.doc_khoi = v; }
     else if (s == "--khoi-vong") { const char* v = next(); if (!v) return false; a.khoi_vong = std::clamp(std::atoi(v), 0, 20); }
     else if (s == "--no-ml") a.ml = false;
     else if (s == "--no-periodic") a.periodic = false;
@@ -543,6 +548,29 @@ std::vector<Tile> two_stages(const Instance& inst, const Args& a, const Pairing&
   return best;
 }
 
+void save_tiles(const std::string& path, const std::vector<Tile>& tiles) {
+  std::ofstream f(path);
+  f.precision(17);
+  for (const Tile& t : tiles) {
+    f << t.k << ' ' << t.len << ' ' << t.periodic << ' ' << t.items.size() << '\n';
+    for (const Item& it : t.items) f << it.type << ' ' << it.pose.th << ' ' << it.pose.x << ' ' << it.pose.y << '\n';
+  }
+}
+std::vector<Tile> load_tiles(const Instance& inst, const std::string& path) {
+  std::ifstream f(path);
+  std::vector<Tile> out;
+  Tile t;
+  size_t m = 0;
+  while (f >> t.k >> t.len >> t.periodic >> m) {
+    t.items.clear();
+    Item it;
+    for (size_t i = 0; i < m && (f >> it.type >> it.pose.th >> it.pose.x >> it.pose.y); ++i)
+      if (it.type >= 0 && it.type < static_cast<int>(inst.types.size())) t.items.push_back(it);
+    out.push_back(t);
+  }
+  return out;
+}
+
 // Chiều dài tấm ngắn nhất để các khối ghép được >= muc bộ (0: không tới được trong 1,3 L). Chỉ để in log so A/B.
 double len_for(Instance inst, const std::vector<Tile>& tiles, int muc) {
   double lo = 0, hi = 1.3 * inst.L;
@@ -555,8 +583,15 @@ double len_for(Instance inst, const std::vector<Tile>& tiles, int muc) {
   return hi;
 }
 
-void log_len_for(const Instance& inst, const std::vector<Tile>& tiles, int n) {
-  for (int m = std::max(1, n - 1); m <= n + 2; ++m) std::fprintf(stderr, "dai-cho %d %.1f\n", m, len_for(inst, tiles, m));
+void log_len_for(const Instance& inst, const std::vector<Tile>& tiles, int n, bool noi = false) {
+  for (int m = std::max(1, n - 1); m <= n + 2; ++m) {
+    double len = len_for(inst, tiles, m);
+    if (noi) {
+      double l = 0;
+      if (!assemble_target(inst, tiles, m, &l, 2.0).empty() && (len <= 0 || l < len)) len = l;
+    }
+    std::fprintf(stderr, "dai-cho %d %.1f\n", m, len);
+  }
 }
 
 std::vector<Item> tile_phase(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl,
@@ -604,6 +639,66 @@ bool loosen_periodic(const Instance& inst, Tile& t) {
   return false;
 }
 
+// --noi 1: k chưa dựng nào đáng dựng cho `target` bộ? Ước lượng chiều dài theo độ đặc đo trên 200 đề (khối ngắn kém
+// hơn), chỉnh theo các khối đã đo của đề này. Trả 0 nếu các khối đã có là đủ tốt.
+int k_nen_dung(const Instance& inst, const std::vector<Tile>& best, int target, int k_max) {
+  auto do_dac = [](double mm) {  // phần trăm, trung bình theo dải chiều dài khối
+    static constexpr double x[] = {200, 300, 500, 700, 1200, 2200, 3200};
+    static constexpr double y[] = {80.0, 82.7, 84.8, 85.2, 85.3, 85.65, 85.7};
+    if (mm <= x[0]) return y[0];
+    for (int i = 1; i < 7; ++i)
+      if (mm <= x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (mm - x[i - 1]) / (x[i] - x[i - 1]);
+    return y[6];
+  };
+  const double mot = inst.set_area / inst.W;  // chiều dài một bộ ở độ đặc 100%
+  std::vector<double> co(static_cast<size_t>(k_max) + 1, 0.0), ti;
+  for (const Tile& t : best)
+    if (!t.periodic && !t.items.empty() && t.k >= 1 && t.k <= k_max) {
+      co[static_cast<size_t>(t.k)] = t.len;
+      ti.push_back(100.0 * t.k * mot / t.len / do_dac(t.len));
+    }
+  if (ti.empty()) return 0;
+  std::sort(ti.begin(), ti.end());
+  const double he = ti[ti.size() / 2];
+  std::vector<double> du(co);
+  for (int k = 1; k <= k_max; ++k)
+    if (du[static_cast<size_t>(k)] <= 0) {
+      const double l = 100.0 * k * mot / (85.0 * he);
+      const double len = 100.0 * k * mot / (do_dac(l) * he);
+      du[static_cast<size_t>(k)] = len <= std::min(inst.L, 3200.0) ? len : 0.0;
+    }
+  auto giai = [&](const std::vector<double>& len, std::vector<int>* chon) {
+    const int lim = target + k_max;
+    std::vector<double> dp(static_cast<size_t>(lim) + 1, 1e300);
+    std::vector<int> pick(static_cast<size_t>(lim) + 1, 0);
+    dp[0] = 0;
+    for (int v = 1; v <= lim; ++v)
+      for (int k = 1; k <= std::min(k_max, v); ++k)
+        if (len[static_cast<size_t>(k)] > 0 && dp[static_cast<size_t>(v - k)] + len[static_cast<size_t>(k)] < dp[static_cast<size_t>(v)]) {
+          dp[static_cast<size_t>(v)] = dp[static_cast<size_t>(v - k)] + len[static_cast<size_t>(k)];
+          pick[static_cast<size_t>(v)] = k;
+        }
+    double tot = 1e300;
+    int bv = -1;
+    for (int v = target; v <= lim; ++v)
+      if (dp[static_cast<size_t>(v)] * target / v < tot) {
+        tot = dp[static_cast<size_t>(v)] * target / v;
+        bv = v;
+      }
+    if (chon)
+      for (int v = bv; v > 0; v -= pick[static_cast<size_t>(v)]) chon->push_back(pick[static_cast<size_t>(v)]);
+    return tot;
+  };
+  std::vector<int> chon;
+  const double moi = giai(du, &chon), cu = giai(co, nullptr);
+  if (moi > 0.996 * cu) return 0;
+  int k_chon = 0;  // k chưa dựng, góp nhiều bộ nhất trong tổ hợp
+  std::vector<int> gop(static_cast<size_t>(k_max) + 1, 0);
+  for (int k : chon)
+    if (co[static_cast<size_t>(k)] <= 0 && (gop[static_cast<size_t>(k)] += k) > (k_chon ? gop[static_cast<size_t>(k_chon)] : 0)) k_chon = k;
+  return k_chon;
+}
+
 // --khoi moi: (a) dựng vài giá trị k bằng lõi so-do, mọi luồng cho một khối; (b) dồn thời gian vào khối cần cho
 // n+1 bộ (lần lượt ép tiếp và dựng lại, giữ bản ngắn nhất); (c) làm khối tuần hoàn như giai đoạn B cũ.
 std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl,
@@ -625,6 +720,14 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
   // Ít thời gian quá thì so-do không kịp dựng. Đường viền rất nhiều đỉnh thì dựng bảng NFP lâu hơn cả hạn giờ.
   size_t nhieu_dinh = 0;
   for (const PieceType& t : inst.types) nhieu_dinh = std::max(nhieu_dinh, t.search.size());
+  if (!a.doc_khoi.empty()) {  // đo riêng bước ghép: nạp kho khối đã ghi
+    const std::vector<Tile> kho = load_tiles(inst, a.doc_khoi);
+    std::vector<Item> out = a.noi ? assemble_noi(inst, kho) : assemble_tiles(inst, kho);
+    if (tiles_out) *tiles_out = kho;
+    if (a.stats) log_len_for(inst, kho, count_sets(inst, out), a.noi);
+    return out;
+  }
+  if (a.noi) dl.t -= std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::min(1.2, 0.02 * a.time)));
   if (ks.empty() || con_lai() < 12.0 || nhieu_dinh > 96) return tile_phase(inst, a, n_ub, threads, dl, t0, tiles_out);
 
   std::vector<Tile> best;
@@ -634,7 +737,7 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
     if (a.pairs) pr = make_pairs(inst, a.prep, 0.05, a.group, std::min(2.0, 0.02 * a.time), a.spoon);
     keep_shortest(best, two_stages(inst, a, pr, cu, n_ub, threads, sau(a.khoi_cu * con_lai())));
   }
-  auto so_bo = [&] { return count_sets(inst, assemble_tiles(inst, best)); };
+  auto so_bo = [&] { return count_sets(inst, a.noi ? assemble_noi(inst, best, 0.25) : assemble_tiles(inst, best)); };
   uint64_t lan = 0;
   int hong = 0;
   auto dung = [&](int k, double giay, const Tile* cu) {
@@ -680,6 +783,13 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
     const int n = so_bo();
     const double du = con_lai() - t_c;
     if (n >= n_ub || du < 3.0) break;
+    if (a.noi) {  // k chưa dựng hứa hẹn hơn các khối đang có thì dựng nó trước
+      const int k = k_nen_dung(inst, best, n + 1, k_max);
+      if (k > 0) {
+        dung(k, std::min(std::max(3.0, du / static_cast<double>(a.khoi_vong - v)), du), nullptr);
+        continue;
+      }
+    }
     // khối thẳng cần cho n+1 bộ, khối được ép ít lần nhất làm trước
     int chon = -1;
     for (int t : target_tiles(best, n + 1))
@@ -710,11 +820,12 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
     for (const Tile& t : best)
       std::fprintf(stderr, "[%6.2fs] tile k=%d%s: length %.1f, density %.4f\n", seconds_since(t0), t.k,
                    t.periodic ? " periodic" : "", t.len, t.k * inst.set_area / (inst.W * t.len));
+  if (!a.luu_khoi.empty()) save_tiles(a.luu_khoi, best);
   int copies = 0;
-  std::vector<Item> out = assemble_tiles(inst, best, &copies);
+  std::vector<Item> out = a.noi ? assemble_noi(inst, best) : assemble_tiles(inst, best, &copies);
   if (!a.quiet) std::fprintf(stderr, "[%6.2fs] assembled %d periodic cop%s\n", seconds_since(t0), copies, copies == 1 ? "y" : "ies");
   if (tiles_out) *tiles_out = best;
-  if (a.stats) log_len_for(inst, best, count_sets(inst, out));
+  if (a.stats) log_len_for(inst, best, count_sets(inst, out), a.noi);
   return out;
 }
 
@@ -741,7 +852,9 @@ void press_phase(const Instance& inst, const Args& a, const std::vector<Tile>& t
       const int target = std::max(0, sh.best_n) + 1;
       if (target > n_ub) return;
       double len = 0;
-      std::vector<Item> items = a.ep_doc.empty() ? assemble_over(inst, tiles, target, &len) : load_raw(inst, a.ep_doc);
+      std::vector<Item> items = !a.ep_doc.empty() ? load_raw(inst, a.ep_doc)
+                                : a.noi          ? assemble_target(inst, tiles, target, &len, 0.5)
+                                                 : assemble_over(inst, tiles, target, &len);
       if (items.empty()) return;
       if (!a.ep_luu.empty()) save_raw(a.ep_luu, items);
       len = 0;
@@ -874,6 +987,8 @@ int main(int argc, char** argv) {
                             : static_cast<int>(std::min(1e7, std::floor(dilated_sheet * (1.0 + 1e-9) / inst.set_kerf_area)));
   int n_ub = std::min(n_ub_area, n_ub_kerf);
   if (a.n_ub_cap >= 0 && a.n_ub_cap < n_ub) n_ub = a.n_ub_cap;
+  // Ghép kiểu mới thử từng cặp mảnh ở chỗ nối: quá nhiều mảnh thì tốn giờ (s13: 10 nghìn bộ), dùng cách cũ.
+  if (static_cast<double>(n_ub) * inst.pieces_per_set > 1500) a.noi = false;
 
   std::vector<Item> best;
   if (n_ub > 0) {

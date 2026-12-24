@@ -121,13 +121,17 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
         }
       Layout C(inst, M.strip - gain);
       C.rebuild(next, M.strip - gain);
-      if (C.n_pairs() > 0) {
+      // Đoạn chỉ có vài mảnh cuối thì "rút" được nhiều hơn mảnh bên trái cho phép: lấy chiều dài thật.
+      double xa = 0;
+      for (const Placed& q : C.geo) xa = std::max(xa, q.box.x1);
+      const double that = std::max(M.strip - gain, xa + 1e-6);
+      if (C.n_pairs() > 0 || that >= M.strip - 1e-6) {
         ++M.stale;
         continue;
       }
       M.items = std::move(next);
-      M.strip -= gain;
-      M.gain += gain;
+      M.gain += M.strip - that;
+      M.strip = that;
       ++M.wins;
       M.vet.push_back({std::chrono::duration<double>(std::chrono::steady_clock::now() - M.t0).count(), M.strip});
       for (size_t k = 0; k < id.size(); ++k)
