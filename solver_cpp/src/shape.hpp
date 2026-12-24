@@ -1,9 +1,11 @@
 // Problem instance and per-piece-type preprocessing (search outline, poles, feasible rotations).
 #pragma once
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "geom.hpp"
+#include "nfp.hpp"
 
 // Outlines may overhang the sheet/container by 1e-7 mm (the checker accepts 1e-6).
 constexpr double kEdge = -1e-7;
@@ -23,6 +25,9 @@ struct AxisTemplate {
   alignas(32) float py[kFastPoles]{};
   alignas(32) float pr[kFastPoles]{};
   Box box{};
+  std::shared_ptr<const NfpTable> nfp;  // vùng va chạm tính sẵn với các khuôn cùng bảng (không có: thử trực tiếp)
+  int nfp_id = -1;
+  double hull = 0;  // diện tích bao lồi (attach_nfp điền)
 };
 
 struct PieceType {
@@ -35,6 +40,7 @@ struct PieceType {
   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
   bool locked_tilt = false;  // true when grainline cap locked this piece to exact 0/90/180/270°
   double area = 0;      // exact area of the piece
+  int rots = 0;         // góc được phép: 0 = như cũ, 1 = chỉ 0 độ, 2 = chỉ 0/180 độ (so với tọa độ đầu vào)
   double kerf_area = 0; // proven lower bound on Minkowski dilation by g/2 = 0.5 mm
   double perim = 0;
   double size = 0;      // diameter of the local search outline (step-size scale)
@@ -46,6 +52,9 @@ struct PieceType {
   double rot_w[4] = {0.35, 0.15, 0.35, 0.15};       // sampling weights of the axis rotations
   AxisTemplate axis[4];             // pre-rotated search outline + poles + edge boxes at 0, 90, 180, 270 deg
 };
+
+// Khuôn hình (đỉnh, hộp cạnh, cực) của mảnh đã xoay với cos = c, sin = s.
+void fill_template(const PieceType& t, double c, double s, AxisTemplate& a);
 
 struct Instance {
   double L = 0, W = 0;
@@ -70,6 +79,8 @@ double axis_deviation(double phi);
 
 Instance load_instance(const std::string& path);
 void preprocess(Instance& inst, const PrepParams& pp);
+// Bỏ mọi góc không được phép theo t.rots (không làm gì khi rots = 0 hoặc hình tròn).
+void limit_rotations(PieceType& t);
 Poly simplify_outer(const Poly& ccw, double area_budget);
 // Search-only type from a ready outline (e.g. a pair or spoon stack): t.centroid and t.theta0 receive
 // the frame change local = Rot(theta0) * (p - centroid); poles and feasible rotations are computed.

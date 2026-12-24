@@ -19,6 +19,8 @@
 #include "pairs.hpp"
 #include "search.hpp"
 #include "shape.hpp"
+#include "so_do.hpp"
+#include "chia.hpp"
 #include "tiling.hpp"
 
 namespace {
@@ -125,6 +127,7 @@ void usage() {
                "usage: nest <input.json> [output.json|-] [--time SEC] [--threads N] [--seed S] [--quiet]\n"
                "  --time     wall-clock budget in seconds including output (default 100)\n"
                "  --threads  worker threads (default: min(hardware threads, 8))\n"
+               "  --nen N    joint translate+tilt compaction of tiles: 0 off (default), 1 final only, 2 interleaved\n"
                "  --free     allow continuous rotation (default: multiples of 90 degrees when they fit)\n"
                "  --tile-frac F  share of the budget for tile packing (default 0.92, 0 = off)\n"
                "  --tile-mm MM  tile length the preferred tile sizes aim at (default 800)\n"
@@ -154,6 +157,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     if (s == "--quiet") a.quiet = true;
     else if (s == "--stats") a.stats = true;
     else if (s == "--free") a.params.free_rotation = true;
+    else if (s == "--nen") { const char* v = next(); if (!v) return false; a.params.nen = std::atoi(v); }
     else if (s == "--trace") a.params.trace = true;
     else if (s == "--no-ml") a.ml = false;
     else if (s == "--no-periodic") a.periodic = false;
@@ -204,6 +208,8 @@ void wrap_items_in_period(const Instance& inst, std::vector<Item>& items, double
 // A periodic tile keeps shrinking its period; supports both direct-periodic-from-scratch and cooperative Stage B.
 void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64_t seed, Deadline dl, Tile& tile,
                  TileShared* coop = nullptr) {
+  SearchParams Pg = P;  // mảnh ghép cứng: không nén (góc bên trong khối ghép không kiểm được ở đây)
+  Pg.nen = 0;
   try {
     if (tile.items.empty() && tile.paired && pr && !pr->parts.empty()) {
       const std::vector<int> pool = pair_pool(*pr, tile.k, tile.pair_var, tile.max_stack_sz);
@@ -211,7 +217,7 @@ void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64
         // Direct periodic packing of composites (60% of wave), then expand and keep shrinking periodic (40%).
         const auto now = Clock::now();
         const Deadline dl_p{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * 0.60)};
-        Searcher Sp(pr->inst, P, seed, dl_p);
+        Searcher Sp(pr->inst, Pg, seed, dl_p);
         Layout LP(pr->inst, inst.L);
         Sp.minimize_periodic_pool(LP, pool);
         std::vector<Item> exp = expand_pairs(*pr, LP.items);
@@ -236,7 +242,7 @@ void tile_worker(const Instance& inst, const Pairing* pr, SearchParams P, uint64
       // Pack composites / spoon stacks (75% of Stage A budget), then expand and polish singles (25%).
       const auto now = Clock::now();
       const Deadline dl_pair{now + std::chrono::duration_cast<Clock::duration>((dl.t - now) * 0.75)};
-      Searcher S(pr->inst, P, seed, dl_pair);
+      Searcher S(pr->inst, Pg, seed, dl_pair);
       Layout L(pr->inst, inst.L);
       S.minimize_pool(L, pool);
       std::vector<Item> expanded = expand_pairs(*pr, L.items);
@@ -588,6 +594,8 @@ void worker(const Instance& inst, SearchParams P, uint64_t seed, Deadline dl, in
 }  // namespace
 
 int main(int argc, char** argv) {
+  if (argc > 1 && std::strcmp(argv[1], "so-do") == 0) return so_do_main(argc - 1, argv + 1);
+  if (argc > 1 && std::strcmp(argv[1], "chia") == 0) return chia_main(argc - 1, argv + 1);
   const auto t0 = Clock::now();
   Args a;
   if (!parse_args(argc, argv, a)) {
@@ -601,6 +609,7 @@ int main(int argc, char** argv) {
     pp.max_tilt_deg = a.max_tilt_deg;
     pp.strict_tilt = a.strict_tilt;
     pp.clamp_tilt_deg = a.strict_tilt ? 0.0 : 2.0 * a.max_tilt_deg;
+    a.params.nen_cap_deg = a.max_tilt_deg;
     preprocess(inst, pp);
     // Both models were trained on features of the default preprocessing; rot_w survives a re-run.
     if (a.ml) apply_rotation_prior(inst);

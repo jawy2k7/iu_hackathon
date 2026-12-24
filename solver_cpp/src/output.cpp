@@ -10,32 +10,6 @@
 
 #include "json.hpp"
 
-namespace {
-
-constexpr double kVerifyGap = 1.0 + 1.01e-4;  // matches Python SAFE_GAP = 1.0001 mm (100x checker tolerance)
-constexpr double kVerifyEdge = 5e-7;  // search outlines may overhang by 1e-7; checker allows 1e-6
-
-struct Assigned {
-  Placement pl;
-  int item;
-};
-
-std::vector<Assigned> assign_sets(const Instance& inst, const std::vector<Item>& items, int* n_sets) {
-  std::vector<std::vector<int>> by_type(inst.types.size());
-  for (size_t i = 0; i < items.size(); ++i) by_type[items[i].type].push_back(static_cast<int>(i));
-  int n = inst.types.empty() ? 0 : std::numeric_limits<int>::max();
-  for (size_t t = 0; t < inst.types.size(); ++t)
-    n = std::min(n, static_cast<int>(by_type[t].size()) / inst.types[t].qty);
-  std::vector<Assigned> out;
-  for (size_t t = 0; t < inst.types.size(); ++t)
-    for (int k = 0; k < n * inst.types[t].qty; ++k) {
-      const int i = by_type[t][k];
-      out.push_back({{k / inst.types[t].qty + 1, static_cast<int>(t), items[i].pose}, i});
-    }
-  *n_sets = n;
-  return out;
-}
-
 // World-frame original piece (exact input vertices, or the true circle).
 void world_original(const PieceType& t, const Pose& p, Placed& g) {
   g.tmpl = nullptr;
@@ -63,6 +37,38 @@ void world_original(const PieceType& t, const Pose& p, Placed& g) {
   }
   g.poles.clear();
   g.box = bounds(g.pts);
+}
+
+void append_num(std::string& s, double v) {
+  char buf[48];
+  std::snprintf(buf, sizeof buf, "%.10f", v);
+  s += buf;
+}
+
+namespace {
+
+constexpr double kVerifyGap = 1.0 + 1.01e-4;  // matches Python SAFE_GAP = 1.0001 mm (100x checker tolerance)
+constexpr double kVerifyEdge = 5e-7;  // search outlines may overhang by 1e-7; checker allows 1e-6
+
+struct Assigned {
+  Placement pl;
+  int item;
+};
+
+std::vector<Assigned> assign_sets(const Instance& inst, const std::vector<Item>& items, int* n_sets) {
+  std::vector<std::vector<int>> by_type(inst.types.size());
+  for (size_t i = 0; i < items.size(); ++i) by_type[items[i].type].push_back(static_cast<int>(i));
+  int n = inst.types.empty() ? 0 : std::numeric_limits<int>::max();
+  for (size_t t = 0; t < inst.types.size(); ++t)
+    n = std::min(n, static_cast<int>(by_type[t].size()) / inst.types[t].qty);
+  std::vector<Assigned> out;
+  for (size_t t = 0; t < inst.types.size(); ++t)
+    for (int k = 0; k < n * inst.types[t].qty; ++k) {
+      const int i = by_type[t][k];
+      out.push_back({{k / inst.types[t].qty + 1, static_cast<int>(t), items[i].pose}, i});
+    }
+  *n_sets = n;
+  return out;
 }
 
 // Returns indices (into `as`) of placements that must be dropped.
@@ -98,13 +104,13 @@ std::vector<int> violations(const Instance& inst, const std::vector<Assigned>& a
   return bad;
 }
 
-void append_num(std::string& s, double v) {
-  char buf[48];
-  std::snprintf(buf, sizeof buf, "%.10f", v);
-  s += buf;
-}
-
 }  // namespace
+
+bool layout_ok(const Instance& inst, const std::vector<Item>& items) {
+  std::vector<Assigned> as;
+  for (size_t i = 0; i < items.size(); ++i) as.push_back({{0, items[i].type, items[i].pose}, static_cast<int>(i)});
+  return violations(inst, as).empty();
+}
 
 std::vector<Placement> finalize(const Instance& inst, std::vector<Item> items, int* n_sets) {
   while (true) {

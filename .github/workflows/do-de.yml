@@ -1,0 +1,48 @@
+# Đo lõi mới trên đề gốc cuộc thi bằng 20 máy song song. Chỉ chạy khi sửa file này trên nhánh cai-tien-main, không dùng secret nào.
+name: Do de thi
+
+on:
+  push:
+    branches: [cai-tien-main]
+    paths: [.github/workflows/do-de.yml]
+
+permissions:
+  contents: read
+
+env:
+  LENH: scripts/do_khoi.py --tap huan_luyen --moi-buoc 3 --giay 12
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: 47856558c59bb05acc4e49921b90d1e6859a8fc3   # main, bản đang so
+          path: goc
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Dựng lõi, cài thư viện, tải đề
+        run: |
+          sh solver_cpp/build.sh
+          PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
+          (cd goc && sh solver_cpp/build.sh)
+          uv sync
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          mkdir -p "$RUNNER_TEMP/ra"
+      - name: Đo
+        run: .venv/bin/python $LENH "$RUNNER_TEMP/bt/train" --manh ${{ matrix.manh }}/20 --ra "$RUNNER_TEMP/ra/kq.csv"
+      - name: Ghi bảng số vào phần chú thích của lần chạy
+        if: always()
+        run: |
+          echo "::notice title=kq-${{ matrix.manh }}::$(tr -d '%\r' < "$RUNNER_TEMP/ra/kq.csv" | sed -z 's/\n/%0A/g')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ra-${{ matrix.manh }}
+          path: ${{ runner.temp }}/ra

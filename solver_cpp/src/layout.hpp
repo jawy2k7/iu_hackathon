@@ -1,15 +1,17 @@
 // Placed items, exact collision tests with the 1 mm kerf, overlap proxy, spatial grid and the
 // incremental collision graph used by the local search.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <utility>
 #include <vector>
 
 #include "shape.hpp"
 
 constexpr double kGap = 1.0 + 1.5e-4;  // kerf used during search (safely above SAFE_GAP = 1.0001 and 150x checker tol)
-constexpr size_t kFlatScanLimit = 256;
+constexpr size_t kFlatScanLimit = 600;  // nhiều mảnh hơn thì tra lưới ô
 
 struct Pose {
   double th = 0, x = 0, y = 0;  // world = Rot(th) * local + (x, y)
@@ -27,6 +29,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
   double r = 0.0;
   bool circle = false;
   bool poles_inside = false;
+  std::shared_ptr<const AxisTemplate> own;  // giữ sống *tmpl khi khuôn là của một góc nghiêng (pin_template)
   // Fallback storage used ONLY when tmpl == nullptr (non-90° free rotation or world_original):
   Poly pts;
   std::vector<Box> edge_boxes;
@@ -34,7 +37,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
 
   Placed() = default;
   Placed(const Placed& o)
-      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside) {
+      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside), own(o.own) {
     if (!tmpl) {
       pts = o.pts;
       edge_boxes = o.edge_boxes;
@@ -50,6 +53,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
     r = o.r;
     circle = o.circle;
     poles_inside = o.poles_inside;
+    own = o.own;
     if (!tmpl) {
       pts = o.pts;
       edge_boxes = o.edge_boxes;
@@ -58,7 +62,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
     return *this;
   }
   Placed(Placed&& o) noexcept
-      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside) {
+      : box(o.box), tmpl(o.tmpl), ox(o.ox), oy(o.oy), r(o.r), circle(o.circle), poles_inside(o.poles_inside), own(std::move(o.own)) {
     if (!tmpl) {
       pts = std::move(o.pts);
       edge_boxes = std::move(o.edge_boxes);
@@ -74,6 +78,7 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
     r = o.r;
     circle = o.circle;
     poles_inside = o.poles_inside;
+    own = std::move(o.own);
     if (!tmpl) {
       pts = std::move(o.pts);
       edge_boxes = std::move(o.edge_boxes);
@@ -86,13 +91,22 @@ struct Placed {  // world-frame geometry of one item; hot fields fit in the firs
 Poly placed_pts(const Placed& g);
 
 void transform_shape(const PieceType& t, const Pose& p, Placed& out);
+// Như transform_shape, nhưng góc nghiêng cũng được dựng thành khuôn dùng chung: dời/so va chạm nhanh như góc trục.
+void pin_template(const PieceType& t, const Pose& p, Placed& out);
 void transform_axis(const PieceType& t, int rot, double dx, double dy, Placed& out);
 void translate(Placed& g, double dx, double dy);
 void translated(const Placed& src, double dx, double dy, Placed& out);  // out = src moved by (dx, dy)
 bool conflict(const Placed& a, const Placed& b, double g);  // true if distance < g
 // Stops early (with a value above `limit`) once the sum exceeds limit: every term is positive.
+void overlap_proxy_row(const AxisTemplate& a, const AxisTemplate& b, double g, double tx, double ty, double step, int n, float* out);
 double overlap_proxy(const Placed& a, const Placed& b, double g,
                      double limit = std::numeric_limits<double>::infinity());
+
+// Độ chồng của một cặp: 0 nếu cách nhau ít nhất g = kGap, ngược lại > 0. Cặp có NFP thì tra một lần được cả hai.
+// root: phạt bằng sqrt(độ chồng * pair_size) như sparrow, thay cho độ chồng.
+constexpr double kNoLimit = std::numeric_limits<double>::infinity();
+double pair_cost(const Placed& a, const Placed& b, double limit = kNoLimit, bool root = false);
+double pair_size(const Placed& a, const Placed& b);  // trung bình nhân diện tích bao lồi, đơn vị 100 cm2
 
 class Grid {
  public:
@@ -127,6 +141,7 @@ class Layout {
   // Periodic along x: an item's left edge stays in [0, strip) and it also collides with every
   // other item shifted by +-strip, so copies of the layout laid every `strip` mm never overlap.
   bool periodic = false;
+  bool pin_tilt = false;  // dựng khuôn cho cả góc nghiêng (bật cùng --nen)
   std::vector<Item> items;
   std::vector<Placed> geo;
 
@@ -134,6 +149,9 @@ class Layout {
   int add(int type, const Pose& p, const Placed& g);
   void set_pose(int i, const Pose& p, const Placed& g);
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
+  // Các vị trí ít chồng nhất khi trượt mảnh i (khuôn tm) dọc trục `axis` trong [lo, hi], trục kia giữ ở `at`.
+  // Ước lượng bằng lát cắt NFP; trả về số vị trí (tối đa k), tốt nhất đứng đầu.
+  int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first = false) const;
   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }
@@ -141,6 +159,9 @@ class Layout {
   const std::vector<std::pair<int, double>>& coll_neighbors(int i) const { return coll_[i]; }
   int n_pairs() const { return npairs_; }
   double total_overlap() const { return npairs_ ? total_ov_ : 0.0; }
+  bool rooted() const { return root_; }
+  // Cận trên của giá phạt khi mảnh i chỉ chồng một mảnh cỡ nó, sâu `depth` mm, với trọng số lớn nhất đang có của nó.
+  double shallow_cost(int i, double depth) const;
   double max_x() const;
   double pair_weight(int i, int j) const { return weight(i, j); }
 
@@ -151,7 +172,17 @@ class Layout {
   const Instance* inst_;
   Grid grid_;
   bool use_grid_ = false;
-  std::vector<float> bx0_, by0_, bx1_, by1_;  // flat AABB arrays for fast L1-cache scan when N <= kFlatScanLimit
+  // Cho phép tra NFP theo lô: chỉ số khuôn (-1: thử trực tiếp) và độ dời của từng mảnh, để liền nhau.
+  const NfpTable* tab_ = nullptr;
+  bool root_ = false;  // hàm phạt kiểu căn bậc hai (NfpTable::root)
+  std::vector<int> nid_;
+  std::vector<double> ox_, oy_;
+  // Hộp bao xếp phẳng để quét thẳng khi N <= kFlatScanLimit; đệm cho tròn 8 bằng hộp rỗng không chạm gì.
+  std::vector<float> bx0_, by0_, bx1_, by1_;
+  void pad_boxes(size_t n);
+  // Gọi f(j) với mọi mảnh j < n có hộp bao (thêm khe) chạm hộp b; f trả về true để dừng.
+  template <class F>
+  bool scan_boxes(const Box& b, int n, F&& f) const;
   std::vector<std::vector<std::pair<int, double>>> coll_;
   double total_ov_ = 0;
   int npairs_ = 0;
@@ -163,9 +194,26 @@ class Layout {
   mutable Placed img_;    // periodic image of a candidate
   double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
 
+  struct Near {
+    int j;
+    const Nfp* f;
+    double s, cut, move;
+  };
+  mutable std::vector<Near> near_;                 // bộ nhớ tạm của line_minima
+  mutable std::vector<std::array<double, 2>> bin_;  // tổng hệ số (dốc, chặn) của các đoạn thẳng bắt đầu trong ô
+  mutable std::vector<double> cand_x_;
   void invalidate_row_w() const;
   void prepare_row_w(int i) const;
-  void set_box(int i, const Box& b);
+  void set_box(int i, const Placed& g);
+  struct Hit {  // một mảnh có hộp bao chạm ứng viên, và ô NFP phải đọc
+    int j;
+    float u, v;
+    const Nfp* nfp;  // nullptr: thử trực tiếp
+    const Nfp::Cell* cell;
+  };
+  template <class F>
+  bool hits(int i, const Placed& c, F&& f) const;
+  double hit_cost(const Placed& c, const Hit& h, double limit) const;
   void enable_grid();
 
   // Calls f(c) and, when periodic, f on the images of c at -strip / +strip that can touch an item.
