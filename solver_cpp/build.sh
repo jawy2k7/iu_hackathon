@@ -15,7 +15,7 @@ if [ "$NATIVE" = "1" ]; then
 fi
 PROXY_OBJ="$(dirname "$OUT_BIN")/proxy.o"
 $CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o "$PROXY_OBJ"
-SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/win_qos.cpp src/main.cpp"
+SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/chia.cpp src/win_qos.cpp src/main.cpp"
 if [ "$PGO" = "1" ]; then
   # PGO=1 (chỉ g++, mất khoảng 1,5 phút): chạy thử vài bài rồi biên dịch lại theo các đoạn mã chạy nhiều.
   # Đo cùng NATIVE=1, 8 luồng, 30 s, so-do moi_bo: +0,22 +- 0,07 điểm độ phủ (48 đơn).

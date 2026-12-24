@@ -39,7 +39,10 @@ DO2 = [(f, (DO + KIEM)[i % 16][1]) for i, f in enumerate(sorted(random.Random(24
 # 24 đơn xác nhận mới (24/12), chưa từng chạy trước khi chọn bản: hạt cố định, loại mọi đề ở các tập trên.
 _dung |= {f for f, _ in DO2}
 MOI2 = [(f, (DO + KIEM)[i % 16][1]) for i, f in enumerate(sorted(random.Random(3112).sample([f for f in range(1000) if f not in _dung], 24)))]
-TAP = {"moi2": MOI2, "do": DO, "kiem": KIEM, "moi": MOI, "do2": DO2, "xac_nhan": KIEM + MOI, "do3": DO2[16:] + DO}
+# 24 đơn xác nhận thứ ba, chọn trước khi đo --hang-nhin (24/12).
+_dung |= {f for f, _ in MOI2}
+MOI3 = [(f, (DO + KIEM)[i % 16][1]) for i, f in enumerate(sorted(random.Random(2512).sample([f for f in range(1000) if f not in _dung], 24)))]
+TAP = {"moi2": MOI2, "moi3": MOI3, "do": DO, "kiem": KIEM, "moi": MOI, "do2": DO2, "xac_nhan": KIEM + MOI, "do3": DO2[16:] + DO}
 
 out = Path(a.out)
 logd = out.with_suffix("")

@@ -11,7 +11,13 @@ OR-Tools (Apache-2.0) là tùy chọn: thiếu nó thì `co_san()` trả False v
 """
 from __future__ import annotations
 
+import json
 import math
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from ke_hoach.chon import KeHoach, chia_lop
@@ -205,6 +211,35 @@ class BoChon:
         kh = sorted(gop.items(), key=lambda x: (-x[1], x[0]))
         so = self.so_lan(kh)
         return kh if so is not None and so <= K else None
+
+    def chon_chia(self, nest: str, mh: MoHinhDai, that: Mapping[Vec, float], cam: set[Vec], giay: float, K: int | None = None,
+                  lac_quan: float = 0.0, gia_cat: float | None = None) -> KeHoach | None:
+        """Như `chon` nhưng tìm theo véc-tơ số lớp bằng `nest chia`: lõi trả vài kế hoạch, ở đây tính tiền lại và chọn."""
+        K = min(K or self.cd["max_lan_cat"], self.cd["max_lan_cat"])
+        gia = self.gia_cat if gia_cat is None else gia_cat
+        vao = {"Q": self.Q, "tren": self.tren, "a": mh.a * (1 - lac_quan), "b": [x * (1 - lac_quan) for x in mh.b],
+               "e": self.e, "D": self.D, "gia_cat": gia, "max_lan_cat": K, "cam": [list(v) for v in cam],
+               "that": [[list(v), d] for v, d in that.items()],
+               **{k: self.cd[k] for k in ("max_lop", "min_lop", "lop_chan", "max_bo")}}
+        try:
+            with tempfile.TemporaryDirectory(prefix="chia_") as tam:
+                f_vao, f_ra = Path(tam) / "vao.json", Path(tam) / "ra.json"
+                f_vao.write_text(json.dumps(vao), encoding="utf-8")
+                subprocess.run([nest, "chia", str(f_vao), str(f_ra), "--time", f"{giay:.2f}", "--threads",
+                                str(self.luong or os.cpu_count() or 2)], check=True, capture_output=True, timeout=giay + 30)
+                ds = json.loads(f_ra.read_text(encoding="utf-8"))["ke_hoach"]
+        except (OSError, subprocess.SubprocessError, ValueError) as e:  # lõi hỏng thì còn CP-SAT hoặc kế hoạch cũ
+            print(f"nest chia hỏng: {e}", file=sys.stderr, flush=True)
+            return None
+        dai = lambda v: that[v] if v in that else mh(v) * (1 - lac_quan)  # noqa: E731
+        ra: list[tuple[float, KeHoach]] = []
+        for x in ds:
+            kh = [(tuple(v), p) for v, p in x]
+            cat = [sum(v[s] * p for v, p in kh) for s in range(self.S)]
+            so = self.so_lan(kh)
+            if so is not None and so <= K and all(q <= c <= t for q, c, t in zip(self.Q, cat, self.tren)):
+                ra.append((sum(p * (dai(v) + self.e) for v, p in kh) + gia * so, kh))
+        return min(ra, key=lambda x: x[0])[1] if ra else None
 
     def chon_cot(self, cot: Mapping[Vec, float], giay: float, K: int | None = None,
                  goi_y: KeHoach | None = None) -> KeHoach | None:

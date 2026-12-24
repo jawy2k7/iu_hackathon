@@ -225,6 +225,47 @@ class TronCo(unittest.TestCase):
         self.assertNotIn((1, 1, 2), dict(self.chon([30, 30, 60], that={(1, 1, 2): 4900.0})))
 
 
+@unittest.skipUnless(tim_hoac_build_cpp(), "cần lõi C++")
+class ChiaLop(unittest.TestCase):
+    """`nest chia`: chia đơn theo véc-tơ số lớp, không cần OR-Tools."""
+
+    def chia(self, Q, b, giay=0.5, that=None, cam=(), gia=8333.3, **them):
+        cd = {**D.MAC_DINH, "dai_ban_mm": 5040, "dau_ban_mm": 40, "max_lop": 30, "max_bo": 6, "max_lan_cat": 36, **them}
+        tren = [tran_cat(q, cd) for q in Q]
+        bo = tron_co.BoChon(Q, tren, cd, gia, 2)
+        mh = tron_co.MoHinhDai.__new__(tron_co.MoHinhDai)
+        mh.a, mh.b = 200.0, b
+        kh = bo.chon_chia(tim_hoac_build_cpp(), mh, that or {}, set(cam), giay)
+        if kh:
+            for s, (q, t) in enumerate(zip(Q, tren)):
+                self.assertTrue(q <= sum(v[s] * p for v, p in kh) <= t, (kh, Q))
+            self.assertLessEqual(bo.so_lan(kh), cd["max_lan_cat"])  # so_lan khác None: đúng luật lớp
+            self.assertTrue(all(sum(v) <= cd["max_bo"] and v not in cam and (that or {}).get(v, mh(v)) <= bo.D * 1.005
+                                for v, _ in kh), kh)
+            self.assertLessEqual(len(kh), 9)
+        return kh
+
+    def test_dung_so_va_moi_gioi_han(self):
+        b = [700.0] * 3
+        self.assertEqual(self.chia([30, 30, 60], b), [((1, 1, 2), 30)])
+        self.chia([37, 83, 61], b, min_lop=5)
+        self.chia([37, 83, 61], b, lop_chan=True)
+        self.chia([37, 83, 61], b, cat_du=3)
+        self.chia([900, 700, 400], b, max_lan_cat=20)
+        self.assertIsNone(self.chia([900, 700, 400], b, 0.2, max_lan_cat=2))
+        self.assertNotIn((1, 1, 2), dict(self.chia([30, 30, 60], b, cam=[(1, 1, 2)])))
+        self.assertNotIn((1, 1, 2), dict(self.chia([30, 30, 60], b, that={(1, 1, 2): 4900.0})))
+
+    def test_cc_000120(self):
+        """Số lượng và diện tích của đơn train cc_000120: phải ra 2 lần cắt trong 1 giây."""
+        Q = [240, 380, 475, 630, 590, 590, 555, 335, 225, 110, 60, 30]
+        A = [41971, 43382, 44813, 46264, 47735, 49227, 50739, 52271, 53824, 55397, 56990, 58603]
+        t0 = time.monotonic()
+        kh = self.chia(Q, [a / 1400 / 0.84 for a in A], 0.8, dai_ban_mm=8000, max_lop=80, max_bo=60)
+        self.assertLess(time.monotonic() - t0, 2.0)
+        self.assertEqual(sum(-(-p // 80) for _, p in kh), 2)
+
+
 class DocDon(unittest.TestCase):
     """Đơn sai phải bị chặn với câu dễ hiểu."""
 
