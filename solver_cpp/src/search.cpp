@@ -373,11 +373,14 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
   const PieceType& t = inst_.types[L.items[i].type];
   const bool use_rot = !t.circle && P_.free_rotation;
   const int ndims = use_rot ? 3 : 2;
-  double step[3] = {0.05 * t.size, 0.05 * t.size, use_rot ? 0.02 : 0.0};
+  double step[3] = {P_.refine_init * t.size, P_.refine_init * t.size, use_rot ? 0.02 : 0.0};
   const double min_step[3] = {P_.refine_min, P_.refine_min, 2e-4};
   const int max_it = use_rot ? 120 : 80;
+  // Còn chồng sâu hơn vài mm thì bước nhỏ không đưa về 0 được, và mảnh này sẽ còn được dời lại: dừng ở bước refine_coarse.
+  const double deep = P_.refine_coarse > 0 && !use_rot && L.rooted() ? L.shallow_cost(i, 2.0 * P_.refine_coarse) : kInf;
   for (int it = 0; it < max_it && cost > 0; ++it) {
     const int d = it % ndims;
+    if (cost > deep && step[0] < P_.refine_coarse && step[1] < P_.refine_coarse) break;
     if (step[0] < min_step[0] && step[1] < min_step[1] && (!use_rot || step[2] < min_step[2])) break;
     if (step[d] < min_step[d]) continue;
     ++st_.evals;
@@ -399,7 +402,7 @@ void Searcher::refine(Layout& L, int i, Pose& p, Placed& g, double& cost) {
         break;
       }
     }
-    step[d] *= improved ? 1.5 : 0.5;
+    step[d] *= improved ? P_.refine_grow : P_.refine_cut;
   }
 }
 

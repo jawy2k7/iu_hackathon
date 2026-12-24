@@ -748,6 +748,13 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     P.shrink_min = env("GLS_SHM", P.shrink_min);
     P.max_fails = static_cast<int>(env("GLS_FAILS", P.max_fails));
     P.w_low = env("GLS_WL", P.w_low);
+    P.refine_coarse = env("GLS_RC", P.refine_coarse);
+    P.refine_min = env("GLS_RM", P.refine_min);
+    P.refine_init = env("GLS_RI", P.refine_init);
+    P.refine_cut = env("GLS_RK", P.refine_cut);
+    P.refine_grow = env("GLS_RG", P.refine_grow);
+    P.disrupt_every = static_cast<int>(env("GLS_DE", P.disrupt_every));
+    P.nen_wait = static_cast<int>(env("GLS_NW", P.nen_wait));
     P.w_high = env("GLS_WH", P.w_high);
     P.w_decay = env("GLS_WD", P.w_decay);
     P.trace = env("GLS_TRACE", 0) > 0;

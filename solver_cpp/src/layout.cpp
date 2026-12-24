@@ -557,6 +557,13 @@ void Layout::set_pose(int i, const Pose& p, const Placed& g) {
   link(i);
 }
 
+double Layout::shallow_cost(int i, double depth) const {
+  double w = 1.0;
+  if (static_cast<size_t>(i) < w_adj_.size())
+    for (const auto& e : w_adj_[i]) w = std::max(w, static_cast<double>(e.second));
+  return w * std::sqrt(depth * pair_size(geo[i], geo[i]));
+}
+
 double Layout::current_cost(int i) const {
   if (coll_[i].empty()) return 0.0;
   prepare_row_w(i);

@@ -158,6 +158,9 @@ class Layout {
   const std::vector<std::pair<int, double>>& coll_neighbors(int i) const { return coll_[i]; }
   int n_pairs() const { return npairs_; }
   double total_overlap() const { return npairs_ ? total_ov_ : 0.0; }
+  bool rooted() const { return root_; }
+  // Cận trên của giá phạt khi mảnh i chỉ chồng một mảnh cỡ nó, sâu `depth` mm, với trọng số lớn nhất đang có của nó.
+  double shallow_cost(int i, double depth) const;
   double max_x() const;
   double pair_weight(int i, int j) const { return weight(i, j); }
 

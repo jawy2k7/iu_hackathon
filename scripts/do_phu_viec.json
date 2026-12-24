@@ -1,72 +1,166 @@
 [
  {
-  "ten": "d_mc",
+  "ten": "g_mc",
   "tap": "train",
   "ho": "co_cau",
-  "giay": 60,
-  "tu": 6,
+  "luong": 1,
+  "song_song": 4,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 0,
   "buoc": 12,
   "che_do": "mot_chieu",
+  "giay": 15,
   "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "v0": "solver_cpp/bin/nest --hang 1",
-   "v1": "solver_cpp/bin/nest --hang 1 --build 0.5 --hang-phan 0.5",
-   "v2": "solver_cpp/bin/nest --hang 1 --build 0.4 --hang-phan 0.3",
-   "v3": "solver_cpp/bin/nest --hang 1 --build 0.4 --hang-phan 0.3 --win 0.7"
+   "g0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "rc05": "GLS_RC=0.5 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "rc1": "GLS_RC=1 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "rc2": "GLS_RC=2 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "rm2": "GLS_RM=0.2 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "ri10": "GLS_RI=0.1 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "ri02": "GLS_RI=0.025 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "rk35": "GLS_RK=0.35 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "ni50": "GLS_NI=50 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "ni200": "GLS_NI=200 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "st2": "GLS_STRIKES=2 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "st5": "GLS_STRIKES=5 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "po5": "GLS_POOL=5 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "po60": "GLS_POOL=60 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "l2": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan 2",
+   "l4": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan 4",
+   "l6": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan 6",
+   "t1": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan-top 1",
+   "t3": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan-top 3",
+   "near10": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan-near 10",
+   "s05": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --step 0.5",
+   "s2": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --step 2",
+   "s4": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --step 4",
+   "wh15": "GLS_WH=1.5 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "wh3": "GLS_WH=3 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "wl1": "GLS_WL=1.05 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "wd90": "GLS_WD=0.9 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "wd98": "GLS_WD=0.98 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "de1": "GLS_DE=1 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "n0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --nen 0",
+   "n1": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --nen 1",
+   "nw15": "GLS_NW=15 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0",
+   "md": "solver_cpp/bin/nest",
+   "b2": "solver_cpp/bin/nest --build 0.2",
+   "h1": "solver_cpp/bin/nest --hang 1",
+   "h1s": "solver_cpp/bin/nest --hang 1 --build 0.25 --win 0",
+   "h1t": "solver_cpp/bin/nest --hang 1 --build 0.25 --hang-phan 0.3 --win 0",
+   "h1u": "solver_cpp/bin/nest --hang 1 --build 0.25 --hang-phan 0.3 --win 0.5"
   }
  },
  {
-  "ten": "d_td",
+  "ten": "g_td",
   "tap": "train",
   "ho": "co_cau",
-  "giay": 60,
-  "tu": 6,
+  "luong": 1,
+  "song_song": 4,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 0,
   "buoc": 12,
   "che_do": "tu_do",
+  "giay": 30,
   "cau_hinh": {
-   "f0": "solver_cpp/bin/nest",
-   "f1": "solver_cpp/bin/nest --hang 3",
-   "f2": "solver_cpp/bin/nest --hang 3 --build 0.35",
-   "f3": "solver_cpp/bin/nest --hang 3 --build 0.35 --win 0.85"
+   "g0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "rc1": "GLS_RC=1 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "ri02": "GLS_RI=0.025 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "rk35": "GLS_RK=0.35 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "ni50": "GLS_NI=50 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "ni200": "GLS_NI=200 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "po60": "GLS_POOL=60 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "l2": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan 2 --td-nfp 1",
+   "l6": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan 6 --td-nfp 1",
+   "t3": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --scan-top 3 --td-nfp 1",
+   "s2": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --step 2 --td-nfp 1",
+   "n0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --nen 0 --td-nfp 1",
+   "wh3": "GLS_WH=3 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "wd98": "GLS_WD=0.98 solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1",
+   "md": "solver_cpp/bin/nest --td-nfp 1",
+   "b2": "solver_cpp/bin/nest --td-nfp 1 --build 0.2",
+   "h1": "solver_cpp/bin/nest --td-nfp 1 --hang 1",
+   "h1t": "solver_cpp/bin/nest --td-nfp 1 --hang 1 --build 0.25 --hang-phan 0.3",
+   "w0": "solver_cpp/bin/nest --td-nfp 1 --build 0.2 --win 0",
+   "w9": "solver_cpp/bin/nest --td-nfp 1 --build 0.2 --win 0.9"
   }
  },
  {
-  "ten": "d_mb",
+  "ten": "g_mc7",
   "tap": "train",
   "ho": "co_cau",
-  "giay": 60,
-  "tu": 6,
+  "luong": 1,
+  "song_song": 4,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 0,
   "buoc": 12,
-  "che_do": "moi_bo",
-  "cau_hinh": {
-   "m0": "solver_cpp/bin/nest",
-   "m1": "solver_cpp/bin/nest --hang 1"
-  }
- },
- {
-  "ten": "d_qmc",
-  "tap": "train",
-  "ho": "btc",
-  "giay": 60,
-  "tu": 1,
-  "buoc": 3,
   "che_do": "mot_chieu",
+  "giay": 7,
   "cau_hinh": {
-   "truoc": "truoc/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "g0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0"
   }
  },
  {
-  "ten": "d_qtd",
+  "ten": "g_mc30",
   "tap": "train",
-  "ho": "btc",
-  "giay": 60,
-  "tu": 1,
-  "buoc": 3,
-  "che_do": "tu_do",
+  "ho": "co_cau",
+  "luong": 1,
+  "song_song": 4,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 0,
+  "buoc": 12,
+  "che_do": "mot_chieu",
+  "giay": 30,
   "cau_hinh": {
-   "truoc": "truoc/solver_cpp/bin/nest",
-   "tu": "solver_cpp/bin/nest"
+   "g0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0"
+  }
+ },
+ {
+  "ten": "g_mc60",
+  "tap": "train",
+  "ho": "co_cau",
+  "luong": 1,
+  "song_song": 4,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 0,
+  "buoc": 12,
+  "che_do": "mot_chieu",
+  "giay": 60,
+  "cau_hinh": {
+   "g0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0"
+  }
+ },
+ {
+  "ten": "g_td60",
+  "tap": "train",
+  "ho": "co_cau",
+  "luong": 1,
+  "song_song": 4,
+  "hat": [
+   1,
+   2
+  ],
+  "tu": 0,
+  "buoc": 12,
+  "che_do": "tu_do",
+  "giay": 60,
+  "cau_hinh": {
+   "g0": "solver_cpp/bin/nest --build 0.2 --win 0 --ghep-manh 0 --plans 0 --hang 0 --td-nfp 1"
   }
  }
 ]
