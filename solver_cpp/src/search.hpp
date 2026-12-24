@@ -137,6 +137,7 @@ class Searcher {
   bool shift_container(const Placed& src, const Layout& L, double dx, double dy, Pose& p, Placed& g);
   void place_lbf(Layout& L, int type, double& front);
   void insert_least(Layout& L, int type);
+  void insert_scan(Layout& L, int type, int lines);
   void slide(Layout& L, int self, const PieceType& t, Pose& p, Placed& g, double& obj);
   void compact(Layout& L);
   void disrupt(Layout& T);

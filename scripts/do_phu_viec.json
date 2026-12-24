@@ -1,254 +1,299 @@
 [
  {
-  "ten": "s_cc_mc3",
+  "ten": "p4_q_td",
   "tap": "train",
-  "ho": "co_cau",
-  "luong": 2,
-  "song_song": 2,
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
   "hat": [
    1,
    2
   ],
-  "tu": 3,
-  "buoc": 12,
-  "che_do": "mot_chieu",
-  "giay": 3,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_cc_td3",
-  "tap": "train",
-  "ho": "co_cau",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 3,
-  "buoc": 12,
   "che_do": "tu_do",
-  "giay": 3,
+  "giay": 4,
   "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest",
-   "cu": "cu/solver_cpp/bin/nest",
-   "k": "solver_cpp/bin/nest --td-nfp 0",
-   "n": "solver_cpp/bin/nest --td-nfp 1",
-   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
-  }
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
  },
  {
-  "ten": "s_cc_mc8",
+  "ten": "p4_q_mc",
   "tap": "train",
-  "ho": "co_cau",
-  "luong": 2,
-  "song_song": 2,
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
   "hat": [
    1,
    2
   ],
-  "tu": 3,
-  "buoc": 12,
+  "che_do": "mot_chieu",
+  "giay": 4,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p4_cc_td",
+  "tap": "train",
+  "ho": "co_cau",
+  "tu": 5,
+  "buoc": 24,
+  "hat": [
+   1,
+   2
+  ],
+  "che_do": "tu_do",
+  "giay": 4,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p4_cc_mc",
+  "tap": "train",
+  "ho": "co_cau",
+  "tu": 5,
+  "buoc": 24,
+  "hat": [
+   1,
+   2
+  ],
+  "che_do": "mot_chieu",
+  "giay": 4,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p12_q_td",
+  "tap": "train",
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
+  "hat": [
+   1,
+   2
+  ],
+  "che_do": "tu_do",
+  "giay": 12,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p12_q_mc",
+  "tap": "train",
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
+  "hat": [
+   1,
+   2
+  ],
+  "che_do": "mot_chieu",
+  "giay": 12,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p12_cc_td",
+  "tap": "train",
+  "ho": "co_cau",
+  "tu": 5,
+  "buoc": 24,
+  "hat": [
+   1,
+   2
+  ],
+  "che_do": "tu_do",
+  "giay": 12,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p12_cc_mc",
+  "tap": "train",
+  "ho": "co_cau",
+  "tu": 5,
+  "buoc": 24,
+  "hat": [
+   1,
+   2
+  ],
+  "che_do": "mot_chieu",
+  "giay": 12,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v2": "GLS_FP=0.8 GLS_FT=0.2 solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v4": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=24 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  },
+  "luong": 2,
+  "song_song": 2
+ },
+ {
+  "ten": "p40_q_td",
+  "tap": "train",
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
+  "hat": [
+   1
+  ],
+  "che_do": "tu_do",
+  "giay": 40,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "p40_q_mc",
+  "tap": "train",
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
+  "hat": [
+   1
+  ],
+  "che_do": "mot_chieu",
+  "giay": 40,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "p40_cc_td",
+  "tap": "train",
+  "ho": "co_cau",
+  "tu": 5,
+  "buoc": 24,
+  "hat": [
+   1
+  ],
+  "che_do": "tu_do",
+  "giay": 40,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "p40_cc_mc",
+  "tap": "train",
+  "ho": "co_cau",
+  "tu": 5,
+  "buoc": 24,
+  "hat": [
+   1
+  ],
+  "che_do": "mot_chieu",
+  "giay": 40,
+  "cau_hinh": {
+   "v0": "solver_cpp/bin/nest",
+   "v3": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 solver_cpp/bin/nest",
+   "v5": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest",
+   "v6": "GLS_FP=0.8 GLS_FT=0.2 GLS_IL=8 SA_MEAN=1 solver_cpp/bin/nest"
+  }
+ },
+ {
+  "ten": "h8_q_mc",
+  "tap": "train",
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
+  "hat": [
+   1,
+   2
+  ],
   "che_do": "mot_chieu",
   "giay": 8,
   "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "tu": "solver_cpp/bin/nest"
+   "a0": "solver_cpp/bin/nest --chi-hang 8",
+   "g15": "SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest --chi-hang 8",
+   "g25": "SA_ONE=0.7 SA_GOAL=0.025 solver_cpp/bin/nest --chi-hang 8",
+   "m1": "SA_MEAN=1 solver_cpp/bin/nest --chi-hang 8",
+   "m1h": "SA_MEAN=1 SA_T0=12 solver_cpp/bin/nest --chi-hang 8"
   }
  },
  {
-  "ten": "s_cc_td8",
+  "ten": "h8_q_td",
   "tap": "train",
-  "ho": "co_cau",
-  "luong": 2,
-  "song_song": 2,
+  "ho": "btc",
+  "tu": 1,
+  "buoc": 3,
   "hat": [
    1,
    2
   ],
-  "tu": 3,
-  "buoc": 12,
   "che_do": "tu_do",
   "giay": 8,
   "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest",
-   "cu": "cu/solver_cpp/bin/nest",
-   "k": "solver_cpp/bin/nest --td-nfp 0",
-   "n": "solver_cpp/bin/nest --td-nfp 1",
-   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
-  }
- },
- {
-  "ten": "s_cc_mc20",
-  "tap": "train",
-  "ho": "co_cau",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 3,
-  "buoc": 12,
-  "che_do": "mot_chieu",
-  "giay": 20,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_cc_td20",
-  "tap": "train",
-  "ho": "co_cau",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 3,
-  "buoc": 12,
-  "che_do": "tu_do",
-  "giay": 20,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest",
-   "cu": "cu/solver_cpp/bin/nest",
-   "k": "solver_cpp/bin/nest --td-nfp 0",
-   "n": "solver_cpp/bin/nest --td-nfp 1",
-   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
-  }
- },
- {
-  "ten": "s_q_mc3",
-  "tap": "train",
-  "ho": "btc",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 2,
-  "buoc": 3,
-  "che_do": "mot_chieu",
-  "giay": 3,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_q_td3",
-  "tap": "train",
-  "ho": "btc",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 2,
-  "buoc": 3,
-  "che_do": "tu_do",
-  "giay": 3,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest",
-   "cu": "cu/solver_cpp/bin/nest",
-   "k": "solver_cpp/bin/nest --td-nfp 0",
-   "n": "solver_cpp/bin/nest --td-nfp 1",
-   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
-  }
- },
- {
-  "ten": "s_q_mc8",
-  "tap": "train",
-  "ho": "btc",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 2,
-  "buoc": 3,
-  "che_do": "mot_chieu",
-  "giay": 8,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_q_td8",
-  "tap": "train",
-  "ho": "btc",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 2,
-  "buoc": 3,
-  "che_do": "tu_do",
-  "giay": 8,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest",
-   "cu": "cu/solver_cpp/bin/nest",
-   "k": "solver_cpp/bin/nest --td-nfp 0",
-   "n": "solver_cpp/bin/nest --td-nfp 1",
-   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
-  }
- },
- {
-  "ten": "s_q_mc20",
-  "tap": "train",
-  "ho": "btc",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 2,
-  "buoc": 3,
-  "che_do": "mot_chieu",
-  "giay": 20,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "cu": "cu/solver_cpp/bin/nest --hang 1 --hang-lon 0.12 --hang-phan 0.5",
-   "tu": "solver_cpp/bin/nest"
-  }
- },
- {
-  "ten": "s_q_td20",
-  "tap": "train",
-  "ho": "btc",
-  "luong": 2,
-  "song_song": 2,
-  "hat": [
-   1,
-   2
-  ],
-  "tu": 2,
-  "buoc": 3,
-  "che_do": "tu_do",
-  "giay": 20,
-  "cau_hinh": {
-   "ghep": "ghep/solver_cpp/bin/nest",
-   "cu": "cu/solver_cpp/bin/nest",
-   "k": "solver_cpp/bin/nest --td-nfp 0",
-   "n": "solver_cpp/bin/nest --td-nfp 1",
-   "n3": "solver_cpp/bin/nest --td-nfp 1 --hang 3"
+   "a0": "solver_cpp/bin/nest --chi-hang 8",
+   "g15": "SA_ONE=0.7 SA_GOAL=0.015 solver_cpp/bin/nest --chi-hang 8",
+   "g25": "SA_ONE=0.7 SA_GOAL=0.025 solver_cpp/bin/nest --chi-hang 8",
+   "m1": "SA_MEAN=1 solver_cpp/bin/nest --chi-hang 8",
+   "m1h": "SA_MEAN=1 SA_T0=12 solver_cpp/bin/nest --chi-hang 8",
+   "goc": "solver_cpp/bin/nest --goc-long 0.12 --chi-hang 8"
   }
  }
 ]

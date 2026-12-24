@@ -1004,6 +1004,40 @@ void Searcher::insert_least(Layout& L, int type) {
   L.add(type, best, best_g_);
 }
 
+// Đặt mảnh mới bằng đường quét trên bảng NFP: chỗ trống sẵn có gần đầu bản vẽ nhất (hốc giữa các mảnh lớn trước, đuôi sau);
+// không còn chỗ trống thì chỗ chồng ít nhất.
+void Searcher::insert_scan(Layout& L, int type, int lines) {
+  const PieceType& t = inst_.types[type];
+  double best_c = kInf, best_x = kInf, at[4];
+  Pose best;
+  for (int k = 0; k < lines; ++k) {
+    const double th = choose_angle(t);
+    const int rot = static_cast<int>(std::round(th * (2.0 / kPi))) & 3;
+    const AxisTemplate& tm = t.axis[rot];
+    if (t.circle || !tm.nfp) break;
+    const Box& b = tm.box;
+    const double x0 = kEdge - b.x0, x1 = L.strip - kEdge - b.x1, y0 = kEdge - b.y0, y1 = inst_.W - kEdge - b.y1;
+    if (x1 < x0 || y1 < y0) continue;
+    const double y = y0 + rng_.uni() * (y1 - y0);
+    const int got = L.line_minima(-1, tm, 0, y, x0, x1, at, 2, true);
+    for (int m = 0; m < got; ++m) {
+      ++st_.evals;
+      const double x = at[m];
+      if (best_c <= 0 && x + b.x1 >= best_x) continue;
+      transform_axis(t, rot, x, y, cand_);
+      const double c = L.eval(-1, cand_, best_c);
+      if (c < best_c || (c <= 0 && x + b.x1 < best_x)) {
+        best_c = c;
+        best_x = x + b.x1;
+        best = {rot * kPi / 2, x, y};
+        best_g_ = cand_;
+      }
+    }
+  }
+  if (best_c == kInf) return insert_least(L, type);
+  L.add(type, best, best_g_);
+}
+
 // Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
 // chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
 // thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
@@ -1021,12 +1055,25 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
   std::vector<Item> best;
   double best_strip = kInf, step = 0.015, good = 0;  // good: độ phủ cao nhất đã xếp được
   fill = std::min(fill, 0.99 * area / (len * inst_.W));
-  while (!pool.empty() && step > 0.003 && Clock::now() < start + span / 5 * 2) {
+  static const double kPart = std::getenv("GLS_FP") ? std::atof(std::getenv("GLS_FP")) : 0.4, kTry = std::getenv("GLS_FT") ? std::atof(std::getenv("GLS_FT")) : 0.0833;
+  static const bool kOld = std::getenv("GLS_FP") == nullptr;  // THU NGHIEM: cách chia thời gian cũ
+  auto share = [&](double q) { return std::chrono::duration_cast<Clock::duration>(span * q); };
+  while (!pool.empty() && step > 0.003 && Clock::now() < start + share(kPart)) {
     const double strip = std::max(len, area / (fill * inst_.W));
-    dl_.t = std::min(full.t, Clock::now() + span / 12);
     L.rebuild(base, strip);
-    for (int t : pool) insert_least(L, t);
-    if (separate(L)) {
+    const auto t1 = Clock::now();
+    if (kOld) dl_.t = std::min(full.t, t1 + share(kTry));
+    static const int kLines = std::getenv("GLS_IL") ? std::atoi(std::getenv("GLS_IL")) : 0;
+    for (int t : pool)
+      if (kLines > 0) insert_scan(L, t, kLines);
+      else insert_least(L, t);
+    const auto t2 = Clock::now();
+    if (!kOld) dl_.t = std::min(full.t, t2 + share(kTry));  // không tính lúc đặt mảnh: lần đầu còn phải dựng bảng NFP
+    const double ov0 = L.total_overlap();
+    const int np0 = L.n_pairs();
+    const bool sep = separate(L);
+    if (std::getenv("SASTAT")) std::fprintf(stderr, "   thử phủ %.4f: đặt %.2f s (%d cặp chồng, %.1f), gỡ %.2f s / %.2f -> %s\n", fill, std::chrono::duration<double>(t2 - t1).count(), np0, ov0, std::chrono::duration<double>(Clock::now() - t2).count(), std::chrono::duration<double>(dl_.t - t1).count(), sep ? "được" : "hỏng");
+    if (sep) {
       best = L.items;
       best_strip = L.strip;
       good = fill;

@@ -341,6 +341,7 @@ void prep_polygon(PieceType& t, const Instance& inst, const PrepParams& pp) {
     const double cap_deg = std::max(0.0, pp.max_tilt_deg - 0.01);
     t.theta0 = normal_angle(s, cap_deg, exact_mbr_angle(t.orig));
   }
+  if (t.base_angle < 1e20) t.theta0 = t.base_angle;
   if (t.rots) {  // khóa hướng: khung của mảnh trùng tọa độ đầu vào
     t.theta0 = 0;
     t.locked_tilt = true;
@@ -476,6 +477,54 @@ double outline_mbr_angle(const Poly& outline) {
   const Vec c = area_centroid(p);
   for (Vec& v : p) v = v - c;
   return normal_angle(p, -1.0);
+}
+
+void outline_box(const Poly& p, double th, double& w, double& h) { rotated_box_area(p, th, &w, &h); }
+
+double row_cell(const Poly& p, double th) {
+  constexpr int n = 192;
+  const double c = std::cos(th), s = std::sin(th);
+  Poly q(p.size());
+  double x0 = kInf, x1 = -kInf;
+  for (size_t k = 0; k < p.size(); ++k) {
+    q[k] = rotate(p[k], c, s);
+    x0 = std::min(x0, q[k].x);
+    x1 = std::max(x1, q[k].x);
+  }
+  const double w = x1 - x0, dx = w / n;
+  float up[2 * n], lo[2 * n];  // bao trên và âm của bao dưới, chép hai lần cho tiện dời vòng
+  std::fill(up, up + 2 * n, -1e9f);
+  std::fill(lo, lo + 2 * n, -1e9f);
+  for (size_t k = 0; k < q.size(); ++k) {
+    Vec a = q[k], b = q[k + 1 == q.size() ? 0 : k + 1];
+    if (a.x > b.x) std::swap(a, b);
+    const int i0 = std::max(0, static_cast<int>(std::ceil((a.x - x0) / dx - 0.5))), i1 = std::min(n - 1, static_cast<int>(std::floor((b.x - x0) / dx - 0.5)));
+    const double m = b.x > a.x ? (b.y - a.y) / (b.x - a.x) : 0;
+    for (int i = i0; i <= i1; ++i) {
+      const float y = static_cast<float>(a.y + m * (x0 + (i + 0.5) * dx - a.x));
+      up[i] = std::max(up[i], y);
+      lo[i] = std::max(lo[i], -y);
+    }
+  }
+  std::copy(up, up + n, up + n);
+  std::copy(lo, lo + n, lo + n);
+  double pitch = 0;
+  for (float* e : {up, lo}) {  // mặt trên áp mặt trên của mảnh ngược, mặt dưới áp mặt dưới
+    float r[n], best = 1e9f;
+    for (int i = 0; i < n; ++i) r[i] = e[n - 1 - i];
+    for (int d = 0; d < n; ++d) {
+      float h = -1e9f;
+      for (int i = 0; i < n; ++i) h = std::max(h, r[i] + e[i + d]);
+      best = std::min(best, h);
+    }
+    pitch += 0.5 * (best + 1.0);
+  }
+  for (int d = 0; d < n; ++d) {  // hoặc mọi hàng cùng chiều
+    float h = -1e9f;
+    for (int i = 0; i < n; ++i) h = std::max(h, up[i] + lo[i + d]);
+    pitch = std::min(pitch, h + 1.0);
+  }
+  return pitch * (w + 1.0);
 }
 
 void prep_outline(PieceType& t, Poly p, const Instance& inst, const PrepParams& pp, double forced_theta0,

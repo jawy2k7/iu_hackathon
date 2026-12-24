@@ -622,7 +622,7 @@ double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
   return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.nfp->cost(*h.cell, h.u, h.v);
 }
 
-int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const {
+int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first) const {
   prepare_row_w(i);
   near_.clear();
   cand_x_.clear();
@@ -693,7 +693,8 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
   k = std::min(k, 8);
   for (const double x : cand_x_) {
     const auto& b = bin_[std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1)];
-    const double val = b[0] * x + b[1];
+    double val = b[0] * x + b[1];
+    if (first && val < 1e-3) val = (x - hi) * 1e-6;  // các chỗ trống: chỗ nhỏ tọa độ nhất trước
     if (got == k && val >= best[k - 1]) continue;
     int p = got < k ? got++ : k - 1;
     for (; p > 0 && best[p - 1] > val; --p) {

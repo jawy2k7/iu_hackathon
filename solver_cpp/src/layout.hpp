@@ -151,7 +151,7 @@ class Layout {
   double eval(int i, const Placed& cand, double upper) const;  // weighted overlap with all others
   // Các vị trí ít chồng nhất khi trượt mảnh i (khuôn tm) dọc trục `axis` trong [lo, hi], trục kia giữ ở `at`.
   // Ước lượng bằng lát cắt NFP; trả về số vị trí (tối đa k), tốt nhất đứng đầu.
-  int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k) const;
+  int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first = false) const;
   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }
