@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  LENH: scripts/do_de.py --tap tat_ca
+  LENH: scripts/do_thuan.py --tap phat_trien --moi-buoc 2
   BIEN: >-
-    {"main": {"GOC": "goc"}, "moi": {}}
+    {"goc8": "8", "tu_do": ""}
 
 jobs:
   do:
