@@ -27,6 +27,9 @@ struct Pairing {
 // `inst` must be preprocessed. max_types: number of largest types paired with each other.
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain = 0.05, int max_parts = 2,
                    double budget_s = 2.0, bool spoon = true, int max_types = 8);
+// Xếp hàng: gộp các mảnh cong hoặc nẹp dài nhỏ hơn `small` (mm2) của cùng một mảnh, mọi cỡ, thành các chồng lồng khít cao chừng `high` mm.
+// left: số mảnh còn lại từng loại (trừ dần). Trả về các loại mảnh ghép mới trong pr, mỗi loại dùng đúng một lần.
+std::vector<int> add_row_stacks(const Instance& orig, Pairing& pr, std::vector<int>& left, double small, double high, const PrepParams& pp);
 // Item types for n_sets sets: largest groups first, then best gain, then single pieces.
 // variant == 0 uses deterministic greedy order; variant > 0 perturbs composite priorities.
 // max_stack_sz == 0 uses auto ((pr.has_spoon && variant >= 2) ? 6 : 1000); > 0 sets explicit cap.

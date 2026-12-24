@@ -4,6 +4,8 @@
 #include <chrono>
 #include <cmath>
 #include <limits>
+#include <map>
+#include <string>
 #include <unordered_set>
 
 #include "search.hpp"
@@ -382,14 +384,20 @@ Poly slab_envelope(const std::vector<Poly>& polys, double ux, double uy) {
     if (vu.empty() || std::fabs(vu.back().x - v) > 1e-8 || std::fabs(vu.back().y - u) > 1e-8)
       vu.push_back({v, u});
   };
-  for (const Slab& s : slabs) {
-    push_vu(s.v0, s.lo0);
-    push_vu(s.v1, s.lo1);
+  // Chỗ biên nhảy bậc (một mảnh ngắn hơn hết ở giữa chồng): dời bậc ra ngoài một chút để đầu mảnh đó nằm hẳn bên trong.
+  constexpr double kJump = 4e-6;
+  auto bend = [&](size_t r, bool low) {  // hoành độ của bậc giữa phiến r và r + 1
+    const double d = low ? slabs[r + 1].lo0 - slabs[r].lo1 : slabs[r].hi1 - slabs[r + 1].hi0;
+    return slabs[r].v1 + (d > 1e-6 ? kJump : d < -1e-6 ? -kJump : 0.0);
+  };
+  const size_t ns = slabs.size();
+  for (size_t r = 0; r < ns; ++r) {
+    push_vu(r ? bend(r - 1, true) : slabs[r].v0, slabs[r].lo0);
+    push_vu(r + 1 < ns ? bend(r, true) : slabs[r].v1, slabs[r].lo1);
   }
-  for (size_t r = slabs.size(); r-- > 0;) {
-    const Slab& s = slabs[r];
-    push_vu(s.v1, s.hi1);
-    push_vu(s.v0, s.hi0);
+  for (size_t r = ns; r-- > 0;) {
+    push_vu(r + 1 < ns ? bend(r, false) : slabs[r].v1, slabs[r].hi1);
+    push_vu(r ? bend(r - 1, false) : slabs[r].v0, slabs[r].hi0);
   }
   vu = clean_poly(vu);
   if (vu.size() < 3 || signed_area(vu) <= 0) return {};
@@ -675,6 +683,83 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
 }
 
 }  // namespace
+
+std::vector<int> add_row_stacks(const Instance& orig, Pairing& pr, std::vector<int>& left, double small, double high, const PrepParams& pp) {
+  struct Strip {
+    int type;
+    bool along_x;  // chồng theo trục x của khuôn
+    double step, dim_u, dim_v, mid;
+  };
+  std::map<std::string, std::vector<Strip>> families;  // các cỡ của cùng một mảnh
+  for (int ti = 0; ti < static_cast<int>(orig.types.size()); ++ti) {
+    const PieceType& t = orig.types[ti];
+    if (!left[ti] || t.circle || t.area >= small) continue;
+    Placed g;
+    transform_shape(t, {0, 0, 0}, g);
+    const double w = g.box.x1 - g.box.x0, h = g.box.y1 - g.box.y0;
+    const double sx = min_linear_shift(g, t, 0.0, 0.0, 0.0, 1.0, 0.0, w + kGap + 2.0);
+    const double sy = min_linear_shift(g, t, 0.0, 0.0, 0.0, 0.0, 1.0, h + kGap + 2.0);
+    const bool x = std::isfinite(sx) && (!std::isfinite(sy) || sx * h <= sy * w);
+    const double step = x ? sx : sy, dim_u = x ? w : h, dim_v = x ? h : w;
+    if (!std::isfinite(step) || step <= 0) continue;
+    const bool curved = t.area < 0.78 * w * h && step < 0.78 * dim_u && t.area > 0.75 * step * dim_v, thin = dim_v > 5.0 * dim_u;
+    if (curved || thin) families[t.id].push_back({ti, x, step, dim_u, dim_v, x ? 0.5 * (g.box.y0 + g.box.y1) : 0.5 * (g.box.x0 + g.box.x1)});
+  }
+  std::vector<int> made;
+  for (auto& [id, v] : families) {
+    std::stable_sort(v.begin(), v.end(), [](const Strip& a, const Strip& b) { return a.dim_v < b.dim_v; });
+    std::vector<const Strip*> all;
+    for (const Strip& s : v)
+      if (s.along_x == v[0].along_x) all.insert(all.end(), left[s.type], &s);
+    if (all.size() < 3) continue;
+    const Strip& m = *all[all.size() / 2];
+    const size_t want = static_cast<size_t>(std::clamp((high - m.dim_u) / m.step + 1.0, 3.0, 16.0));
+    const size_t n = std::max<size_t>(1, (all.size() + want / 2) / want);
+    for (size_t k = 0; k < n; ++k) {
+      const size_t a = all.size() * k / n, b = all.size() * (k + 1) / n;
+      if (b - a < 3) continue;
+      std::vector<int> types;
+      std::vector<Pose> poses;
+      std::vector<Placed> geos;
+      double u = 0;
+      for (size_t q = a; q < b; ++q) {
+        const Strip& s = *all[q];
+        const PieceType& t = orig.types[s.type];
+        Placed g;
+        auto at = [&](double pos) {
+          const Pose p = s.along_x ? Pose{0.0, pos, -s.mid} : Pose{0.0, -s.mid, pos};
+          transform_shape(t, p, g);
+          return p;
+        };
+        auto clear = [&](double pos) {
+          at(pos);
+          for (size_t j = geos.size(); j-- > 0;)
+            if (conflict(geos[j], g, kGap + 2e-5)) return false;
+          return true;
+        };
+        if (!geos.empty()) {
+          double lo = u, hi = u + s.dim_u + 200.0;
+          if (!clear(hi)) break;
+          for (int it = 0; it < 22; ++it) {
+            const double mid = 0.5 * (lo + hi);
+            (clear(mid) ? hi : lo) = mid;
+          }
+          u = hi;
+        }
+        const Pose p = at(u);
+        types.push_back(s.type);
+        poses.push_back(p);
+        geos.push_back(std::move(g));
+      }
+      if (types.size() != b - a) continue;
+      const int c = register_spoon_composite(pr, types, poses, geos, v[0].along_x ? 1.0 : 0.0, v[0].along_x ? 0.0 : 1.0, 1.0, pp);
+      if (c < 0) continue;
+      made.push_back(c);
+      for (int t : types) --left[t];
+    }
+  }
+  return made;
+}
 
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, int max_parts, double budget_s,
                    bool spoon, int max_types) {

@@ -38,7 +38,6 @@ struct PieceType {
   Poly orig;            // input vertices in input order (output must keep this order)
   Vec centroid;         // area centroid of the input polygon
   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
-  double base_angle = 1e30;  // góc gốc chọn sẵn (vô hạn: theo khung bao nhỏ nhất)
   bool locked_tilt = false;  // true when grainline cap locked this piece to exact 0/90/180/270°
   double area = 0;      // exact area of the piece
   int rots = 0;         // góc được phép: 0 = như cũ, 1 = chỉ 0 độ, 2 = chỉ 0/180 độ (so với tọa độ đầu vào)
@@ -90,6 +89,3 @@ Poly simplify_outer(const Poly& ccw, double area_budget);
 void prep_outline(PieceType& t, Poly outline, const Instance& inst, const PrepParams& pp,
                   double forced_theta0 = 1e30, bool keep_orientation = false);
 double outline_mbr_angle(const Poly& outline);
-// Diện tích vải một mảnh chiếm khi xếp thành hàng dài, hình xoay góc th: hàng xuôi xen hàng ngược (quay 180 độ) hoặc cùng chiều, lấy cách khít hơn.
-double row_cell(const Poly& p, double th);
-void outline_box(const Poly& p, double th, double& w, double& h);  // khung bao của hình xoay góc th

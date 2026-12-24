@@ -426,6 +426,7 @@ bool Searcher::separate(Layout& L) {
   for (int strike = 0; strike < P_.sep_strikes && !dl_.expired(); ++strike) {
     int no_imp = 0;
     while (no_imp < P_.sep_no_improve && !dl_.expired()) {
+      if (beaten_ && beaten_->load(std::memory_order_relaxed) >= beaten_at_) return false;
       order.clear();
       for (int i = 0; i < static_cast<int>(L.items.size()); ++i)
         if (L.colliding(i) && !is_fixed(i)) order.push_back(i);
@@ -1041,7 +1042,7 @@ void Searcher::insert_scan(Layout& L, int type, int lines) {
 // Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
 // chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
 // thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
-void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
+void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, FillShared* team, TileShared* coop) {
   using Clock = std::chrono::steady_clock;
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
   const std::vector<Item> base = L.items;
@@ -1055,30 +1056,35 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
   std::vector<Item> best;
   double best_strip = kInf, step = 0.015, good = 0;  // good: độ phủ cao nhất đã xếp được
   fill = std::min(fill, 0.99 * area / (len * inst_.W));
-  static const double kPart = std::getenv("GLS_FP") ? std::atof(std::getenv("GLS_FP")) : 0.4, kTry = std::getenv("GLS_FT") ? std::atof(std::getenv("GLS_FT")) : 0.0833;
-  static const bool kOld = std::getenv("GLS_FP") == nullptr;  // THU NGHIEM: cách chia thời gian cũ
+  // Đo trên 108 đơn train x 2 hạt giống (so với 0,4 / 0,083 và đặt ngẫu nhiên): quần tu_do +0,33 +- 0,10 (4 giây), +0,27 +- 0,10 (12 giây);
+  // quần mot_chieu +0,20 +- 0,08 (4 giây); còn lại ngang nhau.
+  constexpr double kPart = 0.8, kTry = 0.2;  // phần thời gian cho cả vòng thử và cho mỗi lần gỡ chồng
+  constexpr int kLines = 8;                  // số đường quét khi đặt một mảnh
   auto share = [&](double q) { return std::chrono::duration_cast<Clock::duration>(span * q); };
   while (!pool.empty() && step > 0.003 && Clock::now() < start + share(kPart)) {
+    const double top = team ? team->good.load() : 0;
+    if (top > 0) fill = std::min(top + step * (0.6 + 0.8 * rng_.uni()), 0.999 * area / (len * inst_.W));  // các luồng nhắm lệch nhau một chút
     const double strip = std::max(len, area / (fill * inst_.W));
     L.rebuild(base, strip);
-    const auto t1 = Clock::now();
-    if (kOld) dl_.t = std::min(full.t, t1 + share(kTry));
-    static const int kLines = std::getenv("GLS_IL") ? std::atoi(std::getenv("GLS_IL")) : 0;
-    for (int t : pool)
-      if (kLines > 0) insert_scan(L, t, kLines);
-      else insert_least(L, t);
-    const auto t2 = Clock::now();
-    if (!kOld) dl_.t = std::min(full.t, t2 + share(kTry));  // không tính lúc đặt mảnh: lần đầu còn phải dựng bảng NFP
-    const double ov0 = L.total_overlap();
-    const int np0 = L.n_pairs();
+    for (int t : pool) insert_scan(L, t, kLines);
+    dl_.t = std::min(full.t, Clock::now() + share(kTry));  // không tính lúc đặt mảnh: lần đầu còn phải dựng bảng NFP
+    if (team) {
+      beaten_ = &team->good;
+      beaten_at_ = fill;
+    }
     const bool sep = separate(L);
-    if (std::getenv("SASTAT")) std::fprintf(stderr, "   thử phủ %.4f: đặt %.2f s (%d cặp chồng, %.1f), gỡ %.2f s / %.2f -> %s\n", fill, std::chrono::duration<double>(t2 - t1).count(), np0, ov0, std::chrono::duration<double>(Clock::now() - t2).count(), std::chrono::duration<double>(dl_.t - t1).count(), sep ? "được" : "hỏng");
+    beaten_ = nullptr;
     if (sep) {
       best = L.items;
       best_strip = L.strip;
       good = fill;
+      if (team) team->offer(fill, L.strip, L.items);
       if (strip <= len) break;
       fill += step;
+    } else if (team && team->good.load() > top) {
+      continue;  // luồng khác vừa đạt mức cao hơn: nhắm lại
+    } else if (top > 0) {
+      step *= 0.5;
     } else if (!best.empty()) {
       step *= 0.5;
       fill = good + step;
@@ -1087,6 +1093,14 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
     }
   }
   dl_ = full;
+  if (team) {
+    std::lock_guard<std::mutex> lk(team->m);
+    if (team->good.load() > good) {
+      best = team->items;
+      best_strip = team->strip;
+      good = team->good.load();
+    }
+  }
   if (!best.empty()) {
     L.rebuild(best, best_strip);
   } else {
@@ -1096,7 +1110,7 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
     L.strip = std::max(front, L.max_x()) + kEdge;
   }
   if (std::getenv("SASTAT")) std::fprintf(stderr, "chèn %zu mảnh: %.1f s, độ phủ %.4f\n", pool.size(), std::chrono::duration<double>(Clock::now() - start).count(), good);
-  continue_strip(L);
+  continue_strip(L, coop);
 }
 
 void Searcher::minimize_periodic_strip(Layout& L, int n_sets) {
