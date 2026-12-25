@@ -40,7 +40,7 @@ if [ "${CAI:-1}" = 1 ]; then
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq g++ curl python3-numpy python3-shapely >/dev/null
 fi
-lay $LOI_SHA "$VIEC/loi" solver_cpp
+lay $LOI_SHA "$VIEC/loi" solver_cpp tests/stress
 if [ ! -x "${NEST:=$VIEC/loi/solver_cpp/bin/nest}" ]; then
   echo "dung loi $LOI_SHA"; PGO=1 NATIVE=1 sh "$VIEC/loi/solver_cpp/build.sh"
 fi
