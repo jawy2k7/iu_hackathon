@@ -13,6 +13,8 @@ env:
   LENH: scripts/do_thuan.py --tap huan_luyen --moi-buoc 5 --chi-dai --phu-toi-da 0.885 --giay 50
   BIEN: >-
     {"goc": "8 --max-dinh 96",
+    "khoi1200": "8 --max-dinh 96 --target 1200",
+    "khoi2400": "8 --max-dinh 96 --target 2400",
     "hang1": "8 --max-dinh 96 --hang 1",
     "hang0": "8 --max-dinh 96 --hang 0",
     "win0": "8 --max-dinh 96 --win 0",
