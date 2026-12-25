@@ -1167,7 +1167,7 @@ int so_do_main(int argc, char** argv) {
 }
 
 bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
-                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat) {
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi) {
   Order o;
   o.dir = Dir::TuDo;
   o.inst.W = thi.W;
@@ -1192,6 +1192,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   a.max_tilt = max_tilt;
   a.max_verts = 96;
   a.sat = sat;
+  if (dai_khoi > 0) a.target = dai_khoi;
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;
