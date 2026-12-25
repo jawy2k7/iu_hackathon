@@ -21,7 +21,7 @@ Các lần chạy được xếp hàng và chạy lần lượt, để các phi�
 
 | # | Phiên bản | Chạy gì |
 |---|---|---|
-| 1 | Bản chốt nộp | `solve.py` của repo này, `--cpp ghep --luong 8 --goc-mbr duoi8` |
+| 1 | Bản chốt nộp (nhánh `main`) | `solve.py` của repo này, `--cpp ghep --luong 8 --goc-mbr duoi8`; số 19,320 bộ/đề đo trên máy GitHub 4 luồng, 110 s |
 | 2 | 1 luồng, không giới hạn góc | `--cpp chi --luong 1 --goc-mbr tatca` |
 | 3 | 1 luồng, góc ≤ 8° | `--cpp chi --luong 1 --goc-mbr duoi8` |
 | 4 | SPOON v2 của mihu | `solve.py` của nhánh `mihu` (chỉ C++), `--threads 4 --max-tilt 8`, đúng cấu hình mihu đo 1000 đề |
@@ -55,7 +55,7 @@ Sửa chữ hoặc thêm trang: sửa `static/thuat-toan/noi-dung.json` (không 
 trong `static/hoat-canh.js`). Hình nằm trong `static/thuat-toan/`, vẽ lại bằng
 `1_ho-so-nop/thuat-toan-chinh/tao-hinh/ve_hinh.py` với `DPI=330` (ngoài repo); riêng `tien_hoa_1000_de.png` chép từ
 `ho-so-vong-loai/hinh/hinh_2_tien_hoa_1000_de.png`. Số liệu hoạt cảnh trang 10 nằm ở mảng `MOC` của kịch bản `tien-hoa`
-trong `static/hoat-canh.js`; thêm mốc mới thì sửa cả hai chỗ. Dữ liệu hoạt cảnh
+trong `static/hoat-canh.js`; thêm mốc mới thì sửa cả hai chỗ (hình PNG hiện chưa có mốc 19,320 của nhánh `cai-tien-main`). Dữ liệu hoạt cảnh
 `static/thuat-toan/hoat-canh.json` xuất bằng `xuat_hoat_canh.py` cùng thư mục đó (xem README ở đó).
 
 Trước buổi thuyết trình nên bấm "Chạy xếp" một lần: lần chạy đầu tiên mất thêm khoảng 7 s để biên dịch lõi C++.

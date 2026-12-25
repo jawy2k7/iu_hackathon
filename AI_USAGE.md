@@ -10,7 +10,7 @@ Mỗi khi dùng AI để sinh code, viết tài liệu hoặc phân tích, hãy 
 |---|---|---|
 | Claude (Anthropic) | | Lên kế hoạch, sinh code, giải thích đề |
 | Gemini (Google) | | Phân tích EDA |
-| Claude Code (Anthropic) | Claude Opus 5.5 | Sinh code solver, công cụ kiểm tra và đo, các mô hình ML, web demo; phân tích số liệu Kaggle |
+| Claude Code (Anthropic) | Claude Opus 5.5, Opus 5.6, Sonnet 5.6 | Sinh code solver, công cụ kiểm tra và đo, các mô hình ML, web demo; phân tích số liệu Kaggle |
 | Claude Code – tác vụ chạy trên cloud (Anthropic) | Claude Sonnet 5.5 | Chạy stress 14 đề trên máy cloud, viết báo cáo số đo (không sửa code) |
 | Antigravity (Google Deepmind) | | Điều phối song song, ghép C++ + Python (`src/ghep_cpp.py`), phân bổ CPU động, đồng bộ `floor_file`, tổng hợp số liệu Kaggle & hồ sơ |
 
@@ -78,6 +78,12 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 19/12/2026 | `web/config.py`, `web/jobs.py`, `web/server.py`, `web/static/` (`index.html`, `app.js`, `thuat-toan.js`, `style.css`), `web/README.md` | Claude Code (Opus 5.5) | Sinh toàn bộ | Web demo thêm phiên bản 4 "SPOON v2 của mihu" (chạy `solve.py` nhánh `mihu` qua worktree `../mihu-spoon-v2`, 4 luồng, ≤ 8°, tự ẩn khi máy thiếu nhánh), cờ log khai theo từng phiên bản (`co_log`); tab "Hướng dẫn" sử dụng web demo; sửa số liệu bản chốt trên web thành 19,087 bộ/đề | |
 | 19/12/2026 | `web/static/` (`index.html`, `style.css`, `app.js`, `thuat-toan.js`), `web/config.py`, `web/server.py`, `web/README.md` | Claude Code (Opus 5.5) | Sinh toàn bộ | Làm lại tab "Hướng dẫn" cho dễ nhìn: sơ đồ màn hình tô sáng theo từng bước, thẻ phiên bản, 4 ô số kết quả, mẹo có biểu tượng, phím tắt trình chiếu, hỏi đáp gập/mở; thêm trường `tom_tat` cho phiên bản | |
 | 19/12/2026 | `web/static/hoat-canh.js`, `thuat-toan.js`, `style.css`, `thuat-toan/noi-dung.json`, `thuat-toan/tien_hoa_1000_de.png`, `web/README.md` | Claude Code (Opus 5.5) | Sinh toàn bộ | Cập nhật số liệu bản chốt 19,087 bộ/đề lên tab Thuật toán (trang 9–10, tính lại từ `results/pc_8t_spoon2_duoi8.csv`); hoạt cảnh tiến hóa 14 mốc dạng biểu đồ chấm; thay ảnh tiến hóa bằng bản mới của hồ sơ | |
+| 22–24/12/2026 | `solver_cpp/src/` (`so_do`, `hang`, `nfp`, `chia`, `nen_xoay`, `simd.hpp`, `win_qos`), `src/so_do.py`, `scripts/tao_don.py`, `solver_cpp/build.sh`, `solver_cpp/pgo/`, `tests/test_so_do.py`, `tests/test_nen_xoay.py`, `tests/stress/r01–r03` | Claude Code (Opus 5.6, Sonnet 5.6) | Sinh toàn bộ | Lõi `so-do` lấy từ nhánh `ghep-hai-ban`: bảng NFP, xếp theo hàng có luyện kim, gỡ chồng và nén có xoay nhẹ, dựng PGO/AVX2 | |
+| 24/12/2026 | Nhánh `cai-tien-main`: `solver_cpp/src/` (`main`, `ep_tam`, `so_do`, `tiling`, `search`, `layout`, `pairs`, `shape`, `output`, `proxy`), `src/ghep_cpp.py`, `solver_cpp/KHOI_MOI.md` | Claude Code (Opus 5.6, Sonnet 5.6) | Sinh toàn bộ | Dựng khối bằng lõi `so-do` (`--khoi moi`), ép tấm n+1 bộ (`--ep-tam`), cách ghép khối `--noi` (tắt), tự chọn `nest_avx2` khi CPU có AVX2 | |
+| 24–25/12/2026 | `scripts/` (`do_de.py`, `do_khoi.py`, `do_thuan.py`), `.github/workflows/do-de.yml`, `benchmarks/de_thi/chia_tap.json`, `results/cai_tien_main/`, `results/xep_ca_tam/` | Claude Code (Opus 5.6) | Sinh toàn bộ | Script và workflow đo ghép cặp trên 20 máy GitHub, chia 600/200/200 đề; đo 1.000 đề: 19.320 bộ so với 19.026 của `main` cũ trên cùng máy, 0 lỗi | |
+| 25/12/2026 | `solver_cpp/src/main.cpp`, `solver_cpp/src/so_do.cpp`, `src/web_180.py`, `solve.py`, `tests/test_web_180.py` | Claude Code (Opus 5.6) | Sinh toàn bộ | Các cờ thử, đều tắt mặc định: `--sat`, `--sat-ep`, `--ca-tam` (xếp thẳng cả tấm n+1 bộ), `--va-180` (né lỗi báo oan 180° của trang chấm thử) | |
+| 25/12/2026 | Gộp `cai-tien-main` vào `main` | Claude Code (Claude Pro, Opus 5.5, Opus 5.6) | Gợi ý / review | Gộp nhánh, chạy lại test và 17 đề khó, tính lại chỉ số 1.000 đề, phân tích chỗ còn mất bộ và đề xuất cải tiến | |
+| 25/12/2026 | `web/config.py`, `web/static/hoat-canh.js`, `web/static/thuat-toan/noi-dung.json`, `web/README.md`, `AI_USAGE.md`, `PROGRESS.md` | Claude Code (Claude Pro, Opus 5.6) | Sinh toàn bộ | Cập nhật số liệu `main` mới 19,320 bộ/đề lên web demo (thẻ phiên bản, trang 9–10 tab Thuật toán, thêm 2 mốc đo trên máy GitHub vào hoạt cảnh tiến hóa); ghi khai báo AI và tiến độ | |
 
 ## Phần do đội tự viết hoàn toàn
 

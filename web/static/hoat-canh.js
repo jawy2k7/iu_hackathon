@@ -645,12 +645,12 @@ const HC_KICH_BAN = {
   },
 
   // Tiến hóa số bộ trên 1000 đề. Biểu đồ chấm (trục không bắt đầu từ 0 nên không dùng cột): mỗi mốc trượt từ giá trị
-  // mốc trước sang giá trị của nó. Số liệu chép từ ho-so-vong-loai/ve_hinh_png.py (make_hinh_evolution), cùng nguồn
-  // với hình tĩnh tien_hoa_1000_de.png; thêm mốc mới thì thêm một dòng vào MOC.
+  // mốc trước sang giá trị của nó. M1–M14 chép từ ho-so-vong-loai/ve_hinh_png.py (make_hinh_evolution), cùng nguồn với
+  // hình tĩnh tien_hoa_1000_de.png; hai mốc GitHub tính từ results/cai_tien_main/kq_1000_de.csv. Thêm mốc thì thêm dòng vào MOC.
   "tien-hoa"(d, svg) {
     const NHOM = {
       py: ["Python", "#8c96a3"], ghep: ["Ghép C++ + Python", HC_MAU[0]], cpp: ["Chỉ C++, 4 CPU", HC_MAU[6]],
-      pc8: ["8 luồng", HC_MAU[1]], chot: ["Bản chốt", HC_NHAN],
+      pc8: ["8 luồng", HC_MAU[1]], gh: ["main cũ, máy GitHub", HC_MAU[3]], chot: ["main hiện tại", HC_NHAN],
     };
     const MOC = [   // [mốc, tên ngắn, số bộ/đề, % cận trên có tính khe, nhóm]
       ["M1", "v1: BLF + ghép cặp + GLS", 17.530, 79.15, "py"],
@@ -666,16 +666,18 @@ const HC_KICH_BAN = {
       ["M11", "Lõi C++ cơ sở (mihu)", 18.823, 84.99, "cpp"],
       ["M12", "SPOON v2 (mihu)", 18.893, 85.31, "cpp"],
       ["M13", "8 luồng, chưa có SPOON", 18.953, 85.58, "pc8"],
-      ["M14", "Bản chốt: SPOON v2 + 8 luồng", 19.087, 86.18, "chot"],
+      ["M14", "SPOON v2 + 8 luồng (main cũ)", 19.087, 86.18, "pc8"],
+      ["M14", "main cũ, đo lại", 19.026, 85.91, "gh"],
+      ["M15", "Khối dựng bằng lõi so-do", 19.320, 87.24, "chot"],
     ];
-    const x0 = 330, x1 = 860, v0 = 17.4, v1 = 19.2, X = (v) => x0 + ((x1 - x0) * (v - v0)) / (v1 - v0);
-    const yDau = 62, buoc = 30, chia = 12;                       // chia: chỗ trống cho vạch Kaggle | PC
-    const Y = (i) => yDau + i * buoc + (i >= 12 ? chia : 0);     // tâm hàng thứ i
+    const x0 = 330, x1 = 860, v0 = 17.4, v1 = 19.4, X = (v) => x0 + ((x1 - x0) * (v - v0)) / (v1 - v0);
+    const yDau = 62, buoc = 30, chia = 12;                       // chia: chỗ trống cho vạch Kaggle | PC | GitHub
+    const Y = (i) => yDau + i * buoc + (i >= 12 ? chia : 0) + (i >= 14 ? chia : 0);   // tâm hàng thứ i
     const yCuoi = Y(MOC.length - 1) + 16, H = yCuoi + 46;
     svg.setAttribute("viewBox", `0 0 1000 ${H}`);
 
     // chú giải
-    let lx = x0 - 6;
+    let lx = 4;
     for (const [ten, mau] of Object.values(NHOM)) {
       sv("circle", { cx: lx + 7, cy: 21, r: 6.5, fill: mau }, svg);
       chu(svg, lx + 19, 26, ten, { co: 14, mau: HC_MUC });
@@ -687,14 +689,16 @@ const HC_KICH_BAN = {
       chu(svg, X(v), yCuoi + 20, so(v, 1), { co: 13, neo: "middle", mau: HC_MUC2 });
     }
     chu(svg, (x0 + x1) / 2, H - 4, "Số bộ trung bình mỗi đề trên 1000 đề", { co: 13, neo: "middle", mau: HC_MUC2 });
-    const yChia = (Y(11) + Y(12)) / 2;
-    sv("line", { x1: 0, x2: x1, y1: yChia, y2: yChia, stroke: HC_MUC2, "stroke-width": 1, "stroke-dasharray": "5 4" }, svg);
-    chu(svg, 4, yChia - 6, "▲ Kaggle 4 CPU", { co: 12, mau: HC_MUC2 });
-    chu(svg, 4, yChia + 16, "▼ PC 8 luồng, 115 s", { co: 12, mau: HC_MUC2 });
+    for (const [i, tren, duoi] of [[12, "▲ Kaggle 4 CPU", "▼ PC 8 luồng"], [14, "", "▼ GitHub 4 CPU"]]) {   // đổi máy đo
+      const yChia = (Y(i - 1) + Y(i)) / 2;
+      sv("line", { x1: 0, x2: x1, y1: yChia, y2: yChia, stroke: HC_MUC2, "stroke-width": 1, "stroke-dasharray": "5 4" }, svg);
+      if (tren) chu(svg, 4, yChia - 6, tren, { co: 12, mau: HC_MUC2 });
+      chu(svg, 4, yChia + 16, duoi, { co: 12, mau: HC_MUC2 });
+    }
 
     // từng mốc: nhãn trái, đoạn tăng từ mốc trước, chấm, số
     const hang = MOC.map(([m, ten, v, ub, nh], i) => {
-      const y = Y(i), chot = nh === "chot", mau = NHOM[nh][1], truoc = i ? MOC[i - 1][2] : v;
+      const y = Y(i), chot = nh === "chot", mau = NHOM[nh][1], truoc = i && nh !== "gh" ? MOC[i - 1][2] : v;   // gh: mốc so lại trên máy khác, không phải bước tiến
       chu(svg, x0 - 14, y + 5, `${m} · ${ten}`, { co: 14, neo: "end", dam: chot, mau: chot ? HC_NHAN : HC_MUC });
       const doanTang = sv("line", { y1: y, y2: y, stroke: mau, "stroke-width": 4, "stroke-linecap": "round", "stroke-opacity": 0.35 }, svg);
       const vong = chot ? sv("circle", { cy: y, r: 13, fill: "none", stroke: HC_NHAN, "stroke-width": 2 }, svg) : null;
@@ -720,9 +724,11 @@ const HC_KICH_BAN = {
         { chu: "Bản Python (Kaggle 4 CPU): 6 lần cải tiến đưa số bộ từ 17,530 lên 18,345 bộ/đề.", ms: 4200, ve: nhom(0, 5) },
         { chu: "Ghép lõi C++ với Python: lên 18,753 bộ/đề.", ms: 2600, ve: nhom(6, 8) },
         { chu: "Chỉ chạy lõi C++, giữ góc ≤ 8°: SPOON v2 của mihu đạt 18,893 bộ/đề trên 4 CPU.", ms: 2800, ve: nhom(9, 11) },
-        { chu: "Máy 8 luồng, 115 s: 18,953 khi chưa có SPOON. Gộp SPOON v2 vào thành bản chốt 19,087 bộ/đề, " +
+        { chu: "Máy 8 luồng, 115 s: 18,953 khi chưa có SPOON. Gộp SPOON v2 vào: 19,087 bộ/đề, " +
                "hơn 134 bộ trên 1000 đề.", ms: 3600, ve: nhom(12, 13) },
-        { chu: "Bản chốt đạt 86,18 % cận trên có tính khe. Mọi mốc đều 0 lỗi verifier.", ms: 1800, ve() {} },
+        { chu: "Máy GitHub 4 CPU, 110 s: main cũ đạt 19,026. Dựng khối bằng lõi so-do: 19,320 bộ/đề, hơn 294 bộ trên 1000 đề.",
+          ms: 3600, ve: nhom(14, 15) },
+        { chu: "Bản hiện tại đạt 87,24 % cận trên có tính khe. Mọi mốc đều 0 lỗi verifier.", ms: 1800, ve() {} },
       ],
     };
   },

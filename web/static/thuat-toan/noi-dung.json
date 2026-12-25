@@ -209,8 +209,8 @@
           "mảnh lệch quá 8°"
         ],
         [
-          "86,18 %",
-          "của cận trên có tính khe (19,087 bộ/đề)"
+          "87,24 %",
+          "của cận trên có tính khe (19,320 bộ/đề)"
         ]
       ],
       "bang": {
@@ -234,13 +234,25 @@
             "81,82 %"
           ],
           [
-            "Bản chốt main: SPOON v2 + lõi 8 luồng",
+            "main cũ: SPOON v2 + lõi 8 luồng",
             "PC 8 luồng, 115 s",
             "19,087",
             "82,40 %"
+          ],
+          [
+            "main cũ, đo lại để so cùng máy",
+            "GitHub 4 CPU, 110 s",
+            "19,026",
+            "82,10 %"
+          ],
+          [
+            "main hiện tại: khối dựng bằng lõi so-do",
+            "GitHub 4 CPU, 110 s",
+            "19,320",
+            "83,43 %"
           ]
         ],
-        "dong_nhan": 2
+        "dong_nhan": 4
       },
       "bo_cuc": "doc"
     },
@@ -248,10 +260,10 @@
       "buoc": "Kết quả",
       "tieu_de": "Tiến hóa số bộ trên toàn bộ 1000 đề",
       "y": [
-        "Từ 17,530 bộ/đề (bản Python đầu tiên) lên 19,087 ở bản chốt main (SPOON v2 + lõi C++ 8 luồng). Mọi mốc đều 0 lỗi verifier."
+        "Từ 17,530 bộ/đề (bản Python đầu tiên) lên 19,320 ở nhánh main hiện tại. Trên cùng máy GitHub, main cũ đạt 19,026. Mọi mốc đều 0 lỗi verifier."
       ],
       "hinh": "tien_hoa_1000_de.png",
-      "chu_thich": "Số bộ trung bình mỗi đề của từng phiên bản, kèm tỉ lệ so với cận trên có tính khe (22.147 bộ). Biểu đồ lấy từ hồ sơ vòng loại của đội.",
+      "chu_thich": "Số bộ trung bình mỗi đề của từng phiên bản, kèm tỉ lệ so với cận trên có tính khe (22.147 bộ). Biểu đồ lấy từ hồ sơ vòng loại của đội. Hình này chưa có mốc 19,320 (đo sau khi làm hồ sơ); xem hoạt cảnh để có đủ mốc.",
       "bo_cuc": "ngang",
       "hoat_canh": "tien-hoa"
     }

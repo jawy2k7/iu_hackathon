@@ -31,11 +31,11 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 8 | `timer.py` dừng ở khoảng 105 giây | | 12/12 | ✅ | Đã sửa lố giờ trong `_bl_scan` (12/12) và giữa vòng GLS (13/12): chậm nhất 96,3 s trên 1000 đề Kaggle |
 | 9 | Solver v0/v1 Bottom-Left Fill | | 13/12 | ✅ | v0 BLF; v1 thêm ghép cặp 180° + GLS co dải |
 | 10 | `benchmark.py` chạy trên các file train | | 13/12 | ✅ | Kaggle 1000 file tự đẩy qua GitHub Actions khi sửa `scripts/kaggle/queue.txt` |
-| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 19/12 | ✅ | Portfolio BLF, MBR ≤ 8°, ghép C++ + Python 8 luồng: `thang-mihu-8luong` đạt **18,953** bộ/đề (`81,82%`); nhánh `thang-spoon-v2-8luong` (+ SPOON v2 + hot-loop + `abut_offset`) đạt **19,087** bộ/đề (**`82,40%`**, `86,18%` cận khe, `0` lỗi, `bad8=0`, max `112,11 s`) |
+| 11 | Tối ưu: mảnh lớn trước, mảnh nhỏ nhét vào hốc | | 25/12 | ✅ | Portfolio BLF, MBR ≤ 8°, ghép C++ + Python 8 luồng: `thang-mihu-8luong` đạt **18,953** bộ/đề (`81,82%`); nhánh `thang-spoon-v2-8luong` (+ SPOON v2 + hot-loop + `abut_offset`) đạt **19,087** bộ/đề (**`82,40%`**, `86,18%` cận khe, `0` lỗi, `bad8=0`, max `112,11 s`); đã gộp `cai-tien-main` vào `main` (khối dựng bằng lõi `so-do`, ép tấm): **19,320** bộ/đề so với 19,026 của `main` cũ trên cùng máy GitHub 4 luồng |
 | 12 | Thành phần AI (chọn thứ tự / góc / n̂) | | 18/12 | 🟡 | Đã có: LightGBM dự đoán số bộ (`--ml-oof`), LightGBM prior xoay & cấu hình trong C++ (`src/ml_trees.inc`), `gls_p`, `q_blf` (dưới ngưỡng nên chưa bật mặc định) |
 | 13 | Test dữ liệu giống đề ẩn (hình tròn, 256 đỉnh) | | 18/12 | ✅ | 14 bộ trong `tests/stress/`: 0 lỗi, chậm nhất 95,3 s (13/12, chạy trên cloud) |
 | 14 | Viết Hồ sơ Vòng loại | | 20/12 | 🟡 | Đã cập nhật số liệu đa luồng và ghép C++ + Python (`ho-so-vong-loai-nhap.md`, 16/12); chờ điền thông tin cá nhân & hình SVG |
-| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` đến benchmark 1.000 đề `thang-spoon-v2-8luong` và web demo: tab Thuật toán, tab Hướng dẫn, phiên bản mihu (19/12) |
+| 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` đến benchmark 1.000 đề `thang-spoon-v2-8luong` và web demo: tab Thuật toán, tab Hướng dẫn, phiên bản mihu (19/12); đã khai báo phần `cai-tien-main` (25/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | 🟡 | Có tab "Thuật toán" trên web demo để trình chiếu (10 trang, 8 hoạt cảnh); chưa có slide, video |
 | 17 | Web demo cho người dùng thử (`web/`) | | 19/12 | ✅ | `uv run python web/server.py`: 4 phiên bản (thêm SPOON v2 của mihu, 4 luồng), đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh, tab Thuật toán có hoạt cảnh, tab Hướng dẫn; chia sẻ ra ngoài bằng `sh web/chia_se.sh`; nhánh `web-thuat-toan` |
 
@@ -56,6 +56,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 14/12/2026 | Chuyển hướng chính sang **tăng tốc lõi tính toán & song song hóa**: đo đa luồng Python (`--luong`) và ghép với lõi C++ (`solver_cpp/bin/nest`) từ nhánh `mihu` | Đo ghép cặp `iu-cap-b3` cho thấy máy nhanh 2,1× lời +0,165 bộ/đề, gấp ~12× bước 3 (+0,013) | Huy |
 | 15–16/12/2026 | Chốt kiến trúc mặc định `--cpp ghep` (`3 C++ + 1 Py` trên 4 CPU), giữ `--goc-mbr duoi8` và `SAFE_GAP = 1,0005 mm` | `iu-ghep4` đạt **18,743** bộ/đề (+0,511 so với `iu-a-hg25`), 0 lỗi verifier, chậm nhất 96,43 s; cộng thêm nhánh `ghep-dong-bo` (`--py-min-ub 16`, `--floor-file`) | Huy |
 | 18/12/2026 | Chốt bản **`thang-spoon-v2-8luong` + `web/` demo** làm nhánh chính **`main`** của dự án | A/B 24 đề × 25 s thắng `+5` bộ (`+0,82 pp`, `4/12/0` trên đề dải cong); 80 đề đầu benchmark 1.000 đề × 115 s thắng tuyệt đối `8/72/0` (`+8` bộ, `+0,45 pp`) trước `pc_8t_duoi8` (`18,953`) và `13/67/0` trước `mihu SPOON 4t`, `0` lỗi, `bad8 = 0`, `max_t = 111,97 s` | Huy |
+| 25/12/2026 | Gộp `cai-tien-main` vào `main`: khối dựng bằng lõi `so-do`, ép tấm n+1 bộ, bật mặc định | 1.000 đề ghép cặp trên cùng máy GitHub (4 luồng, 110 s): 19.320 so với 19.026 bộ (`+294`, `301/692/7`), 0 lỗi, mảnh lệch tối đa 7,99° | Huy |
 
 ## Kết quả benchmark
 
@@ -79,6 +80,8 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 18/12/2026 | Tham chiếu `mihu SPOON v2` (`4 luồng C++`, `100 s`, `≤ 8°`), Kaggle | 1000 | 18,893 (85,39 % cận khe / 83,94 % cận DT) | 81,53% | max 96,6 s | 0 (`bad8 = 0`) |
 | 18/12/2026 | **`thang-spoon-v2-8luong`** (Kịch bản 2, A/B so cặp `8 luồng × 25 s`, `16` cong + `8` thường), PC | 24 | **18,92** (454 vs 449 cũ 25 s & 449 cũ 115 s) | **81,86%** (+0,82 pp) | ~23,6 s | 0 (`bad8 = 0`) |
 | 19/12/2026 | **`pc_8t_spoon2_duoi8`** (`thang-spoon-v2-8luong`, `8 luồng`, `115 s`, `--goc-mbr duoi8 --ml-oof`), PC | 1000 | **19,087** (86,18 % cận khe / 84,80 % cận DT) | **82,40%** (+0,58 pp) | P90 111,86 s (max 112,11 s) | 0 (`bad8 = 0`) |
+| 24/12/2026 | `main` cũ (`4785655`), đo lại làm mốc, GitHub Actions, `4 luồng`, `110 s` | 1000 | 19,026 (85,91 % cận khe) | 82,10% | P90 107,0 s (max 107,4 s) | 0 (lệch ≤ 7,99°) |
+| 24/12/2026 | **`cai-tien-main`** (`--khoi moi --ep-tam 1`, `nest_avx2`), cùng máy với dòng trên | 1000 | **19,320** (87,24 % cận khe) | **83,43%** (+1,33 pp) | P90 107,0 s (max 107,3 s) | 0 (lệch ≤ 7,99°) |
 
 ## Nhật ký hằng ngày
 
@@ -154,3 +157,15 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Tab Thuật toán: trang 9–10 cập nhật số liệu bản chốt 19,087 bộ/đề (86,18 % cận trên, +134 bộ so với 18,953), thêm hoạt cảnh tiến hóa 14 mốc; thay ảnh tiến hóa bằng bản mới của hồ sơ.
 - Vướng: máy khác muốn có phiên bản 4 của web demo phải chạy `git worktree add ../mihu-spoon-v2 origin/mihu`.
 - Ngày mai: chạy thử web trên máy dùng để thuyết trình, hoàn thiện Hồ sơ Vòng loại (hạn 20/12).
+
+### 25/12
+- Đã làm:
+  - Gộp `cai-tien-main` (21 commit) vào `main`: khối dựng bằng lõi `so-do`, ép tấm n+1 bộ. 1.000 đề, cùng máy GitHub, 4 luồng, 110 s: **19.320 bộ** so với 19.026 của `main` cũ (`+294`, hơn/bằng/kém `301/692/7`), 0 lỗi verifier. Số 19.087 đo trên PC 8 luồng, 115 s nên không so thẳng với 19.320.
+  - Sau khi gộp: 17/17 đề khó trong `tests/stress` hợp lệ; 152 test, 2 bỏ qua, 2 hỏng.
+  - Phân tích: mỗi điểm phủ vải tăng thêm được khoảng 0,23 bộ/đề; nút thắt là độ phủ của lõi `so-do` (khoảng 86 %), không phải chỗ nối khối.
+  - `--ca-tam 0.5` (xếp thẳng cả tấm ở nửa thời gian cuối, đang tắt): `+19` bộ trên 200 đề `huan_luyen` (`25/169/6`).
+  - Web demo: cập nhật số liệu 19,320 bộ/đề ở thẻ phiên bản và trang 9–10 tab Thuật toán. Khai báo AI cho phần `cai-tien-main`.
+- Vướng:
+  - 2 test hỏng ở `tests/test_ghep_cpp.py` (`test_cpp_chi_duoi8_va_khe_an_toan`, `test_kich_ban_3_duoi8_pairs_and_tail_window`), có từ trước khi gộp: test đòi mảnh nghiêng sẵn nhiều phải giữ góc bội 90°, còn solver cho mọi mảnh lệch tối đa 8°. Cần chốt luật rồi sửa test hoặc solver.
+  - Trang 1–8 tab Thuật toán còn mô tả cách dựng khối cũ (commit `20d6b2f`).
+- Tiếp theo: xem kết quả đo 1.000 đề của `--ca-tam 0.5` rồi quyết định có bật không; public repo trước 26/12.

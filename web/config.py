@@ -47,13 +47,13 @@ _TAT_CA: tuple[Version, ...] = (
     Version(
         id="ban-chot",
         ten="Bản chốt nộp (main)",
-        mo_ta="Ghép C++ + Python, 8 luồng, SPOON v2, góc ≤ 8°. Đúng cấu hình mặc định của solve.py. "
-              "Tự chia nhân theo đề: phần lớn đề dồn hết cho C++.",
+        mo_ta="Ghép C++ + Python, 8 luồng, khối dựng bằng lõi so-do rồi ép thêm bộ, góc ≤ 8°. "
+              "Đúng cấu hình mặc định của solve.py. Tự chia nhân theo đề: phần lớn đề dồn hết cho C++.",
         args=("--cpp", "ghep", "--luong", "8", "--goc-mbr", "duoi8"),
         luong=8,
         gioi_han_goc=8.0,
-        so_lieu="1000 đề (PC 8 luồng, 115 s): 19,087 bộ/đề, dùng vải 82,40 %, 0 lỗi, 0 mảnh lệch > 8°",
-        tom_tat="Bản nộp thi, mạnh nhất: 19,087 bộ/đề trên 1000 đề.",
+        so_lieu="1000 đề (máy GitHub 4 luồng, 110 s): 19,320 bộ/đề, dùng vải 83,43 %, 0 lỗi, 0 mảnh lệch > 8°",
+        tom_tat="Bản nhánh main, mạnh nhất: 19,320 bộ/đề trên 1000 đề.",
     ),
     Version(
         id="1luong-tudo",
