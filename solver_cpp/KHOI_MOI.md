@@ -67,3 +67,20 @@ Nếu nghiệm sau khi sửa không qua `src/verifier.py` thì giữ nghiệm c�
 
 `benchmarks/de_thi/chia_tap.json` chia 1.000 đề thành 600 `huan_luyen`, 200 `phat_trien`, 200 `giu_rieng`. Chỉnh trên `huan_luyen`, xác nhận trên `phat_trien`, và chỉ dùng `giu_rieng` cho lần chấm cuối.
 Sửa `.github/workflows/do-de.yml` trên nhánh này sẽ khởi động 20 máy GitHub, nên đừng sửa khi đang có lượt đo khác.
+
+## Xếp thẳng cả tấm (`--ca-tam`, mặc định tắt)
+
+Bước này để lõi so-do xếp thẳng n+1 bộ lên cả tấm, không lặp khối. Vừa tấm thì dừng ngay và thử tiếp n+2 nếu còn ít nhất 25% giờ.
+
+| Cờ | Ý nghĩa | Trạng thái |
+|---|---|---|
+| `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | Đo 200 đề: +0,095 ± 0,027 bộ/đề với F = 0,5 |
+| `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
+| `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
+
+Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi các mốc dạng `tên@giây:số bộ nhắm tới:% dài hơn tấm`.
+`khoi` là bản ghép khối, `tam` là bản cả tấm, `ep` và `xong` là trước và sau pha ép.
+
+Ghép khối cho pha ép (`assemble_over`) nay so theo chiều dài thật. Trước đây hàm này coi như bỏ bộ dư thì bản vẽ ngắn lại theo
+tỉ lệ, trong khi mảnh dài gần bằng cả khối thì gần như không ngắn đi. Đề 826: 34 bộ từng được ghép dài 6.360 mm nên quá trần 5% và
+không được ép, nay là 6.025 mm từ cùng bộ khối. Trên 6 đề thử ép từ cùng bộ khối thì chưa đề nào thêm được bộ, nên lợi thật phải đo.

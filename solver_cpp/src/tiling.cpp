@@ -512,64 +512,84 @@ std::vector<Item> assemble_over(const Instance& inst, const std::vector<Tile>& t
         pick[v] = static_cast<int>(t);
       }
     }
-  // Khối ghép được có thể dư bộ (sẽ bỏ mảnh dư ở đuôi), nên so theo chiều dài quy về đúng target_sets.
-  int best_v = -1;
+  // Khối ghép được có thể dư bộ (sẽ bỏ mảnh dư ở đuôi). Bỏ mảnh dư rút ngắn được bao nhiêu tùy hình: mảnh dài gần bằng cả
+  // khối thì gần như không ngắn đi. Nên dựng thật vài cách hứa hẹn, luôn có cách vừa đúng số bộ, rồi lấy bản ngắn nhất.
+  std::vector<int> vs;
   for (int v = target_sets; v <= lim; ++v)
-    if (pick[v] >= 0 && (best_v < 0 || dp[v] * target_sets / v < dp[best_v] * target_sets / best_v)) best_v = v;
-  if (best_v < 0) return {};
-  std::vector<int> chosen;
-  for (int v = best_v; v > 0; v -= ext[pick[v]].k) chosen.push_back(pick[v]);
-  // Ghép lần lượt, khối sau trượt sát khối trước, chọn chiều 0 hoặc 180 độ sát hơn.
-  std::vector<Item> out;
-  std::vector<Placed> front;
-  double x1 = -kGap;
-  for (int ti : chosen) {
-    const Tile& t = ext[ti];
-    std::vector<Placed> g = build_geo(inst, t.items);
-    const Span s = span_of(g);
-    std::vector<Item> items = t.items;
-    double dx = -s.x0;
-    if (!front.empty()) {
-      const std::vector<Item> flip = flip_tile_180(inst, t.items, s);
-      std::vector<Placed> g1 = build_geo(inst, flip);
-      dx = abut_offset(front, x1, g, s);
-      const double dx1 = abut_offset(front, x1, g1, s);
-      if (dx1 < dx) {
-        dx = dx1;
-        items = flip;
-        g = std::move(g1);
+    if (pick[v] >= 0) vs.push_back(v);
+  if (vs.empty()) return {};
+  std::sort(vs.begin(), vs.end(), [&](int x, int y) { return dp[x] / x < dp[y] / y; });
+  if (vs.size() > 3) {
+    const bool co_dung = std::find(vs.begin(), vs.begin() + 3, target_sets) != vs.begin() + 3;
+    vs.resize(3);
+    if (!co_dung && pick[target_sets] >= 0) vs.push_back(target_sets);
+  }
+  auto dung = [&](int best_v, double& x1) {
+    std::vector<int> chosen;
+    for (int v = best_v; v > 0; v -= ext[pick[v]].k) chosen.push_back(pick[v]);
+    // Ghép lần lượt, khối sau trượt sát khối trước, chọn chiều 0 hoặc 180 độ sát hơn.
+    std::vector<Item> out;
+    std::vector<Placed> front;
+    x1 = -kGap;
+    for (int ti : chosen) {
+      const Tile& t = ext[ti];
+      std::vector<Placed> g = build_geo(inst, t.items);
+      const Span s = span_of(g);
+      std::vector<Item> items = t.items;
+      double dx = -s.x0;
+      if (!front.empty()) {
+        const std::vector<Item> flip = flip_tile_180(inst, t.items, s);
+        std::vector<Placed> g1 = build_geo(inst, flip);
+        dx = abut_offset(front, x1, g, s);
+        const double dx1 = abut_offset(front, x1, g1, s);
+        if (dx1 < dx) {
+          dx = dx1;
+          items = flip;
+          g = std::move(g1);
+        }
+      }
+      append(out, items, dx);
+      for (Placed& q : g) {
+        translate(q, dx, 0.0);
+        x1 = std::max(x1, q.box.x1);
+        front.push_back(std::move(q));
       }
     }
-    append(out, items, dx);
-    for (Placed& q : g) {
-      translate(q, dx, 0.0);
-      x1 = std::max(x1, q.box.x1);
-      front.push_back(std::move(q));
+    if (best_v > target_sets) {  // bỏ mảnh dư, lấy từ phải sang
+      std::vector<int> extra(inst.types.size(), 0);
+      for (size_t t = 0; t < extra.size(); ++t) extra[t] = (best_v - target_sets) * inst.types[t].qty;
+      std::vector<size_t> order(out.size());
+      for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+      std::sort(order.begin(), order.end(), [&](size_t i, size_t j) { return front[i].box.x1 > front[j].box.x1; });
+      std::vector<char> drop(out.size(), 0);
+      for (size_t i : order)
+        if (extra[out[i].type] > 0) {
+          --extra[out[i].type];
+          drop[i] = 1;
+        }
+      std::vector<Item> kept;
+      x1 = 0;
+      for (size_t i = 0; i < out.size(); ++i)
+        if (!drop[i]) {
+          kept.push_back(out[i]);
+          x1 = std::max(x1, front[i].box.x1);
+        }
+      out.swap(kept);
+    }
+    return out;
+  };
+  std::vector<Item> ngan;
+  double dai = std::numeric_limits<double>::infinity();
+  for (int v : vs) {
+    double x1 = 0;
+    std::vector<Item> ra = dung(v, x1);
+    if (x1 < dai) {
+      dai = x1;
+      ngan = std::move(ra);
     }
   }
-  if (best_v > target_sets) {  // bỏ mảnh dư, lấy từ phải sang
-    std::vector<int> extra(inst.types.size(), 0);
-    for (size_t t = 0; t < extra.size(); ++t) extra[t] = (best_v - target_sets) * inst.types[t].qty;
-    std::vector<size_t> order(out.size());
-    for (size_t i = 0; i < order.size(); ++i) order[i] = i;
-    std::sort(order.begin(), order.end(), [&](size_t i, size_t j) { return front[i].box.x1 > front[j].box.x1; });
-    std::vector<char> drop(out.size(), 0);
-    for (size_t i : order)
-      if (extra[out[i].type] > 0) {
-        --extra[out[i].type];
-        drop[i] = 1;
-      }
-    std::vector<Item> kept;
-    x1 = 0;
-    for (size_t i = 0; i < out.size(); ++i)
-      if (!drop[i]) {
-        kept.push_back(out[i]);
-        x1 = std::max(x1, front[i].box.x1);
-      }
-    out.swap(kept);
-  }
-  if (len) *len = x1;
-  return out;
+  if (len) *len = dai;
+  return ngan;
 }
 
 namespace {

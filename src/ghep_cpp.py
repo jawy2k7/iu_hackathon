@@ -15,6 +15,7 @@ import glob
 import hashlib
 import json
 import os
+import signal
 import subprocess
 import tempfile
 import time
@@ -25,6 +26,7 @@ from src.timer import Deadline
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CPP_DIR = os.path.join(ROOT, "solver_cpp")
+HAN_BUILD = 40.0  # tổng số giây tối đa cho việc tự biên dịch: giờ này trừ thẳng vào 2 phút của đề đang giải
 
 
 def _can_rebuild(bin_path: str) -> bool:
@@ -53,8 +55,27 @@ def _lock_build(build_fn: Callable[[], str | None]) -> str | None:
         return build_fn()
 
 
+def _chay_build(build_sh: str, dst: str, giay: float) -> bool:
+    """Chạy build.sh ghi ra dst trong tối đa `giay` giây. Quá giờ thì dừng cả các tiến trình g++ con, không chỉ sh."""
+    nhom = {"start_new_session": True} if os.name == "posix" else {}
+    p = subprocess.Popen(["sh", build_sh], cwd=CPP_DIR, env={**os.environ, "OUT": dst}, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **nhom)
+    try:
+        return p.wait(timeout=giay) == 0
+    except subprocess.TimeoutExpired:
+        if os.name == "posix":
+            os.killpg(p.pid, signal.SIGKILL)  # start_new_session nên nhóm này chỉ gồm build vừa mở
+        else:
+            p.kill()
+        p.wait()
+        raise
+
+
 def tim_hoac_build_cpp(log=None) -> str | None:
-    """Tìm solver_cpp/bin/nest(.exe); nếu chưa có hoặc cũ hơn mã nguồn thì tự biên dịch."""
+    """Tìm solver_cpp/bin/nest(.exe); nếu chưa có hoặc cũ hơn mã nguồn thì tự biên dịch (tối đa HAN_BUILD giây).
+
+    Nên chạy sẵn `sh chuan_bi.sh` một lần trước khi giải đề, để bước này không ăn vào giờ của đề đầu tiên.
+    """
     build_sh = os.path.join(CPP_DIR, "build.sh")
     if not os.path.isdir(CPP_DIR):
         return None
@@ -74,13 +95,14 @@ def tim_hoac_build_cpp(log=None) -> str | None:
         for cand in (repo_bin, tmp_bin):
             if not _can_rebuild(cand):
                 return cand
-        for dst in (repo_bin, tmp_bin):
+        het = time.monotonic() + HAN_BUILD
+        for dst in (repo_bin, tmp_bin):  # chỗ thứ hai dành cho khi không ghi được vào repo
+            t0 = time.monotonic()
+            if het - t0 < 5.0:
+                break
             try:
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
-                env = {**os.environ, "OUT": dst}
-                t0 = time.monotonic()
-                r = subprocess.run(["sh", build_sh], cwd=CPP_DIR, env=env, capture_output=True, text=True, timeout=60)
-                if r.returncode == 0 and os.path.isfile(dst) and os.access(dst, os.X_OK):
+                if _chay_build(build_sh, dst, het - t0) and os.path.isfile(dst) and os.access(dst, os.X_OK):
                     if log:
                         log(f"C++: biên dịch {dst} ({time.monotonic() - t0:.1f}s)")
                     return dst

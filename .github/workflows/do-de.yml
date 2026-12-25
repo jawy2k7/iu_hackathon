@@ -1,18 +1,21 @@
-# Đo lõi mới trên đề gốc cuộc thi bằng 20 máy song song. Chỉ chạy khi sửa file này trên nhánh cai-tien-main, không dùng secret nào.
+# Đo lõi mới trên đề gốc cuộc thi bằng 20 máy song song. Chỉ chạy khi sửa file này trên nhánh claude/ca-tam, không dùng secret nào.
 name: Do de thi
 
 on:
   push:
-    branches: [cai-tien-main]
+    branches: [claude/ca-tam]
     paths: [.github/workflows/do-de.yml]
 
 permissions:
   contents: read
 
 env:
-  LENH: scripts/do_de.py --tap tat_ca
+  LENH: scripts/do_de.py --tap huan_luyen --moi-buoc 3
   BIEN: >-
-    {"moi": {}, "ct50": {"NEST_CO": "--ca-tam 0.5"}}
+    {"main": {"GOC": "goc"},
+    "moi": {"co": "--verbose"},
+    "tam": {"co": "--verbose", "NEST_CO": "--ca-tam 0.5"},
+    "tam2": {"co": "--verbose", "NEST_CO": "--ca-tam 0.5 --ca-tam-ep 0.15 --ca-tam-gan 0.5"}}
 
 jobs:
   do:
@@ -26,14 +29,14 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: 47856558c59bb05acc4e49921b90d1e6859a8fc3   # main, bản đang so
+          ref: e0ecc2d9d5f683321c397e2725366c54608b7244   # lõi của main hiện tại, làm mốc
           path: goc
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi, cài thư viện, tải đề
         run: |
-          sh solver_cpp/build.sh
+          time sh solver_cpp/build.sh
           PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
-          (cd goc && sh solver_cpp/build.sh)
+          (cd goc && sh solver_cpp/build.sh && PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh)
           uv sync
           git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
           mkdir -p "$RUNNER_TEMP/ra"

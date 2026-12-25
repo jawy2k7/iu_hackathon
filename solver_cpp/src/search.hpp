@@ -100,6 +100,7 @@ struct SearchParams {
   int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
   int nen_pairs = 12;          // chỉ gỡ chồng khi còn tối đa bấy nhiêu cặp
   double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)
+  double dich = 0;             // > 0: continue_strip dừng ngay khi dải ngắn tới mức này (mm)
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
 

@@ -628,6 +628,7 @@ struct Opts {
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
   int max_verts = 0;      // xem PrepParams::max_verts
   double max_tilt = 90;   // tu_do: độ lệch canh sợi tối đa so với 0/90/180/270 độ (>= 45: không giới hạn)
+  double dich = 0;        // > 0: bước ép dừng ngay khi bản vẽ ngắn tới mức này (mm)
 };
 
 // So phép thử va chạm bằng NFP với phép thử trực tiếp ở n vị trí ngẫu nhiên, một nửa sát ngưỡng khe.
@@ -971,6 +972,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     Marker M;
     M.items = starts[0].items;
     M.strip = starts[0].len + 1e-6;
+    M.goal = a.dich;
     M.ver.assign(M.items.size(), 0);
     M.busy.assign(M.items.size(), 0);
     double longest = 0;
@@ -1025,6 +1027,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     Q.shrink_init = std::max(8.0 * a.step_mm, 0.002 * s.len) / s.len;
     Q.ruin_lns = k % 2 == 1;
     if (free_nfp) Q.nen_cap_deg = tilt_cap;  // bước cuối mới cho nén có xoay
+    Q.dich = a.dich;
     Layout L(inst, s.len);
     L.rebuild(s.items, s.len);
     Searcher S(inst, Q, a.seed * 7919ULL + 31ULL * k + 5, dl);
@@ -1167,7 +1170,7 @@ int so_do_main(int argc, char** argv) {
 }
 
 bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
-                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi) {
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi, double dich) {
   Order o;
   o.dir = Dir::TuDo;
   o.inst.W = thi.W;
@@ -1193,6 +1196,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   a.max_verts = 96;
   a.sat = sat;
   if (dai_khoi > 0) a.target = dai_khoi;
+  a.dich = dich;
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;

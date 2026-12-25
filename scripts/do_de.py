@@ -2,6 +2,7 @@
 
     python scripts/do_de.py DE_TRAIN --tap huan_luyen --moi-buoc 5 --bien '{"goc":{"GOC":"goc"},"moi":{"NEST_CO":"--khoi moi"}}' --ra kq.csv
 Biến thể: GOC = thư mục repo chạy (mặc định repo này), giay, co = cờ thêm của solve.py, còn lại là biến môi trường.
+Thêm "co": "--verbose" thì cột moc ghi các mốc của lõi C++: tên@giây:số bộ nhắm tới:% dài hơn tấm (khoi, tam, ep, xong).
 Mọi nghiệm qua src/verifier.py của repo này (khe 1 mm); cột goc là độ lệch canh sợi lớn nhất (độ),
 cột oan là số cặp mảnh mà trang chấm thử báo oan (src/web_180.py). --luu: giữ lại các nghiệm để kiểm nơi khác.
 """
@@ -13,6 +14,7 @@ import gzip
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -51,7 +53,8 @@ def chay(tep: Path, b: dict, giay: float, luong: int, luu: Path | None = None) -
         ra, t0 = Path(t) / "r.json", time.monotonic()
         r = subprocess.run([sys.executable, "solve.py", str(tep), str(ra), "--time", str(giay), "--luong", str(luong), "--ml-oof",
                             *str(b.get("co", "")).split()], cwd=noi, env=env, capture_output=True, text=True, timeout=giay + 120)
-        d = {"giay": round(time.monotonic() - t0, 1), "n": 0, "goc": "", "oan": "", "loi": ""}
+        moc = re.search(r"moc:(.*)", r.stderr)
+        d = {"giay": round(time.monotonic() - t0, 1), "n": 0, "goc": "", "oan": "", "loi": "", "moc": moc[1].strip() if moc else ""}
         if not ra.exists():
             return {**d, "loi": r.stderr.strip()[-150:].replace("\n", " ")}
         de, kq = json.loads(tep.read_text()), json.loads(ra.read_text())
@@ -82,7 +85,7 @@ def main() -> None:
     ds = sorted(x for v in tap.values() for x in v) if a.tap == "tat_ca" else tap[a.tap]
     bien = json.loads(a.bien)
     with a.ra.open("w", newline="") as f:
-        w = csv.DictWriter(f, ["de", "bien", "n", "giay", "goc", "oan", "loi"])
+        w = csv.DictWriter(f, ["de", "bien", "n", "giay", "goc", "oan", "loi", "moc"])
         w.writeheader()
         for q, so in enumerate(ds[:: a.moi_buoc][i::m]):
             ten = list(bien)

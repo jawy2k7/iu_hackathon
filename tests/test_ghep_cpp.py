@@ -113,6 +113,42 @@ class TestGhepCpp(unittest.TestCase):
             self.assertEqual(len(tong), 1)
             self.assertEqual(tong[0]["n"], rep["n"])
 
+    @unittest.skipUnless(os.name == "posix", "cần killpg")
+    def test_build_qua_gio_dung_ca_tien_trinh_con(self) -> None:
+        """Build quá HAN_BUILD thì trả về đúng hạn, dừng cả tiến trình con và không thử lại lần hai."""
+        with tempfile.TemporaryDirectory() as d:
+            dau = os.path.join(d, "con_song")
+            with open(os.path.join(d, "build.sh"), "w", encoding="utf-8") as f:
+                f.write(f'echo lan >> "{d}/so_lan"\n(sleep 3; touch "{dau}") &\nwait\n')
+            with mock.patch.object(ghep_cpp, "CPP_DIR", d), mock.patch.object(ghep_cpp, "HAN_BUILD", 1.0), \
+                    mock.patch.object(ghep_cpp, "_chay_build", wraps=ghep_cpp._chay_build) as goi:
+                t0 = time.monotonic()
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    ghep_cpp._chay_build(os.path.join(d, "build.sh"), os.path.join(d, "bin", "nest"), 1.0)
+                self.assertLess(time.monotonic() - t0, 2.5)
+                self.assertIsNone(ghep_cpp.tim_hoac_build_cpp())  # còn dưới 5 giây thì không thử nữa
+                self.assertEqual(goi.call_count, 1)
+            time.sleep(2.5)
+            self.assertFalse(os.path.exists(dau), "tiến trình con vẫn chạy sau khi hết giờ")
+
+    def test_ca_tam_hop_le(self) -> None:
+        """--ca-tam kèm ép tiếp: nghiệm hợp lệ, và in dòng mốc có bước xếp cả tấm."""
+        cpp_bin = ghep_cpp.tim_hoac_build_cpp()
+        self.assertIsNotNone(cpp_bin)
+        de = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stress", "r01_quan_jean.json")
+        with open(de, encoding="utf-8") as f:
+            inp = json.load(f)
+        with tempfile.TemporaryDirectory() as d:
+            ra = os.path.join(d, "ra.json")
+            r = subprocess.run([cpp_bin, de, ra, "--time", "36", "--threads", "2", "--max-tilt", "8", "--ca-tam", "0.6",
+                                "--ca-tam-phu", "1.0", "--ca-tam-ep", "0.2"], capture_output=True, text=True, timeout=60)
+            self.assertEqual(r.returncode, 0, r.stderr[-500:])
+            self.assertIn(" tam@", r.stderr)
+            with open(ra, encoding="utf-8") as f:
+                kq = json.load(f)
+        self.assertTrue(verify(inp, kq, gap=solve.SAFE_GAP)["valid"])
+        self.assertGreater(len(kq["placements"]), 0)
+
     def test_fallback_khi_thieu_cpp(self) -> None:
         """Khi không có binary C++, solve(cpp='ghep') tự lùi mượt về Python mà không báo lỗi."""
         path, (inp, L, W, types) = self._write_inp()

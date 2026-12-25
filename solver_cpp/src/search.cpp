@@ -572,7 +572,7 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
   double step = P_.shrink_init * T.strip;
   int fails = 0;
   if (coop) coop->offer(T.strip, T.items);
-  while (T.strip > goal && !dl_.expired()) {
+  while (T.strip > std::max(goal, P_.dich) && !dl_.expired()) {
     if (coop) {
       double ns = 0;
       std::vector<Item> nits;
@@ -580,7 +580,7 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
         T.rebuild(nits, ns);
         step = std::min(P_.shrink_init * T.strip, std::max(step, P_.shrink_min * T.strip));
         fails = 0;
-        if (T.strip <= goal) break;
+        if (T.strip <= std::max(goal, P_.dich)) break;
       }
     }
     const double max_step = P_.shrink_init * T.strip, min_step = P_.shrink_min * T.strip;
@@ -1139,7 +1139,8 @@ void Searcher::continue_strip(Layout& L, TileShared* coop) {
     const auto left = dl_.t - std::chrono::steady_clock::now();
     dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600), left / 10);
   }
-  while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
+  while (!dl_.expired() && L.strip > std::max(P_.dich, strip_floor(L) + 1e-6)) shrink_to(L, 0.0, coop);
   dl_ = full;
+  if (P_.dich > 0 && L.strip <= P_.dich) return;
   if (nen(L, dl_) && coop) coop->offer(L.strip, L.items);
 }

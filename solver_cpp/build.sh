@@ -18,29 +18,30 @@ if [ "$NATIVE" = "1" ]; then
     PROXY_FLAGS="$PROXY_FLAGS -Wa,-muse-unaligned-vector-move" ;;
   esac
 fi
-PROXY_OBJ="$(dirname "$OUT_BIN")/proxy.o"
-$CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o "$PROXY_OBJ"
 SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/ep_tam.cpp src/chia.cpp src/win_qos.cpp src/main.cpp"
+T="$OUT_BIN.tam"  # file .o và bản đang nối; xong mới đổi tên thành $OUT_BIN nên không bao giờ để lại bản dở
+rm -rf "$T"
+mkdir -p "$T"
+trap 'rm -rf "$T"' EXIT
+dich() {  # $1: cờ thêm. Dịch song song từng file (thiếu file .o nào thì bước nối báo lỗi)
+  rm -f "$T"/*.o
+  $CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o "$T/proxy.o" &
+  for f in $SRCS; do
+    $CXX_BIN $BASE_FLAGS $1 -Isrc -c "$f" -o "$T/$(basename "$f" .cpp).o" &
+  done
+  wait
+}
+noi() {  # $1: cờ thêm, $2: file ra
+  $CXX_BIN $BASE_FLAGS $1 -pthread -o "$2" "$T"/*.o
+}
 if [ "$PGO" = "1" ]; then
   # PGO=1 (chỉ g++, mất khoảng 2 phút): chạy thử vài bài ở cả ba chế độ rồi biên dịch lại theo các đoạn mã chạy nhiều.
   # Cách làm của nhánh gop-tat-ca (đo cùng NATIVE=1, 8 luồng, 30 s, so-do moi_bo: +0,22 +- 0,07 điểm độ phủ, 48 đơn).
   case "$($CXX_BIN --version)" in *clang*) echo "PGO=1 cần g++" >&2; exit 1 ;; esac
-  T="$(dirname "$OUT_BIN")/pgo_tam"
-  rm -rf "$T"
-  mkdir -p "$T"
-  pgo_build() {  # $1: cờ PGO, $2: file ra. Thiếu file .o nào thì bước nối báo lỗi
-    rm -f "$T"/*.o
-    objs="$T/proxy.o"
-    $CXX_BIN $PROXY_FLAGS $1 -Isrc -c src/proxy.cpp -o "$T/proxy.o" &
-    for f in $SRCS; do
-      o="$T/$(basename "$f" .cpp).o"
-      objs="$objs $o"
-      $CXX_BIN $BASE_FLAGS $1 -Isrc -c "$f" -o "$o" &
-    done
-    wait
-    $CXX_BIN $BASE_FLAGS $1 -static -pthread -o "$2" $objs 2>/dev/null || $CXX_BIN $BASE_FLAGS $1 -pthread -o "$2" $objs
-  }
-  pgo_build "-fprofile-generate" "$T/tap"
+  PROXY_GOC="$PROXY_FLAGS"
+  PROXY_FLAGS="$PROXY_GOC -fprofile-generate"
+  dich "-fprofile-generate"
+  noi "-fprofile-generate -static" "$T/tap" 2>/dev/null || noi "-fprofile-generate" "$T/tap"
   for d in r01 r02 r03; do
     for h in moi_bo mot_chieu tu_do; do
       sed "s/\"moi_bo\"/\"$h\"/" "pgo/$d.json" > "$T/de.json"
@@ -48,20 +49,24 @@ if [ "$PGO" = "1" ]; then
       "$T/tap" so-do "$T/de.json" "$T/ra.json" --time 9 --threads 1 --quiet $c
     done
   done
-  pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile" "$OUT_BIN"
-  rm -rf "$T"
+  DUNG="-fprofile-use -fprofile-correction -Wno-missing-profile"
+  PROXY_FLAGS="$PROXY_GOC $DUNG"
+  dich "$DUNG"
+  noi "$DUNG -static" "$T/nest" 2>/dev/null || noi "$DUNG" "$T/nest"
 elif [ "${STATIC+x}" = "x" ]; then
-  $CXX_BIN $BASE_FLAGS $STATIC -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ"
-elif [ "$(uname -s 2>/dev/null || echo unknown)" = "Darwin" ]; then
-  $CXX_BIN $BASE_FLAGS -flto -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ" 2>/dev/null \
-    || $CXX_BIN $BASE_FLAGS -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ"
+  dich ""
+  noi "$STATIC" "$T/nest"
 else
-  $CXX_BIN $BASE_FLAGS -flto -static -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ" 2>/dev/null \
-    || $CXX_BIN $BASE_FLAGS -static -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ" 2>/dev/null \
-    || $CXX_BIN $BASE_FLAGS -flto -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ" 2>/dev/null \
-    || $CXX_BIN $BASE_FLAGS -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ"
+  LTO="-flto"
+  case "$($CXX_BIN --version)" in *clang*) ;; *) LTO="-flto=auto" ;; esac  # g++: bước nối cũng chạy song song
+  if [ "$(uname -s 2>/dev/null || echo unknown)" = "Darwin" ]; then TINH=""; else TINH="-static"; fi
+  dich "$LTO" 2>/dev/null
+  noi "$LTO $TINH" "$T/nest" 2>/dev/null || noi "$LTO" "$T/nest" 2>/dev/null || {
+    dich ""
+    noi "$TINH" "$T/nest" 2>/dev/null || noi "" "$T/nest"
+  }
 fi
-rm -f "$PROXY_OBJ"
+if [ -f "$T/nest.exe" ]; then mv -f "$T/nest.exe" "${OUT_BIN%.exe}.exe"; else mv -f "$T/nest" "$OUT_BIN"; fi
 echo "built $OUT_BIN"
 if [ "$1" = "--ml" ]; then  # training-data harness for ml/gen_data.py
   mkdir -p bin

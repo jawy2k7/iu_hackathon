@@ -57,6 +57,8 @@ struct Args {
   double sat = 0.0;        // --khoi moi: phần thời gian cuối mỗi khối dựng mới để ép theo đúng hình gốc (0: tắt)
   double ca_tam = 0.0;     // --khoi moi: phần thời gian cuối để lõi so-do xếp thẳng cả tấm n+1 bộ (0: tắt)
   double ca_tam_phu = 0.885;  // chỉ thử khi n+1 bộ cần phủ không quá mức này
+  double ca_tam_gan = 0.0;    // khối ghép n+1 bộ chỉ còn dài hơn tấm chừng này % thì dồn hết giờ cho khối (0: tắt)
+  double ca_tam_ep = 0.0;     // phần giờ của bước cả tấm chừa lại để ép tiếp, khi bản cả tấm còn dài hơn tấm
   bool sat_ep = false;     // --khoi moi: lượt ép tiếp một khối đã có thì ép hẳn trên hình gốc
   bool khoi_ep = true;     // lượt dồn đầu của mỗi khối ép tiếp bản cũ (false: luôn dựng mới)
   bool noi = false;        // --noi 1: ghép khối kiểu mới (assemble_noi) và chọn k theo ước lượng
@@ -142,6 +144,14 @@ double seconds_since(Clock::time_point t0) {
   return std::chrono::duration<double>(Clock::now() - t0).count();
 }
 
+// Các mốc của một lượt chạy, in thành một dòng ngay trước dòng cuối (để đo và chỉnh ngưỡng).
+std::string moc;
+void ghi_moc(const char* ten, Clock::time_point t0, int n, double vuot) {
+  char b[64];
+  std::snprintf(b, sizeof b, " %s@%.0f:%d:%+.2f", ten, seconds_since(t0), n, vuot);
+  moc += b;
+}
+
 void usage() {
   std::fprintf(stderr,
                "usage: nest <input.json> [output.json|-] [--time SEC] [--threads N] [--seed S] [--quiet]\n"
@@ -193,6 +203,8 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--sat") { const char* v = next(); if (!v) return false; a.sat = std::clamp(std::atof(v), 0.0, 0.9); }
     else if (s == "--ca-tam") { const char* v = next(); if (!v) return false; a.ca_tam = std::clamp(std::atof(v), 0.0, 0.9); }
     else if (s == "--ca-tam-phu") { const char* v = next(); if (!v) return false; a.ca_tam_phu = std::atof(v); }
+    else if (s == "--ca-tam-gan") { const char* v = next(); if (!v) return false; a.ca_tam_gan = std::clamp(std::atof(v), 0.0, 20.0); }
+    else if (s == "--ca-tam-ep") { const char* v = next(); if (!v) return false; a.ca_tam_ep = std::clamp(std::atof(v), 0.0, 0.5); }
     else if (s == "--sat-ep") { const char* v = next(); if (!v) return false; a.sat_ep = std::atoi(v) > 0; }
     else if (s == "--khoi-ep") { const char* v = next(); if (!v) return false; a.khoi_ep = std::atoi(v) > 0; }
     else if (s == "--khoi-vong") { const char* v = next(); if (!v) return false; a.khoi_vong = std::clamp(std::atoi(v), 0, 20); }
@@ -792,11 +804,17 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
   for (const Tile& t : best) co = co || !t.items.empty();
   if (!co) return tile_phase(inst, a, n_ub, threads, dl, t0, tiles_out);
 
-  // Đề còn cơ hội xếp thẳng cả tấm n+1 bộ thì dừng bước khối sớm, để giờ lại cho xep_ca_tam.
+  // Đề còn cơ hội xếp thẳng cả tấm n+1 bộ thì dừng bước khối sớm, để giờ lại cho xep_ca_tam. Trừ khi khối ghép n+1 bộ
+  // đã gần vừa tấm: lúc đó dồn khối tiếp chắc ăn hơn.
   const Deadline het = dl;
   auto chia_gio = [&](int n) {
     dl = het;
-    if (nen_xep_ca_tam(inst, a, n + 1, n_ub)) dl.t = std::min(het.t, t0 + std::chrono::duration_cast<Clock::duration>((het.t - t0) * (1.0 - a.ca_tam)));
+    double dai = 0, vuot = 1e9;
+    if ((a.ca_tam_gan > 0 || !a.quiet) && n < n_ub && !assemble_over(inst, best, n + 1, &dai).empty()) {
+      vuot = 100 * (dai / inst.L - 1);
+      ghi_moc("khoi", t0, n + 1, vuot);
+    }
+    if (nen_xep_ca_tam(inst, a, n + 1, n_ub) && (a.ca_tam_gan <= 0 || vuot > a.ca_tam_gan)) dl.t = std::min(het.t, t0 + std::chrono::duration_cast<Clock::duration>((het.t - t0) * (1.0 - a.ca_tam)));
   };
   std::vector<int> da_ep(static_cast<size_t>(k_max) + 1, 0);
   for (int v = 0; v < a.khoi_vong && hong < 3; ++v) {
@@ -866,26 +884,46 @@ std::vector<Item> load_raw(const Instance& inst, const std::string& path) {
   return out;
 }
 
-// Lõi so-do xếp thẳng cả tấm n+1 bộ, không lặp khối: chậm hơn nhưng không mất vải ở chỗ nối khối.
-void xep_ca_tam(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl, Shared& sh, Clock::time_point t0) {
-  const int n = std::max(0, sh.best_n) + 1;
-  const double giay = std::chrono::duration<double>(dl.t - Clock::now()).count();
-  if (!nen_xep_ca_tam(inst, a, n, n_ub) || giay < 15.0) return;
+// Lõi so-do xếp thẳng cả tấm n+1 bộ, không lặp khối: chậm hơn nhưng không mất vải ở chỗ nối khối. Vừa tấm thì dừng ngay
+// và thử tiếp n+2. Trả về bản còn dài hơn tấm một ít để press_phase ép tiếp (rỗng nếu không có).
+std::vector<Item> xep_ca_tam(const Instance& inst, const Args& a, int n_ub, int threads, Deadline dl, Shared& sh, Clock::time_point t0) {
   try {
-    std::vector<Item> ra;
-    double dai = 0;
-    const bool ok = pack_block(inst, n, giay, threads, a.seed * 65537ULL + 7ULL, a.max_tilt_deg - (a.strict_tilt ? 0.01 : 0.0),
-                               nullptr, ra, dai, 0.0, inst.L);
-    if (!a.quiet) std::fprintf(stderr, "[%6.2fs] xếp cả tấm n=%d: %.1f\n", seconds_since(t0), n, ok ? dai : -1.0);
-    if (ok && dai <= inst.L && layout_ok(inst, ra)) sh.offer(n, ra);
+    for (uint64_t lan = 0;; ++lan) {
+      const int n = std::max(0, sh.best_n) + 1;
+      const double giay = std::chrono::duration<double>(dl.t - Clock::now()).count();
+      // Còn ít giờ (khối vừa dùng gần hết) thì để dành cho press_phase.
+      if (!nen_xep_ca_tam(inst, a, n, n_ub) || giay < std::max(15.0, 0.25 * a.time)) return {};
+      std::vector<Item> ra;
+      double dai = 0;
+      const bool ok = pack_block(inst, n, (1.0 - a.ca_tam_ep) * giay, threads, a.seed * 65537ULL + 7ULL + 31ULL * lan,
+                                 a.max_tilt_deg - (a.strict_tilt ? 0.01 : 0.0), nullptr, ra, dai, 0.0, inst.L, inst.L);
+      if (!a.quiet) std::fprintf(stderr, "[%6.2fs] xếp cả tấm n=%d: %.1f\n", seconds_since(t0), n, ok ? dai : -1.0);
+      ghi_moc("tam", t0, n, ok ? 100 * (dai / inst.L - 1) : 99.0);
+      if (!ok) return {};
+      if (dai > inst.L) return ra;
+      if (!layout_ok(inst, ra) || !sh.offer(n, ra)) return {};
+    }
   } catch (const std::exception& e) {
     std::fprintf(stderr, "xếp cả tấm dừng: %s\n", e.what());
+    return {};
   }
 }
 
+// Chiều dài bản vẽ theo hình tìm kiếm, tính từ mép trái tấm.
+double dai_ban(const Instance& inst, const std::vector<Item>& items) {
+  double len = 0;
+  Placed g;
+  for (const Item& it : items) {
+    transform_shape(inst.types[it.type], it.pose, g);
+    len = std::max(len, g.box.x1);
+  }
+  return len;
+}
+
 // Thêm bộ: ghép khối thành bản n+1 bộ (dài hơn tấm) rồi ép; được thì thử tiếp n+2. Không được thì giữ nguyên n.
-void press_phase(const Instance& inst, const Args& a, const std::vector<Tile>& tiles, int n_ub, int threads,
-                 Deadline dl, Shared& sh, Clock::time_point t0) {
+// ban_tam: bản cả tấm còn dài hơn tấm của xep_ca_tam (có thể rỗng); ngắn hơn bản ghép khối thì ép từ bản này.
+void press_phase(const Instance& inst, const Args& a, const std::vector<Tile>& tiles, const std::vector<Item>& ban_tam,
+                 int n_ub, int threads, Deadline dl, Shared& sh, Clock::time_point t0) {
   try {
     while (!dl.expired()) {
       const int target = std::max(0, sh.best_n) + 1;
@@ -894,21 +932,29 @@ void press_phase(const Instance& inst, const Args& a, const std::vector<Tile>& t
       std::vector<Item> items = !a.ep_doc.empty() ? load_raw(inst, a.ep_doc)
                                 : a.noi          ? assemble_target(inst, tiles, target, &len, 0.5)
                                                  : assemble_over(inst, tiles, target, &len);
+      len = dai_ban(inst, items);
+      if (a.ep_doc.empty() && !ban_tam.empty() && count_sets(inst, ban_tam) == target) {
+        const double l = dai_ban(inst, ban_tam);
+        Layout T(inst, l + 1e-6);
+        T.rebuild(ban_tam, l + 1e-6);
+        // Lõi so-do rút gọn hình ít hơn, nên với cấu hình khác "fine" bản này có thể chạm nhau: khi đó không ép được.
+        if (T.n_pairs() == 0 && (items.empty() || l < len)) {
+          items = ban_tam;
+          len = l;
+        }
+      }
       if (items.empty()) return;
       if (!a.ep_luu.empty()) save_raw(a.ep_luu, items);
-      len = 0;
-      Placed g;
-      for (const Item& it : items) {
-        transform_shape(inst.types[it.type], it.pose, g);
-        len = std::max(len, g.box.x1);
-      }
       if (!a.quiet)
         std::fprintf(stderr, "[%6.2fs] ép tấm n=%d: dài %.1f (vượt %.2f%%)\n", seconds_since(t0), count_sets(inst, items),
                      len, 100 * (len / inst.L - 1));
       if (a.ep_doc.empty() && len > inst.L * (1 + a.ep_max / 100)) return;
       EpOpts o = a.ep;
       o.log = !a.quiet;
-      if (!press_sheet(inst, a.params, o, a.seed * 6151ULL + target, threads, dl, inst.L, items, &len)) return;
+      ghi_moc("ep", t0, target, 100 * (len / inst.L - 1));
+      const bool vua = press_sheet(inst, a.params, o, a.seed * 6151ULL + target, threads, dl, inst.L, items, &len);
+      ghi_moc("xong", t0, target, 100 * (len / inst.L - 1));
+      if (!vua) return;
       if (!layout_ok(inst, items)) return;
       const int n = count_sets(inst, items);
       if (n < target || !sh.offer(n, items)) return;
@@ -1058,9 +1104,10 @@ int main(int argc, char** argv) {
       if (nt > 0 && sh.offer(nt, tiled) && !a.quiet)
         std::fprintf(stderr, "[%6.2fs] n=%d (tiles)\n", seconds_since(t0), nt);
     }
-    if (a.khoi_moi && a.ca_tam > 0 && sh.best_n > 0) xep_ca_tam(inst, a, n_ub, threads, dl, sh, t0);
+    std::vector<Item> ban_tam;
+    if (a.khoi_moi && a.ca_tam > 0 && sh.best_n > 0) ban_tam = xep_ca_tam(inst, a, n_ub, threads, dl, sh, t0);
     // Ép tấm trước; pha toàn cục cũ chỉ còn chạy khi không ép được (không có khối, bản n+1 quá dài) hoặc còn giờ.
-    if (a.ep_tam && (sh.best_n >= 0 || !a.ep_doc.empty()) && sh.best_n < n_ub) press_phase(inst, a, tiles, n_ub, threads, dl, sh, t0);
+    if (a.ep_tam && (sh.best_n >= 0 || !a.ep_doc.empty()) && sh.best_n < n_ub) press_phase(inst, a, tiles, ban_tam, n_ub, threads, dl, sh, t0);
     if (sh.best_n < n_ub && sh.poll_floor(true) < n_ub && !dl.expired()) {
       std::vector<std::thread> pool;
       for (int k = 0; k < threads; ++k)
@@ -1092,6 +1139,7 @@ int main(int argc, char** argv) {
     used = std::max(used, g.box.x1);
     if (!pt.circle) max_tilt_deg = std::max(max_tilt_deg, axis_deviation(it.pose.th + pt.theta0) * 180.0 / kPi);
   }
+  if (!a.quiet) std::fprintf(stderr, "moc:%s\n", moc.c_str());
   if (!a.quiet)
     std::fprintf(stderr, "done: n=%d (upper bound %d), utilization=%.4f, used length %.1f (density %.4f), max_tilt=%.2fdeg, WA=%.2f, time=%.2fs\n",
                  n, n_ub, util, used, used > 0 ? n * inst.set_area / (inst.W * used) : 0.0, max_tilt_deg,

@@ -23,6 +23,13 @@ git clone https://github.com/miqua2308/ITHackathon.git ../ITHackathon
 
 Mọi lệnh đều chạy qua `uv run` để dùng đúng Python 3.13 và thư viện trong `.venv/`.
 
+**Chạy một lần trước khi giải đề đầu tiên** (cần `sh` và `g++`). Bỏ qua bước này thì `solve.py` vẫn tự biên dịch lõi C++, nhưng
+tốn tới 40 giây trong 2 phút của đề đầu tiên, và không có bản AVX2 nhanh hơn:
+
+```bash
+sh chuan_bi.sh
+```
+
 ```bash
 uv run python solve.py input.json output.json                          # giải một bộ
 uv run python -m src.verifier input.json output.json --gap 1.0005      # kiểm tra lời giải
