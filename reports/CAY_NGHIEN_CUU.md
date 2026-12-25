@@ -8,9 +8,9 @@ Ba ảnh vẽ từ chính nội dung tệp này: `uv run --with matplotlib pytho
 ## 1. Đọc nhanh
 
 - **Vòng loại** (đếm số bộ trên tấm 6000 × 1500, 1.000 đề): từ 17,53 lên **19,357 bộ/đề**, độ phủ khoảng 83,5%. Bản tốt nhất ở nhánh `cai-tien-main`; `main` đang là 19,087.
-- **Chung kết** (cho sẵn số bộ mỗi cỡ, tìm chiều dài ngắn nhất): quần BTC, 5 phút, 4 luồng được khoảng **84,6%** khi mỗi bộ một hướng và **81,6%** khi tất cả một hướng. Từng đơn ở mục 5.
+- **Chung kết** (cho sẵn số bộ mỗi cỡ, tìm chiều dài ngắn nhất): quần BTC, 5 phút, 4 luồng được **84,7%** khi mỗi bộ một hướng và **81,8%** khi tất cả một hướng. Từng đơn ở mục 5.
 - **Kế hoạch cắt cả đơn** (200 đơn giữ riêng, 5 phút): 1.684 xuống **993 lần cắt** (−41%), chi phí **−2,3%** so với cắt riêng từng cỡ.
-- **Lõi mới nhất của đội nằm ở `gop-tat-ca`** (và `ml-ke-hoach` dựng trên nó). Nhánh `claude/admiring-ptolemy-usnm4e` thiếu 39 commit so với nhánh đó; phần riêng của nó chỉ là tệp này.
+- **Lõi mới nhất của đội nằm ở `gop-tat-ca`** (và `ml-ke-hoach` dựng trên nó). Nhánh `claude/admiring-ptolemy-usnm4e` thiếu 39 commit so với nhánh đó; phần riêng của nó là tệp này và các script đo máy (`scripts/do_luong.py`, `scripts/vast/`).
 - Ba thứ ăn điểm nhiều nhất: **xếp theo hàng**, **bảng NFP** và **ghép cặp, lặp khối**. AI chỉ có lợi rõ ở một chỗ: đoán chiều dài để chọn kế hoạch cắt.
 
 ## 2. Các thước đo, đừng so chéo
@@ -209,8 +209,17 @@ Nhánh con thụt vào dưới nhánh mà nó chứa trọn hoặc tách ra gầ
 ### Quần BTC, một bản vẽ nhiều cỡ, 5 phút
 
 <!-- CHUAN -->
-**Số tạm: 23/29 đơn đã xong**, phần còn lại đang chạy. Lõi ở commit f8b1e20 của `claude/admiring-ptolemy-usnm4e`, 4 luồng, một hạt giống,
-trộn cỡ. Mọi sơ đồ đã qua bộ kiểm của solver, khe nhỏ nhất 1,00015 mm. Đây **chưa phải** lõi mới nhất của đội.
+Đủ **29/29 đơn**, đo ngày 25/12/2026 bằng lõi ở commit f8b1e20 của `claude/admiring-ptolemy-usnm4e`, 4 luồng, một hạt giống, trộn cỡ.
+58/58 sơ đồ hợp lệ, kiểm hai lần (bộ kiểm của solver và Shapely), khe nhỏ nhất 1,00015 mm. Đây **chưa phải** lõi mới nhất của đội.
+Số gốc: `results/so_do/chuan_300s_val.csv`.
+
+- **1 bộ 1 hướng:** trung bình 84,7%, 25/29 đơn đạt từ 82% trở lên. Bốn đơn dưới 82%: 516 (81,98%), 323, 878, 713.
+- **Tất cả 1 hướng:** trung bình 81,8%, 15/29 đơn đạt từ 82% trở lên.
+- Khóa tất cả một hướng mất trung bình 2,9 ± 0,2 điểm so với mỗi bộ một hướng.
+
+![Độ phủ từng đơn, 5 phút](../results/fig/so_do_chuan_300s.png)
+
+![Sơ đồ của đơn cao nhất và thấp nhất](../results/fig/so_do_chuan_300s_xep.png)
 
 | Đơn | Số bộ | Số mảnh | 1 bộ 1 hướng | Tất cả 1 hướng |
 |---|---:|---:|---:|---:|
@@ -218,7 +227,11 @@ trộn cỡ. Mọi sơ đồ đã qua bộ kiểm của solver, khe nhỏ nhất
 | đề 393 | 19 | 399 | 87,2% | 84,5% |
 | đề 457 | 11 | 275 | 87,1% | 82,4% |
 | đề 209 | 17 | 272 | 87,0% | 83,9% |
+| đề 857 | 21 | 273 | 86,8% | 81,6% |
 | đề 297 | 7 | 238 | 86,7% | 84,6% |
+| đề 769 | 17 | 391 | 86,5% | 85,8% |
+| đề 823 | 12 | 312 | 86,3% | 84,4% |
+| đề 965 | 7 | 224 | 85,9% | 82,6% |
 | đề 594 | 14 | 224 | 85,5% | 81,0% |
 | đề 160 | 12 | 384 | 85,4% | 84,3% |
 | đề 668 | 12 | 276 | 85,3% | 82,5% |
@@ -231,13 +244,15 @@ trộn cỡ. Mọi sơ đồ đã qua bộ kiểm của solver, khe nhỏ nhất
 | đề 022 | 11 | 297 | 84,3% | 81,0% |
 | đề 111 | 7 | 231 | 84,2% | 80,6% |
 | đề 416 | 15 | 360 | 83,9% | 81,4% |
+| đề 930 | 5 | 185 | 83,8% | 82,4% |
 | đề 261 | 21 | 315 | 83,5% | 79,0% |
 | đề 069 | 9 | 180 | 83,5% | 79,6% |
 | đề 436 | 8 | 304 | 82,1% | 80,1% |
 | đề 516 | 7 | 273 | 82,0% | 79,2% |
 | đề 323 | 12 | 396 | 81,5% | 80,3% |
+| đề 878 | 10 | 370 | 81,2% | 79,2% |
 | đề 713 | 22 | 396 | 80,5% | 77,4% |
-| **Trung bình** | | | **84,6%** | **81,6%** |
+| **Trung bình** | | | **84,7%** | **81,8%** |
 
 ### Kế hoạch cắt, 200 đơn giữ riêng theo cơ cấu sản phẩm, 5 phút
 
