@@ -25,9 +25,10 @@ O_DIA_GB = 12
 
 def goi(cach: str, duong: str, than: dict[str, Any] | None = None) -> dict[str, Any]:
     """Gọi API của Vast, trả về JSON; lỗi HTTP thì báo kèm nội dung trả về."""
-    yc = urllib.request.Request(MAY_CHU + duong, method=cach, data=json.dumps(than or {}).encode() if cach != "GET" else None,
-                                headers={"Authorization": "Bearer " + os.environ.get("VAST_API_KEY", "khoa-do-proxy-dien"),
-                                         "Content-Type": "application/json", "User-Agent": "thue-may/1.0"})
+    dau = {"Content-Type": "application/json", "User-Agent": "thue-may/1.0"}
+    if os.environ.get("VAST_API_KEY"):  # không có biến này thì proxy của phiên cloud tự điền khóa, còn tìm máy thì không cần khóa
+        dau["Authorization"] = "Bearer " + os.environ["VAST_API_KEY"]
+    yc = urllib.request.Request(MAY_CHU + duong, method=cach, data=json.dumps(than or {}).encode() if cach != "GET" else None, headers=dau)
     try:
         with urllib.request.urlopen(yc, timeout=60) as r:
             return json.loads(r.read())
@@ -94,7 +95,7 @@ def main() -> int:
                   f"{100 * (m.get('reliability2') or m.get('reliability') or 0):6.1f}%  {m.get('cpu_name')} | {m.get('num_gpus')}x {m.get('gpu_name')} | {m.get('geolocation')}")
         print(f"{len(may)} máy")
     elif a.viec == "thue":
-        o = goi("POST", "/bundles/", loc(1, 10**6, 0) | {"id": {"eq": a.id}})["offers"]
+        o = goi("POST", "/bundles/", loc(1, 10**6, 0) | {"ask_contract_id": {"eq": a.id}})["offers"]
         if not o:
             raise SystemExit("máy này không còn thuê được")
         if o[0]["dph_total"] > a.tran:
