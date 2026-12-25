@@ -1,0 +1,2238 @@
+/* Giao diện tương tác Chia đơn & Giác sơ đồ (Bước 12) — 100% Vanilla JS + SVG */
+(() => {
+  "use strict";
+
+  const PALETTE = [
+    "#257de0", "#f47230", "#00b894", "#f2a600",
+    "#ee7fac", "#008a17", "#6a4ce2", "#ec4647",
+    "#0ea5e9", "#d97706", "#14b8a6", "#9333ea",
+  ];
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const state = {
+    sessionId: null,
+    sizes: [],
+    tenChiTiet: [],
+    gocChoPhep: [0, 180],
+    erp: null,
+    soDoList: [],
+    activeIndex: 0,
+    selectedPieceIdx: null,
+    zoom: 1.0,
+    dxfText: null,
+    dxfFileName: null,
+    rulText: null,
+    rulFileName: null,
+    shadowDxfText: null,
+    shadowDxfName: null,
+    preCosting: null,
+    multiRoll: null,
+    multiFabric: null,
+    // Kết quả gần nhất để đính kèm báo cáo sản xuất
+    chuKyDon: null,
+    lastShadow: null, // {sessionId, data}
+    lastPareto: null, // {chuKy, data}
+    lastMultiRoll: null, // {chuKy, data}
+    drag: null,
+    recheckSeq: 0,
+    cnc: null,
+    cncSeq: 0,
+    busy: false,
+    markerBusy: false, // đang giác lại / nén: tạm chặn sửa tay
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  // --- Định dạng số ---
+  function fmtMoney(v) {
+    if (v === null || v === undefined || Number.isNaN(v)) return "—";
+    return Math.round(v).toLocaleString("vi-VN") + " đ";
+  }
+
+  function fmtNum(v, digits = 2) {
+    if (v === null || v === undefined || Number.isNaN(v)) return "—";
+    return Number(v).toFixed(digits);
+  }
+
+  function sizeColor(size) {
+    const idx = state.sizes.indexOf(size);
+    return PALETTE[(idx >= 0 ? idx : 0) % PALETTE.length];
+  }
+
+  // --- Hình học client (đồng bộ 100% với giac/hinh_hoc.py khi kéo mượt trên SVG) ---
+  function cosSin(deg) {
+    const g = ((deg % 360) + 360) % 360;
+    if (g === 0) return [1, 0];
+    if (g === 90) return [0, 1];
+    if (g === 180) return [-1, 0];
+    if (g === 270) return [0, -1];
+    const r = (g * Math.PI) / 180;
+    return [Math.cos(r), Math.sin(r)];
+  }
+
+  function dinhDat(hinhGoc, goc, tx, ty) {
+    const [c, s] = cosSin(goc);
+    return hinhGoc.map(([x, y]) => [c * x - s * y + tx, s * x + c * y + ty]);
+  }
+
+  function tamHopBao(pts) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of pts) {
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
+  }
+
+  // --- Quản lý bảng size động (1..12 size) ---
+  function setSizeRows(donHang) {
+    const box = $("size-rows");
+    box.innerHTML = "";
+    for (const [size, qty] of Object.entries(donHang)) {
+      addSizeRow(size, qty);
+    }
+    updateTotalOrder();
+  }
+
+  function addSizeRow(size = "", qty = 50) {
+    const box = $("size-rows");
+    if (box.children.length >= 12) return;
+    const row = document.createElement("div");
+    row.className = "size-row";
+    row.innerHTML = `
+      <input type="text" class="sz-name" placeholder="Tên size" value="${escapeAttr(size)}" required />
+      <input type="number" class="sz-qty" placeholder="Số áo" min="1" step="1" value="${Number(qty) || 1}" required />
+      <button type="button" class="btn-remove-size" title="Xóa size">&times;</button>
+    `;
+    row.querySelector(".sz-qty").addEventListener("input", updateTotalOrder);
+    row.querySelector(".btn-remove-size").addEventListener("click", () => {
+      if (box.children.length > 1) {
+        row.remove();
+        updateTotalOrder();
+      }
+    });
+    box.appendChild(row);
+    updateTotalOrder();
+  }
+
+  function readSizeRows() {
+    const don = {};
+    for (const row of $("size-rows").querySelectorAll(".size-row")) {
+      const name = row.querySelector(".sz-name").value.trim();
+      const qty = parseInt(row.querySelector(".sz-qty").value, 10);
+      if (!name) throw new Error("Tên size không được để trống.");
+      if (!Number.isInteger(qty) || qty < 1) throw new Error(`Số lượng size '${name}' phải là số nguyên >= 1.`);
+      if (Object.prototype.hasOwnProperty.call(don, name)) throw new Error(`Size '${name}' bị trùng.`);
+      don[name] = qty;
+    }
+    if (!Object.keys(don).length) throw new Error("Cần ít nhất 1 size trong đơn hàng.");
+    return don;
+  }
+
+  function updateTotalOrder() {
+    let total = 0;
+    for (const inp of $("size-rows").querySelectorAll(".sz-qty")) {
+      const v = parseInt(inp.value, 10);
+      if (Number.isFinite(v) && v > 0) total += v;
+    }
+    $("total-order-badge").textContent = `Tổng: ${total.toLocaleString("vi-VN")} áo`;
+  }
+
+  function escapeAttr(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  // --- Đọc form -> JSON payload ---
+  function parseKheRieng(text) {
+    const s = text.trim();
+    if (!s) return {};
+    if (s.startsWith("{")) {
+      const obj = JSON.parse(s);
+      const out = {};
+      for (const [k, v] of Object.entries(obj)) out[k.trim()] = Number(v);
+      return out;
+    }
+    const out = {};
+    for (const part of s.split(",")) {
+      const p = part.trim();
+      if (!p) continue;
+      const idx = p.indexOf(":");
+      if (idx <= 0) throw new Error(`Định dạng khe riêng sai ở '${p}'. Dùng dạng TEN:mm`);
+      const ten = p.slice(0, idx).trim();
+      const val = Number(p.slice(idx + 1).trim());
+      if (!Number.isFinite(val) || val < 0) throw new Error(`Giá trị khe riêng '${p}' phải >= 0`);
+      out[ten] = val;
+    }
+    return out;
+  }
+
+  function parseGocChiTiet(text) {
+    const s = (text || "").trim();
+    if (!s) return null;
+    if (s.startsWith("{")) {
+      const obj = JSON.parse(s);
+      const out = {};
+      for (const [k, v] of Object.entries(obj)) {
+        const arr = Array.isArray(v) ? v.map(Number) : [Number(v)];
+        if (!arr.length || arr.some((x) => !Number.isFinite(x))) {
+          throw new Error(`Góc riêng '${k}' không hợp lệ.`);
+        }
+        out[k.trim()] = arr;
+      }
+      return Object.keys(out).length ? out : null;
+    }
+    const out = {};
+    for (const part of s.split(/[;\n]+/)) {
+      const p = part.trim();
+      if (!p) continue;
+      const idx = p.indexOf(":");
+      if (idx <= 0) throw new Error(`Định dạng góc riêng sai ở '${p}'. Dùng TEN:0,90,180`);
+      const ten = p.slice(0, idx).trim();
+      const arr = p.slice(idx + 1).split(",").map((x) => Number(x.trim())).filter((x) => Number.isFinite(x));
+      if (!arr.length) throw new Error(`Chi tiết '${ten}' phải có ít nhất một góc hợp lệ.`);
+      out[ten] = arr;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
+  function parseNhomCanhSoc(text) {
+    const s = (text || "").trim();
+    if (!s) return null;
+    if (s.startsWith("[")) {
+      const arr = JSON.parse(s);
+      return Array.isArray(arr) && arr.length ? arr : null;
+    }
+    const groups = [];
+    for (const part of s.split(/[;\n]+/)) {
+      const items = part.split(",").map((x) => x.trim()).filter(Boolean);
+      if (items.length === 1) throw new Error(`Mỗi nhóm canh sọc phải có >= 2 chi tiết ('${part.trim()}').`);
+      if (items.length >= 2) groups.push(items);
+    }
+    return groups.length ? groups : null;
+  }
+
+  function parseVungLoiVai(text) {
+    const s = (text || "").trim();
+    if (!s) return null;
+    if (s.startsWith("[")) {
+      const arr = JSON.parse(s);
+      return Array.isArray(arr) && arr.length ? arr : null;
+    }
+    const zones = [];
+    for (const line of s.split(/[;\n]+/)) {
+      const p = line.trim();
+      if (!p) continue;
+      const nums = p.split(/[,\s]+/).filter(Boolean).map(Number);
+      if (nums.length !== 4 || nums.some((x) => !Number.isFinite(x))) {
+        throw new Error(`Vùng lỗi vải '${p}' phải gồm đúng 4 số: x0, y0, x1, y1.`);
+      }
+      if (nums[2] <= nums[0] || nums[3] <= nums[1]) {
+        throw new Error(`Vùng lỗi vải '${p}' cần x1 > x0 và y1 > y0.`);
+      }
+      zones.push(nums);
+    }
+    return zones.length ? zones : null;
+  }
+
+  function parseKhoSoSanh(text) {
+    const s = (text || "").trim();
+    if (!s) return null;
+    const arr = s.split(/[,\s;]+/).filter(Boolean).map(Number);
+    if (!arr.length) return null;
+    if (arr.some((x) => !Number.isFinite(x) || x <= 0)) {
+      throw new Error("Danh sách khổ vải so sánh phải là các số dương (mm), vd: 1650, 1750, 1850.");
+    }
+    return arr;
+  }
+
+  function buildPayloadFromForm() {
+    const don_hang = readSizeRows();
+    const nhom_ep_keo = $("nhom-ep-keo").value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const giayNhanhRaw = $("giay-nhanh").value.trim();
+    const cacheRaw = $("thu-muc-cache").value.trim();
+
+    const payload = {
+      preset: $("preset-select").value || "rap_mau",
+      ti_le: Number($("ti-le").value) || 1.0,
+      don_hang,
+      kho_vai: Number($("kho-vai").value),
+      dai_toi_da: Number($("dai-toi-da").value),
+      lop_toi_da: parseInt($("lop-toi-da").value, 10),
+      buoc_lop: parseInt($("buoc-lop").value, 10),
+      ban_toi_da: parseInt($("ban-toi-da").value, 10),
+      ao_toi_da: parseInt($("ao-toi-da").value, 10),
+      cat_du: Number($("cat-du-pct").value) / 100,
+      dau_ban: Number($("dau-ban").value),
+      bien_khe: Number($("bien-khe").value),
+      gia_vai: parseInt($("gia-vai").value, 10),
+      chi_phi_ban: parseInt($("chi-phi-ban").value, 10),
+      uu_tien: $("uu-tien").value,
+      // Bước 9
+      che_do_canh_soi: $("che-do-canh-soi").value,
+      nghieng_toi_da: Number($("nghieng-toi-da").value) || 0,
+      do_co_x: (Number($("do-co-x-pct").value) || 0) / 100,
+      do_co_y: (Number($("do-co-y-pct").value) || 0) / 100,
+      khe_rieng: parseKheRieng($("khe-rieng").value),
+      nhom_ep_keo,
+      chong_lech_mau: $("chong-lech-mau").checked,
+      ao_moi_doan: parseInt($("ao-moi-doan").value, 10) || 2,
+      // Bước 10
+      giay_moi_so_do: Number($("giay-moi-so-do").value) || 2.0,
+      so_lan_giac: parseInt($("so-lan-giac").value, 10) || 10,
+      song_song_so_do: parseInt($("song-song-so-do").value, 10) || 1,
+      giay_nhanh: giayNhanhRaw ? Number(giayNhanhRaw) : null,
+      dung_uoc_tinh_thong_minh: $("dung-uoc-tinh").checked,
+      dung_column_generation: $("dung-colgen").checked,
+      thu_muc_cache: cacheRaw || null,
+      // Wave 1 CAD & quy tắc nâng cao
+      tu_sua_tu_cat: $("tu-sua-tu-cat").checked,
+    };
+    const maVai = $("ma-vai").value.trim();
+    if (maVai) payload.ma_vai = maVai;
+    const gocChiTiet = parseGocChiTiet($("goc-chi-tiet").value);
+    if (gocChiTiet) payload.goc_chi_tiet = gocChiTiet;
+    const socX = Number($("chu-ky-soc-x").value) || 0;
+    const socY = Number($("chu-ky-soc-y").value) || 0;
+    const dsSoc = Number($("dung-sai-soc").value);
+    if (socX > 0) payload.chu_ky_soc_x = socX;
+    if (socY > 0) payload.chu_ky_soc_y = socY;
+    if ((socX > 0 || socY > 0) && Number.isFinite(dsSoc) && dsSoc >= 0) payload.dung_sai_soc = dsSoc;
+    const nhomSoc = parseNhomCanhSoc($("nhom-canh-soc").value);
+    if (nhomSoc) payload.nhom_canh_soc = nhomSoc;
+    const vungLoi = parseVungLoiVai($("vung-loi-vai").value);
+    if (vungLoi) payload.vung_loi_vai = vungLoi;
+
+    if (state.dxfText) {
+      payload.dxf_text = state.dxfText;
+      payload.ten_file = state.dxfFileName || "upload.dxf";
+    }
+    if (state.rulText) {
+      payload.rul_text = state.rulText;
+    }
+    return payload;
+  }
+
+  function applyPayloadToForm(data) {
+    if (data.don_hang && typeof data.don_hang === "object") setSizeRows(data.don_hang);
+    const numMap = {
+      kho_vai: "kho-vai",
+      dai_toi_da: "dai-toi-da",
+      lop_toi_da: "lop-toi-da",
+      buoc_lop: "buoc-lop",
+      ban_toi_da: "ban-toi-da",
+      ao_toi_da: "ao-toi-da",
+      dau_ban: "dau-ban",
+      bien_khe: "bien-khe",
+      gia_vai: "gia-vai",
+      chi_phi_ban: "chi-phi-ban",
+      nghieng_toi_da: "nghieng-toi-da",
+      ao_moi_doan: "ao-moi-doan",
+      giay_moi_so_do: "giay-moi-so-do",
+      so_lan_giac: "so-lan-giac",
+      song_song_so_do: "song-song-so-do",
+    };
+    for (const [k, id] of Object.entries(numMap)) {
+      if (data[k] !== undefined && data[k] !== null) $(id).value = data[k];
+    }
+    if (data.cat_du !== undefined) $("cat-du-pct").value = Number((data.cat_du * 100).toFixed(2));
+    if (data.do_co_x !== undefined) $("do-co-x-pct").value = Number((data.do_co_x * 100).toFixed(2));
+    if (data.do_co_y !== undefined) $("do-co-y-pct").value = Number((data.do_co_y * 100).toFixed(2));
+    if (data.uu_tien) $("uu-tien").value = data.uu_tien;
+    if (data.che_do_canh_soi) $("che-do-canh-soi").value = data.che_do_canh_soi;
+    if (data.khe_rieng && typeof data.khe_rieng === "object") {
+      $("khe-rieng").value = Object.entries(data.khe_rieng).map(([k, v]) => `${k}:${v}`).join(", ");
+    }
+    if (Array.isArray(data.nhom_ep_keo)) $("nhom-ep-keo").value = data.nhom_ep_keo.join(", ");
+    if (typeof data.chong_lech_mau === "boolean") $("chong-lech-mau").checked = data.chong_lech_mau;
+    if (typeof data.dung_uoc_tinh_thong_minh === "boolean") $("dung-uoc-tinh").checked = data.dung_uoc_tinh_thong_minh;
+    if (typeof data.dung_column_generation === "boolean") $("dung-colgen").checked = data.dung_column_generation;
+    if (data.giay_nhanh !== undefined) $("giay-nhanh").value = data.giay_nhanh ?? "";
+    if (data.thu_muc_cache !== undefined) $("thu-muc-cache").value = data.thu_muc_cache ?? "";
+    if (data.preset && $("preset-select").querySelector(`option[value="${CSS.escape(data.preset)}"]`)) {
+      $("preset-select").value = data.preset;
+    }
+    if (typeof data.tu_sua_tu_cat === "boolean") $("tu-sua-tu-cat").checked = data.tu_sua_tu_cat;
+    if (data.ma_vai !== undefined) $("ma-vai").value = data.ma_vai || "";
+    if (data.goc_chi_tiet && typeof data.goc_chi_tiet === "object") {
+      $("goc-chi-tiet").value = Object.entries(data.goc_chi_tiet)
+        .map(([k, v]) => `${k}:${Array.isArray(v) ? v.join(",") : v}`)
+        .join("; ");
+    }
+    if (data.chu_ky_soc_x !== undefined) $("chu-ky-soc-x").value = data.chu_ky_soc_x;
+    if (data.chu_ky_soc_y !== undefined) $("chu-ky-soc-y").value = data.chu_ky_soc_y;
+    if (data.dung_sai_soc !== undefined) $("dung-sai-soc").value = data.dung_sai_soc;
+    if (Array.isArray(data.nhom_canh_soc)) {
+      $("nhom-canh-soc").value = data.nhom_canh_soc.map((g) => (Array.isArray(g) ? g.join(",") : g)).join("; ");
+    }
+    if (Array.isArray(data.vung_loi_vai)) {
+      $("vung-loi-vai").value = data.vung_loi_vai.map((z) => z.join(", ")).join("\n");
+    }
+  }
+
+  // --- API calls ---
+  async function loadPresets() {
+    try {
+      const res = await fetch("/api/presets");
+      const data = await res.json();
+      const sel = $("preset-select");
+      sel.innerHTML = "";
+      for (const p of data.presets || []) {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.ten;
+        opt.dataset.sizes = JSON.stringify(p.sizes_goi_y || []);
+        sel.appendChild(opt);
+      }
+      capNhatNhacDaMaVai();
+    } catch (err) {
+      console.error("Không tải được presets:", err);
+    }
+  }
+
+  // Chữ ký đơn hàng: bỏ các khóa chỉ đổi cách giải, để báo cáo không ghép nhầm kết quả của đơn khác
+  const KHOA_NGOAI_DON = new Set([
+    "uu_tien", "giay_moi_so_do", "so_lan_giac", "song_song_so_do", "giay_nhanh",
+    "dung_uoc_tinh_thong_minh", "dung_column_generation", "thu_muc_cache", "cuon_vai", "nguong_gom_co",
+  ]);
+  function chuKyDon(payload) {
+    const khoa = Object.keys(payload).filter((k) => !KHOA_NGOAI_DON.has(k)).sort();
+    return JSON.stringify(khoa.map((k) => [k, payload[k]]));
+  }
+
+  async function runPlan(payload) {
+    setFormError("");
+    state.busy = true;
+    const btn = $("btn-run");
+    const btnPc = $("btn-precosting");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    if (btnPc) btnPc.disabled = true;
+    $("btn-pareto").disabled = true;
+    btn.textContent = "Đang chia đơn & giác sơ đồ...";
+    try {
+      const res = await fetch("/api/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.loi || `Lỗi máy chủ (${res.status})`);
+      }
+      state.sessionId = data.session_id;
+      state.chuKyDon = chuKyDon(payload);
+      state.sizes = data.sizes || [];
+      state.tenChiTiet = data.ten_chi_tiet || [];
+      state.gocChoPhep = data.goc_cho_phep || [0, 180];
+      state.erp = data.erp;
+      state.soDoList = data.so_do || [];
+      state.activeIndex = 0;
+      state.selectedPieceIdx = null;
+      state.zoom = 1.0;
+
+      $("session-badge").textContent = `Phiên: ${state.sessionId.slice(0, 8)} · ${data.thoi_gian_s}s`;
+      $("session-badge").className = "pill pill-info";
+      if (state.tenChiTiet.length) {
+        $("piece-names-hint").textContent = "Chi tiết trong rập: " + state.tenChiTiet.join(", ");
+      }
+      $("kpi-solver").textContent = `Giác ${data.so_lan_giac} sơ đồ · ${data.thoi_gian_s}s (${data.dung_tu_nhien ? "dừng tự nhiên" : "hết lượt"})`;
+      $("cnc-status").classList.add("hidden");
+      $("snap-soc").checked = coLuoiSoc(activeSoDo());
+      renderAll();
+      loadCncPath();
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      state.busy = false;
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      if (btnPc) btnPc.disabled = false;
+      $("btn-pareto").disabled = false;
+      btn.textContent = "Chạy chia đơn & giác";
+    }
+  }
+
+  async function runPreCosting() {
+    setFormError("");
+    let payload;
+    try {
+      payload = buildPayloadFromForm();
+      const khoSoSanh = parseKhoSoSanh($("kho-vai-so-sanh").value);
+      if (khoSoSanh) payload.kho_vai_so_sanh = khoSoSanh;
+    } catch (err) {
+      setFormError(err.message || String(err));
+      return;
+    }
+    const btnPc = $("btn-precosting");
+    const btnRun = $("btn-run");
+    btnPc.disabled = true;
+    btnPc.setAttribute("aria-busy", "true");
+    btnRun.disabled = true;
+    $("btn-pareto").disabled = true;
+    btnPc.textContent = "Đang báo giá (<60s)...";
+    try {
+      const res = await fetch("/api/precosting", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi Pre-Costing (${res.status})`);
+      state.preCosting = data;
+      if (data.erp) {
+        state.erp = data.erp;
+        renderKPI();
+        renderErpPanel();
+      }
+      renderPreCosting(data);
+      $("btn-shadow-compare").disabled = !(state.sessionId || state.erp);
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      btnPc.disabled = false;
+      btnPc.removeAttribute("aria-busy");
+      btnRun.disabled = false;
+      $("btn-pareto").disabled = false;
+      btnPc.textContent = "Báo giá nhanh (<60s)";
+    }
+  }
+
+  // --- So 3 mục tiêu (Pareto) ---
+  async function runPareto() {
+    setFormError("");
+    let payload;
+    try {
+      payload = buildPayloadFromForm();
+    } catch (err) {
+      setFormError(err.message || String(err));
+      return;
+    }
+    const btn = $("btn-pareto");
+    const nutKhac = [$("btn-run"), $("btn-precosting")];
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Đang so 3 mục tiêu...";
+    for (const b of nutKhac) b.disabled = true;
+    try {
+      const res = await fetch("/api/pareto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi so 3 mục tiêu (${res.status})`);
+      state.lastPareto = { chuKy: chuKyDon(payload), data };
+      renderPareto(data);
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = "So 3 mục tiêu (Pareto)";
+      for (const b of nutKhac) b.disabled = false;
+    }
+  }
+
+  function renderPareto(data) {
+    const NHAN = { it_vai: "Ít vải nhất", re_nhat: "Rẻ nhất", it_ban: "Ít bàn cắt nhất" };
+    const ds = data.phuong_an || [];
+    // Tô theo số liệu thật, chỉ xét phương án hợp lệ
+    const nhoNhat = (khoa) => Math.min(...ds.filter((p) => p.hop_le && Number.isFinite(p[khoa])).map((p) => p[khoa]));
+    const vaiMin = nhoNhat("tong_vai_m");
+    const cpMin = nhoNhat("tong_chi_phi_dong");
+    const dau = (v) => (v > 0 ? "+" : "");
+    $("pareto-body").innerHTML = ds.map((p) => {
+      const itVai = p.hop_le && p.tong_vai_m === vaiMin;
+      const reNhat = p.hop_le && p.tong_chi_phi_dong === cpMin;
+      const o = (txt, tot) => `<td class="num${tot ? " pareto-best" : ""}">${escapeHtml(txt)}</td>`;
+      const loi = p.hop_le ? "" : ` <span class="badge badge-danger">Không hợp lệ</span>`;
+      return `<tr${itVai || reNhat ? ' class="highlight-row"' : ""}>` +
+        `<td>${escapeHtml(NHAN[p.uu_tien] || p.nhan || p.uu_tien)}${loi}</td>` +
+        o(`${fmtNum(p.tong_vai_m, 2)} m`, itVai) +
+        o(`${fmtNum(p.dinh_muc_moi_ao_m, 3)} m/áo`) +
+        o(String(p.so_ban ?? "—")) +
+        o(`${fmtNum(p.hieu_suat_tb_pct, 2)}%`) +
+        o(fmtMoney(p.tong_chi_phi_dong), reNhat) +
+        o(fmtMoney(p.chi_phi_moi_ao_dong)) +
+        o(`${dau(p.chenh_vai_m)}${fmtNum(p.chenh_vai_m, 2)} m`) +
+        o(`${dau(p.chenh_chi_phi_dong)}${fmtMoney(p.chenh_chi_phi_dong)}`) +
+        "</tr>";
+    }).join("");
+    $("pareto-time").textContent = `${fmtNum(data.thoi_gian_giay, 1)} s`;
+    const card = $("pareto-card");
+    card.classList.remove("hidden");
+    card.scrollIntoView({ block: "nearest" });
+  }
+
+  function renderPreCosting(pc) {
+    const card = $("precosting-card");
+    card.classList.remove("hidden");
+    const badge = $("precosting-badge");
+    badge.className = pc.hop_le ? "badge badge-ok" : "badge badge-danger";
+    badge.textContent = pc.hop_le
+      ? `HỢP LỆ · ${fmtNum(pc.thoi_gian_giay, 2)}s`
+      : `LỖI (${(pc.loi || []).length}) · ${fmtNum(pc.thoi_gian_giay, 2)}s`;
+
+    const chips = [
+      ["Khổ gốc", `${fmtNum(pc.kho_vai_mm, 0)} mm`],
+      ["Định mức", `${fmtNum(pc.dinh_muc_m_moi_ao, 3)} m/áo`],
+      ["Tổng vải", `${fmtNum(pc.tong_vai_m, 2)} m`],
+      ["Hiệu suất TB", `${fmtNum(pc.hieu_suat_tb_pct, 2)}%`],
+      ["Tổng chi phí", fmtMoney(pc.tong_chi_phi_dong)],
+      ["Chi phí / áo", fmtMoney(pc.chi_phi_moi_ao_dong)],
+    ];
+    $("precosting-summary").innerHTML = chips
+      .map(([lbl, val]) => `<div class="metric-chip"><div class="metric-chip-label">${escapeHtml(lbl)}</div><div class="metric-chip-val">${escapeHtml(val)}</div></div>`)
+      .join("");
+
+    const sBody = $("precosting-sensitivity-body");
+    sBody.innerHTML = (pc.do_nhay_hieu_suat || []).length
+      ? pc.do_nhay_hieu_suat.map((r) => {
+          const sign = r.chenh_hieu_suat_pp > 0 ? "+" : "";
+          const cpSign = r.chenh_chi_phi_dong > 0 ? "+" : "";
+          return `<tr>
+            <td><strong>${sign}${fmtNum(r.chenh_hieu_suat_pp, 1)} đ%</strong></td>
+            <td class="num">${fmtNum(r.hieu_suat_pct, 2)}%</td>
+            <td class="num">${fmtNum(r.tong_vai_m, 2)} m</td>
+            <td class="num">${fmtNum(r.dinh_muc_m_moi_ao, 3)}</td>
+            <td class="num">${cpSign}${fmtMoney(r.chenh_chi_phi_dong)}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="5" class="muted center">Chưa có bảng độ nhạy</td></tr>`;
+
+    const wNote = $("precosting-width-note");
+    const wBody = $("precosting-widths-body");
+    const listW = pc.so_sanh_kho_vai || [];
+    if (!listW.length) {
+      wNote.textContent = "Nhập nhiều khổ (vd: 1650, 1750, 1850) để so sánh khổ rẻ nhất.";
+      wBody.innerHTML = `<tr><td colspan="5" class="muted center">Chỉ chạy 1 khổ (${fmtNum(pc.kho_vai_mm, 0)} mm)</td></tr>`;
+    } else {
+      const saveTxt = pc.tiet_kiem_so_voi_kho_goc_dong > 0
+        ? ` — tiết kiệm ${fmtMoney(pc.tiet_kiem_so_voi_kho_goc_dong)} so với khổ gốc`
+        : "";
+      wNote.textContent = pc.kho_khuyen_nghi_mm
+        ? `Khổ khuyến nghị: ${fmtNum(pc.kho_khuyen_nghi_mm, 0)} mm${saveTxt}.`
+        : "Không có khổ hợp lệ.";
+      wBody.innerHTML = listW.map((w) => {
+        const isBest = pc.kho_khuyen_nghi_mm && Math.abs(w.kho_vai_mm - pc.kho_khuyen_nghi_mm) < 1e-3;
+        const diff = w.chenh_chi_phi_so_voi_goc_dong;
+        const diffTxt = diff === null || diff === undefined ? "—" : (diff > 0 ? "+" : "") + fmtMoney(diff);
+        return `<tr class="${isBest ? "highlight-row" : ""}">
+          <td>${fmtNum(w.kho_vai_mm, 0)}${isBest ? " ★" : ""}${w.hop_le ? "" : " (Lỗi)"}</td>
+          <td class="num">${fmtNum(w.hieu_suat_tb_pct, 2)}%</td>
+          <td class="num">${fmtNum(w.tong_vai_m, 2)} m</td>
+          <td class="num">${fmtMoney(w.tong_chi_phi_dong)}</td>
+          <td class="num">${diffTxt}</td>
+        </tr>`;
+      }).join("");
+    }
+  }
+
+  async function runMultiRoll() {
+    setFormError("");
+    let payload;
+    try {
+      payload = buildPayloadFromForm();
+      const rawRolls = $("cuon-vai-json").value.trim();
+      if (!rawRolls) throw new Error("Hãy nhập danh sách cuộn vải JSON (hoặc bấm 'Dùng mẫu').");
+      payload.cuon_vai = JSON.parse(rawRolls);
+      const rawNguong = $("nguong-gom-co").value.trim();
+      payload.nguong_gom_co = rawNguong === "" ? 0.005 : Number(rawNguong);
+      if (!Number.isFinite(payload.nguong_gom_co) || payload.nguong_gom_co < 0) {
+        throw new Error("Ngưỡng gom độ co phải là số >= 0.");
+      }
+    } catch (err) {
+      setFormError(err.message || String(err));
+      return;
+    }
+    const btn = $("btn-multi-roll");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Đang tối ưu đa khổ cuộn...";
+    try {
+      const res = await fetch("/api/plan/multi-roll", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi đa khổ cuộn (${res.status})`);
+      state.multiRoll = data;
+      state.lastMultiRoll = { chuKy: chuKyDon(payload), data };
+      renderMultiRoll(data);
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = "Chạy chia đơn đa khổ cuộn";
+    }
+  }
+
+  function renderMultiRoll(mr) {
+    const card = $("multi-roll-card");
+    card.classList.remove("hidden");
+    const badge = $("multi-roll-badge");
+    badge.className = mr.hop_le ? "badge badge-ok" : "badge badge-danger";
+    badge.textContent = mr.hop_le ? `HỢP LỆ (${(mr.nhom || []).length} nhóm)` : `LỖI (${(mr.loi || []).length})`;
+
+    const chips = [
+      ["Tổng vải dùng", `${fmtNum(mr.tong_vai_m, 2)} m`],
+      ["Đầu cây dư", `${fmtNum(mr.tong_dau_cay_du_m, 2)} m`],
+      ["Tổng số bàn", `${mr.tong_so_ban} bàn`],
+      ["Cắt / Đặt", `${mr.tong_ao_cat} / ${mr.tong_ao_dat} áo`],
+      ["Tổng chi phí", fmtMoney(mr.tong_chi_phi_dong)],
+    ];
+    $("multi-roll-summary").innerHTML = chips
+      .map(([lbl, val]) => `<div class="metric-chip"><div class="metric-chip-label">${escapeHtml(lbl)}</div><div class="metric-chip-val">${escapeHtml(val)}</div></div>`)
+      .join("");
+
+    const errBox = $("multi-roll-errors");
+    if (mr.loi && mr.loi.length) {
+      errBox.classList.remove("hidden");
+      errBox.innerHTML = `<strong>Cảnh báo/Lỗi đa cuộn:</strong><ul>${mr.loi.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul>`;
+    } else {
+      errBox.classList.add("hidden");
+      errBox.innerHTML = "";
+    }
+
+    $("multi-roll-body").innerHTML = (mr.nhom || []).map((n) => `<tr>
+      <td><strong>${escapeHtml(n.nhom_id)}</strong></td>
+      <td>${escapeHtml(n.lo_mau)}</td>
+      <td class="num">${fmtNum(n.kho_vai, 0)}</td>
+      <td class="num">${fmtNum((n.do_co_x || 0) * 100, 1)}% / ${fmtNum((n.do_co_y || 0) * 100, 1)}%</td>
+      <td class="num">${fmtNum(n.ton_kho_m, 1)}</td>
+      <td class="num">${fmtNum(n.vai_dung_m, 2)}</td>
+      <td class="num">${fmtNum(n.dau_cay_du_m, 2)}</td>
+      <td class="num">${n.so_ban}</td>
+      <td class="num">${fmtMoney(n.chi_phi_dong)}</td>
+    </tr>`).join("");
+  }
+
+  // Rập có đủ CHINH/LOT/KEO; các preset còn lại chỉ có một mã vải
+  const PRESET_DA_MA_VAI = "rap_mau_sx";
+  const MAU_LOT_KEO = {
+    LOT: { kho_vai: 1480, gia_vai: 25000 },
+    KEO: { kho_vai: 1120, gia_vai: 18000 },
+  };
+  // Tên chi tiết phải có trong rập sản xuất (giac/rap_mau.py), tên lạ bị máy chủ từ chối
+  const DEMO_SOC_LOI = {
+    preset: PRESET_DA_MA_VAI,
+    ma_vai: "CHINH",
+    chu_ky_soc_x: 40,
+    chu_ky_soc_y: 30,
+    dung_sai_soc: 1.0,
+    nhom_canh_soc: [["THAN_TRUOC", "THAN_SAU"]],
+    vung_loi_vai: [[0, 0, 120, 160], [900, 700, 1050, 820]],
+    khe_rieng: {},
+    nhom_ep_keo: [],
+    goc_chi_tiet: {},
+  };
+
+  function boFileDxf() {
+    state.dxfText = null;
+    state.dxfFileName = null;
+    $("dxf-file").value = "";
+    $("dxf-file-status").textContent = `Đang dùng preset: ${$("preset-select").value}`;
+  }
+
+  function capNhatNhacDaMaVai() {
+    const donMaVai = !state.dxfText && $("preset-select").value !== PRESET_DA_MA_VAI;
+    const hint = $("multi-fabric-hint");
+    hint.classList.toggle("hint-warn", donMaVai);
+    hint.textContent = donMaVai
+      ? "Rập đang chọn chỉ có một mã vải. Hãy chọn rập sản xuất (rap_mau_sx) để có đủ CHINH/LOT/KEO."
+      : "Lót và keo được cắt theo số áo vải chính thực cắt.";
+    return donMaVai;
+  }
+
+  function chayDemoSocLoi() {
+    if (state.busy) return;
+    applyPayloadToForm(DEMO_SOC_LOI);
+    boFileDxf();
+    // File .rul của rập khác sẽ làm hỏng rập demo
+    state.rulText = null;
+    state.rulFileName = null;
+    $("rul-file").value = "";
+    $("rul-file-status").textContent = "Không dùng .rul (đọc đủ size từ DXF).";
+    capNhatNhacDaMaVai();
+    $("cnc-mode").value = "sau";
+    try {
+      runPlan(buildPayloadFromForm());
+    } catch (err) {
+      setFormError(err.message || String(err));
+    }
+  }
+
+  async function runMultiFabric() {
+    setFormError("");
+    if (capNhatNhacDaMaVai()) {
+      const dongY = window.confirm("Rập đang chọn chỉ có một mã vải. Chuyển sang rập sản xuất (rap_mau_sx) có đủ CHINH/LOT/KEO?");
+      if (!dongY) return;
+      $("preset-select").value = PRESET_DA_MA_VAI;
+      boFileDxf();
+      capNhatNhacDaMaVai();
+    }
+    let payload;
+    try {
+      payload = buildPayloadFromForm();
+      const raw = $("cau-hinh-theo-vai").value.trim();
+      if (raw) {
+        try {
+          payload.cau_hinh_theo_vai = JSON.parse(raw);
+        } catch (err) {
+          throw new Error(`Cấu hình riêng từng mã vải không phải JSON hợp lệ: ${err.message}`);
+        }
+      }
+    } catch (err) {
+      setFormError(err.message || String(err));
+      return;
+    }
+    const btn = $("btn-multi-fabric");
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Đang đồng bộ các mã vải...";
+    try {
+      const res = await fetch("/api/plan/multi-fabric", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi đa mã vải (${res.status})`);
+      state.multiFabric = data;
+      renderMultiFabric(data);
+      $("multi-fabric-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (err) {
+      setFormError(err.message || String(err));
+    } finally {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      btn.textContent = "Đồng bộ đa mã vải (CHINH/LOT/KEO)";
+    }
+  }
+
+  function renderMultiFabric(mf) {
+    $("multi-fabric-card").classList.remove("hidden");
+    const cacVai = Object.entries(mf.theo_ma_vai || {});
+    const loi = mf.loi || [];
+    const tongAo = (bang) => Object.values(bang || {}).reduce((a, b) => a + b, 0);
+    const badge = $("multi-fabric-badge");
+    badge.className = mf.hop_le ? "badge badge-ok" : "badge badge-danger";
+    badge.textContent = mf.hop_le ? `PASS (${cacVai.length} mã vải)` : `LỖI (${loi.length})`;
+
+    const chips = [
+      ["Thực cắt / Đặt", `${tongAo(mf.don_thuc_cat)} / ${tongAo(mf.don_hang_goc)} áo`],
+      ["Tổng vải", `${fmtNum(mf.tong_vai_m, 2)} m`],
+      ["Tổng số bàn", `${mf.tong_so_ban} bàn`],
+      ["Tổng chi phí", fmtMoney(mf.tong_chi_phi_dong)],
+    ];
+    $("multi-fabric-summary").innerHTML = chips
+      .map(([lbl, val]) => `<div class="metric-chip"><div class="metric-chip-label">${escapeHtml(lbl)}</div><div class="metric-chip-val">${escapeHtml(val)}</div></div>`)
+      .join("");
+
+    const errBox = $("multi-fabric-errors");
+    errBox.classList.toggle("hidden", !loi.length);
+    errBox.innerHTML = loi.length
+      ? `<strong>Lỗi đồng bộ mã vải:</strong><ul>${loi.map((e) => `<li>${escapeHtml(e)}</li>`).join("")}</ul>`
+      : "";
+
+    $("multi-fabric-body").innerHTML = cacVai.map(([ma, v]) => {
+      const theoSize = Object.entries(v.ao_cat || {}).map(([s, n]) => `${s}: ${n}`).join(" · ");
+      const laChinh = ma === mf.ma_vai_chinh;
+      return `<tr class="${laChinh ? "highlight-row" : ""}">
+        <td><strong>${escapeHtml(ma)}</strong>${laChinh ? ' <span class="ghi-chu-vai">vải chính</span>' : ""}</td>
+        <td><span class="badge ${v.hop_le ? "badge-ok" : "badge-danger"}">${v.hop_le ? "PASS" : "LỖI"}</span></td>
+        <td class="num">${fmtNum(v.cau_hinh.kho_vai, 0)}</td>
+        <td class="num">${tongAo(v.ao_cat)}<div class="ghi-chu-vai">${escapeHtml(theoSize)}</div></td>
+        <td class="num">${v.hieu_suat_tb_pct == null ? "—" : `${fmtNum(v.hieu_suat_tb_pct, 2)}%`}</td>
+        <td class="num">${fmtNum(v.vai_m, 2)}</td>
+        <td class="num">${v.so_ban}</td>
+        <td class="num">${fmtMoney(v.chi_phi_dong)}</td>
+      </tr>`;
+    }).join("");
+    $("multi-fabric-foot").innerHTML = `<tr>
+      <td colspan="5">Tổng cộng toàn đơn</td>
+      <td class="num">${fmtNum(mf.tong_vai_m, 2)}</td>
+      <td class="num">${mf.tong_so_ban}</td>
+      <td class="num">${fmtMoney(mf.tong_chi_phi_dong)}</td>
+    </tr>`;
+  }
+
+  async function runShadowCompare() {
+    const errBox = $("shadow-error");
+    errBox.classList.add("hidden");
+    if (!state.sessionId && !state.erp) {
+      errBox.textContent = "Hãy chạy chia đơn hoặc Báo giá nhanh trước khi đối chứng với xưởng.";
+      errBox.classList.remove("hidden");
+      return;
+    }
+    const body = {
+      san_luong_nam: parseInt($("shadow-san-luong").value, 10) || 100000,
+    };
+    if (state.sessionId) body.session_id = state.sessionId;
+    else body.erp_ai = state.erp;
+
+    const vaiRaw = $("shadow-vai-m").value.trim();
+    const daiRaw = $("shadow-dai-mm").value.trim();
+    const hsRaw = $("shadow-hs-pct").value.trim();
+    if (vaiRaw) body.tong_vai_xuong_m = Number(vaiRaw);
+    if (daiRaw) body.dai_xuong_mm = Number(daiRaw);
+    if (hsRaw) body.hieu_suat_xuong_pct = Number(hsRaw);
+    if (state.shadowDxfText) body.dxf_xuong_text = state.shadowDxfText;
+
+    const btn = $("btn-shadow-compare");
+    btn.disabled = true;
+    btn.textContent = "Đang đối chứng...";
+    try {
+      const res = await fetch("/api/shadow-compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi Shadow Mode (${res.status})`);
+      state.lastShadow = { sessionId: body.session_id || null, data };
+      $("shadow-result").classList.remove("hidden");
+      const chips = [
+        ["Vải AI / Xưởng", `${fmtNum(data.vai_ai_m, 2)} / ${fmtNum(data.vai_xuong_m, 2)} m`],
+        ["Hiệu suất AI / Xưởng", `${fmtNum(data.hieu_suat_ai_pct, 2)}% / ${data.hieu_suat_xuong_pct != null ? fmtNum(data.hieu_suat_xuong_pct, 2) + "%" : "—"}`],
+        ["Tiết kiệm vải", `${fmtNum(data.tiet_kiem_vai_m, 2)} m (${fmtNum(data.tiet_kiem_pct, 2)}%)`],
+        ["Tiết kiệm đơn này", fmtMoney(data.tiet_kiem_dong)],
+        ["Ước tính / năm", fmtMoney(data.tiet_kiem_nam_uoc_tinh_dong)],
+      ];
+      $("shadow-metrics").innerHTML = chips
+        .map(([lbl, val]) => `<div class="metric-chip"><div class="metric-chip-label">${escapeHtml(lbl)}</div><div class="metric-chip-val">${escapeHtml(val)}</div></div>`)
+        .join("");
+      renderShadowBars(data);
+      const concl = $("shadow-conclusion");
+      concl.className = data.tiet_kiem_vai_m >= 0 ? "alert alert-ok" : "alert alert-danger";
+      concl.textContent = data.ket_luan;
+    } catch (err) {
+      errBox.textContent = err.message || String(err);
+      errBox.classList.remove("hidden");
+    } finally {
+      btn.disabled = !(state.sessionId || state.erp);
+      btn.textContent = "Đối chứng với xưởng";
+    }
+  }
+
+  // Hai thanh đúng tỷ lệ, gốc 0. Trả [{nhan, pct, chu}] hoặc [] khi không đủ số liệu
+  function tinhThanhDoiChung(data) {
+    const duong = (...ds) => ds.find((v) => Number.isFinite(v) && v > 0);
+    const xuong = duong(data.tong_vai_xuong_m, data.vai_xuong_m);
+    const minh = duong(data.tong_vai_he_thong_m, data.vai_ai_m);
+    const hsXuong = duong(data.hieu_suat_xuong_pct);
+    const hsMinh = duong(data.hieu_suat_ai_pct);
+    let cap;
+    if (xuong && minh) {
+      cap = [["Vải xưởng", xuong, `${fmtNum(xuong, 2)} m`], ["Hệ thống mình", minh, `${fmtNum(minh, 2)} m`]];
+    } else if (hsXuong && hsMinh) {
+      // Cùng diện tích rập: lượng vải tỷ lệ nghịch với hiệu suất
+      cap = [["Vải xưởng", 1 / hsXuong, `HS ${fmtNum(hsXuong, 2)}%`], ["Hệ thống mình", 1 / hsMinh, `HS ${fmtNum(hsMinh, 2)}%`]];
+    } else {
+      return [];
+    }
+    const lon = Math.max(cap[0][1], cap[1][1]);
+    return cap.map(([nhan, v, chu]) => ({ nhan, pct: +((v / lon) * 100).toFixed(2), chu }));
+  }
+
+  function renderShadowBars(data) {
+    const thanh = tinhThanhDoiChung(data);
+    const box = $("shadow-bars");
+    box.classList.toggle("hidden", !thanh.length);
+    box.innerHTML = thanh.map((t, i) =>
+      `<div class="shadow-bar-row"><span class="shadow-bar-label">${escapeHtml(t.nhan)}</span>` +
+      `<span class="shadow-bar-track"><span class="shadow-bar-fill ${i ? "bar-minh" : "bar-xuong"}" style="width:${t.pct}%"></span></span>` +
+      `<span class="shadow-bar-val">${escapeHtml(t.chu)}</span></div>`).join("");
+  }
+
+  // --- Khóa mảnh, giác phần còn lại, nén chặt ---
+  function daKhoa(sd, idx) {
+    return Boolean(sd && sd.khoa && sd.khoa.has(idx));
+  }
+
+  function duocSuaTay(sd, idx) {
+    return !state.markerBusy && !daKhoa(sd, idx);
+  }
+
+  function togglePinSelected() {
+    const sd = activeSoDo();
+    const idx = state.selectedPieceIdx;
+    if (!sd || idx === null || state.markerBusy) return;
+    sd.khoa = sd.khoa || new Set();
+    if (!sd.khoa.delete(idx)) sd.khoa.add(idx);
+    renderSVG();
+    updateToolbarButtons();
+  }
+
+  function baoTrangThai(kieu, noiDung) {
+    const box = $("cnc-status");
+    box.className = `alert alert-${kieu}`;
+    box.textContent = noiDung;
+  }
+
+  // Gửi sơ đồ đang xem lên bộ giác rồi thay bằng sơ đồ trả về
+  async function suaSoDoTrenServer(btn, url, them, dangLam, bao) {
+    const sd = activeSoDo();
+    if (!sd || !state.sessionId || state.markerBusy) return;
+    const idx = state.activeIndex;
+    const sessionId = state.sessionId;
+    state.markerBusy = true;
+    btn.setAttribute("aria-busy", "true");
+    updateToolbarButtons();
+    baoTrangThai("info", dangLam);
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          so_do_index: idx,
+          vi_tri: sd.chi_tiet.map((ct) => ({ ma: ct.ma, goc: ct.goc, tx: ct.tx, ty: ct.ty })),
+          ...them,
+        }),
+      });
+      const data = await res.json();
+      if (sessionId !== state.sessionId) return; // đã chạy đơn khác trong lúc chờ
+      if (!res.ok) throw new Error(data.loi || `Lỗi máy chủ (${res.status})`);
+      state.recheckSeq++; // phản hồi recheck cũ không được ghi đè sơ đồ mới
+      data.so_do.khoa = new Set(data.chi_so_khoa || []);
+      state.soDoList[idx] = data.so_do;
+      state.erp = data.erp;
+      if (idx === state.activeIndex) state.selectedPieceIdx = null;
+      renderAll();
+      loadCncPath();
+      baoTrangThai("ok", bao(data));
+    } catch (err) {
+      if (sessionId === state.sessionId) baoTrangThai("danger", err.message || String(err));
+    } finally {
+      state.markerBusy = false;
+      btn.removeAttribute("aria-busy");
+      updateToolbarButtons();
+    }
+  }
+
+  function runPinRenest() {
+    const sd = activeSoDo();
+    if (!sd || !sd.khoa || !sd.khoa.size) return;
+    const daiCu = sd.dai_mm;
+    suaSoDoTrenServer($("btn-pin-renest"), "/api/pin-renest", { chi_so_khoa: [...sd.khoa] },
+      `Đang giác phần còn lại, giữ ${sd.khoa.size} mảnh khóa...`,
+      (d) => `Đã giác phần còn lại, giữ nguyên ${d.so_manh_khoa} mảnh khóa. ` +
+        `Dài ${fmtNum(daiCu, 1)} → ${fmtNum(d.so_do.dai_mm, 1)} mm (${fmtNum(d.thoi_gian_giay, 1)} s).`);
+  }
+
+  function runOptimizeMarker() {
+    const sd = activeSoDo();
+    if (!sd) return;
+    const soKhoa = sd.khoa ? sd.khoa.size : 0;
+    suaSoDoTrenServer($("btn-optimize-marker"), "/api/optimize-marker", {}, "Đang nén chặt sơ đồ...", (d) => {
+      const ketQua = d.rut_ngan_mm > 0.05 ? `rút ngắn ${fmtNum(d.rut_ngan_mm, 1)} mm`
+        : d.rut_ngan_mm < -0.05 ? `dài thêm ${fmtNum(-d.rut_ngan_mm, 1)} mm để hết lỗi khe`
+          : "sơ đồ đã chặt, không rút ngắn thêm được";
+      return `Nén chặt: ${ketQua}. Dài ${fmtNum(d.dai_truoc_mm, 1)} → ${fmtNum(d.dai_sau_mm, 1)} mm ` +
+        `(${fmtNum(d.thoi_gian_giay, 1)} s).` + (soKhoa ? ` Đã mở khóa ${soKhoa} mảnh vì nén dời mọi mảnh.` : "");
+    });
+  }
+
+  // --- Phân tích sơ đồ: điểm nối vải và lệch màu theo khổ ---
+  function goiYNoiVai(sd) {
+    return (sd && sd.phan_tich && sd.phan_tich.noi_vai && sd.phan_tich.noi_vai.goi_y) || [];
+  }
+
+  function renderSplice() {
+    const svg = $("marker-svg");
+    for (const cu of svg.querySelectorAll(".splice-overlay")) cu.remove();
+    const sd = activeSoDo();
+    if (!sd || !$("show-splice").checked) return;
+    const lop = createSvgEl("g", { class: "splice-overlay", "pointer-events": "none" });
+    for (const g of goiYNoiVai(sd)) {
+      lop.appendChild(createSvgEl("rect", {
+        x: g.x_trai_mm, y: 0, width: Math.max(g.x_phai_mm - g.x_trai_mm, 0), height: sd.kho_vai, class: "splice-band",
+      }));
+      lop.appendChild(createSvgEl("line", {
+        x1: g.x_noi_mm, y1: -30, x2: g.x_noi_mm, y2: sd.kho_vai + 30, class: "splice-line",
+      }));
+      const chu = createSvgEl("text", { x: g.x_noi_mm, y: sd.kho_vai + 100, class: "splice-label", "font-size": 40 });
+      chu.textContent = `SPLICE #${g.thu_tu}` + (g.sach_hoan_toan ? "" : ` (qua ${g.so_manh_cat_qua} mảnh)`);
+      lop.appendChild(chu);
+    }
+    svg.appendChild(lop);
+  }
+
+  function renderYBand(sd) {
+    const badge = $("meta-yband");
+    const lm = sd.phan_tich && sd.phan_tich.lech_mau_y;
+    badge.classList.toggle("hidden", !lm);
+    if (!lm) return;
+    const [lop, chu] = {
+      TOT: ["badge-ok", "TỐT"],
+      TRUNG_BINH: ["badge-warn", "TB"],
+      CANH_BAO: ["badge-danger", "CẢNH BÁO"],
+    }[lm.muc_do_tong] || ["badge-muted", "—"];
+    badge.className = `badge ${lop}`;
+    badge.textContent = `Lệch Y: ${chu}`;
+    badge.title = (lm.theo_size || []).map((s) =>
+      `${s.size}: ${s.so_manh} mảnh, chênh Y ${fmtNum(s.chenh_lech_y_mm, 0)} mm, ` +
+      `lệch biên–giữa ${fmtNum(s.lech_bien_giua_pct, 1)}%${s.ghi_chu ? ` (${s.ghi_chu})` : ""}`).join("\n");
+  }
+
+  async function triggerRecheck(options = {}) {
+    const sd = activeSoDo();
+    if (!state.sessionId || !sd) return;
+    const seq = ++state.recheckSeq;
+    boDuongCnc(); // mảnh đã dời: đường cắt cũ không còn đúng
+    const body = {
+      session_id: state.sessionId,
+      so_do_index: state.activeIndex,
+      luu_vao_phien: true,
+    };
+    if (options.datLaiGoc) {
+      body.dat_lai_goc = true;
+    } else {
+      body.vi_tri = sd.chi_tiet.map((ct) => ({
+        ma: ct.ma,
+        goc: ct.goc,
+        tx: ct.tx,
+        ty: ct.ty,
+      }));
+    }
+    try {
+      const res = await fetch("/api/recheck", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi recheck (${res.status})`);
+      if (seq !== state.recheckSeq) return; // bỏ qua phản hồi cũ
+
+      sd.dai_mm = data.dai_mm;
+      sd.hieu_suat = data.hieu_suat;
+      sd.hieu_suat_pct = data.hieu_suat_pct;
+      sd.hop_le = data.hop_le;
+      sd.min_gap_mm = data.min_gap_mm;
+      sd.loi = data.loi || [];
+      sd.bad_placements = data.bad_placements || [];
+      sd.phan_tich = data.phan_tich;
+      if (options.datLaiGoc && Array.isArray(data.chi_tiet)) {
+        // Bộ giác lại có thể đã đổi thứ tự mảnh: thay cả danh sách và bỏ khóa
+        sd.chi_tiet = data.chi_tiet;
+        sd.khoa = new Set();
+      } else if (Array.isArray(data.chi_tiet)) {
+        // Giữ lại hinh_goc và cập nhật goc, tx, ty, vertices chính xác float64 từ server
+        for (let i = 0; i < data.chi_tiet.length; i++) {
+          const updated = data.chi_tiet[i];
+          if (sd.chi_tiet[i]) {
+            sd.chi_tiet[i].goc = updated.goc;
+            sd.chi_tiet[i].tx = updated.tx;
+            sd.chi_tiet[i].ty = updated.ty;
+            sd.chi_tiet[i].vertices = updated.vertices;
+          }
+        }
+      }
+      if (data.erp) state.erp = data.erp;
+      renderKPI();
+      renderMarkerTabs();
+      renderMarkerMeta();
+      renderSVG();
+      renderErpPanel();
+      updateToolbarButtons();
+      loadCncPath();
+    } catch (err) {
+      showRecheckErrors([err.message || String(err)]);
+    }
+  }
+
+  // --- Đường cắt CNC trước/sau tối ưu ---
+  function boDuongCnc() {
+    state.cncSeq++;
+    state.cnc = null;
+    renderCnc();
+  }
+
+  async function loadCncPath() {
+    boDuongCnc();
+    const seq = state.cncSeq;
+    const sd = activeSoDo();
+    if ($("cnc-mode").value === "tat" || !state.sessionId || !sd) return;
+    try {
+      const res = await fetch("/api/cnc-path", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: state.sessionId,
+          so_do_index: state.activeIndex,
+          vi_tri: sd.chi_tiet.map((ct) => ({ ma: ct.ma, goc: ct.goc, tx: ct.tx, ty: ct.ty })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi đường CNC (${res.status})`);
+      if (seq !== state.cncSeq) return; // bỏ qua phản hồi cũ
+      state.cnc = data;
+      renderCnc();
+    } catch (err) {
+      if (seq !== state.cncSeq) return;
+      $("cnc-compare").textContent = err.message || String(err);
+      $("cnc-compare").classList.remove("hidden");
+    }
+  }
+
+  function renderCnc() {
+    const svg = $("marker-svg");
+    for (const cu of svg.querySelectorAll(".cnc-overlay")) cu.remove();
+    const mode = $("cnc-mode").value;
+    const sd = activeSoDo();
+    const strip = $("cnc-compare");
+    strip.classList.toggle("hidden", !state.cnc || mode === "tat");
+    if (!state.cnc || mode === "tat" || !sd) return;
+
+    const tk = state.cnc.thong_ke;
+    const mm = (v) => Math.round(v).toLocaleString("vi-VN");
+    strip.textContent =
+      `Dao chạy không: ${mm(tk.air_travel_truoc_mm)} → ${mm(tk.air_travel_sau_mm)} mm (-${fmtNum(tk.giam_air_travel_pct, 1)}%)`;
+
+    const kho = sd.kho_vai;
+    const overlay = createSvgEl("g", { class: `cnc-overlay cnc-${mode}`, "pointer-events": "none" });
+    for (const [[x0, y0], [x1, y1]] of state.cnc[`${mode}_duong_bay`]) {
+      const line = createSvgEl("line", { x1: x0, y1: kho - y0, x2: x1, y2: kho - y1, class: "cnc-bay" });
+      if (Math.hypot(x1 - x0, y1 - y0) > 60) line.setAttribute("marker-end", `url(#cnc-mui-ten-${mode})`);
+      overlay.appendChild(line);
+    }
+    for (const c of state.cnc[`${mode}_thu_tu`]) {
+      const [x, y] = c.diem_vao;
+      overlay.appendChild(createSvgEl("circle", { cx: x, cy: kho - y, r: 10, class: "cnc-vao" }));
+      const so = createSvgEl("text", { x: x + 14, y: kho - y - 12, class: "cnc-so", "font-size": 40 });
+      so.textContent = `#${c.thu_tu}`;
+      overlay.appendChild(so);
+    }
+    svg.appendChild(overlay);
+  }
+
+  // --- Snap lưới sọc khi sửa tay (server vẫn kiểm lại bằng /api/recheck) ---
+  function coLuoiSoc(sd) {
+    return Boolean(sd) && (sd.chu_ky_soc_x > 0 || sd.chu_ky_soc_y > 0);
+  }
+
+  // Các tên phải cùng pha sọc với `ten`: gộp những nhóm có chi tiết chung, như gop_nhom_canh_soc ở server
+  function nhomCungPha(sd, ten) {
+    const nhom = new Set([ten]);
+    let truoc = 0;
+    while (nhom.size !== truoc) {
+      truoc = nhom.size;
+      for (const g of sd.nhom_canh_soc || []) {
+        if (g.some((t) => nhom.has(t))) g.forEach((t) => nhom.add(t));
+      }
+    }
+    return nhom;
+  }
+
+  // Vị trí gần (tx, ty) nhất nằm trên lưới sọc; lưới lấy pha của mảnh cùng nhóm, cùng size nếu có
+  function hutLuoiSoc(sd, idx, tx, ty) {
+    const ct = sd.chi_tiet[idx];
+    const nhom = nhomCungPha(sd, ct.ten);
+    const coNhom = (sd.nhom_canh_soc || []).some((g) => g.includes(ct.ten));
+    const moc = coNhom && sd.chi_tiet.find((k, i) => i !== idx && k.size === ct.size && nhom.has(k.ten));
+    const hut = (v, chuKy, pha) => (chuKy > 0 ? pha + Math.round((v - pha) / chuKy) * chuKy : v);
+    return [hut(tx, sd.chu_ky_soc_x, moc ? moc.tx : 0), hut(ty, sd.chu_ky_soc_y, moc ? moc.ty : 0)];
+  }
+
+  function dangSnap(sd, ev) {
+    return $("snap-soc").checked && !ev.altKey && coLuoiSoc(sd);
+  }
+
+  async function exportMarker(fmt) {
+    const sd = activeSoDo();
+    if (!state.sessionId || !sd) return;
+    try {
+      const res = await fetch("/api/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: state.sessionId,
+          so_do_index: state.activeIndex,
+          dinh_dang: fmt,
+          vi_tri: sd.chi_tiet.map((ct) => ({
+            ma: ct.ma,
+            goc: ct.goc,
+            tx: ct.tx,
+            ty: ct.ty,
+          })),
+        }),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.loi || `Lỗi xuất file (${res.status})`);
+      }
+      const blob = await res.blob();
+      if (fmt === "cut") {
+        const savedPct = res.headers.get("X-CNC-Air-Travel-Saved-Pct");
+        const beforeMm = res.headers.get("X-CNC-Air-Travel-Before-Mm");
+        const afterMm = res.headers.get("X-CNC-Air-Travel-After-Mm");
+        const cncBox = $("cnc-status");
+        if (savedPct !== null) {
+          cncBox.classList.remove("hidden");
+          cncBox.textContent =
+            `Đã xuất ISO .cut — Tối ưu CNC giảm ${savedPct}% chạy không tải (${beforeMm || "—"} mm → ${afterMm || "—"} mm).`;
+        }
+      }
+      const disp = res.headers.get("Content-Disposition") || "";
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : `so_do_${state.activeIndex + 1}.${fmt}`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      showRecheckErrors([err.message || String(err)]);
+    }
+  }
+
+  // --- Báo cáo sản xuất 1-click ---
+  // Chỉ gửi kết quả thuộc đúng phiên / đúng đơn đang xem
+  function goiBaoCao() {
+    const cungDon = (kq) => (kq && kq.chuKy === state.chuKyDon ? kq.data : null);
+    const shadow = state.lastShadow;
+    return {
+      session_id: state.sessionId,
+      shadow: shadow && shadow.sessionId === state.sessionId ? shadow.data : null,
+      pareto: cungDon(state.lastPareto),
+      multi_roll: cungDon(state.lastMultiRoll),
+    };
+  }
+
+  function taiTuUrl(url, tenFile) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = tenFile;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function exportReport() {
+    if (!state.sessionId || !state.soDoList.length) return;
+    const btn = $("btn-export-report");
+    // Mở tab ngay trong cú bấm để không bị chặn popup; null nghĩa là trình duyệt đã chặn
+    let tab = null;
+    try {
+      tab = window.open("", "_blank");
+    } catch {
+      tab = null;
+    }
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    baoTrangThai("info", "Đang dựng báo cáo sản xuất...");
+    try {
+      const body = goiBaoCao();
+      const res = await fetch("/api/export-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.loi || `Lỗi xuất báo cáo (${res.status})`);
+      const url = URL.createObjectURL(new Blob([data.html], { type: "text/html;charset=utf-8" }));
+      taiTuUrl(url, data.ten_file);
+      const daMoTab = Boolean(tab && !tab.closed);
+      if (daMoTab) {
+        tab.opener = null;
+        tab.location.replace(url);
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      const kem = [["Shadow", body.shadow], ["Pareto", body.pareto], ["Đa cuộn", body.multi_roll]]
+        .filter(([, v]) => v)
+        .map(([ten]) => ten);
+      baoTrangThai("ok",
+        `Đã tải ${data.ten_file} (${data.so_so_do} sơ đồ${kem.length ? ", kèm " + kem.join(", ") : ""}). ` +
+        (daMoTab ? "Bản in đã mở ở tab mới." : "Trình duyệt chặn tab mới: hãy mở file vừa tải để in."));
+    } catch (err) {
+      if (tab && !tab.closed) tab.close();
+      baoTrangThai("danger", err.message || String(err));
+    } finally {
+      btn.disabled = !state.sessionId || !state.soDoList.length;
+      btn.removeAttribute("aria-busy");
+    }
+  }
+
+  // --- Render tổng thể ---
+  function activeSoDo() {
+    return state.soDoList[state.activeIndex] || null;
+  }
+
+  function renderAll() {
+    renderKPI();
+    renderMarkerTabs();
+    renderMarkerMeta();
+    renderSVG();
+    renderLegend();
+    renderErpPanel();
+    updateToolbarButtons();
+    for (const btn of document.querySelectorAll(".export-btn")) {
+      btn.disabled = !state.sessionId || !state.soDoList.length;
+    }
+    $("btn-export-report").disabled = !state.sessionId || !state.soDoList.length;
+    $("btn-copy-erp").disabled = !state.erp;
+    $("btn-shadow-compare").disabled = !(state.sessionId || state.erp);
+  }
+
+  function renderKPI() {
+    const erp = state.erp;
+    if (!erp) return;
+    $("kpi-vai").textContent = `${fmtNum(erp.tong_vai_m, 2)} m`;
+    $("kpi-dinh-muc").textContent = `Định mức: ${fmtNum(erp.dinh_muc_moi_ao_m, 3)} m/áo`;
+    $("kpi-ban").textContent = `${erp.so_ban} bàn`;
+    $("kpi-ao").textContent = `Cắt ${erp.tong_ao_cat}/${erp.tong_ao_dat} áo (dư ${fmtNum(erp.ty_le_cat_du_pct, 2)}%)`;
+    $("kpi-chi-phi").textContent = fmtMoney(erp.tong_chi_phi_dong);
+    $("kpi-cp-ao").textContent = `Chi phí/áo: ${fmtMoney(erp.chi_phi_moi_ao_dong)}`;
+    $("kpi-hieu-suat").textContent = `${fmtNum(erp.hieu_suat_tb_pct, 2)}%`;
+
+    const statusEl = $("kpi-status");
+    if (erp.hop_le) {
+      statusEl.innerHTML = `<span class="badge badge-ok">HỢP LỆ</span>`;
+    } else {
+      statusEl.innerHTML = `<span class="badge badge-danger">LỖI (${erp.so_loi})</span>`;
+    }
+    $("kpi-gap").textContent =
+      erp.min_gap_mm !== null && erp.min_gap_mm !== undefined
+        ? `Khe nhỏ nhất: ${fmtNum(erp.min_gap_mm, 4)} mm`
+        : "Khe nhỏ nhất: —";
+  }
+
+  function renderMarkerTabs() {
+    const box = $("marker-tabs");
+    box.innerHTML = "";
+    if (!state.soDoList.length) {
+      box.innerHTML = `<span class="muted">Chạy chia đơn để hiển thị các sơ đồ cắt.</span>`;
+      return;
+    }
+    state.soDoList.forEach((sd, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "marker-tab" + (idx === state.activeIndex ? " active" : "");
+      const ratioStr = Object.entries(sd.ty_le)
+        .filter(([, n]) => n > 0)
+        .map(([s, n]) => `${n}${s}`)
+        .join(" ");
+      const icon = sd.hop_le ? "" : " ⚠";
+      btn.innerHTML = `SĐ ${idx + 1}: ${escapeHtml(ratioStr)}${icon}<span class="tab-sub">${sd.lop} lớp · ${fmtNum((sd.dai_mm || 0) / 1000, 2)}m · ${fmtNum(sd.hieu_suat_pct, 1)}%</span>`;
+      btn.addEventListener("click", () => {
+        state.activeIndex = idx;
+        state.selectedPieceIdx = null;
+        boDuongCnc();
+        renderMarkerTabs();
+        renderMarkerMeta();
+        renderSVG();
+        updateToolbarButtons();
+        loadCncPath();
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function renderMarkerMeta() {
+    const sd = activeSoDo();
+    const meta = $("marker-meta");
+    if (!sd) {
+      meta.classList.add("hidden");
+      showRecheckErrors([]);
+      return;
+    }
+    meta.classList.remove("hidden");
+    $("meta-dai").textContent = `${fmtNum(sd.dai_mm, 1)} mm (${fmtNum((sd.dai_mm || 0) / 1000, 3)} m)`;
+    $("meta-hs").textContent = `${fmtNum(sd.hieu_suat_pct, 2)}%`;
+    $("meta-kho").textContent = `${fmtNum(sd.kho_vai, 0)} mm`;
+    $("meta-gap").textContent =
+      sd.min_gap_mm !== null && sd.min_gap_mm !== undefined
+        ? `${fmtNum(sd.min_gap_mm, 4)} mm (yêu cầu ≥ ${sd.bien_khe} mm)`
+        : `— (≥ ${sd.bien_khe} mm)`;
+
+    const badge = $("meta-badge");
+    if (sd.hop_le) {
+      badge.className = "badge badge-ok";
+      const gTxt = sd.min_gap_mm !== null && sd.min_gap_mm !== undefined ? `khe ${fmtNum(sd.min_gap_mm, 4)} mm` : `khe ≥ ${sd.bien_khe} mm`;
+      badge.textContent = `HỢP LỆ (${gTxt})`;
+    } else {
+      badge.className = "badge badge-danger";
+      badge.textContent = `KHÔNG HỢP LỆ (${(sd.loi || []).length} lỗi)`;
+    }
+    renderYBand(sd);
+    showRecheckErrors(sd.loi || []);
+  }
+
+  function showRecheckErrors(errors) {
+    const box = $("recheck-errors");
+    if (!errors || !errors.length) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.remove("hidden");
+    box.innerHTML =
+      `<strong>Phát hiện ${errors.length} vi phạm kiểm định hình học:</strong><ul>` +
+      errors.slice(0, 12).map((e) => `<li>${escapeHtml(e)}</li>`).join("") +
+      `</ul>`;
+  }
+
+  function renderLegend() {
+    const box = $("size-legend");
+    box.innerHTML = "";
+    for (const s of state.sizes) {
+      const el = document.createElement("span");
+      el.className = "legend-item";
+      el.innerHTML = `<span class="legend-swatch" style="background:${sizeColor(s)}"></span><span>Size ${escapeHtml(s)}</span>`;
+      box.appendChild(el);
+    }
+  }
+
+  function renderErpPanel() {
+    const erp = state.erp;
+    if (!erp) return;
+    const tbody = $("size-summary-body");
+    tbody.innerHTML = "";
+    for (const [s, info] of Object.entries(erp.chi_tiet_size || {})) {
+      const tr = document.createElement("tr");
+      const diffTxt = info.du > 0 ? `+${info.du}` : String(info.du);
+      tr.innerHTML = `
+        <td><span class="legend-swatch" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${sizeColor(s)}"></span><strong>${escapeHtml(s)}</strong></td>
+        <td class="num">${info.dat}</td>
+        <td class="num">${info.cat}</td>
+        <td class="num">${diffTxt}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    $("erp-json-view").textContent = JSON.stringify(erp, null, 2);
+  }
+
+  // --- Vẽ & Tương tác kéo thả SVG ---
+  function renderSVG() {
+    const sd = activeSoDo();
+    const svg = $("marker-svg");
+    const empty = $("svg-empty");
+    if (!sd) {
+      svg.classList.add("hidden");
+      empty.classList.remove("hidden");
+      return;
+    }
+    empty.classList.add("hidden");
+    svg.classList.remove("hidden");
+
+    const kho = sd.kho_vai;
+    const dai = Math.max(sd.dai_mm || 1000, 200);
+    // Mở rộng chiều ngang viewBox thêm khoảng trống bên phải để người dùng dễ kéo giãn mảnh
+    let maxPieceX = dai;
+    for (const ct of sd.chi_tiet) {
+      for (const [x] of ct.vertices) {
+        if (x > maxPieceX) maxPieceX = x;
+      }
+    }
+    const padX = 120;
+    const padY = 120;
+    const viewW = Math.max(maxPieceX + 260, dai + 200) + padX * 2;
+    const viewH = kho + padY * 2;
+
+    svg.setAttribute("viewBox", `${-padX} ${-padY} ${viewW} ${viewH}`);
+    const viewportW = Math.max(($("svg-viewport").clientWidth || 900) - 18, 420);
+    const baseWidth = viewportW;
+    svg.style.width = `${Math.round(baseWidth * state.zoom)}px`;
+    svg.style.height = `${Math.round((baseWidth * (viewH / viewW)) * state.zoom)}px`;
+    $("zoom-label").textContent = `${Math.round(state.zoom * 100)}%`;
+
+    svg.innerHTML = "";
+
+    // 0. Mẫu gạch chéo đỏ cho vùng lỗi vải (SVG pattern)
+    const defs = createSvgEl("defs", {});
+    const hatch = createSvgEl("pattern", {
+      id: "defect-hatch",
+      width: 24,
+      height: 24,
+      patternUnits: "userSpaceOnUse",
+      patternTransform: "rotate(45)",
+    });
+    hatch.appendChild(createSvgEl("rect", { width: 24, height: 24, fill: "rgba(220, 38, 38, 0.16)" }));
+    hatch.appendChild(createSvgEl("line", { x1: 0, y1: 0, x2: 0, y2: 24, stroke: "#dc2626", "stroke-width": 4 }));
+    defs.appendChild(hatch);
+    for (const mode of ["truoc", "sau"]) {
+      const muiTen = createSvgEl("marker", {
+        id: `cnc-mui-ten-${mode}`, class: `cnc-${mode}`, viewBox: "0 0 10 10", refX: 10, refY: 5,
+        markerWidth: 40, markerHeight: 40, markerUnits: "userSpaceOnUse", orient: "auto",
+      });
+      muiTen.appendChild(createSvgEl("path", { d: "M0 0 L10 5 L0 10 z", class: "cnc-mui-ten" }));
+      defs.appendChild(muiTen);
+    }
+    svg.appendChild(defs);
+
+    // 1. Nền tấm vải [0, maxPieceX] x [0, kho]
+    const fabricRect = createSvgEl("rect", {
+      x: 0,
+      y: 0,
+      width: Math.max(dai, 1),
+      height: kho,
+      fill: "#ffffff",
+      stroke: "#334155",
+      "stroke-width": 4,
+    });
+    svg.appendChild(fabricRect);
+
+    // 2. Lưới thước mỗi 500 mm
+    const gridGroup = createSvgEl("g", { opacity: "0.45", "pointer-events": "none" });
+    const step = 500;
+    for (let x = 0; x <= viewW - padX; x += step) {
+      gridGroup.appendChild(createSvgEl("line", {
+        x1: x, y1: 0, x2: x, y2: kho,
+        stroke: "#cbd5e1", "stroke-width": 2, "stroke-dasharray": "8 8",
+      }));
+      const lbl = createSvgEl("text", {
+        x: x, y: kho + 48, fill: "#475569", "font-size": 36,
+        "text-anchor": "middle", "font-family": "monospace",
+      });
+      lbl.textContent = `${(x / 1000).toFixed(1)}m`;
+      gridGroup.appendChild(lbl);
+    }
+    for (let y = 0; y <= kho; y += step) {
+      const sy = kho - y;
+      gridGroup.appendChild(createSvgEl("line", {
+        x1: 0, y1: sy, x2: Math.max(dai, maxPieceX), y2: sy,
+        stroke: "#cbd5e1", "stroke-width": 2, "stroke-dasharray": "8 8",
+      }));
+      const lbl = createSvgEl("text", {
+        x: -16, y: sy + 12, fill: "#475569", "font-size": 34,
+        "text-anchor": "end", "font-family": "monospace",
+      });
+      lbl.textContent = `${y}`;
+      gridGroup.appendChild(lbl);
+    }
+    svg.appendChild(gridGroup);
+
+    // 2b. Lưới sọc/caro theo chu_ky_soc_x / chu_ky_soc_y
+    const socX = Number(sd.chu_ky_soc_x) || 0;
+    const socY = Number(sd.chu_ky_soc_y) || 0;
+    if (socX > 0 || socY > 0) {
+      const stripeGroup = createSvgEl("g", { class: "stripe-grid", opacity: "0.42", "pointer-events": "none" });
+      const spanX = Math.max(dai, maxPieceX);
+      if (socX > 0) {
+        const buocX = Math.max(socX, spanX / 250);
+        for (let x = buocX; x < spanX; x += buocX) {
+          stripeGroup.appendChild(createSvgEl("line", {
+            x1: x, y1: 0, x2: x, y2: kho,
+            stroke: "#0284c7", "stroke-width": 2, "stroke-dasharray": "6 6",
+          }));
+        }
+      }
+      if (socY > 0) {
+        const buocY = Math.max(socY, kho / 150);
+        for (let y = buocY; y < kho; y += buocY) {
+          const sy = kho - y;
+          stripeGroup.appendChild(createSvgEl("line", {
+            x1: 0, y1: sy, x2: spanX, y2: sy,
+            stroke: "#7c3aed", "stroke-width": 2, "stroke-dasharray": "6 6",
+          }));
+        }
+      }
+      svg.appendChild(stripeGroup);
+    }
+
+    // 2c. Vùng lỗi vải (hình chữ nhật đỏ gạch chéo)
+    const vungLoiList = Array.isArray(sd.vung_loi_vai) ? sd.vung_loi_vai : [];
+    if (vungLoiList.length) {
+      const defectGroup = createSvgEl("g", { class: "defect-zones", "pointer-events": "none" });
+      vungLoiList.forEach(([x0, y0, x1, y1], idx) => {
+        const w = Math.max(0, x1 - x0);
+        const h = Math.max(0, y1 - y0);
+        defectGroup.appendChild(createSvgEl("rect", {
+          x: x0,
+          y: kho - y1,
+          width: w,
+          height: h,
+          fill: "url(#defect-hatch)",
+          stroke: "#dc2626",
+          "stroke-width": 4,
+          "stroke-dasharray": "10 6",
+        }));
+        const lbl = createSvgEl("text", {
+          x: x0 + w / 2,
+          y: kho - (y0 + h / 2),
+          fill: "#b91c1c",
+          "font-size": 32,
+          "font-weight": "700",
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+          "font-family": "monospace",
+        });
+        lbl.textContent = `LỖI #${idx + 1}`;
+        defectGroup.appendChild(lbl);
+      });
+      svg.appendChild(defectGroup);
+    }
+
+    // 3. Đường ranh dài sơ đồ hiện tại
+    const cutLine = createSvgEl("line", {
+      x1: dai, y1: -30, x2: dai, y2: kho + 20,
+      stroke: sd.hop_le ? "#0d9468" : "#d93025",
+      "stroke-width": 5, "stroke-dasharray": "14 8", "pointer-events": "none",
+    });
+    svg.appendChild(cutLine);
+    const daiTxt = createSvgEl("text", {
+      x: dai, y: -44, fill: sd.hop_le ? "#0d9468" : "#d93025",
+      "font-size": 40, "font-weight": "700", "text-anchor": "middle", "font-family": "monospace",
+      "pointer-events": "none",
+    });
+    daiTxt.textContent = `L = ${(dai / 1000).toFixed(3)} m`;
+    svg.appendChild(daiTxt);
+
+    // 4. Vẽ từng chi tiết rập
+    const badSet = new Set(sd.bad_placements || []);
+    sd.chi_tiet.forEach((ct, idx) => {
+      const khoa = daKhoa(sd, idx);
+      const g = createSvgEl("g", {
+        class: "piece-group" +
+          (idx === state.selectedPieceIdx ? " selected" : "") +
+          (khoa ? " pinned" : "") +
+          (badSet.has(idx) ? " invalid" : ""),
+        "data-idx": String(idx),
+      });
+      const pointsAttr = ct.vertices.map(([x, y]) => `${x.toFixed(2)},${(kho - y).toFixed(2)}`).join(" ");
+      const poly = createSvgEl("polygon", {
+        class: "piece-poly",
+        points: pointsAttr,
+        fill: sizeColor(ct.size),
+      });
+      const [cx, cy] = tamHopBao(ct.vertices);
+      const text = createSvgEl("text", {
+        class: "piece-label",
+        x: cx.toFixed(1),
+        y: (kho - cy).toFixed(1),
+        "font-size": 46,
+      });
+      text.textContent = `${khoa ? "🔒 " : ""}${ct.size}`;
+      const title = createSvgEl("title", {});
+      title.textContent = `${khoa ? "🔒 Đã khóa | " : ""}${ct.ma} | góc ${ct.goc}° | tx=${ct.tx.toFixed(1)}, ty=${ct.ty.toFixed(1)}`;
+      g.appendChild(title);
+      g.appendChild(poly);
+      g.appendChild(text);
+
+      g.addEventListener("pointerdown", (ev) => onPiecePointerDown(ev, idx));
+      svg.appendChild(g);
+    });
+    renderSplice();
+    renderCnc();
+  }
+
+  function createSvgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  function clientToSvgPoint(svg, clientX, clientY) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return { x: 0, y: 0 };
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: p.x, y: p.y };
+  }
+
+  function onPiecePointerDown(ev, idx) {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    const sd = activeSoDo();
+    const svg = $("marker-svg");
+    if (!sd || !svg) return;
+
+    state.selectedPieceIdx = idx;
+    const ct = sd.chi_tiet[idx];
+    const startSvg = clientToSvgPoint(svg, ev.clientX, ev.clientY);
+    const keoDuoc = duocSuaTay(sd, idx); // mảnh khóa vẫn chọn được nhưng không kéo được
+
+    state.drag = !keoDuoc ? null : {
+      idx,
+      startSvg,
+      origTx: ct.tx,
+      origTy: ct.ty,
+      moved: false,
+      pointerId: ev.pointerId,
+    };
+
+    // Nổi mảnh đang chọn lên trên và cập nhật class selected
+    for (const g of svg.querySelectorAll(".piece-group")) {
+      const gi = Number(g.dataset.idx);
+      g.classList.toggle("selected", gi === idx);
+      g.classList.toggle("dragging", gi === idx && keoDuoc);
+    }
+    const targetGroup = svg.querySelector(`.piece-group[data-idx="${idx}"]`);
+    if (targetGroup) svg.appendChild(targetGroup);
+    if (keoDuoc) svg.setPointerCapture(ev.pointerId);
+    updateToolbarButtons();
+  }
+
+  function onSvgPointerMove(ev) {
+    if (!state.drag) return;
+    const sd = activeSoDo();
+    const svg = $("marker-svg");
+    if (!sd || !svg) return;
+
+    const cur = clientToSvgPoint(svg, ev.clientX, ev.clientY);
+    const dx = cur.x - state.drag.startSvg.x;
+    const dy = -(cur.y - state.drag.startSvg.y); // SVG Y hướng xuống -> CAD Y hướng lên
+    if (Math.hypot(dx, dy) > 0.2) state.drag.moved = true;
+
+    const ct = sd.chi_tiet[state.drag.idx];
+    ct.tx = state.drag.origTx + dx;
+    ct.ty = state.drag.origTy + dy;
+    if (state.drag.moved && dangSnap(sd, ev)) [ct.tx, ct.ty] = hutLuoiSoc(sd, state.drag.idx, ct.tx, ct.ty);
+    ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+
+    const kho = sd.kho_vai;
+    const g = svg.querySelector(`.piece-group[data-idx="${state.drag.idx}"]`);
+    if (g) {
+      const poly = g.querySelector(".piece-poly");
+      const text = g.querySelector(".piece-label");
+      if (poly) {
+        poly.setAttribute("points", ct.vertices.map(([x, y]) => `${x.toFixed(2)},${(kho - y).toFixed(2)}`).join(" "));
+      }
+      if (text) {
+        const [cx, cy] = tamHopBao(ct.vertices);
+        text.setAttribute("x", cx.toFixed(1));
+        text.setAttribute("y", (kho - cy).toFixed(1));
+      }
+    }
+    updateToolbarButtons();
+  }
+
+  function onSvgPointerUp(ev) {
+    if (!state.drag) return;
+    const svg = $("marker-svg");
+    const moved = state.drag.moved;
+    try {
+      svg.releasePointerCapture(state.drag.pointerId);
+    } catch (_) {
+      // ignore
+    }
+    for (const g of svg.querySelectorAll(".piece-group.dragging")) {
+      g.classList.remove("dragging");
+    }
+    state.drag = null;
+    if (moved) {
+      triggerRecheck();
+    }
+  }
+
+  // --- Xoay mảnh tại chỗ theo quy tắc canh sợi ---
+  function rotateSelectedTo(newDeg) {
+    const sd = activeSoDo();
+    if (!sd || state.selectedPieceIdx === null || !duocSuaTay(sd, state.selectedPieceIdx)) return;
+    const ct = sd.chi_tiet[state.selectedPieceIdx];
+    const [cxOld, cyOld] = tamHopBao(ct.vertices);
+    const gocMoi = ((newDeg % 360) + 360) % 360;
+    const rotPts = dinhDat(ct.hinh_goc, gocMoi, 0, 0);
+    const [cxRot, cyRot] = tamHopBao(rotPts);
+    ct.goc = gocMoi;
+    ct.tx = cxOld - cxRot;
+    ct.ty = cyOld - cyRot;
+    ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+    renderSVG();
+    updateToolbarButtons();
+    triggerRecheck();
+  }
+
+  function cycleAllowedAngle(direction) {
+    const sd = activeSoDo();
+    if (!sd || state.selectedPieceIdx === null) return;
+    const allowed = (sd.goc_cho_phep && sd.goc_cho_phep.length) ? sd.goc_cho_phep : state.gocChoPhep;
+    if (allowed.length <= 1) return;
+    const ct = sd.chi_tiet[state.selectedPieceIdx];
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    allowed.forEach((g, i) => {
+      const d = Math.abs((((ct.goc - g + 180) % 360) + 360) % 360 - 180);
+      if (d < bestDiff) {
+        bestDiff = d;
+        bestIdx = i;
+      }
+    });
+    const nextIdx = (bestIdx + direction + allowed.length) % allowed.length;
+    rotateSelectedTo(allowed[nextIdx]);
+  }
+
+  function updateToolbarButtons() {
+    const sd = activeSoDo();
+    const hasMarker = Boolean(sd);
+    const hasPiece = hasMarker && state.selectedPieceIdx !== null && Boolean(sd.chi_tiet[state.selectedPieceIdx]);
+    const allowed = (sd && sd.goc_cho_phep) || state.gocChoPhep || [0, 180];
+    const allow180 = allowed.some((g) => Math.abs(g - 180) < 1e-3);
+    const allowTilt = allowed.length > 2;
+
+    const khoa = hasPiece && daKhoa(sd, state.selectedPieceIdx);
+    const suaDuoc = hasPiece && !khoa && !state.markerBusy;
+    $("btn-rot-180").disabled = !(suaDuoc && allow180);
+    $("btn-rot-minus").disabled = !(suaDuoc && allowTilt);
+    $("btn-rot-plus").disabled = !(suaDuoc && allowTilt);
+    $("btn-reset-marker").disabled = !hasMarker || state.markerBusy;
+    $("snap-soc").disabled = !coLuoiSoc(sd);
+    $("cnc-mode").disabled = !hasMarker;
+    $("btn-pin-piece").disabled = !hasPiece || state.markerBusy;
+    $("btn-pin-piece").textContent = khoa ? "Mở khóa mảnh" : "Khóa mảnh";
+    $("btn-pin-renest").disabled = !(hasMarker && sd.khoa && sd.khoa.size) || state.markerBusy;
+    $("btn-optimize-marker").disabled = !hasMarker || state.markerBusy;
+    $("show-splice").disabled = !goiYNoiVai(sd).length;
+
+    if (hasPiece) {
+      const ct = sd.chi_tiet[state.selectedPieceIdx];
+      $("selected-info").textContent =
+        `${khoa ? "Đang chọn (đã khóa)" : "Đang chọn"}: ${ct.ma} · góc=${ct.goc}° · tx=${ct.tx.toFixed(1)} mm · ty=${ct.ty.toFixed(1)} mm`;
+    } else if (hasMarker) {
+      $("selected-info").textContent =
+        `Sơ đồ có ${sd.chi_tiet.length} mảnh. Nhấp chọn 1 mảnh để kéo hoặc xoay (${allowed.length > 0 && allowed.length <= 12 ? allowed.map((g) => g + "°").join(", ") : "góc tự do"}).`;
+    } else {
+      $("selected-info").textContent =
+        "Nhấp chọn mảnh trên sơ đồ rồi kéo chuột để dời (mũi tên: 1 mm, Shift+mũi tên: 10 mm).";
+    }
+  }
+
+  function setFormError(msg) {
+    const box = $("form-error");
+    if (!msg) {
+      box.classList.add("hidden");
+      box.textContent = "";
+    } else {
+      box.classList.remove("hidden");
+      box.textContent = msg;
+      box.focus({ preventScroll: false });
+    }
+  }
+
+  // --- Khởi tạo sự kiện ---
+  function initEvents() {
+    // Tabs Bước 9 / Bước 10
+    for (const tabBtn of document.querySelectorAll(".tab")) {
+      tabBtn.addEventListener("click", () => {
+        for (const t of document.querySelectorAll(".tab")) {
+          t.classList.remove("active");
+          t.setAttribute("aria-selected", "false");
+        }
+        for (const p of document.querySelectorAll(".tab-pane")) p.classList.remove("active");
+        tabBtn.classList.add("active");
+        tabBtn.setAttribute("aria-selected", "true");
+        $(tabBtn.dataset.tab).classList.add("active");
+      });
+    }
+
+    // Nút thêm/mẫu size
+    $("btn-add-size").addEventListener("click", () => addSizeRow(`SZ${$("size-rows").children.length + 1}`, 50));
+    $("btn-preset-4").addEventListener("click", () => setSizeRows({ S: 100, M: 250, L: 200, XL: 50 }));
+    $("btn-preset-6").addEventListener("click", () => setSizeRows({ XS: 40, S: 80, M: 140, L: 120, XL: 60, "2XL": 40 }));
+
+    // Upload file DXF
+    $("dxf-file").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) {
+        state.dxfText = null;
+        state.dxfFileName = null;
+        $("dxf-file-status").textContent = "Đang dùng rập preset đã chọn.";
+        capNhatNhacDaMaVai();
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.dxfText = String(reader.result || "");
+        state.dxfFileName = file.name;
+        $("dxf-file-status").textContent = `Đã nạp file: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        capNhatNhacDaMaVai();
+      };
+      reader.readAsText(file);
+    });
+
+    // Upload file .rul (nhảy size)
+    $("rul-file").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) {
+        state.rulText = null;
+        state.rulFileName = null;
+        $("rul-file-status").textContent = "Không dùng .rul (đọc đủ size từ DXF).";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.rulText = String(reader.result || "");
+        state.rulFileName = file.name;
+        $("rul-file-status").textContent = `Đã nạp .rul: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      };
+      reader.readAsText(file);
+    });
+
+    // Upload file DXF xưởng (Shadow Mode)
+    $("shadow-dxf-file").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) {
+        state.shadowDxfText = null;
+        state.shadowDxfName = null;
+        $("shadow-dxf-status").textContent = "Chưa chọn file DXF xưởng.";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.shadowDxfText = String(reader.result || "");
+        state.shadowDxfName = file.name;
+        $("shadow-dxf-status").textContent = `Đã nạp DXF xưởng: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      };
+      reader.readAsText(file);
+    });
+
+    // Nút Báo giá nhanh (<60s), Đa khổ cuộn & Shadow Mode
+    $("btn-precosting").addEventListener("click", runPreCosting);
+    $("btn-multi-roll").addEventListener("click", runMultiRoll);
+    $("btn-multi-roll-sample").addEventListener("click", () => {
+      const sampleRolls = [
+        { ma_cuon: "DENIM-L1-01", kho_vai: 1750, dai_m: 180, lo_mau: "L1", do_co_x: 0.02, do_co_y: 0.01 },
+        { ma_cuon: "DENIM-L1-02", kho_vai: 1750, dai_m: 160, lo_mau: "L1", do_co_x: 0.022, do_co_y: 0.012 },
+        { ma_cuon: "DENIM-L2-01", kho_vai: 1800, dai_m: 220, lo_mau: "L2", do_co_x: 0.01, do_co_y: 0.005 },
+      ];
+      $("cuon-vai-json").value = JSON.stringify(sampleRolls, null, 2);
+    });
+    $("btn-multi-fabric").addEventListener("click", runMultiFabric);
+    $("btn-multi-fabric-sample").addEventListener("click", () => {
+      $("cau-hinh-theo-vai").value = JSON.stringify(MAU_LOT_KEO, null, 2);
+    });
+    $("btn-demo-soc-loi").addEventListener("click", chayDemoSocLoi);
+    $("btn-shadow-compare").addEventListener("click", runShadowCompare);
+
+    // Vùng lỗi mẫu: một vết sát đầu bàn (x = 0) và một vết giữa khổ
+    $("btn-vung-loi-sample").addEventListener("click", () => {
+      $("vung-loi-vai").value = "0, 0, 120, 160\n900, 700, 1050, 820";
+    });
+
+    // Snap lưới sọc & đường cắt CNC; bỏ focus để phím mũi tên lại dời được mảnh
+    $("snap-soc").addEventListener("change", (ev) => ev.target.blur());
+    $("cnc-mode").addEventListener("change", (ev) => {
+      ev.target.blur();
+      if (state.cnc) renderCnc();
+      else loadCncPath();
+    });
+
+    // Đổi preset thì xóa file upload tạm để tránh nhầm lẫn
+    $("preset-select").addEventListener("change", () => {
+      boFileDxf();
+      capNhatNhacDaMaVai();
+    });
+
+    // Submit chạy chia đơn & giác
+    $("plan-form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      try {
+        const payload = buildPayloadFromForm();
+        runPlan(payload);
+      } catch (err) {
+        setFormError(err.message || String(err));
+      }
+    });
+
+    // Kéo thả trên SVG
+    const svg = $("marker-svg");
+    svg.addEventListener("pointermove", onSvgPointerMove);
+    svg.addEventListener("pointerup", onSvgPointerUp);
+    svg.addEventListener("pointercancel", onSvgPointerUp);
+
+    // Xoay & đặt lại
+    $("btn-rot-180").addEventListener("click", () => {
+      const sd = activeSoDo();
+      if (!sd || state.selectedPieceIdx === null) return;
+      const cur = sd.chi_tiet[state.selectedPieceIdx].goc;
+      rotateSelectedTo(cur + 180);
+    });
+    $("btn-rot-minus").addEventListener("click", () => cycleAllowedAngle(-1));
+    $("btn-rot-plus").addEventListener("click", () => cycleAllowedAngle(1));
+    $("btn-reset-marker").addEventListener("click", () => triggerRecheck({ datLaiGoc: true }));
+
+    // Khóa mảnh, giác phần còn lại, nén chặt, điểm nối vải, Pareto
+    $("btn-pin-piece").addEventListener("click", togglePinSelected);
+    $("btn-pin-renest").addEventListener("click", runPinRenest);
+    $("btn-optimize-marker").addEventListener("click", runOptimizeMarker);
+    $("show-splice").addEventListener("change", renderSplice);
+    $("btn-pareto").addEventListener("click", runPareto);
+
+    // Thu phóng SVG
+    $("btn-zoom-in").addEventListener("click", () => {
+      state.zoom = Math.min(4.0, +(state.zoom + 0.25).toFixed(2));
+      renderSVG();
+    });
+    $("btn-zoom-out").addEventListener("click", () => {
+      state.zoom = Math.max(0.5, +(state.zoom - 0.25).toFixed(2));
+      renderSVG();
+    });
+    $("btn-zoom-fit").addEventListener("click", () => {
+      state.zoom = 1.0;
+      renderSVG();
+    });
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (!state.soDoList.length || state.zoom !== 1.0) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => renderSVG(), 120);
+    });
+
+    // Phím mũi tên dời mảnh đang chọn (1 mm hoặc 10 mm khi giữ Shift)
+    window.addEventListener("keydown", (ev) => {
+      if (state.selectedPieceIdx === null) return;
+      const tag = (ev.target && ev.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const step = ev.shiftKey ? 10 : 1;
+      let dx = 0, dy = 0;
+      if (ev.key === "ArrowLeft") dx = -step;
+      else if (ev.key === "ArrowRight") dx = step;
+      else if (ev.key === "ArrowUp") dy = step;
+      else if (ev.key === "ArrowDown") dy = -step;
+      else return;
+
+      ev.preventDefault();
+      const sd = activeSoDo();
+      if (!sd || !duocSuaTay(sd, state.selectedPieceIdx)) return;
+      const ct = sd.chi_tiet[state.selectedPieceIdx];
+      if (dangSnap(sd, ev)) {
+        // Trục có sọc: mỗi lần bấm dời đúng một chu kỳ; trục không sọc vẫn đi 1/10 mm
+        const [cx, cy] = [sd.chu_ky_soc_x, sd.chu_ky_soc_y];
+        const [hx, hy] = hutLuoiSoc(sd, state.selectedPieceIdx,
+          ct.tx + (cx > 0 ? Math.sign(dx) * cx : dx), ct.ty + (cy > 0 ? Math.sign(dy) * cy : dy));
+        if (dx) ct.tx = hx;
+        if (dy) ct.ty = hy;
+      } else {
+        ct.tx += dx;
+        ct.ty += dy;
+      }
+      ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+      renderSVG();
+      updateToolbarButtons();
+      triggerRecheck();
+    });
+
+    // Xuất file
+    for (const btn of document.querySelectorAll(".export-btn")) {
+      btn.addEventListener("click", () => exportMarker(btn.dataset.fmt));
+    }
+    $("btn-export-report").addEventListener("click", exportReport);
+
+    // Sao chép JSON ERP
+    $("btn-copy-erp").addEventListener("click", async () => {
+      if (!state.erp) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(state.erp, null, 2));
+        $("btn-copy-erp").textContent = "Đã sao chép!";
+        setTimeout(() => { $("btn-copy-erp").textContent = "Sao chép JSON"; }, 1400);
+      } catch (_) {
+        // fallback im lặng
+      }
+    });
+
+    // Modal nhập ERP JSON (hỗ trợ Escape, trap Tab & trả focus về nút mở)
+    const erpModal = $("erp-modal");
+    const erpOpener = $("btn-open-erp");
+    const closeModal = () => {
+      if (erpModal.classList.contains("hidden")) return;
+      erpModal.classList.add("hidden");
+      erpOpener.focus();
+    };
+    erpOpener.addEventListener("click", () => {
+      $("erp-modal-error").classList.add("hidden");
+      if (!$("erp-input-text").value.trim()) {
+        try {
+          $("erp-input-text").value = JSON.stringify(buildPayloadFromForm(), null, 2);
+        } catch (_) {
+          $("erp-input-text").value = "{}";
+        }
+      }
+      erpModal.classList.remove("hidden");
+      $("erp-input-text").focus();
+    });
+    window.addEventListener("keydown", (ev) => {
+      if (erpModal.classList.contains("hidden")) return;
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closeModal();
+        return;
+      }
+      if (ev.key === "Tab") {
+        const focusable = Array.from(
+          erpModal.querySelectorAll('button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])')
+        );
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (ev.shiftKey && document.activeElement === first) {
+          ev.preventDefault();
+          last.focus();
+        } else if (!ev.shiftKey && document.activeElement === last) {
+          ev.preventDefault();
+          first.focus();
+        }
+      }
+    });
+    $("btn-close-erp").addEventListener("click", closeModal);
+    $("erp-modal-backdrop").addEventListener("click", closeModal);
+    $("btn-erp-sample").addEventListener("click", () => {
+      const sample = {
+        ma_don: "PO-2026-001",
+        khach_hang: "Xưởng May ABC",
+        preset: "rap_mau",
+        don_hang: { S: 100, M: 250, L: 200, XL: 50 },
+        kho_vai: 1750,
+        dai_toi_da: 8000,
+        lop_toi_da: 100,
+        buoc_lop: 10,
+        ban_toi_da: 3,
+        ao_toi_da: 6,
+        cat_du: 0.0,
+        dau_ban: 40,
+        bien_khe: 1.0005,
+        gia_vai: 60000,
+        chi_phi_ban: 500000,
+        uu_tien: "re_nhat",
+        che_do_canh_soi: "hai_chieu",
+        giay_moi_so_do: 2.0,
+        so_lan_giac: 10,
+        dung_uoc_tinh_thong_minh: true,
+      };
+      $("erp-input-text").value = JSON.stringify(sample, null, 2);
+    });
+    $("btn-erp-fill").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse($("erp-input-text").value);
+        applyPayloadToForm(parsed);
+        closeModal();
+      } catch (err) {
+        $("erp-modal-error").textContent = "JSON không hợp lệ: " + err.message;
+        $("erp-modal-error").classList.remove("hidden");
+      }
+    });
+    $("btn-erp-run").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse($("erp-input-text").value);
+        applyPayloadToForm(parsed);
+        closeModal();
+        runPlan(parsed);
+      } catch (err) {
+        $("erp-modal-error").textContent = "JSON không hợp lệ: " + err.message;
+        $("erp-modal-error").classList.remove("hidden");
+      }
+    });
+  }
+
+  // Boot
+  setSizeRows({ S: 100, M: 250, L: 200, XL: 50 });
+  initEvents();
+  loadPresets();
+})();

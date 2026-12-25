@@ -1,0 +1,59 @@
+{
+ "rot": {
+  "rows": {
+   "train": 7047,
+   "valid": 2253,
+   "holdout": 2293
+  },
+  "trees": 70,
+  "holdout_logloss": {
+   "default_0.7": 0.9664488460506234,
+   "const_0.288": 0.5934265578876013,
+   "lightgbm": 0.5379897240153106
+  },
+  "holdout_mean_label": 0.2803311201172717,
+  "importance": {
+   "w_W": 28711.9,
+   "w_setlen": 3087.4,
+   "h_maxh": 2878.9,
+   "aspect": 2474.0,
+   "compact": 1990.0,
+   "pps": 826.7
+  }
+ },
+ "cfg": {
+  "files": {
+   "train": 300,
+   "valid": 100,
+   "holdout": 100
+  },
+  "trees": 11,
+  "train_mean_gain_fixed": {
+   "base": 0.0,
+   "fine": 0.00371,
+   "coarse": -0.00201,
+   "local": 0.00042,
+   "patient": 0.00134
+  },
+  "default": "fine",
+  "valid_mean_gain": {
+   "fixed_fine": 0.0008,
+   "lightgbm_over_default": 0.0008
+  },
+  "use_model": false,
+  "holdout_mean_gain": {
+   "base": 0.0,
+   "fixed_fine": 0.00378,
+   "lightgbm_over_default": 0.00378,
+   "shipped_policy": 0.00378,
+   "oracle(noisy)": 0.01156
+  },
+  "holdout_pick_counts": {
+   "base": 0,
+   "fine": 100,
+   "coarse": 0,
+   "local": 0,
+   "patient": 0
+  }
+ }
+}

@@ -252,6 +252,24 @@ class StressSolutions(unittest.TestCase):
         with open(os.path.join(ROOT, "tests", "stress", name), encoding="utf-8") as f:
             return json.load(f)
 
+    def test_diagonal_bar(self):
+        inp = self.load("s06_diagonal_only.json")
+        a, b = 6150, 20
+        # tìm góc để bbox của thanh cao đúng 1499.9 mm
+        lo, hi = 0.0, math.pi / 4
+        for _ in range(100):
+            th = (lo + hi) / 2
+            if a * math.sin(th) + b * math.cos(th) < 1499.9:
+                lo = th
+            else:
+                hi = th
+        pts = place(inp["pieces"][0]["vertices"], th, 0, 0)
+        mx = min(x for x, _ in pts)
+        my = min(y for _, y in pts)
+        pts = [[x - mx, y - my] for x, y in pts]
+        r = run(inp, [{"set_id": 1, "piece_id": "Bar", "vertices": pts}])
+        self.assertTrue(r["valid"], r["errors"])
+
     def test_exact_gap_strips(self):
         inp = self.load("s07_exact_gap_strips.json")
         v = inp["pieces"][0]["vertices"]

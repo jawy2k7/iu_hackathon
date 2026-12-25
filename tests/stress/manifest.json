@@ -1,5 +1,23 @@
 [
  {
+  "file": "s01_circles_only.json",
+  "description": "Chỉ có hình tròn, kể cả bán kính 1 mm",
+  "types": 4,
+  "pieces_per_set": 22,
+  "n_upper_bound_area": 256,
+  "expect": {}
+ },
+ {
+  "file": "s02_circle_n0.json",
+  "description": "Hình tròn đường kính 1502 mm > W: không xếp được bộ nào",
+  "types": 1,
+  "pieces_per_set": 1,
+  "n_upper_bound_area": 5,
+  "expect": {
+   "n": 0
+  }
+ },
+ {
   "file": "s03_rect_n0.json",
   "description": "Chữ nhật 3000x1600: xoay góc nào cũng không lọt khổ 1500",
   "types": 1,
@@ -30,6 +48,16 @@
   }
  },
  {
+  "file": "s06_diagonal_only.json",
+  "description": "Thanh 6150x20 dài hơn L: chỉ lọt khi xoay chéo (~13.9°)",
+  "types": 1,
+  "pieces_per_set": 1,
+  "n_upper_bound_area": 73,
+  "expect": {
+   "n_min": 1
+  }
+ },
+ {
   "file": "s07_exact_gap_strips.json",
   "description": "Dải 599.1x1500: đúng 10 bộ chỉ khi khe đúng 1 mm (10*599.1 + 9 = 6000)",
   "types": 1,
@@ -37,6 +65,64 @@
   "n_upper_bound_area": 10,
   "expect": {
    "n": 10
+  }
+ },
+ {
+  "file": "s08_poly256.json",
+  "description": "Đa giác 256 đỉnh: đường cong lượn sóng và sao lõm 128 cánh",
+  "types": 3,
+  "pieces_per_set": 5,
+  "n_upper_bound_area": 20,
+  "expect": {}
+ },
+ {
+  "file": "s09_max_types.json",
+  "description": "Đủ giới hạn: 30 loại mảnh, tổng 40 mảnh, có hình tròn",
+  "types": 30,
+  "pieces_per_set": 40,
+  "n_upper_bound_area": 18,
+  "expect": {}
+ },
+ {
+  "file": "s10_concave_LTU_star.json",
+  "description": "Mảnh lõm L/T/U/sao kèm mảnh nhỏ vừa hốc lõm",
+  "types": 6,
+  "pieces_per_set": 15,
+  "n_upper_bound_area": 18,
+  "expect": {}
+ },
+ {
+  "file": "s11_mirror_pair.json",
+  "description": "Mảnh trái và ảnh gương của nó là hai loại riêng (không được lật)",
+  "types": 3,
+  "pieces_per_set": 8,
+  "n_upper_bound_area": 61,
+  "expect": {}
+ },
+ {
+  "file": "s12_slivers_collinear.json",
+  "description": "Tam giác mảnh dẹt, đỉnh thẳng hàng, cạnh 0.00001 mm, tọa độ âm/lớn",
+  "types": 3,
+  "pieces_per_set": 8,
+  "n_upper_bound_area": 119,
+  "expect": {}
+ },
+ {
+  "file": "s13_triangle_min.json",
+  "description": "Bộ nhỏ nhất: 1 tam giác 3 đỉnh",
+  "types": 1,
+  "pieces_per_set": 1,
+  "n_upper_bound_area": 12000,
+  "expect": {}
+ },
+ {
+  "file": "s14_huge_plus_sand.json",
+  "description": "1 mảnh rất to + 39 mảnh nhỏ: tối đa 1 bộ",
+  "types": 3,
+  "pieces_per_set": 40,
+  "n_upper_bound_area": 1,
+  "expect": {
+   "n": 1
   }
  },
  {
