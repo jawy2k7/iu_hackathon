@@ -254,6 +254,33 @@ Số gốc: `results/so_do/chuan_300s_val.csv`.
 | đề 713 | 22 | 396 | 80,5% | 77,4% |
 | **Trung bình** | | | **84,7%** | **81,8%** |
 
+### Lõi mới nhất, 10 phút, máy 4 luồng và máy 16 nhân (4 đơn quần BTC)
+
+Đo ngày 25/12/2026. Lõi mới là 96e7f9a của `gop-tat-ca`; lõi cũ là f8b1e20, lấy lại từ bảng trên. Máy 16 nhân là Ryzen 9 9950X3D thuê trên Vast.ai (30 luồng).
+4 đơn lấy cách đều trong 29 đơn, chốt trước khi có kết quả, một hạt giống. 16/16 bản vẽ của lõi mới hợp lệ, kiểm bằng bộ kiểm của solver và Shapely.
+
+| Chế độ | Đơn | Số bộ | Số mảnh | Lõi cũ, 5 phút, 4 luồng | Lõi mới, 10 phút, 4 luồng | Lõi mới, 10 phút, 16 nhân | 16 nhân so với 4 luồng |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1 bộ 1 hướng | đề 111 | 7 | 231 | 84,19% | 84,45% | 85,36% | +0,90 |
+| 1 bộ 1 hướng | đề 323 | 12 | 396 | 81,48% | 85,91% | 86,45% | +0,54 |
+| 1 bộ 1 hướng | đề 563 | 10 | 400 | 85,08% | 85,15% | 86,36% | +1,21 |
+| 1 bộ 1 hướng | đề 823 | 12 | 312 | 86,29% | 87,32% | 88,08% | +0,76 |
+| **1 bộ 1 hướng** | **trung bình** | | | **84,26%** | **85,71%** | **86,56%** | **+0,85** |
+| Tất cả 1 hướng | đề 111 | 7 | 231 | 80,58% | 81,07% | 81,08% | +0,01 |
+| Tất cả 1 hướng | đề 323 | 12 | 396 | 80,28% | 83,20% | 83,48% | +0,28 |
+| Tất cả 1 hướng | đề 563 | 10 | 400 | 82,23% | 82,81% | 83,01% | +0,20 |
+| Tất cả 1 hướng | đề 823 | 12 | 312 | 84,35% | 84,71% | 85,06% | +0,35 |
+| **Tất cả 1 hướng** | **trung bình** | | | **81,86%** | **82,95%** | **83,16%** | **+0,21** |
+
+- Máy 16 nhân thử nhanh gấp khoảng 11 lần máy 4 luồng (86 so với 7,8 triệu lần thử/giây), đổi ra **+0,85 ± 0,14 điểm** (1 bộ 1 hướng) và **+0,21 ± 0,07 điểm** (tất cả 1 hướng).
+- Lõi mới cao hơn lõi cũ trên cùng 4 luồng +1,45 ± 1,01 và +1,09 ± 0,61 điểm, gồm cả phần chạy 10 phút thay vì 5 phút. Phần lớn đến từ đề 323, nên **chưa chắc** cho cả 29 đơn.
+- Đề 111 (1 bộ 1 hướng) chạy hai lần trên máy 16 nhân ra 85,06% và 85,36%: chênh cỡ 0,3 điểm ở từng đơn là do ngẫu nhiên.
+- Chưa đo máy 32 nhân.
+
+![Lõi mới và máy 16 nhân](../results/fig/vast_16_nhan.png)
+
+![Sơ đồ xếp thật của đề 323 và đề 111](../results/fig/vast_16_nhan_xep.png)
+
 ### Kế hoạch cắt, 200 đơn giữ riêng theo cơ cấu sản phẩm, 5 phút
 
 Nguồn: `ghep-hai-ban`. Độ phủ tính trên toàn bộ vải của đơn.
@@ -313,7 +340,7 @@ Cùng 1.000 đề nhưng khác máy và số luồng, nên khoảng cách giữa
 ## 8. Còn mở
 
 **Việc kỹ thuật**
-- Gộp `gop-tat-ca` vào `claude/admiring-ptolemy-usnm4e` rồi đo lại 29 đơn ở mục 5. Hiện chưa biết lõi mới hơn bao nhiêu trên đúng các đơn này.
+- Gộp `gop-tat-ca` vào `claude/admiring-ptolemy-usnm4e` rồi đo lại 29 đơn ở mục 5. Mới có số của lõi mới trên 4/29 đơn (mục 5), chạy 10 phút.
 - `ml-ke-hoach` và `claude/kho-cuon` chưa gộp với nhau: thiếu của nhau 48 và 30 commit.
 - `cai-tien-main` hơn `main` nhưng chưa được đưa vào `main`.
 

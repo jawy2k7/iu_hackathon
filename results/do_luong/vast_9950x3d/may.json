@@ -1,0 +1,8 @@
+{
+ "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+ "luong_thay": 32,
+ "luong_duoc_chia": 30,
+ "nhan_that": 16,
+ "loi": "96e7f9a, PGO + AVX2",
+ "trieu_lan_thu_moi_giay": {"1": [3.91, 3.69], "30": [85.11, 87.72]}
+}
