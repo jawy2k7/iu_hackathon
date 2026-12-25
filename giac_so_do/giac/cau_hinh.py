@@ -69,7 +69,9 @@ class CauHinh:
     dung_sai_soc: float = 1.0           # độ lệch pha sọc cho phép
     nhom_canh_soc: tuple[tuple[str, ...], ...] = ()  # các nhóm tên chi tiết phải trùng pha sọc trong cùng một áo
     vung_loi_vai: tuple[tuple[float, float, float, float], ...] = ()  # (x0, y0, x1, y1) trên sơ đồ, cấm đặt chi tiết
-    dong_co: str = "wave6"  # wave6 | nfp | tu_dong | song_song | nfp_ep
+    # wave6 | nfp | tu_dong | song_song | nfp_ep. Mặc định nfp từ 25/12: Kaggle 12 mã × 3 seed, hơn wave6 ở mọi chế độ đo
+    # (4 giây: +1,6 đến +4,0 điểm độ phủ; 15 giây: +1,2 đến +3,7). Sọc, vùng lỗi, góc riêng thì tự về wave6.
+    dong_co: str = "nfp"
 
     def __post_init__(self) -> None:
         """Kiểm các trường PPJ Wave 1 và lựa chọn động cơ; sai thì báo ngay thay vì để lỗi lọt xuống lúc giác.

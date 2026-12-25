@@ -378,7 +378,7 @@ class TestQuyTac(unittest.TestCase):
         hinh_goc = hinh_theo_ma(RAP)
         with mock.patch.object(quy_tac_mod, "_giac_loi", side_effect=fake_loi):
             # 1 áo: chỉ gọi 1 lần với 100% thời gian và 100% luồng
-            cfg1 = replace(CFG, che_do_canh_soi="cung_chieu_ao", luong=8, giay_moi_so_do=3.0)
+            cfg1 = replace(CFG, dong_co="wave6", che_do_canh_soi="cung_chieu_ao", luong=8, giay_moi_so_do=3.0)
             sd1 = giac_cung_chieu_ao(RAP, (1, 0), cfg1, giac_nest)
             self.assertEqual(goi, [((1, 0), 8, 3.0)])
             self.assertEqual(kiem_so_do(RAP, sd1, cfg1), [])
@@ -395,7 +395,7 @@ class TestQuyTac(unittest.TestCase):
 
             # Ít luồng (< 4) và ngắn (<= 1.5s): chạy trọn 100% cho phương án cân bằng
             goi.clear()
-            cfg_ngan = replace(CFG, che_do_canh_soi="cung_chieu_ao", luong=2, giay_moi_so_do=1.0)
+            cfg_ngan = replace(CFG, dong_co="wave6", che_do_canh_soi="cung_chieu_ao", luong=2, giay_moi_so_do=1.0)
             sd3 = giac_cung_chieu_ao(RAP, (2, 1), cfg_ngan, giac_nest)
             self.assertEqual(len(goi), 1)
             self.assertEqual((goi[0][1], goi[0][2]), (2, 1.0))
@@ -403,7 +403,7 @@ class TestQuyTac(unittest.TestCase):
 
             # Ít luồng (< 4) và đủ dài (> 1.5s): chia bất đối xứng 75% / 25%
             goi.clear()
-            cfg_dai = replace(CFG, che_do_canh_soi="cung_chieu_ao", luong=2, giay_moi_so_do=4.0)
+            cfg_dai = replace(CFG, dong_co="wave6", che_do_canh_soi="cung_chieu_ao", luong=2, giay_moi_so_do=4.0)
             sd4 = giac_cung_chieu_ao(RAP, (2, 1), cfg_dai, giac_nest)
             self.assertEqual([g for _, _, g in goi], [3.0, 1.0])
             self._kiem_cung_chieu(sd4, cfg_dai)

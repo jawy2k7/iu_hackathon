@@ -38,7 +38,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` đến benchmark 1.000 đề `thang-spoon-v2-8luong` và web demo: tab Thuật toán, tab Hướng dẫn, phiên bản mihu (19/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | 🟡 | Có tab "Thuật toán" trên web demo để trình chiếu (10 trang, 8 hoạt cảnh); chưa có slide, video |
 | 17 | Web demo cho người dùng thử (`web/`) | | 19/12 | ✅ | `uv run python web/server.py`: 4 phiên bản (thêm SPOON v2 của mihu, 4 luồng), đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh, tab Thuật toán có hoạt cảnh, tab Hướng dẫn; chia sẻ ra ngoài bằng `sh web/chia_se.sh`; nhánh `web-thuat-toan` |
-| 18 | Dùng lõi `so-do` mới cho `giac_so_do` (nhánh `claude/doi-loi`) | | 25/12 | 🟡 | Đã nối lõi `96e7f9a`, test đạt; đang đo ghép cặp trên Kaggle (12 mã × 3 seed, 4 và 15 giây). Mặc định vẫn là `wave6`, chỉ đổi khi mức hơn vượt 2 lần sai số |
+| 18 | Dùng lõi `so-do` mới cho `giac_so_do` (nhánh `claude/doi-loi`) | | 25/12 | ✅ | Đo ghép cặp trên Kaggle xong (12 mã × 3 seed, 1.008 lượt, 0 lỗi): lõi mới hơn `wave6` ở mọi chế độ, +1,6 đến +4,0 điểm độ phủ khi chạy 4 giây, +1,2 đến +3,7 khi chạy 15 giây, đều vượt 2 lần sai số. Mặc định đổi sang `nfp`; canh sọc, vùng lỗi vải và góc riêng từng chi tiết vẫn dùng `wave6` |
 | 19 | Kế hoạch cắt theo kho cuộn thật (`ke_hoach/kho_cuon.py`, nhánh `claude/kho-cuon`) | | 25/12 | ✅ | Kaggle 66 đơn, kho cuộn **giả lập**: chi phí −3,36% ± 0,17 so với lấy cuộn theo danh sách (rẻ hơn 62/62 đơn so được), −0,38% ± 0,15 so với lập kế hoạch trước rồi chia cuộn tối ưu. Còn cần danh sách cuộn thật của một xưởng |
 
 ## Quyết định của team
@@ -164,14 +164,17 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Thử hướng `manh_180` có sẵn của lõi mới cho chế độ 2 chiều (5 mã, 2 seed, 3 giây): kém cách đang dùng ở 4/5 mã (DN04 78,7 % so với 82,3 %), nên giữ cách cũ.
   - Test: 329 test của `giac_so_do` (4 bỏ qua) và 25 test của `test_so_do` đạt; `test_ke_hoach` + `test_ke_hoach_src` 50/51.
   - Bổ sung khai báo AI cho `giac_so_do/`, lõi `so-do` và `ke_hoach/`, trước đây chưa có trong `AI_USAGE.md` của nhánh này.
+  - Đo ghép cặp hai lõi trên Kaggle: 12 mã × 3 seed, 4 và 15 giây, 1.008 lượt, 0 lỗi. Lõi mới trừ `wave6`, điểm độ phủ, 4 giây / 15 giây: hai chiều +1,84 / +1,49; một chiều +3,08 / +2,53; cùng chiều áo +3,99 / +3,14; tự do +3,61 / +3,68; nghiêng ±1–3° +2,05 đến +2,15 / +1,52 đến +1,62; bốn chiều +1,55 / +1,18.
+  - Đổi lõi mặc định của `giac_so_do` sang `nfp`. Chạy lại 330 test của `giac_so_do`: đạt, 4 bỏ qua.
 - Vướng: `test_ke_hoach.ChayThat.test_mot_don` hỏng một lần khi chạy cùng lúc với các bộ test khác, chạy riêng thì đạt; hai dòng trong `AI_USAGE.md` còn chờ đội xác nhận công cụ đã dùng.
-- Ngày mai: đọc kết quả đo hai lõi, chốt lõi mặc định.
+- Ngày mai: sửa hai câu so với ShapeShifter trên slide chung kết (chưa có số đối chứng trực tiếp).
 
 ### 25/12 (chiều, nhánh `claude/kho-cuon`)
 - Đã làm:
   - Kế hoạch cắt theo kho cuộn thật: nhập chiều dài và khổ từng cuộn, máy chọn sơ đồ, khổ sơ đồ (tối đa 3 khổ), số lớp và cuộn cho từng lần cắt; tự thêm sơ đồ ngắn để dùng đầu cuộn; báo thiếu mấy bộ, mua thêm mấy mét; cắt dở thì tính lại phần còn lại trong khoảng 10 giây.
   - Đo ghép cặp trên Kaggle: 66 đơn (11 mã × 700/3.500 m × khổ lệch 0/±1/±2 cm), 120 giây, 4 luồng, 0 lỗi. So với lấy cuộn theo danh sách: chi phí −3,36% ± 0,17, mẩu bỏ ở đơn 3.500 m từ 167 m còn 17 m; 4 đơn còn lại cách đó thiếu vải còn bản này cắt đủ. So với lập kế hoạch trước rồi chia cuộn tối ưu: −0,38% ± 0,15 (đơn 700 m −0,71%, đơn 3.500 m coi như ngang).
   - Test: 17 test mới và 59 test cũ (`test_ke_hoach`, `test_gop`, `test_dxf_plt`) đạt; thử trên Chrome ở máy tính, điện thoại 390 px và bản in.
+  - Gộp `claude/doi-loi` vào `claude/kho-cuon`, chạy lại test trên bản gộp: 330 test của `giac_so_do` (4 bỏ qua) và 101 test của `ke_hoach` và lõi `so-do` đều đạt.
 
   ![Kế hoạch theo kho cuộn so với hai cách mốc](results/fig/kho_cuon.png)
   ![Ví dụ một đơn 19 cuộn](results/fig/kho_cuon_vi_du.png)

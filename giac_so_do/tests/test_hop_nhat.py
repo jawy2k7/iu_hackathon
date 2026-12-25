@@ -41,7 +41,7 @@ CAN_HAI_LOI = unittest.skipUnless(NEST.exists() and NEST_NFP.exists(), "cần d�
 
 class TestCauHinhVaCache(unittest.TestCase):
     def test_dong_co_hop_le(self) -> None:
-        self.assertEqual(CauHinh().dong_co, "wave6")
+        self.assertEqual(CauHinh().dong_co, "nfp")
         for ten in DONG_CO_HOP_LE:
             self.assertEqual(CauHinh(dong_co=ten).dong_co, ten)
         with self.assertRaises(ValueError):
@@ -62,8 +62,8 @@ class TestMaTranDinhTuyen(unittest.TestCase):
         base = dict(don_hang={"S": 10, "M": 10}, bien_khe=1.0005)
         for che_do in ("hai_chieu", "mot_chieu", "cung_chieu_ao", "tu_do"):
             self.assertTrue(co_the_dung_nfp(CauHinh(che_do_canh_soi=che_do, **base)), che_do)
-        self.assertFalse(co_the_dung_nfp(CauHinh(che_do_canh_soi="bon_chieu", **base)))
-        self.assertFalse(co_the_dung_nfp(CauHinh(che_do_canh_soi="nghieng_nhe", nghieng_toi_da=2.0, **base)))
+        self.assertTrue(co_the_dung_nfp(CauHinh(che_do_canh_soi="bon_chieu", **base)))
+        self.assertTrue(co_the_dung_nfp(CauHinh(che_do_canh_soi="nghieng_nhe", nghieng_toi_da=2.0, **base)))
         self.assertFalse(co_the_dung_nfp(CauHinh(che_do_canh_soi="hai_chieu", nghieng_toi_da=2.0, **base)))
         self.assertFalse(co_the_dung_nfp(CauHinh(goc_chi_tiet={"THAN_TRUOC": (0.0, 90.0)}, **base)))
         self.assertFalse(co_the_dung_nfp(CauHinh(vung_loi_vai=((100.0, 100.0, 200.0, 200.0),), **base)))
@@ -123,8 +123,7 @@ class TestE2EDualEngine(unittest.TestCase):
             dict(che_do_canh_soi="hai_chieu", vung_loi_vai=((300.0, 200.0, 450.0, 450.0),)),
             dict(che_do_canh_soi="hai_chieu", chu_ky_soc_x=100.0, dung_sai_soc=1.0,
                  nhom_canh_soc=(("THAN_TRUOC",),)),
-            dict(che_do_canh_soi="nghieng_nhe", nghieng_toi_da=2.0),
-            dict(che_do_canh_soi="bon_chieu"),
+            dict(che_do_canh_soi="bon_chieu", vung_loi_vai=((300.0, 200.0, 450.0, 450.0),)),
         ]
         for extra in cac_ca:
             cfg = CauHinh(dong_co="tu_dong", **self.base, **extra)
@@ -132,6 +131,17 @@ class TestE2EDualEngine(unittest.TestCase):
             sd = giac_co_quy_tac(self.rap, (1, 1), cfg)
             self.assertTrue(math.isfinite(sd.dai), extra)
             self.assertEqual(kiem_so_do(self.rap, sd, cfg), [], extra)
+
+    @CAN_HAI_LOI
+    def test_nghieng_va_bon_chieu_dung_so_do_hai_chieu(self) -> None:
+        """Hai chế độ này nhận sơ đồ 0°/180° của lõi mới, và sơ đồ phải qua bộ kiểm của đúng chế độ đó."""
+        for extra in (dict(che_do_canh_soi="nghieng_nhe", nghieng_toi_da=2.0), dict(che_do_canh_soi="bon_chieu")):
+            cfg = CauHinh(dong_co="nfp", **self.base, **extra)
+            self.assertTrue(co_the_dung_nfp(cfg), extra)
+            sd = giac_co_quy_tac(self.rap, (1, 1), cfg)
+            self.assertTrue(math.isfinite(sd.dai), extra)
+            self.assertEqual(kiem_so_do(self.rap, sd, cfg), [], extra)
+            self.assertLessEqual({round(v.goc) % 360 for v in sd.vi_tri}, {0, 180}, extra)
 
 
 if __name__ == "__main__":

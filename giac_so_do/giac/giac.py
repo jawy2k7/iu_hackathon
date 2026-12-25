@@ -211,13 +211,18 @@ def doc_vi_tri(dat: Sequence[Mapping[str, Any]], rap: Mapping[str, Sequence[ChiT
     return tuple(vi_tri)
 
 
+# Lõi mới chưa biết nghiêng hay xoay 90°, nhưng sơ đồ chỉ gồm góc 0°/180° vẫn đúng luật của hai chế độ này và còn khít hơn
+# sơ đồ có nghiêng của wave6 (Kaggle 25/12, 12 mã × 3 seed: +1,2 đến +2,2 điểm độ phủ, hơn ở 11–12/12 mã).
+DUNG_HAI_CHIEU = ("nghieng_nhe", "bon_chieu")
+
+
 def co_the_dung_nfp(cfg: CauHinh, khoi_tao: Sequence[Mapping[str, Any]] | None = None) -> bool:
     """True nếu cấu hình hiện tại có thể giao trực tiếp cho lõi NFP/AVX2 (`nest so-do`)."""
     return (
         NEST_NFP.exists()
         and khoi_tao is None
-        and cfg.che_do_canh_soi in ("hai_chieu", "mot_chieu", "cung_chieu_ao", "tu_do")
-        and cfg.nghieng_toi_da == 0.0
+        and cfg.che_do_canh_soi in ("hai_chieu", "mot_chieu", "cung_chieu_ao", "tu_do", *DUNG_HAI_CHIEU)
+        and (cfg.nghieng_toi_da == 0.0 or cfg.che_do_canh_soi in DUNG_HAI_CHIEU)
         and not cfg.goc_chi_tiet
         and not cfg.vung_loi_vai
         and not co_canh_soc(cfg)
@@ -231,7 +236,8 @@ def goi_nest_nfp(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh
 
     Trả `SoDo(ty_le, inf, 0.0, ())` nếu thiếu binary, quá giờ, lỗi hình học hoặc không qua `kiem_so_do`.
     """
-    cach_gui = {"hai_chieu": ("moi_bo", (0.0, 180.0)), "cung_chieu_ao": ("moi_bo", (0.0, 180.0)),
+    hai_chieu = ("hai_chieu", *DUNG_HAI_CHIEU)
+    cach_gui = {**dict.fromkeys((*hai_chieu, "cung_chieu_ao"), ("moi_bo", (0.0, 180.0))),
                 "mot_chieu": ("mot_chieu", (0.0,)), "tu_do": ("tu_do", None)}
     if not NEST_NFP.exists() or sum(ty_le) == 0 or cfg.che_do_canh_soi not in cach_gui:
         return SoDo(ty_le, math.inf, 0.0, ())
@@ -242,7 +248,7 @@ def goi_nest_nfp(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh
     def manh(ct: ChiTiet, so_luong: int) -> dict[str, Any]:
         return {"id": ct.ma, "quantity": so_luong, "vertices": [list(p) for p in ct.hinh]}
 
-    if cfg.che_do_canh_soi == "hai_chieu":
+    if cfg.che_do_canh_soi in hai_chieu:
         # Mỗi chi tiết gửi như một "cỡ" riêng của `moi_bo`: nửa số mảnh xuôi, nửa ngược. Lõi có sẵn hướng `manh_180`
         # nhưng thử ngày 25/12 kém hơn cách này (DN04: 78,7 % so với 82,3 %, 3 giây, 8 luồng).
         sizes = [{"size": ct.ma, "sets": n * ct.so_luong, "pieces": [manh(ct, 1)]}
