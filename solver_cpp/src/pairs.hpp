@@ -27,9 +27,6 @@ struct Pairing {
 // `inst` must be preprocessed. max_types: number of largest types paired with each other.
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain = 0.05, int max_parts = 2,
                    double budget_s = 2.0, bool spoon = true, int max_types = 8);
-// Xếp hàng: gộp các mảnh cong hoặc nẹp dài nhỏ hơn `small` (mm2) của cùng một mảnh, mọi cỡ, thành các chồng lồng khít cao chừng `high` mm.
-// left: số mảnh còn lại từng loại (trừ dần). Trả về các loại mảnh ghép mới trong pr, mỗi loại dùng đúng một lần.
-std::vector<int> add_row_stacks(const Instance& orig, Pairing& pr, std::vector<int>& left, double small, double high, const PrepParams& pp);
 // Item types for n_sets sets: largest groups first, then best gain, then single pieces.
 // variant == 0 uses deterministic greedy order; variant > 0 perturbs composite priorities.
 // max_stack_sz == 0 uses auto ((pr.has_spoon && variant >= 2) ? 6 : 1000); > 0 sets explicit cap.
@@ -38,3 +35,22 @@ std::vector<int> pair_pool(const Pairing& pr, int n_sets, uint64_t variant = 0, 
 std::vector<int> pair_pool_mode(const Pairing& pr, int n_sets, int mode, uint64_t seed = 1);
 // Replaces composite items by their parts (original types, exact relative poses).
 std::vector<Item> expand_pairs(const Pairing& pr, const std::vector<Item>& items);
+
+// Gom mảnh dài mà mỏng (cạp cong, nẹp, viền, mảnh hình nêm), kể cả khác cỡ, thành các chồng lồng khít để xếp như một mảnh lớn.
+struct StackOpts {
+  double big = 0.35;    // gom mảnh nhỏ hơn chừng này lần mảnh lớn nhất,
+  double post = 4;      // và thanh đứng cao hơn chừng này lần rộng (không nằm vừa hàng nào)
+  double slim = 5;      // chỉ gom mảnh có bình phương cạnh dài từ chừng này lần diện tích
+  double least = 100;   // cạnh dài từ chừng này (mm)
+  double fit = 0.75;    // hai mảnh cạnh nhau trong chồng phải lấp ít nhất chừng này phần chỗ chúng chiếm
+  double even = 0.88;   // mảnh ngắn hơn chừng này lần mảnh dài nhất của chồng thì để sang chồng khác
+  double wide = 250;    // chồng theo chiều dài vải rộng khoảng chừng này (mm)
+  double high = 110;    // chồng theo khổ vải cao khoảng chừng này (mm), cỡ một hàng mảnh lớn
+};
+// Thêm các chồng vào `pr` (chỉ dùng khi mọi mảnh bị khóa góc 0) và trả về danh sách mảnh cho số lượng `cnt`.
+std::vector<int> stack_pool(Pairing& pr, const std::vector<int>& cnt, const PrepParams& pp, const StackOpts& so);
+
+// Ghép hai mảnh đứng cạnh nhau, khấc cài vào nhau nên hai khung bao gối lên nhau, thành một mảnh: luyện kim hàng chỉ nối đuôi các
+// khung nên không tự làm được. Chỉ xét mảnh lẻ to từ `least` lần mảnh lớn nhất, cặp dài tối đa `widest` mm, phần gối lên nhau lợi hơn
+// `gain` lần diện tích hai mảnh. Thêm các cặp vào `pr`, trả về danh sách mảnh mới (chỉ dùng khi mọi mảnh bị khóa góc 0).
+std::vector<int> side_pairs(Pairing& pr, const std::vector<int>& pool, const PrepParams& pp, double least, double gain = 0.05, double widest = 600);

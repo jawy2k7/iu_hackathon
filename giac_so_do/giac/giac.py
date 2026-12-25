@@ -16,11 +16,9 @@ from typing import Any, Mapping, Sequence
 
 from .cau_hinh import NEST, NEST_NFP, CauHinh
 from .doc_rap import ChiTiet
-from .hinh_hoc import DaGiac, doi, noi_da_giac, xoay
+from .hinh_hoc import DaGiac, doi, xoay
 from .ty_le import TyLe, dien_tich
 
-KHE_NFP = 1.00015  # khớp constexpr double kGap = 1.0 + 1.5e-4 trong solver_cpp/src/layout.hpp
-CO_NFP = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")
 NGUONG_SONG_SONG_S = 12.0
 
 
@@ -223,77 +221,41 @@ def co_the_dung_nfp(cfg: CauHinh, khoi_tao: Sequence[Mapping[str, Any]] | None =
         and not cfg.goc_chi_tiet
         and not cfg.vung_loi_vai
         and not co_canh_soc(cfg)
-        and 0.0 <= cfg.bien_khe <= 2.0
+        and 0.0 <= cfg.bien_khe <= 20.0  # giới hạn của trường "khe" trong `nest so-do`
     )
 
 
 def goi_nest_nfp(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh,
                  giay: float | None = None) -> SoDo:
-    """Chạy `nest so-do` (NFP + AVX2 + hang + nen_xoay); tự nới đa giác để đạt `cfg.bien_khe` và kiểm lại bằng vector.
+    """Chạy `nest so-do` (NFP + dựng theo hàng + nén xoay) với khe `cfg.bien_khe`, rồi kiểm lại bằng vector.
 
     Trả `SoDo(ty_le, inf, 0.0, ())` nếu thiếu binary, quá giờ, lỗi hình học hoặc không qua `kiem_so_do`.
     """
-    if not NEST_NFP.exists() or sum(ty_le) == 0:
+    cach_gui = {"hai_chieu": ("moi_bo", (0.0, 180.0)), "cung_chieu_ao": ("moi_bo", (0.0, 180.0)),
+                "mot_chieu": ("mot_chieu", (0.0,)), "tu_do": ("tu_do", None)}
+    if not NEST_NFP.exists() or sum(ty_le) == 0 or cfg.che_do_canh_soi not in cach_gui:
         return SoDo(ty_le, math.inf, 0.0, ())
+    huong_nfp, goc_chung = cach_gui[cfg.che_do_canh_soi]
     giay_chay = float(cfg.giay_moi_so_do if giay is None else giay)
     hinh_goc = hinh_theo_ma(rap)
-    pad = (cfg.bien_khe - KHE_NFP) / 2.0 + 1e-5 if cfg.bien_khe > KHE_NFP else 0.0
-    hinh_gui: dict[str, DaGiac] = {}
-    for s, n in zip(cfg.sizes, ty_le):
-        if not n:
-            continue
-        for ct in rap[s]:
-            if pad > 0.0:
-                try:
-                    hinh_gui[ct.ma] = noi_da_giac(ct.hinh, pad)
-                except ValueError:
-                    return SoDo(ty_le, math.inf, 0.0, ())
-            else:
-                hinh_gui[ct.ma] = ct.hinh
+
+    def manh(ct: ChiTiet, so_luong: int) -> dict[str, Any]:
+        return {"id": ct.ma, "quantity": so_luong, "vertices": [list(p) for p in ct.hinh]}
 
     if cfg.che_do_canh_soi == "hai_chieu":
-        huong_nfp = "moi_bo"
-        sizes = [
-            {"size": ct.ma, "sets": n * ct.so_luong,
-             "pieces": [{"id": ct.ma, "quantity": 1, "vertices": [list(p) for p in hinh_gui[ct.ma]]}]}
-            for s, n in zip(cfg.sizes, ty_le) if n for ct in rap[s]
-        ]
-        goc_chung: tuple[float, ...] | None = (0.0, 180.0)
-    elif cfg.che_do_canh_soi == "mot_chieu":
-        huong_nfp = "mot_chieu"
-        sizes = [
-            {"size": s, "sets": n,
-             "pieces": [{"id": ct.ma, "quantity": ct.so_luong, "vertices": [list(p) for p in hinh_gui[ct.ma]]}
-                        for ct in rap[s]]}
-            for s, n in zip(cfg.sizes, ty_le) if n
-        ]
-        goc_chung = (0.0,)
-    elif cfg.che_do_canh_soi == "cung_chieu_ao":
-        huong_nfp = "moi_bo"
-        sizes = [
-            {"size": s, "sets": n,
-             "pieces": [{"id": ct.ma, "quantity": ct.so_luong, "vertices": [list(p) for p in hinh_gui[ct.ma]]}
-                        for ct in rap[s]]}
-            for s, n in zip(cfg.sizes, ty_le) if n
-        ]
-        goc_chung = (0.0, 180.0)
-    elif cfg.che_do_canh_soi == "tu_do":
-        huong_nfp = "tu_do"
-        sizes = [
-            {"size": s, "sets": n,
-             "pieces": [{"id": ct.ma, "quantity": ct.so_luong, "vertices": [list(p) for p in hinh_gui[ct.ma]]}
-                        for ct in rap[s]]}
-            for s, n in zip(cfg.sizes, ty_le) if n
-        ]
-        goc_chung = None
+        # Mỗi chi tiết gửi như một "cỡ" riêng của `moi_bo`: nửa số mảnh xuôi, nửa ngược. Lõi có sẵn hướng `manh_180`
+        # nhưng thử ngày 25/12 kém hơn cách này (DN04: 78,7 % so với 82,3 %, 3 giây, 8 luồng).
+        sizes = [{"size": ct.ma, "sets": n * ct.so_luong, "pieces": [manh(ct, 1)]}
+                 for s, n in zip(cfg.sizes, ty_le) if n for ct in rap[s]]
     else:
-        return SoDo(ty_le, math.inf, 0.0, ())
+        sizes = [{"size": s, "sets": n, "pieces": [manh(ct, ct.so_luong) for ct in rap[s]]}
+                 for s, n in zip(cfg.sizes, ty_le) if n]
 
-    don = {"W": float(cfg.kho_vai), "huong": huong_nfp, "sizes": sizes}
+    don = {"W": float(cfg.kho_vai), "huong": huong_nfp, "khe": float(cfg.bien_khe), "sizes": sizes}
     with tempfile.TemporaryDirectory() as tmp:
         vao, ra = Path(tmp) / "vao.json", Path(tmp) / "ra.json"
         vao.write_text(json.dumps(don), encoding="utf-8")
-        lenh = [str(NEST_NFP), "so-do", str(vao), str(ra), *CO_NFP,
+        lenh = [str(NEST_NFP), "so-do", str(vao), str(ra),
                 "--time", str(giay_chay), "--threads", str(max(1, cfg.luong)),
                 "--seed", str(cfg.seed), "--quiet"]
         try:
@@ -309,7 +271,7 @@ def goi_nest_nfp(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh
 
     try:
         vi_tri_raw = [
-            tu_dinh(p["piece_id"], hinh_gui[p["piece_id"]], p["vertices"],
+            tu_dinh(p["piece_id"], hinh_goc[p["piece_id"]], p["vertices"],
                     goc_cho_phep=goc_chung, nghieng=0.0)
             for p in dat
         ]

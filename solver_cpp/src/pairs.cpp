@@ -5,7 +5,6 @@
 #include <cmath>
 #include <limits>
 #include <map>
-#include <string>
 #include <unordered_set>
 
 #include "search.hpp"
@@ -384,20 +383,22 @@ Poly slab_envelope(const std::vector<Poly>& polys, double ux, double uy) {
     if (vu.empty() || std::fabs(vu.back().x - v) > 1e-8 || std::fabs(vu.back().y - u) > 1e-8)
       vu.push_back({v, u});
   };
-  // Chỗ biên nhảy bậc (một mảnh ngắn hơn hết ở giữa chồng): dời bậc ra ngoài một chút để đầu mảnh đó nằm hẳn bên trong.
-  constexpr double kJump = 4e-6;
-  auto bend = [&](size_t r, bool low) {  // hoành độ của bậc giữa phiến r và r + 1
-    const double d = low ? slabs[r + 1].lo0 - slabs[r].lo1 : slabs[r].hi1 - slabs[r + 1].hi0;
-    return slabs[r].v1 + (d > 1e-6 ? kJump : d < -1e-6 ? -kJump : 0.0);
+  // Hai lát kề nhau cao thấp khác nhau (mảnh dài ngắn khác nhau): dời bậc thang sang phía lát hẹp hơn một chút để không đỉnh nào nằm đúng trên biên.
+  auto step_at = [&](size_t r, bool wider_left) {  // r: ranh giới giữa lát r và r + 1
+    const Slab& s = wider_left ? slabs[r + 1] : slabs[r];
+    const double d = std::min(kPad, (s.v1 - s.v0) / 3);
+    return slabs[r].v1 + (wider_left ? d : -d);
   };
   const size_t ns = slabs.size();
   for (size_t r = 0; r < ns; ++r) {
-    push_vu(r ? bend(r - 1, true) : slabs[r].v0, slabs[r].lo0);
-    push_vu(r + 1 < ns ? bend(r, true) : slabs[r].v1, slabs[r].lo1);
+    const bool l = r > 0 && std::fabs(slabs[r - 1].lo1 - slabs[r].lo0) > 1e-3, h = r + 1 < ns && std::fabs(slabs[r].lo1 - slabs[r + 1].lo0) > 1e-3;
+    push_vu(l ? step_at(r - 1, slabs[r - 1].lo1 < slabs[r].lo0) : slabs[r].v0, slabs[r].lo0);
+    push_vu(h ? step_at(r, slabs[r].lo1 < slabs[r + 1].lo0) : slabs[r].v1, slabs[r].lo1);
   }
   for (size_t r = ns; r-- > 0;) {
-    push_vu(r + 1 < ns ? bend(r, false) : slabs[r].v1, slabs[r].hi1);
-    push_vu(r ? bend(r - 1, false) : slabs[r].v0, slabs[r].hi0);
+    const bool l = r > 0 && std::fabs(slabs[r - 1].hi1 - slabs[r].hi0) > 1e-3, h = r + 1 < ns && std::fabs(slabs[r].hi1 - slabs[r + 1].hi0) > 1e-3;
+    push_vu(h ? step_at(r, slabs[r].hi1 > slabs[r + 1].hi0) : slabs[r].v1, slabs[r].hi1);
+    push_vu(l ? step_at(r - 1, slabs[r - 1].hi1 > slabs[r].hi0) : slabs[r].v0, slabs[r].hi0);
   }
   vu = clean_poly(vu);
   if (vu.size() < 3 || signed_area(vu) <= 0) return {};
@@ -684,83 +685,6 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
 
 }  // namespace
 
-std::vector<int> add_row_stacks(const Instance& orig, Pairing& pr, std::vector<int>& left, double small, double high, const PrepParams& pp) {
-  struct Strip {
-    int type;
-    bool along_x;  // chồng theo trục x của khuôn
-    double step, dim_u, dim_v, mid;
-  };
-  std::map<std::string, std::vector<Strip>> families;  // các cỡ của cùng một mảnh
-  for (int ti = 0; ti < static_cast<int>(orig.types.size()); ++ti) {
-    const PieceType& t = orig.types[ti];
-    if (!left[ti] || t.circle || t.area >= small) continue;
-    Placed g;
-    transform_shape(t, {0, 0, 0}, g);
-    const double w = g.box.x1 - g.box.x0, h = g.box.y1 - g.box.y0;
-    const double sx = min_linear_shift(g, t, 0.0, 0.0, 0.0, 1.0, 0.0, w + kGap + 2.0);
-    const double sy = min_linear_shift(g, t, 0.0, 0.0, 0.0, 0.0, 1.0, h + kGap + 2.0);
-    const bool x = std::isfinite(sx) && (!std::isfinite(sy) || sx * h <= sy * w);
-    const double step = x ? sx : sy, dim_u = x ? w : h, dim_v = x ? h : w;
-    if (!std::isfinite(step) || step <= 0) continue;
-    const bool curved = t.area < 0.78 * w * h && step < 0.78 * dim_u && t.area > 0.75 * step * dim_v, thin = dim_v > 5.0 * dim_u;
-    if (curved || thin) families[t.id].push_back({ti, x, step, dim_u, dim_v, x ? 0.5 * (g.box.y0 + g.box.y1) : 0.5 * (g.box.x0 + g.box.x1)});
-  }
-  std::vector<int> made;
-  for (auto& [id, v] : families) {
-    std::stable_sort(v.begin(), v.end(), [](const Strip& a, const Strip& b) { return a.dim_v < b.dim_v; });
-    std::vector<const Strip*> all;
-    for (const Strip& s : v)
-      if (s.along_x == v[0].along_x) all.insert(all.end(), left[s.type], &s);
-    if (all.size() < 3) continue;
-    const Strip& m = *all[all.size() / 2];
-    const size_t want = static_cast<size_t>(std::clamp((high - m.dim_u) / m.step + 1.0, 3.0, 16.0));
-    const size_t n = std::max<size_t>(1, (all.size() + want / 2) / want);
-    for (size_t k = 0; k < n; ++k) {
-      const size_t a = all.size() * k / n, b = all.size() * (k + 1) / n;
-      if (b - a < 3) continue;
-      std::vector<int> types;
-      std::vector<Pose> poses;
-      std::vector<Placed> geos;
-      double u = 0;
-      for (size_t q = a; q < b; ++q) {
-        const Strip& s = *all[q];
-        const PieceType& t = orig.types[s.type];
-        Placed g;
-        auto at = [&](double pos) {
-          const Pose p = s.along_x ? Pose{0.0, pos, -s.mid} : Pose{0.0, -s.mid, pos};
-          transform_shape(t, p, g);
-          return p;
-        };
-        auto clear = [&](double pos) {
-          at(pos);
-          for (size_t j = geos.size(); j-- > 0;)
-            if (conflict(geos[j], g, kGap + 2e-5)) return false;
-          return true;
-        };
-        if (!geos.empty()) {
-          double lo = u, hi = u + s.dim_u + 200.0;
-          if (!clear(hi)) break;
-          for (int it = 0; it < 22; ++it) {
-            const double mid = 0.5 * (lo + hi);
-            (clear(mid) ? hi : lo) = mid;
-          }
-          u = hi;
-        }
-        const Pose p = at(u);
-        types.push_back(s.type);
-        poses.push_back(p);
-        geos.push_back(std::move(g));
-      }
-      if (types.size() != b - a) continue;
-      const int c = register_spoon_composite(pr, types, poses, geos, v[0].along_x ? 1.0 : 0.0, v[0].along_x ? 0.0 : 1.0, 1.0, pp);
-      if (c < 0) continue;
-      made.push_back(c);
-      for (int t : types) --left[t];
-    }
-  }
-  return made;
-}
-
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, int max_parts, double budget_s,
                    bool spoon, int max_types) {
   constexpr size_t kSeeds = 8;  // best new composites carried into the next merging round
@@ -822,6 +746,244 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   }
 
   return pr;
+}
+
+namespace {
+
+// Các mảnh mỏng nối tiếp nhau theo hướng (ux, uy), mảnh sau lồng khít vào mảnh trước.
+struct Chain {
+  std::vector<int> types;
+  std::vector<Pose> poses;
+  double ux = 1, uy = 0;
+
+  double at(size_t k) const { return ux > 0 ? poses[k].x - poses[0].x : poses[k].y - poses[0].y; }  // mảnh k cách mảnh đầu bao xa
+  double length() const { return at(types.size() - 1) + at(std::min<size_t>(1, types.size() - 1)); }  // kể cả bề dày một mảnh
+  size_t cut(size_t j, size_t m) const {  // chia đều theo bề dày thành m chồng: mảnh đầu của chồng thứ j
+    if (j >= m) return types.size();
+    const double want = j * length() / static_cast<double>(m);
+    size_t k = 0;
+    while (k + 1 < types.size() && std::fabs(at(k + 1) - want) <= std::fabs(at(k) - want)) ++k;
+    return k;
+  }
+};
+
+// Nối các mảnh mỏng (góc 0) thành chuỗi: mỗi lần chọn mảnh phí ít diện tích nhất để đứng tiếp.
+class Chainer {
+ public:
+  Chainer(const Instance& inst, const StackOpts& so) : inst_(inst), so_(so) {}
+
+  std::pair<double, double> dims(int t, double ux) const {  // bề dài theo hướng chồng và hướng ngang
+    const Box b = bounds(inst_.types[t].search);
+    const double w = b.x1 - b.x0, h = b.y1 - b.y0;
+    return ux > 0 ? std::pair<double, double>{w, h} : std::pair<double, double>{h, w};
+  }
+
+  std::vector<Chain> build(std::vector<int> small, std::vector<int> left) {
+    auto tall = [&](int t) { return std::max(dims(t, 1).first, dims(t, 1).second); };
+    std::stable_sort(small.begin(), small.end(), [&](int a, int b) { return tall(a) > tall(b); });
+    std::vector<Chain> out;
+    for (int first : small)
+      while (left[first] > 0) {
+        Chain c;
+        if (lies(first)) c.ux = 0, c.uy = 1;
+        Pose at{0, 0, 0};
+        for (int t = first; t >= 0;) {
+          c.types.push_back(t);
+          c.poses.push_back(at);
+          --left[t];
+          const int last = t;
+          t = next(last, so_.even * dims(first, c.ux).second, c.ux, small, left);
+          if (t >= 0) at.x += step(last, t).x, at.y += step(last, t).y;
+        }
+        out.push_back(std::move(c));
+      }
+    return out;
+  }
+
+ private:
+  const Instance& inst_;
+  const StackOpts& so_;
+  std::map<std::pair<int, int>, Vec> known_;
+
+  bool lies(int t) const { return dims(t, 1).first > dims(t, 1).second; }  // mảnh nằm dài thì chồng theo khổ vải
+
+  // Từ mảnh loại a tới mảnh loại b đứng ngay sau trong chồng: canh giữa theo hướng ngang, trượt theo hướng chồng tới khi chạm.
+  Vec step(int a, int b) {
+    const auto at = known_.try_emplace({a, b});
+    if (at.second) {
+      const PieceType &p = inst_.types[a], &q = inst_.types[b];
+      const Box bp = bounds(p.search), bq = bounds(q.search);
+      const double ux = lies(a) ? 0 : 1, uy = 1 - ux;
+      const Vec off{uy * 0.5 * (bp.x0 + bp.x1 - bq.x0 - bq.x1), ux * 0.5 * (bp.y0 + bp.y1 - bq.y0 - bq.y1)};
+      Placed g;
+      transform_shape(p, {0, 0, 0}, g);
+      const double s = min_linear_shift(g, q, 0.0, off.x, off.y, ux, uy, dims(a, ux).first + dims(b, ux).first + 3.0);
+      at.first->second = {off.x + (ux > 0 ? s : 0), off.y + (uy > 0 ? s : 0)};
+    }
+    return at.first->second;
+  }
+
+  // Diện tích phí khi hai loại đứng cạnh nhau, trung bình hai thứ tự (gốc tọa độ của mảnh là trọng tâm); vô cực nếu không đủ khít.
+  double waste(int a, int b) {
+    if (lies(a) != lies(b)) return 1e300;
+    const Vec u = step(a, b), v = step(b, a);
+    const double ux = lies(a) ? 0 : 1, area = 0.5 * (inst_.types[a].area + inst_.types[b].area);
+    const double room = 0.5 * (lies(a) ? u.y + v.y : u.x + v.x) * std::max(dims(a, ux).second, dims(b, ux).second);
+    return area >= so_.fit * room ? room - area : 1e300;
+  }
+
+  // Mảnh phí ít nhất khi đứng sau `last` (mảnh hình nêm: xuôi, ngược xen kẽ); xấp xỉ nhau thì mảnh dài trước. -1: không mảnh nào khít.
+  int next(int last, double least_across, double ux, const std::vector<int>& small, const std::vector<int>& left) {
+    double least = 1e300;
+    int t = -1;
+    for (int q : small) {
+      const double w = left[q] > 0 && dims(q, ux).second >= least_across ? waste(last, q) : 1e300;
+      if (w < least - 0.03 * inst_.types[q].area) least = w, t = q;
+    }
+    return t;
+  }
+};
+
+// Mỗi chuỗi cắt thành mấy chồng. Chồng đứng xếp kín được một cột theo khổ vải thì đỡ hở, nên tổng số chồng đứng là bội của số
+// chồng vừa một cột.
+std::vector<size_t> count_stacks(const std::vector<Chain>& chains, const Chainer& ch, double W, const StackOpts& so) {
+  std::vector<size_t> cuts, up;
+  double high = 0;
+  for (size_t k = 0; k < chains.size(); ++k) {
+    const Chain& c = chains[k];
+    cuts.push_back(static_cast<size_t>(std::ceil(std::max(1.0, c.length() / (c.ux > 0 ? so.wide : so.high)) - 1e-9)));
+    if (c.ux <= 0 || c.types.size() < 4) continue;
+    up.push_back(k);
+    for (int t : c.types) high = std::max(high, ch.dims(t, 0).first);
+  }
+  const size_t slots = high > 0 ? static_cast<size_t>((W + kGap) / (high + kGap)) : 0;
+  double best = 1e300;
+  for (size_t want = slots; slots >= 2 && want <= 6 * slots; want += slots) {
+    if (want < up.size()) continue;
+    std::vector<size_t> m(chains.size(), 1);
+    double wide = 0;
+    for (size_t left = want - up.size() + 1; left-- > 0;) {  // chồng rộng nhất thì cắt thêm
+      size_t top = up[0];
+      for (size_t k : up)
+        if (chains[k].length() / m[k] > chains[top].length() / m[top]) top = k;
+      wide = chains[top].length() / m[top];
+      if (left) ++m[top];
+    }
+    const double off = std::fabs(std::log(wide / so.wide));
+    if (off >= best) continue;
+    best = off;
+    for (size_t k : up) cuts[k] = std::min(m[k], chains[k].types.size() / 2);
+  }
+  return cuts;
+}
+
+// Loại mảnh ghép của chồng gồm các mảnh `ty` ở `po`; chồng y hệt đã có thì dùng lại. -1: không ghép được.
+int stack_type(Pairing& pr, const std::vector<int>& ty, const std::vector<Pose>& po, double ux, double uy, const PrepParams& pp) {
+  if (ty.size() < 2) return -1;
+  for (size_t q = 0; q < pr.parts.size(); ++q) {
+    if (pr.is_filler[q] != 2 || pr.parts[q].size() != ty.size()) continue;
+    bool same = true;
+    for (size_t k = 0; k < ty.size(); ++k) same = same && pr.parts[q][k].type == ty[k];
+    if (same) return pr.n_orig + static_cast<int>(q);
+  }
+  std::vector<Placed> geo(ty.size());
+  for (size_t k = 0; k < ty.size(); ++k) transform_shape(pr.inst.types[ty[k]], po[k], geo[k]);
+  const int id = register_spoon_composite(pr, ty, po, geo, ux, uy, 0.0, pp);
+  if (id >= 0) pr.is_filler.back() = 2;
+  return id;
+}
+
+}  // namespace
+
+std::vector<int> stack_pool(Pairing& pr, const std::vector<int>& cnt, const PrepParams& pp, const StackOpts& so) {
+  double amax = 0;
+  for (int t = 0; t < pr.n_orig; ++t)
+    if (cnt[t] > 0) amax = std::max(amax, pr.inst.types[t].area);
+  std::vector<int> pool, small;
+  for (int t = 0; t < pr.n_orig; ++t) {
+    if (cnt[t] <= 0) continue;
+    const PieceType& p = pr.inst.types[t];
+    const Box b = p.circle ? Box{0, 0, 0, 0} : bounds(p.search);
+    const double w = b.x1 - b.x0, h = b.y1 - b.y0, longest = std::max(w, h);
+    const bool thin = longest >= so.least && longest * longest >= so.slim * p.area;
+    if (!p.circle && p.rots == 1 && thin && p.area < (h >= so.post * w ? 0.5 : so.big) * amax) small.push_back(t);
+    else pool.insert(pool.end(), cnt[t], t);
+  }
+  Chainer ch(pr.inst, so);
+  const std::vector<Chain> chains = ch.build(small, cnt);
+  const std::vector<size_t> cuts = count_stacks(chains, ch, pr.inst.W, so);
+  for (size_t ci = 0; ci < chains.size(); ++ci) {
+    const Chain& c = chains[ci];
+    for (size_t j = 0; j < cuts[ci]; ++j) {
+      const size_t a = c.cut(j, cuts[ci]), b = c.cut(j + 1, cuts[ci]);
+      const std::vector<int> ty(c.types.begin() + a, c.types.begin() + b);
+      const int id = stack_type(pr, ty, {c.poses.begin() + a, c.poses.begin() + b}, c.ux, c.uy, pp);
+      if (id >= 0) pool.push_back(id);
+      else pool.insert(pool.end(), ty.begin(), ty.end());
+    }
+  }
+  return pool;
+}
+
+std::vector<int> side_pairs(Pairing& pr, const std::vector<int>& pool, const PrepParams& pp, double least, double gain, double widest) {
+  std::vector<int> left(pr.n_orig, 0), out, ts;
+  double amax = 0;
+  for (int t : pool) {
+    if (t >= pr.n_orig) {
+      out.push_back(t);
+      continue;
+    }
+    if (!left[t]++) ts.push_back(t);
+    amax = std::max(amax, pr.inst.types[t].area);
+  }
+  std::sort(ts.begin(), ts.end());
+  struct Pair {
+    double gain;
+    int a, b;
+    Pose at;  // chỗ đứng của b khi a ở gốc
+  };
+  std::vector<Pair> found;
+  Placed ga, gb;
+  for (int a : ts) {
+    const PieceType& p = pr.inst.types[a];
+    if (p.circle || p.rots != 1 || p.area < least * amax) continue;
+    transform_shape(p, {0, 0, 0}, ga);
+    const Box A = ga.box;
+    const double wa = A.x1 - A.x0, ha = A.y1 - A.y0;
+    for (int b : ts) {
+      const PieceType& q = pr.inst.types[b];
+      if (q.circle || q.rots != 1 || q.area < least * amax || (a == b && left[a] < 2)) continue;
+      const Box B = bounds(q.search);
+      const double wb = B.x1 - B.x0, hb = B.y1 - B.y0, low = std::min(ha, hb);
+      if (low < 0.75 * std::max(ha, hb) || wa + wb > widest) continue;
+      Pair best{gain, a, b, {}};
+      for (double y : {A.y0 - B.y0, 0.5 * (A.y0 + A.y1 - B.y0 - B.y1), A.y1 - B.y1}) {  // canh đáy, canh giữa, canh đỉnh
+        const double high = std::max(A.y1, B.y1 + y) - std::min(A.y0, B.y0 + y), side = A.x1 - B.x0 + kGap;  // side: hai khung vừa chạm nhau
+        const double need = (gain * (p.area + q.area) + (high - std::max(ha, hb)) * (wa + wb)) / low;  // phải gối lên nhau ít nhất chừng này
+        transform_shape(q, {0, side - need, y}, gb);
+        if (need >= std::min(wa, wb) || conflict(ga, gb, kGap + 2e-5)) continue;
+        const double s = min_linear_shift(ga, q, 0.0, 0.0, y, 1.0, 0.0, side + 1.0);
+        const double g = ((side - s) * low - (high - std::max(ha, hb)) * (wa + wb)) / (p.area + q.area);
+        if (std::isfinite(s) && g > best.gain) best.gain = g, best.at = {0, s, y};
+      }
+      if (best.gain > gain) found.push_back(best);
+    }
+  }
+  std::stable_sort(found.begin(), found.end(), [](const Pair& x, const Pair& y) { return x.gain > y.gain; });
+  for (const Pair& c : found) {
+    const int n = c.a == c.b ? left[c.a] / 2 : std::min(left[c.a], left[c.b]);
+    if (n <= 0) continue;
+    std::vector<Placed> geo(2);
+    transform_shape(pr.inst.types[c.a], {0, 0, 0}, geo[0]);
+    transform_shape(pr.inst.types[c.b], c.at, geo[1]);
+    const int id = register_spoon_composite(pr, {c.a, c.b}, {{0, 0, 0}, c.at}, geo, 1.0, 0.0, 0.0, pp);
+    if (id < 0) continue;
+    left[c.a] -= n;
+    left[c.b] -= n;
+    out.insert(out.end(), n, id);
+  }
+  for (int t : ts) out.insert(out.end(), left[t], t);
+  return out;
 }
 
 std::vector<int> pair_pool(const Pairing& pr, int n_sets, uint64_t variant, size_t max_stack_sz) {

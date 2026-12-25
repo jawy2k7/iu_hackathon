@@ -95,6 +95,15 @@ class TestE2EDualEngine(unittest.TestCase):
             self.assertTrue(math.isfinite(sd.dai), che_do)
             self.assertEqual(kiem_so_do(self.rap, sd, cfg), [], che_do)
 
+    def test_nfp_theo_khe_cua_don(self) -> None:
+        """Lõi mới nhận khe của xưởng qua trường `khe`: khe lớn vẫn hợp lệ ở đúng khe đó, quá 20 mm thì về Wave 6."""
+        for khe in (0.5, 5.0):
+            cfg = CauHinh(che_do_canh_soi="hai_chieu", dong_co="nfp", **{**self.base, "bien_khe": khe})
+            sd = goi_nest_nfp(self.rap, (1, 1), cfg)
+            self.assertTrue(math.isfinite(sd.dai), khe)
+            self.assertEqual(kiem_so_do(self.rap, sd, cfg), [], khe)
+        self.assertFalse(co_the_dung_nfp(CauHinh(**{**self.base, "bien_khe": 20.5})))
+
     def test_song_song_nfp_ep_tu_dong(self) -> None:
         for dc in ("song_song", "nfp_ep", "tu_dong"):
             cfg = CauHinh(che_do_canh_soi="hai_chieu", dong_co=dc, **self.base)

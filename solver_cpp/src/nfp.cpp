@@ -190,7 +190,7 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root
   }
   if (edges_.size() > 65000) throw std::runtime_error("NFP quá nhiều cạnh");
   const Box ba = bounds(a), bb = bounds(b);
-  constexpr double pad = kMaxGap + 0.01;
+  const double pad = kMaxGap + 0.01;
   x0_ = ba.x0 - bb.x1 - pad;
   y0_ = ba.y0 - bb.y1 - pad;
   const double w = ba.x1 - bb.x0 + pad - x0_, h = ba.y1 - bb.y0 + pad - y0_;

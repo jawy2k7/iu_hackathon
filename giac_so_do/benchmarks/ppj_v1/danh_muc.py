@@ -173,7 +173,7 @@ CHUONG_TRINH_PO: dict[str, dict[str, Any]] = {
     },
 }
 
-# Tham chiếu SOTA quốc tế trên bộ ESICUP (Sparrow 2025 / ESICUP literature, khe = 0 mm)
+# Tham chiếu trên bộ ESICUP, khe = 0 mm: Sparrow, trung bình 100 lần chạy 20 phút (arXiv 2509.13329v3, Bảng 2)
 # Lưu ý: nest của đội luôn giữ khe an toàn >= 1,0005 mm, nên hiệu suất thực tế luôn thấp hơn khe=0
 # một lượng hình học tính được từ tổng chu vi chi tiết × 0,5 mm.
 ESICUP_SOTA: dict[str, dict[str, Any]] = {
@@ -182,7 +182,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1480.0,
         "so_manh": 64,
         "goc_esicup": (0, 180),
-        "sota_hieu_suat_khe0": 0.903,  # ~90.3% (Sparrow / Gardeyn 2025, gap=0)
+        "sota_hieu_suat_khe0": 0.9173,
         "nguon": "ESICUP trousers (Oliveira et al. 2000; Sparrow 2025)",
     },
     "shirts": {
@@ -190,7 +190,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1480.0,
         "so_manh": 99,
         "goc_esicup": (0, 180),
-        "sota_hieu_suat_khe0": 0.896,  # ~89.6% (Sparrow 2025, gap=0)
+        "sota_hieu_suat_khe0": 0.8966,
         "nguon": "ESICUP shirts (Dowsland et al. 1998; Sparrow 2025)",
     },
     "swim": {
@@ -198,7 +198,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1750.0,
         "so_manh": 48,
         "goc_esicup": (0, 180),
-        "sota_hieu_suat_khe0": 0.768,  # ~76.8% (Sparrow 2025, gap=0)
+        "sota_hieu_suat_khe0": 0.7826,
         "nguon": "ESICUP swim (Oliveira et al. 2000; Sparrow 2025)",
     },
     "albano": {
@@ -206,7 +206,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1480.0,
         "so_manh": 24,
         "goc_esicup": (0, 180),
-        "sota_hieu_suat_khe0": 0.892,  # ~89.2% (Sparrow 2025, gap=0)
+        "sota_hieu_suat_khe0": 0.8947,
         "nguon": "ESICUP albano (Albano & Sapuppo 1980; Sparrow 2025)",
     },
     "mao": {
@@ -214,7 +214,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1480.0,
         "so_manh": 20,
         "goc_esicup": (0, 90, 180, 270),
-        "sota_hieu_suat_khe0": 0.858,  # ~85.8% (4-way ESICUP, gap=0)
+        "sota_hieu_suat_khe0": 0.8614,
         "nguon": "ESICUP mao (terrestrial trouser marker)",
     },
     "marques": {
@@ -222,7 +222,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1480.0,
         "so_manh": 24,
         "goc_esicup": (0, 90, 180, 270),
-        "sota_hieu_suat_khe0": 0.909,  # ~90.9% (4-way ESICUP, gap=0)
+        "sota_hieu_suat_khe0": 0.9093,
         "nguon": "ESICUP marques (Marques et al. 1991)",
     },
     "dagli": {
@@ -230,7 +230,7 @@ ESICUP_SOTA: dict[str, dict[str, Any]] = {
         "kho_chuan_mm": 1480.0,
         "so_manh": 30,
         "goc_esicup": (0, 180),
-        "sota_hieu_suat_khe0": 0.885,  # ~88.5% (2-way ESICUP, gap=0)
+        "sota_hieu_suat_khe0": 0.8926,
         "nguon": "ESICUP dagli (Ratanapan & Dagli 1997)",
     },
 }

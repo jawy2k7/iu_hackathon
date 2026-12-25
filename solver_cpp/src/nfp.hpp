@@ -14,6 +14,9 @@
 
 #include "geom.hpp"
 
+// Khe lớn nhất mà bảng trả lời đúng; phải đặt trước khi dựng bảng (so_do.cpp nới ra khi đơn cần khe lớn hơn 1 mm).
+inline double kMaxGap = 1.05;
+
 struct AxisTemplate;
 struct Instance;
 
@@ -105,7 +108,7 @@ class Nfp {
   int n_edges() const { return static_cast<int>(edges_.size()); }
 
  private:
-  static constexpr double kTol = 1e-7, kMaxGap = 1.05, kCells = 1024;
+  static constexpr double kTol = 1e-7, kCells = 1024;
   struct Edge {
     double ax, ay, bx, by, il2;
   };

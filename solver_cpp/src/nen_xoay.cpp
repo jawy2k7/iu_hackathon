@@ -63,7 +63,6 @@ struct Problem {
   std::vector<double> x;  // 3n + 1
   int n = 0;
   std::vector<size_t> nearb;  // đệm của pair_rows (tránh cấp phát lại)
-  std::vector<Vec> nrms;      // hướng của các ràng buộc đã có giữa cặp đang xét
   const std::vector<char>* fix = nullptr;
 
   int side(int i) const { return fix && i >= 0 ? (*fix)[i] : 0; }
@@ -85,6 +84,7 @@ struct Problem {
     rows.push_back(r);
   }
   double inv_mp = 1.0;
+  std::vector<Vec> nrms;  // hướng của các ràng buộc đã có giữa cặp đang xét
 
   // Độ dời ngắn nhất (dò 16 hướng) đưa B + o ra khỏi A; {0, 0} nếu không chồng.
   Vec escape(const Placed& a, const Placed& b, Vec o, double max_d) const {
@@ -153,8 +153,7 @@ struct Problem {
         if (!rot) {  // chỉ dời: mọi điểm của một mảnh dời như nhau, nên mỗi hướng chỉ cần ràng buộc chặt nhất
           double sl = std::numeric_limits<double>::infinity();
           for (int a = 0; a < (na > 1 ? 2 : 1); ++a)
-            for (int c = 0; c < (nb > 1 ? 2 : 1); ++c)
-              sl = std::min(sl, dot(nrm, (c ? q1 : q0) - e_v - (a ? p1 : p0)) - G);
+            for (int c = 0; c < (nb > 1 ? 2 : 1); ++c) sl = std::min(sl, dot(nrm, (c ? q1 : q0) - e_v - (a ? p1 : p0)) - G);
           if (sl > reach) continue;
           size_t k = first;
           while (k < rows.size() && dot(nrms[k - first], nrm) < 1.0 - 1e-9) ++k;
@@ -257,6 +256,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
   const Instance& inst = T.inst();
   const int n = static_cast<int>(T.items.size());
   const double cap = np.cap_deg < 45.0 ? std::max(0.0, np.cap_deg - 0.01) * kPi / 180.0 : 1e9;
+  const bool rot = np.rotate && cap > 0;  // góc bị khóa: bỏ hẳn biến xoay, QP nhỏ và hội tụ nhanh hơn
   std::vector<Item> best = T.items, cur;
   const double P0 = T.strip;
   const bool dirty = T.n_pairs() > 0;
@@ -280,13 +280,13 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
       if (T.periodic)
         for (int j = 0; j < n; ++j)
           if (j != i) {
-            q.pair_rows(i, j, 1, P, reach, np.rotate, repair);
+            q.pair_rows(i, j, 1, P, reach, rot, repair);
           }
-      q.wall_rows(i, 1, 1.0, 0.0, 0.0, reach, np.rotate);
-      q.wall_rows(i, 1, -1.0, inst.W, 0.0, reach, np.rotate);
+      q.wall_rows(i, 1, 1.0, 0.0, 0.0, reach, rot);
+      q.wall_rows(i, 1, -1.0, inst.W, 0.0, reach, rot);
       if (!T.periodic) {
-        q.wall_rows(i, 0, 1.0, 0.0, 0.0, reach, np.rotate);
-        q.wall_rows(i, 0, -1.0, P, 1.0, reach, np.rotate);
+        q.wall_rows(i, 0, 1.0, 0.0, 0.0, reach, rot);
+        q.wall_rows(i, 0, -1.0, P, 1.0, reach, rot);
       }
     }
     for (int i = 0; i < n; ++i) {  // vùng tin cậy và giới hạn canh sợi
@@ -295,7 +295,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
       const double R = q.body[i].R;
       const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);
       for (int k = 0; k < 3; ++k) {
-        if (k == 2 && (!np.rotate || t.circle)) continue;
+        if (k == 2 && (!rot || t.circle)) continue;
         double lo = -lim, hi = lim;
         if (k == 2 && cap < 1.0) {
           lo = std::max(lo, std::min(0.0, (-cap - dev) * R));
@@ -324,7 +324,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
       cur[i].pose.x += q.x[3 * i];
       cur[i].pose.y += q.x[3 * i + 1];
       const PieceType& t = inst.types[cur[i].type];
-      if (np.rotate && !t.circle) {
+      if (rot && !t.circle) {
         double d = q.x[3 * i + 2] / q.body[i].R;
         if (cap < 1.0) {
           const double dev = signed_axis_offset(cur[i].pose.th + t.theta0);

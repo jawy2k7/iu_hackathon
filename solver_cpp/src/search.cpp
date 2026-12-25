@@ -426,7 +426,6 @@ bool Searcher::separate(Layout& L) {
   for (int strike = 0; strike < P_.sep_strikes && !dl_.expired(); ++strike) {
     int no_imp = 0;
     while (no_imp < P_.sep_no_improve && !dl_.expired()) {
-      if (beaten_ && beaten_->load(std::memory_order_relaxed) >= beaten_at_) return false;
       order.clear();
       for (int i = 0; i < static_cast<int>(L.items.size()); ++i)
         if (L.colliding(i) && !is_fixed(i)) order.push_back(i);
@@ -1042,7 +1041,7 @@ void Searcher::insert_scan(Layout& L, int type, int lines) {
 // Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
 // chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
 // thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
-void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, FillShared* team, TileShared* coop) {
+void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
   using Clock = std::chrono::steady_clock;
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
   const std::vector<Item> base = L.items;
@@ -1062,29 +1061,16 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, Fil
   constexpr int kLines = 8;                  // số đường quét khi đặt một mảnh
   auto share = [&](double q) { return std::chrono::duration_cast<Clock::duration>(span * q); };
   while (!pool.empty() && step > 0.003 && Clock::now() < start + share(kPart)) {
-    const double top = team ? team->good.load() : 0;
-    if (top > 0) fill = std::min(top + step * (0.6 + 0.8 * rng_.uni()), 0.999 * area / (len * inst_.W));  // các luồng nhắm lệch nhau một chút
     const double strip = std::max(len, area / (fill * inst_.W));
     L.rebuild(base, strip);
     for (int t : pool) insert_scan(L, t, kLines);
     dl_.t = std::min(full.t, Clock::now() + share(kTry));  // không tính lúc đặt mảnh: lần đầu còn phải dựng bảng NFP
-    if (team) {
-      beaten_ = &team->good;
-      beaten_at_ = fill;
-    }
-    const bool sep = separate(L);
-    beaten_ = nullptr;
-    if (sep) {
+    if (separate(L)) {
       best = L.items;
       best_strip = L.strip;
       good = fill;
-      if (team) team->offer(fill, L.strip, L.items);
       if (strip <= len) break;
       fill += step;
-    } else if (team && team->good.load() > top) {
-      continue;  // luồng khác vừa đạt mức cao hơn: nhắm lại
-    } else if (top > 0) {
-      step *= 0.5;
     } else if (!best.empty()) {
       step *= 0.5;
       fill = good + step;
@@ -1093,14 +1079,6 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, Fil
     }
   }
   dl_ = full;
-  if (team) {
-    std::lock_guard<std::mutex> lk(team->m);
-    if (team->good.load() > good) {
-      best = team->items;
-      best_strip = team->strip;
-      good = team->good.load();
-    }
-  }
   if (!best.empty()) {
     L.rebuild(best, best_strip);
   } else {
@@ -1110,7 +1088,7 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, Fil
     L.strip = std::max(front, L.max_x()) + kEdge;
   }
   if (std::getenv("SASTAT")) std::fprintf(stderr, "chèn %zu mảnh: %.1f s, độ phủ %.4f\n", pool.size(), std::chrono::duration<double>(Clock::now() - start).count(), good);
-  continue_strip(L, coop);
+  continue_strip(L);
 }
 
 void Searcher::minimize_periodic_strip(Layout& L, int n_sets) {
@@ -1135,9 +1113,10 @@ void Searcher::continue_strip(Layout& L, TileShared* coop) {
   const Deadline full = dl_;
   if (P_.nen) {
     L.pin_tilt = true;
-    // chừa tối đa 0,6 s cuối cho lượt nén chốt
+    // chừa tối đa 0,6 s cuối cho lượt nén chốt; còn quá ít giờ thì chia đôi
     const auto left = dl_.t - std::chrono::steady_clock::now();
-    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600), left / 10);
+    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600),
+                                                           left / (left < std::chrono::milliseconds(1500) ? 2 : 10));
   }
   while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
   dl_ = full;

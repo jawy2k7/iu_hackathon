@@ -72,6 +72,7 @@ def tao_khoa(rap: Mapping[str, Sequence[ChiTiet]], ty_le: TyLe, cfg: CauHinh, gi
         noi_dung["wave"] = 3  # trước Wave 3 các chế độ này bỏ qua độ nghiêng: không dùng lại bản ghi cũ
     if cfg.dong_co != "wave6":
         noi_dung["dong_co"] = cfg.dong_co
+        noi_dung["loi_nfp"] = "96e7f9a"  # bản lõi so-do; đổi lõi thì đổi chuỗi này để không dùng lại sơ đồ cũ
     return hashlib.sha256(json.dumps(noi_dung, sort_keys=True).encode()).hexdigest()
 
 

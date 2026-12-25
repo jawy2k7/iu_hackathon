@@ -38,6 +38,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 15 | Public repo + cập nhật `AI_USAGE.md` | | 25/12 | 🟡 | Đã cập nhật `AI_USAGE.md` đến benchmark 1.000 đề `thang-spoon-v2-8luong` và web demo: tab Thuật toán, tab Hướng dẫn, phiên bản mihu (19/12) |
 | 16 | Chuẩn bị slide, kịch bản video, pitch | | 25/12 | 🟡 | Có tab "Thuật toán" trên web demo để trình chiếu (10 trang, 8 hoạt cảnh); chưa có slide, video |
 | 17 | Web demo cho người dùng thử (`web/`) | | 19/12 | ✅ | `uv run python web/server.py`: 4 phiên bản (thêm SPOON v2 của mihu, 4 luồng), đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh, tab Thuật toán có hoạt cảnh, tab Hướng dẫn; chia sẻ ra ngoài bằng `sh web/chia_se.sh`; nhánh `web-thuat-toan` |
+| 18 | Dùng lõi `so-do` mới cho `giac_so_do` (nhánh `claude/doi-loi`) | | 25/12 | 🟡 | Đã nối lõi `96e7f9a`, test đạt; đang đo ghép cặp trên Kaggle (12 mã × 3 seed, 4 và 15 giây). Mặc định vẫn là `wave6`, chỉ đổi khi mức hơn vượt 2 lần sai số |
 
 ## Quyết định của team
 
@@ -154,3 +155,13 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Tab Thuật toán: trang 9–10 cập nhật số liệu bản chốt 19,087 bộ/đề (86,18 % cận trên, +134 bộ so với 18,953), thêm hoạt cảnh tiến hóa 14 mốc; thay ảnh tiến hóa bằng bản mới của hồ sơ.
 - Vướng: máy khác muốn có phiên bản 4 của web demo phải chạy `git worktree add ../mihu-spoon-v2 origin/mihu`.
 - Ngày mai: chạy thử web trên máy dùng để thuyết trình, hoàn thiện Hồ sơ Vòng loại (hạn 20/12).
+
+### 25/12
+- Đã làm:
+  - Đưa `giac_so_do/` và lõi cũ `solver_cpp_giac/` (chép từ worktree `hop-nhat`) vào nhánh `claude/doi-loi`; thay lõi `so-do` bằng bản mới nhất của `gop-tat-ca` (`96e7f9a`).
+  - Khe cắt truyền thẳng cho lõi qua trường `khe` thay vì nới hình rập; bỏ 3 cờ ép cứng `--hang`, `--hang-lon`, `--hang-phan`. Vùng lỗi vải, canh sọc, góc nghiêng và góc riêng từng chi tiết vẫn dùng lõi cũ.
+  - Thử hướng `manh_180` có sẵn của lõi mới cho chế độ 2 chiều (5 mã, 2 seed, 3 giây): kém cách đang dùng ở 4/5 mã (DN04 78,7 % so với 82,3 %), nên giữ cách cũ.
+  - Test: 329 test của `giac_so_do` (4 bỏ qua) và 25 test của `test_so_do` đạt; `test_ke_hoach` + `test_ke_hoach_src` 50/51.
+  - Bổ sung khai báo AI cho `giac_so_do/`, lõi `so-do` và `ke_hoach/`, trước đây chưa có trong `AI_USAGE.md` của nhánh này.
+- Vướng: `test_ke_hoach.ChayThat.test_mot_don` hỏng một lần khi chạy cùng lúc với các bộ test khác, chạy riêng thì đạt; hai dòng trong `AI_USAGE.md` còn chờ đội xác nhận công cụ đã dùng.
+- Ngày mai: đọc kết quả đo hai lõi, chốt lõi mặc định.
