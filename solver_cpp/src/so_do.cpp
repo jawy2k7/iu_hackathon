@@ -1191,7 +1191,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   a.quiet = true;
   a.max_tilt = max_tilt;
   a.max_verts = 96;
-  a.sat = tu_ban_cu && sat > 0 ? 1.0 : sat;  // bản cũ đã khít theo hình gốc: chỉ ép tiếp trên hình gốc
+  a.sat = sat;
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;

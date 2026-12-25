@@ -54,7 +54,8 @@ struct Args {
   double khoi_mm = 1000;   // chiều dài khối nhắm tới
   int khoi_so = 3;         // số giá trị k được dựng
   int khoi_vong = 4;       // số lượt dồn cho n+1
-  double sat = 0.0;        // --khoi moi: phần thời gian cuối mỗi khối để ép theo đúng hình gốc (0: tắt)
+  double sat = 0.0;        // --khoi moi: phần thời gian cuối mỗi khối dựng mới để ép theo đúng hình gốc (0: tắt)
+  bool sat_ep = false;     // --khoi moi: lượt ép tiếp một khối đã có thì ép hẳn trên hình gốc
   bool khoi_ep = true;     // lượt dồn đầu của mỗi khối ép tiếp bản cũ (false: luôn dựng mới)
   bool noi = false;        // --noi 1: ghép khối kiểu mới (assemble_noi) và chọn k theo ước lượng
   std::string luu_khoi, doc_khoi;  // ghi / đọc kho khối, để đo riêng bước ghép
@@ -188,6 +189,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--luu-khoi") { const char* v = next(); if (!v) return false; a.luu_khoi = v; }
     else if (s == "--doc-khoi") { const char* v = next(); if (!v) return false; a.doc_khoi = v; }
     else if (s == "--sat") { const char* v = next(); if (!v) return false; a.sat = std::clamp(std::atof(v), 0.0, 0.9); }
+    else if (s == "--sat-ep") { const char* v = next(); if (!v) return false; a.sat_ep = std::atoi(v) > 0; }
     else if (s == "--khoi-ep") { const char* v = next(); if (!v) return false; a.khoi_ep = std::atoi(v) > 0; }
     else if (s == "--khoi-vong") { const char* v = next(); if (!v) return false; a.khoi_vong = std::clamp(std::atoi(v), 0, 20); }
     else if (s == "--no-ml") a.ml = false;
@@ -751,7 +753,7 @@ std::vector<Item> tile_phase_moi(const Instance& inst, const Args& a, int n_ub, 
     const auto bat_dau = Clock::now();
     try {
       ok = pack_block(inst, k, giay, threads, seed, a.max_tilt_deg - (a.strict_tilt ? 0.01 : 0.0),
-                      cu ? &cu->items : nullptr, ra, dai, a.sat);
+                      cu ? &cu->items : nullptr, ra, dai, cu && a.sat_ep ? 1.0 : a.sat);
     } catch (const std::exception& e) {
       std::fprintf(stderr, "so-do k=%d stopped: %s\n", k, e.what());
     }
@@ -962,9 +964,10 @@ int main(int argc, char** argv) {
       apply_config(c, pp, a.params);
       size_t max_dinh = 0;
       for (const PieceType& t : inst.types) max_dinh = std::max(max_dinh, t.orig.size());
-      if (!a.khoi_moi || max_dinh > 100) a.sat = 0;  // hình quá nhiều đỉnh: dùng hình gốc thì chậm
-      if (a.sat > 0) pp.simplify_frac = 0;           // khối khít theo hình gốc thì ghép và ép tấm cũng phải theo hình gốc
-      if (c != 0 || a.sat > 0) preprocess(inst, pp);
+      if (!a.khoi_moi || max_dinh > 100) a.sat = 0, a.sat_ep = false;  // quá nhiều đỉnh: dùng hình gốc thì chậm
+      if (a.sat > 0) a.sat_ep = true;                // khối đã khít theo hình gốc thì chỉ ép tiếp được trên hình gốc
+      if (a.sat_ep) pp.simplify_frac = 0;           // khối khít theo hình gốc thì ghép và ép tấm cũng phải theo hình gốc
+      if (c != 0 || a.sat_ep) preprocess(inst, pp);
       a.prep = pp;
       if (!a.quiet) std::fprintf(stderr, "config %s (predicted gain %+.4f)\n", config_name(c), gain);
     } else {

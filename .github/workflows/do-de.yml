@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  LENH: scripts/do_de.py --tap phat_trien
+  LENH: scripts/do_de.py --tap huan_luyen --moi-buoc 5
   BIEN: >-
-    {"va180": {}}
+    {"moi": {}, "satep": {"NEST_CO": "--sat-ep 1"}}
 
 jobs:
   do:
