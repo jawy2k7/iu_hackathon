@@ -74,7 +74,7 @@ Bước này để lõi so-do xếp thẳng n+1 bộ lên cả tấm, không l�
 
 | Cờ | Ý nghĩa | Trạng thái |
 |---|---|---|
-| `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | Đo 200 đề: +0,095 ± 0,027 bộ/đề với F = 0,5 |
+| `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | F = 0,5 trên 1.000 đề: 19.357 so với 19.318 bộ (+0,039 ± 0,011 bộ/đề), độ phủ +0,21 ± 0,05 điểm, 0 lỗi |
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 
@@ -84,3 +84,8 @@ Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi cá
 Ghép khối cho pha ép (`assemble_over`) nay so theo chiều dài thật. Trước đây hàm này coi như bỏ bộ dư thì bản vẽ ngắn lại theo
 tỉ lệ, trong khi mảnh dài gần bằng cả khối thì gần như không ngắn đi. Đề 826: 34 bộ từng được ghép dài 6.360 mm nên quá trần 5% và
 không được ép, nay là 6.025 mm từ cùng bộ khối. Trên 6 đề thử ép từ cùng bộ khối thì chưa đề nào thêm được bộ, nên lợi thật phải đo.
+
+Số đo ở `results/xep_ca_tam/ca_1000_de.csv`. So hai lượt chạy `main` giống hệt nhau thì 38 đề hơn, 40 đề kém; so `--ca-tam 0.5` với `main` thì
+83 đề hơn, 45 đề kém. Vậy số đề kém gần bằng mức nhiễu, còn lợi nằm ở các đề mà n+1 bộ cần phủ dưới 86% (57 hơn, 19 kém).
+
+Đã thử mà không có lợi cho bước cả tấm: luyện kim hàng tự chỉnh nhiệt của `gop-tat-ca` (6 đề, 24 giây, 4 luồng: chiều dài +0,005 ± 0,056%).
