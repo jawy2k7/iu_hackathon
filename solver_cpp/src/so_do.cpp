@@ -587,6 +587,7 @@ struct Opts {
   double build = -1;      // phần thời gian dựng bản vẽ ban đầu; còn lại ép cả bản vẽ (< 0: tự chọn)
   double target = 1200;   // chiều dài khối nhắm tới (mm)
   double step_mm = 1.0;   // bước ép nhỏ nhất của cả bản vẽ (mm)
+  double sat = 0.0;       // tu_do: phần thời gian cuối để ép theo đúng hình gốc (0: tắt)
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
   std::string save_start, load_start;  // ghi / đọc bản vẽ ban đầu, để so các cách ép trên cùng một xuất phát
   std::string save_best;  // ghi bản vẽ cuối cùng, lần chạy sau đọc bằng --load-start để ép tiếp
@@ -675,11 +676,61 @@ int check_nfp(const Instance& inst, int n, uint64_t seed) {
   return bad;
 }
 
+// Ép tiếp bản vẽ theo đúng hình gốc. Các bước trước dùng hình đã phình ra vài phần nghìn diện tích cho nhanh, nên giữa
+// các mảnh còn dư một chút (ý "Stage 3" của nhánh giac-so-do). Trả về rỗng nếu không ép được thêm.
+std::vector<Item> press_exact(const Instance& inst, std::vector<Item> items, PrepParams pp, SearchParams P, double tilt_cap,
+                              double step_mm, uint64_t seed, int threads, Deadline dl) {
+  Instance ex = inst;
+  pp.simplify_frac = 0.0;
+  pp.max_verts = 0;
+  preprocess(ex, pp);
+  auto turn = [](const Instance& from, const Instance& to, std::vector<Item>& v) {  // giữ tư thế, đổi góc mốc
+    for (Item& it : v) it.pose.th = std::remainder(it.pose.th + from.types[it.type].theta0 - to.types[it.type].theta0, 2 * kPi);
+  };
+  turn(inst, ex, items);
+  double x0 = 0;
+  const double len0 = extent(ex, items, &x0);
+  for (Item& it : items) it.pose.x -= x0;
+  Layout base(ex, len0 + 1e-6);
+  base.rebuild(items, len0 + 1e-6);
+  if (base.n_pairs() > 0) return {};
+  NenParams np;
+  np.cap_deg = tilt_cap;
+  nen_xoay(base, np, after(0.4 * left_s(dl)));
+  P.shrink_min = 0.25 * step_mm / base.strip;
+  P.shrink_init = 4.0 * P.shrink_min;
+  P.nen_cap_deg = tilt_cap;
+  P.scan_lines = 0;
+  TileShared sh;
+  std::vector<std::thread> pool;
+  for (int k = 0; k < threads; ++k)
+    pool.emplace_back([&, k] {
+      try {
+        SearchParams Q = P;
+        Q.ruin_lns = k % 2 == 1;
+        Layout L(ex, base.strip);
+        L.rebuild(base.items, base.strip);
+        Searcher S(ex, Q, seed * 104729ULL + 31ULL * k, dl);
+        S.continue_strip(L, &sh);
+      } catch (const std::exception& e) {
+        std::fprintf(stderr, "ép sát, luồng %d dừng: %s\n", k, e.what());
+      }
+    });
+  for (auto& th : pool) th.join();
+  std::vector<Item> best = base.items;
+  if (!sh.best_items.empty() && extent(ex, sh.best_items) < extent(ex, best)) best = sh.best_items;
+  if (extent(ex, best) >= len0 - 1e-6) return {};
+  turn(ex, inst, best);
+  return best;
+}
+
 // Phần tìm kiếm: trả về các bản ứng viên, bản tốt nhất đứng đầu (chưa kiểm tra chính xác).
 // rc >= 0: chế độ thử (--thu-nfp, --chi-hang), không có bản vẽ.
 std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::vector<Item>* warm, double& total, int& rc) {
   const auto t0 = Clock::now();
-  const Deadline dl = after(a.time - std::min(2.0, 0.05 * a.time));
+  const Deadline het = after(a.time - std::min(2.0, 0.05 * a.time));
+  const double sat = o.dir == Dir::TuDo ? std::clamp(a.sat, 0.0, 1.0) : 0.0;
+  const Deadline dl = after((1.0 - sat) * left_s(het));
   auto log = [&](const char* fmt, auto... v) {
     if (a.quiet) return;
     std::fprintf(stderr, "[%6.1fs] ", std::chrono::duration<double>(Clock::now() - t0).count());
@@ -985,6 +1036,13 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   std::vector<std::vector<Item>> cands;
   if (!sh.best_items.empty()) cands.push_back(sh.best_items);
   for (const Start& s : starts) cands.push_back(s.items);
+  if (sat > 0 && !cands.empty()) {
+    std::vector<Item> x = press_exact(inst, cands[0], pp, P, tilt_cap, a.step_mm, a.seed, threads, het);
+    if (!x.empty()) {
+      log("ép sát theo hình gốc: %.2f -> %.2f", extent(inst, cands[0]), extent(inst, x));
+      cands.insert(cands.begin(), std::move(x));
+    }
+  }
   return cands;
 }
 
@@ -1041,6 +1099,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--build") a.build = std::atof(val());
     else if (k == "--target") a.target = std::atof(val());
     else if (k == "--step") a.step_mm = std::atof(val());
+    else if (k == "--sat") a.sat = std::atof(val());
     else if (k == "--nen") a.nen = std::atoi(val());
     else if (k == "--save-start") a.save_start = val();
     else if (k == "--load-start") a.load_start = val();
@@ -1108,7 +1167,7 @@ int so_do_main(int argc, char** argv) {
 }
 
 bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
-                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai) {
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat) {
   Order o;
   o.dir = Dir::TuDo;
   o.inst.W = thi.W;
@@ -1132,6 +1191,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   a.quiet = true;
   a.max_tilt = max_tilt;
   a.max_verts = 96;
+  a.sat = tu_ban_cu && sat > 0 ? 1.0 : sat;  // bản cũ đã khít theo hình gốc: chỉ ép tiếp trên hình gốc
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;

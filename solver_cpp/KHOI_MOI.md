@@ -57,6 +57,12 @@ Trong nhóm `giu_rieng` có một đề (71) từng được chạy thử một 
 Đã thử và không có lợi: tắt xếp theo hàng (`hang 0`), đổi số phương án xếp (`plans` 0 và 5).
 `--noi 1`, `--khoi-ep 0` và `--cpp chi` hơn 5 đến 8 bộ trên 120 đề `huan_luyen`, nhưng trên 200 đề `phat_trien` thì chênh từ −1 đến +2 bộ, nên để tắt.
 
+## Lỗi 180° của trang chấm thử
+
+Trang chấm thử của ban tổ chức có thể báo hai mảnh chồng nhau khi cạnh của chúng song song tuyệt đối (xoay lệch đúng 180°), dù khe vẫn đủ 1 mm.
+Trước khi ghi nghiệm, `solve.py` gọi `src/web_180.py` để xoay thêm một góc cực nhỏ (đỉnh xa nhất dịch không quá 0,0001 mm) cho các mảnh dính lỗi, rồi kiểm lại khe và mép vải.
+Nếu nghiệm sau khi sửa không qua `src/verifier.py` thì giữ nghiệm cũ. Test: `python -m unittest tests.test_web_180`.
+
 ## Khi đo
 
 `benchmarks/de_thi/chia_tap.json` chia 1.000 đề thành 600 `huan_luyen`, 200 `phat_trien`, 200 `giu_rieng`. Chỉnh trên `huan_luyen`, xác nhận trên `phat_trien`, và chỉ dùng `giu_rieng` cho lần chấm cuối.

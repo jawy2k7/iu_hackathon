@@ -12,4 +12,4 @@ int so_do_main(int argc, char** argv);
 // tu_ban_cu != nullptr: ép tiếp bản đó. ra: mảnh theo khung của `thi`, hình gốc nằm trong [0, dai].
 // Trả false nếu không có bản qua kiểm tra chính xác; có thể ném lỗi.
 bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
-                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai);
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat = 0.0);
