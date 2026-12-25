@@ -16,3 +16,5 @@ results/retry_data/outputs/
 results/trial_stats/**/*.jsonl
 results/*.csv.done
 ke_hoach/runs/
+# Bản vẽ từng lượt của scripts/do_luong.py (nặng, chỉ giữ CSV)
+results/do_luong/*/ban_ve/
