@@ -317,8 +317,10 @@ class Step {
       const PieceType& t = inst_.types[cur[i].type];
       const double R = body_[i].R, dev = signed_axis_offset(cur[i].pose.th + t.theta0);
       const size_t v = static_cast<size_t>(var_[i]) + 2;
-      lp_.lo[v] = t.circle ? -1e-3 : std::max(-tr, std::min(-1e-3, (-cap_ - dev) * R));
-      lp_.hi[v] = t.circle ? 1e-3 : std::min(tr, std::max(1e-3, (cap_ - dev) * R));
+      // Mảnh đã chạm trần thì cận phải đúng bằng 0: chừa 0,001 mm mỗi vòng là mảnh nhỏ nhích dần quá 8 độ sau vài chục vòng.
+      lp_.lo[v] = t.circle ? -1e-3 : std::max(-tr, std::min(0.0, (-cap_ - dev) * R));
+      lp_.hi[v] = t.circle ? 1e-3 : std::min(tr, std::max(0.0, (cap_ - dev) * R));
+      if (lp_.hi[v] - lp_.lo[v] < 1e-4) lp_.lo[v] = -5e-5, lp_.hi[v] = 5e-5;  // không cho xoay (trần 0 độ): bộ giải cần khoảng có ruột
     }
     if (!lp_.solve(1e-3, dl)) return false;
     const std::vector<double>& x = lp_.x;

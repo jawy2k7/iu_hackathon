@@ -13,7 +13,7 @@ permissions:
 env:
   LENH: scripts/do_de.py --tap tat_ca --giay 290
   BIEN: >-
-    {"lp80": {"NEST_CO": "--ca-tam 0.8 --khoi-a 0.2 --ca-tam-khoi 1200 --ca-tam-lan 3 --ca-tam-lp 1"}}
+    {"nhieu": {"NEST_CO": "--ca-tam 0.8 --khoi-a 0.2 --ca-tam-khoi 1200 --ca-tam-lan 3 --ca-tam-lp 1 --ca-tam-nhieu 1 --ca-tam-phu 0.91"}}
 
 jobs:
   do:

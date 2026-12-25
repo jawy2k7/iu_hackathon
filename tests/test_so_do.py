@@ -240,6 +240,23 @@ class LoiCpp(unittest.TestCase):
         kq = giai(d, 2, 2, extra=["--lan", "4", "--lan-bo", "2"], nest=self.nest)
         self.assertLess(kq["length"], 6010)
 
+    def test_lan_so_le(self) -> None:
+        """--lan-bo 4 (hai mảnh trong một làn lệch hẳn nhau sang bên): ống quần hai đầu to, eo hẹp thì xếp so le khít hơn hẳn làn thẳng."""
+        ong = [[0, 40], [160, 45], [360, 0], [380, 90], [290, 120], [270, 165], [160, 140], [0, 145]]
+        d = {"W": 1500, "huong": "tu_do", "sizes": [{"size": "M", "sets": 30, "pieces": [{"id": "ong", "quantity": 4, "vertices": ong}]}]}
+        dai = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            for bo in ("2", "4"):  # chỉ chạy bước dựng theo làn
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "20", "--threads", "1", "--chi-hang", "1",
+                                    "--lan", "4", "--lan-phan", "1", "--lan-bo", bo], capture_output=True, text=True, encoding="utf-8",
+                                   env={**os.environ, "SASTAT": "1"})
+                dai[bo] = float(re.search(r"dựng được ([\d.]+)", r.stderr).group(1))
+        self.assertLess(dai["4"], 0.96 * dai["2"])  # đo được 70,0% và 75,2% độ phủ
+        kq = giai(d, 3, 2, extra=["--lan", "4", "--lan-bo", "4", "--max-tilt", "8"], nest=self.nest)
+        self.assertEqual(kiem_tra(d, kq)["errors"], [])
+
     def test_lan_hep(self) -> None:
         """Lỗi cũ: nẹp hẹp hơn một cột của đường chân trời không thấy mặt trên của khối trước nên rơi xuống đáy tấm, đè lên mảnh khác.
         Khi đó luyện kim nhận bản dựng theo làn thì thấy nó dài hơn hẳn số bước làn đã báo."""
@@ -264,6 +281,19 @@ class LoiCpp(unittest.TestCase):
                 with self.subTest(seed):
                     lan = float(re.search(r"dựng được ([\d.]+)", loi).group(1))
                     self.assertLess(float(re.search(r"nhận bản theo làn: .* dài ([\d.]+)", loi).group(1)), 1.001 * lan)
+
+    def test_nhieu_ban(self) -> None:
+        """--nhieu 1 (nhiều bản ngắn cùng dự thi): bản vẽ hợp lệ ở đơn quần jean, đơn nhiều hình tròn nhỏ phải chèn sau và đơn ít mảnh;
+        không đơn nào được bỏ sót mảnh."""
+        jean = json.loads(JEAN.read_text(encoding="utf-8"))["pieces"]
+        tron = [*phong(1.0), {"id": "tron", "quantity": 6, "radius": 22}]
+        to = [{"id": "to", "quantity": 1, "vertices": [[0, 0], [1300, 0], [1300, 900], [0, 700]]}]
+        for ten, manh, so in (("jean", jean, 4), ("tron", tron, 5), ("to", to, 2)):
+            with self.subTest(ten):
+                d = {"W": 1500, "huong": "tu_do", "sizes": [{"size": "M", "sets": so, "pieces": manh}]}
+                kq = giai(d, 4, 2, extra=["--lan", "3", "--nen-lp", "1", "--nhieu", "1", "--max-tilt", "8"], nest=self.nest)
+                self.assertEqual(kiem_tra(d, kq)["errors"], [])
+                self.assertEqual(len(kq["placements"]), so * sum(m["quantity"] for m in manh))
 
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""

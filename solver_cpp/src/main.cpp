@@ -60,6 +60,7 @@ struct Args {
   double ca_tam_khoi = 0.0;   // xếp cả tấm: luồng không xếp theo hàng thì dựng khối dài chừng này (mm) rồi lặp (0: xếp thẳng cả tấm)
   int ca_tam_lan = 0;         // xếp cả tấm: số luồng trong mỗi 4 luồng dựng bản đầu theo làn dọc vải (lan.hpp; 0: không)
   bool ca_tam_lp = false;     // xếp cả tấm: nén cả bản vẽ bằng quy hoạch tuyến tính (nen_lp.hpp)
+  bool ca_tam_nhieu = false;  // xếp cả tấm, có lan và lp: dựng nhiều bản ngắn rồi dồn giờ cho các bản đứng đầu (DraftPool trong so_do.cpp)
   double ca_tam_gan = 0.0;    // khối ghép n+1 bộ chỉ còn dài hơn tấm chừng này % thì dồn hết giờ cho khối (0: tắt)
   double ca_tam_ep = 0.0;     // phần giờ của bước cả tấm chừa lại để ép tiếp, khi bản cả tấm còn dài hơn tấm
   bool sat_ep = false;     // --khoi moi: lượt ép tiếp một khối đã có thì ép hẳn trên hình gốc
@@ -210,6 +211,7 @@ bool parse_args(int argc, char** argv, Args& a) {
     else if (s == "--ca-tam-khoi") { const char* v = next(); if (!v) return false; a.ca_tam_khoi = std::clamp(std::atof(v), 0.0, 1e5); }
     else if (s == "--ca-tam-lan") { const char* v = next(); if (!v) return false; a.ca_tam_lan = std::clamp(std::atoi(v), 0, 4); }
     else if (s == "--ca-tam-lp") { const char* v = next(); if (!v) return false; a.ca_tam_lp = std::atoi(v) != 0; }
+    else if (s == "--ca-tam-nhieu") { const char* v = next(); if (!v) return false; a.ca_tam_nhieu = std::atoi(v) != 0; }
     else if (s == "--ca-tam-ep") { const char* v = next(); if (!v) return false; a.ca_tam_ep = std::clamp(std::atof(v), 0.0, 0.5); }
     else if (s == "--sat-ep") { const char* v = next(); if (!v) return false; a.sat_ep = std::atoi(v) > 0; }
     else if (s == "--khoi-ep") { const char* v = next(); if (!v) return false; a.khoi_ep = std::atoi(v) > 0; }
@@ -903,7 +905,7 @@ std::vector<Item> xep_ca_tam(const Instance& inst, const Args& a, int n_ub, int 
       double dai = 0;
       const bool ok = pack_block(inst, n, (1.0 - a.ca_tam_ep) * giay, threads, a.seed * 65537ULL + 7ULL + 31ULL * lan,
                                  a.max_tilt_deg - (a.strict_tilt ? 0.01 : 0.0), nullptr, ra, dai, 0.0, a.ca_tam_khoi > 0 ? a.ca_tam_khoi : inst.L, inst.L,
-                                 a.ca_tam_lan, a.ca_tam_lp);
+                                 a.ca_tam_lan, a.ca_tam_lp, a.ca_tam_nhieu);
       if (!a.quiet) std::fprintf(stderr, "[%6.2fs] xếp cả tấm n=%d: %.1f\n", seconds_since(t0), n, ok ? dai : -1.0);
       ghi_moc("tam", t0, n, ok ? 100 * (dai / inst.L - 1) : 99.0);
       if (!ok) return {};

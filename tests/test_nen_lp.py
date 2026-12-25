@@ -50,30 +50,41 @@ class TestNenLp(unittest.TestCase):
         self.assertAlmostEqual(dai, 100, delta=0.02)
 
     def test_khong_qua_lech_canh_soi(self) -> None:
-        """Hình bình hành muốn nghiêng nhiều để ngắn lại, nhưng không được lệch quá mức cho phép."""
-        v = [[0, 0], [30, 0], [330, 100], [300, 100]]
-        manh = [{"id": "A", "quantity": 1, "vertices": v}]
-        rong, _ = self._nen(manh, 400, [(0, 0, 200, 200)], lech=8)
-        hep, ban = self._nen(manh, 400, [(0, 0, 200, 200)], lech=2)
-        self.assertLess(rong, hep - 1)
-        p = ban["placements"][0]["vertices"]
-        goc = math.degrees(math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]))
-        self.assertLessEqual(min(abs(goc - q) for q in (-180, -90, 0, 90, 180)), 45)
+        """Hình bình hành muốn nghiêng nhiều để ngắn lại, nhưng không được lệch quá mức cho phép dù chỉ 0,01 độ. Mảnh nhỏ dễ sai nhất:
+        mỗi vòng nén chỉ cần cho đỉnh xa nhất nhích thêm 0,001 mm là vài chục vòng sau đã quá."""
+        for co in (10, 1):
+            manh = [{"id": "A", "quantity": 1, "vertices": [[x * co, y * co] for x, y in ((0, 0), (3, 0), (33, 10), (30, 10))]}]
+            dai = {}
+            for lech in (8, 2):
+                with self.subTest(co=co, lech=lech):
+                    dai[lech], ban = self._nen(manh, 40 * co, [(0, 0, 20 * co, 20 * co)], lech=lech)
+                    p = ban["placements"][0]["vertices"]
+                    goc = abs(math.degrees(math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0])))
+                    self.assertGreater(goc, lech - 0.1)
+                    self.assertLessEqual(goc, lech)
+            self.assertLess(dai[8], dai[2] - 0.1 * co)
 
     def test_ca_chuong_trinh(self) -> None:
-        """Bật --ca-tam-lp trên đề có hình tròn và mảnh cạnh xiên: kết quả sạch lỗi theo bộ kiểm tra độc lập."""
+        """Bật --ca-tam-lp, rồi thêm dựng nhiều bản (--ca-tam-nhieu) trên đề có hình tròn và mảnh cạnh xiên: kết quả sạch lỗi theo bộ kiểm tra
+        độc lập."""
         de = {"L": 1500, "W": 600, "pieces": [
             {"id": "A", "quantity": 2, "vertices": [[0, 0], [200, 12], [190, 120], [6, 100]]},
             {"id": "B", "quantity": 1, "vertices": [[0, 0], [150, 0], [40, 110]]},
             {"id": "C", "quantity": 2, "radius": 30}]}
         with tempfile.TemporaryDirectory() as d:
-            vao, ra = Path(d, "in.json"), Path(d, "out.json")
+            vao = Path(d, "in.json")
             vao.write_text(json.dumps(de), encoding="utf-8")
-            subprocess.run([self.exe, str(vao), str(ra), "--time", "30", "--threads", "2", "--max-tilt", "8", "--quiet", "--ca-tam", "0.8",
-                            "--khoi-a", "0.2", "--ca-tam-phu", "0.95", "--ca-tam-lp", "1"], check=True, timeout=90)
-            r = verify(de, json.loads(ra.read_text(encoding="utf-8")))
-        self.assertEqual(r["errors"], [])
-        self.assertGreater(r["n"], 0)
+            chay = {}
+            for ten, co in (("lp", []), ("nhieu", ["--ca-tam-lan", "3", "--ca-tam-nhieu", "1"])):
+                ra = Path(d, f"{ten}.json")
+                chay[ten] = ra, subprocess.Popen([self.exe, str(vao), str(ra), "--time", "30", "--threads", "2", "--max-tilt", "8", "--quiet",
+                                                  "--ca-tam", "0.8", "--khoi-a", "0.2", "--ca-tam-phu", "0.95", "--ca-tam-lp", "1", *co])
+            for ten, (ra, p) in chay.items():
+                with self.subTest(ten):
+                    self.assertEqual(p.wait(timeout=90), 0)
+                    r = verify(de, json.loads(ra.read_text(encoding="utf-8")))
+                    self.assertEqual(r["errors"], [])
+                    self.assertGreater(r["n"], 0)
 
 
 if __name__ == "__main__":

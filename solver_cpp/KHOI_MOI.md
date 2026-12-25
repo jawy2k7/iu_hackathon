@@ -77,11 +77,13 @@ Bước dựng cũng dừng sớm: mảnh lớn đã đủ ngắn để chèn n�
 | Cờ | Ý nghĩa | Trạng thái |
 |---|---|---|
 | `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | F = 0,5 trên 1.000 đề: 19.357 so với 19.318 bộ (+0,039 ± 0,011 bộ/đề), độ phủ +0,21 ± 0,05 điểm, 0 lỗi |
-| `--ca-tam 0.8 --khoi-a 0.2` | Dành 80% giờ cho bước cả tấm, lượt dựng khối đầu rút còn 20% phần giờ của nó. Bản cả tấm của `bo3` dày tương đương ít nhất n + 0,25 bộ ở cả 32 đề, nên phần xếp n bộ chỉ cần đủ để biết n | Đang đo (biến thể `lan80` trong `do-de.yml`) |
+| `--ca-tam 0.8 --khoi-a 0.2` | Dành 80% giờ cho bước cả tấm, lượt dựng khối đầu rút còn 20% phần giờ của nó. Bản cả tấm của `bo3` dày tương đương ít nhất n + 0,25 bộ ở cả 32 đề, nên phần xếp n bộ chỉ cần đủ để biết n | Đo cùng làn và nén LP (biến thể `lp80`, 290 giây mỗi đề), xem bảng "Hạn 5 phút" ở mục cuối |
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 | `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |
-| `--ca-tam-lp 1` | Nén cả bản vẽ bằng quy hoạch tuyến tính (mục cuối) | 38 đề, 14 giây, 2 luồng: ngắn hơn 0,23 ± 0,07%. Đang đo số bộ (biến thể `lp80`) |
+| `--ca-tam-lp 1` | Nén cả bản vẽ bằng quy hoạch tuyến tính (mục dưới) | 38 đề, 14 giây, 2 luồng: ngắn hơn 0,23 ± 0,07% |
+| `--ca-tam-nhieu 1` | Dựng nhiều bản ngắn cùng dự thi, dồn giờ cho các bản đứng đầu, có thêm làn so le (mục cuối). Cần `--ca-tam-lan` và `--ca-tam-lp` | 12 đề, 120 giây, 4 luồng: ngắn hơn 0,83 ± 0,20% so với cùng bộ cờ mà không có cờ này, vừa tấm 6 đề thay vì 2. Đang đo số bộ (biến thể `nhieu` trong `do-de.yml`) |
+| `--ca-tam-phu X` | Chỉ thử bước cả tấm khi n+1 bộ cần phủ không quá X (mặc định 0,885) | Biến thể `lp80` thêm được bộ ở 3% số đề cần phủ 89 tới 89,5% và 1 trong 26 đề cần 90 tới 90,5%, nên lượt đo mới đặt 0,91 |
 | `--ca-tam-lan K` | K trong mỗi 4 luồng dựng bản đầu theo làn (mục dưới) | K = 3 cùng `--ca-tam-khoi 1200` trên 32 trong 62 đề đó: ngắn hơn 1,17 ± 0,19% so với không có cả hai |
 
 Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi các mốc dạng `tên@giây:số bộ nhắm tới:% dài hơn tấm`.
@@ -105,7 +107,7 @@ các làn phải vừa khít khổ 1.500 mm. Luyện kim hàng khó tự tìm ra
 2. Quy hoạch tuyến tính chọn các bộ làn tốn ít vải nhất mà đủ số mảnh mỗi loại. Mỗi bộ làn khít khổ được sinh ra bằng bài toán cái túi.
 3. Luyện kim đổi thứ tự các khối và các làn, mỗi lần thử dựng lại bản vẽ thật bằng cách thả từng mảnh xuống tới khi chạm.
 
-Bước 3 chia thành nhiều lượt: 8 lượt ngắn, mỗi lượt từ một nghiệm quy hoạch khác; 4 lượt tốt nhất đi tiếp; bản tốt nhất đi tới hết giờ.
+Bước 3 chia thành nhiều lượt: 16 lượt ngắn (trước 26/12 là 8), mỗi lượt từ một nghiệm quy hoạch khác; nửa số lượt tốt nhất đi tiếp; bản tốt nhất đi tới hết giờ.
 Một lượt dài hay kẹt (chạy lâu gấp bốn chỉ ngắn thêm 0,25%), còn chia lượt thì bản dựng ngắn hơn 0,35 ± 0,08% với cùng thời gian (24 đề x 2 hạt, 8 giây).
 Mỗi phép thử cũng nhanh hơn 1,2 đến 2 lần nhờ bỏ qua các thay đổi không làm bản vẽ khác đi và cho từng bó chạy riêng tới gần chỗ hết mảnh.
 Bảng ở mục dưới đo trước khi có hai thay đổi này.
@@ -171,4 +173,63 @@ Dùng nén này cho pha dựng khối thì kém đi (24 đề, 22 giây, 4 luồ
 
 Đã thử mà không có lợi: gỡ chồng bằng quy hoạch trong từng đoạn (khoảng 1% số lần gỡ được), ép từng đoạn với mảnh đã nghiêng
 (dài hơn 0,045 ± 0,036%), lắc ngẫu nhiên rồi nén lại (về đúng chỗ cũ). Bỏ hẳn một mảnh nhỏ khỏi bản đã nén chỉ ngắn được 0,01 đến 0,4 mm,
-nên chiều dài do cách xếp mảnh lớn quyết định; tối ưu thêm bước chèn mảnh nhỏ không giúp được gì.
+nên chiều dài chủ yếu do cách xếp mảnh lớn quyết định.
+
+**Lỗi đã sửa ngày 26/12: mảnh nghiêng quá 8° một chút.** Mảnh đã nghiêng tới mức cho phép vẫn được nhích thêm 0,001 mm mỗi vòng nén; với mảnh nhỏ,
+vài chục vòng cộng lại thành tới 0,18°. Lượt đo `lp80` có 4 trong 500 đề bị (lớn nhất 8,18°). Đề thi cho xoay góc bất kỳ nên các nghiệm này vẫn hợp lệ,
+nhưng vượt mức 8° đội tự đặt. Nay cận của biến xoay tính theo góc còn lại nên không vượt được nữa (`test_khong_qua_lech_canh_soi`).
+
+### Dựng nhiều bản, dồn giờ cho bản đứng đầu (`DraftPool` trong `src/so_do.cpp`, `--ca-tam-nhieu 1`)
+
+Trước đây mỗi luồng dựng một bản làn thật lâu rồi luyện kim tiếp. Nhưng chiều dài cuối chủ yếu do cách chia làn quyết định:
+12 đề, 8 bản làn khác nhau cho kết quả tản 0,42%, còn luyện lại 4 lần trên cùng một bản làn chỉ tản 0,12%.
+Vì vậy nay mỗi luồng làm lần lượt nhiều việc ngắn, việc nào cũng dưới vài giây:
+
+1. **Dựng bản mới** theo làn, luyện một chút, nén LP, chèn mảnh nhỏ rồi xếp hạng theo chiều dài thật.
+2. **Sửa bản đứng đầu**: bắt đầu từ cách chia làn của nó và tìm tiếp. Bản sửa trung bình ngắn hơn bản mới 1,2%.
+3. **Luyện thêm**, **chèn lại** mảnh nhỏ hoặc **co** các bản ngắn nhất.
+
+Hai kiểu xếp theo hàng (mảnh nằm dọc vải, mảnh dựng đứng) cũng dự thi, và loại nào đang dẫn đầu thì được dựng thêm.
+
+**Chèn mảnh nhỏ bằng cách quét mọi chỗ (`src/chen.cpp`).** Cách cũ đặt mảnh nhỏ vào rồi gỡ chồng, mất 1 tới 6 giây một bản. Cách mới sắp mảnh lớn theo
+thứ tự từ đầu tới cuối vải, thử chen từng mảnh nhỏ vào mọi chỗ trong thứ tự đó ở mọi vị trí ngang (lưới 2 mm), mỗi khuôn chỉ mất khoảng 0,1 mili giây,
+nên bản nào cũng được chèn đủ mảnh trong chưa tới nửa giây.
+
+**Làn so le.** Ống quần có hai đầu to, eo hẹp và chỉ lấp 64 tới 68% hộp bao của nó. Trong một làn, hai mảnh kề nhau trước đây chỉ được lệch sang bên 60 mm.
+Muốn đầu to của mảnh này lọt vào eo mảnh kia thì phải lệch 0,27 tới 0,32 lần bề dài mảnh (100 tới 120 mm). Tính trên ô lặp vô hạn của riêng mảnh lớn nhất:
+
+| Đề | Làn thẳng | Cài các làn | So le |
+|---:|---:|---:|---:|
+| 339 | 76,8% | 84,8% | 88,7% |
+| 897 | 79,8% | 84,1% | 87,6% |
+
+Đổi lại, hai đầu của làn so le răng cưa nhiều nên phí vải ở đầu tấm và chỗ nối khối. Không kiểu nào thắng ở mọi đề, nên có năm kiểu quy hoạch cùng dự thi
+(`kLaneStyle` trong `hang.cpp`): làn đơn, cài làn, cài làn có trừ phần phí hai đầu, và hai kiểu so le. Kiểu nào có bản đứng đầu thì được dựng nhiều hơn.
+Đề 339 chỉ cần phủ 82,4% để thêm một bộ mà mọi bản trước đều hụt; nhờ làn so le, bản vẽ ngắn từ 6.121 xuống 5.988 mm nên vừa tấm
+(kết quả còn tùy may rủi: một lượt khác của cả chương trình vẫn dài hơn tấm 8 mm).
+Cho lệch nhiều hơn 0,34 lần bề dài thì giới hạn của quy hoạch gần như không giảm nữa (12 đề, nhiều nhất 0,08%).
+
+Đo riêng bước cả tấm với n+1 bộ, 12 đề, 120 giây, 4 luồng, cùng máy. Các đề này đã dùng khi chỉnh nên con số có thể hơi lạc quan:
+
+| Bản | Chiều dài so với hàng đầu | Số đề vừa tấm |
+|---|---:|---:|
+| Bộ cờ của `lp80` | 0 | 2 |
+| Nhiều bản cùng dự thi, chèn bằng quét, chỉ làn thẳng | −0,25 ± 0,16% | 3 |
+| Thêm làn so le và bản hàng mới (`--ca-tam-nhieu 1`) | −0,83 ± 0,20% | 6 |
+
+**Hạn 5 phút.** Mỗi đề chạy 290 giây, 4 luồng trên máy GitHub, 500 đề rải đều, mọi nghiệm qua `src/verifier.py`, 0 lỗi, lâu nhất 287,2 giây:
+
+| Bản | Hạn mỗi đề | Tổng số bộ của 500 đề | Độ phủ trung bình |
+|---|---:|---:|---:|
+| Mặc định hiện tại (`moi`) | 110 giây | 9.615 | 83,46% |
+| `--ca-tam 0.5` | 110 giây | 9.630 | 83,63% |
+| `lp80` | 290 giây | 9.738 | 84,56% |
+| `nhieu` | 290 giây | đang đo | |
+
+**Thử nhanh nhiều nghiệm quy hoạch hơn.** Làn so le tìm lâu mới ổn: cho 5 giây thay vì 1,2 giây thì bản làn ngắn thêm 0,78 ± 0,28%, cho 20 giây thì
+1,25 ± 0,31% (8 đề, 6 hạt, 1 luồng). Mà điểm xuất phát quyết định nhiều nhất, nên mỗi bản nay thử nhanh tới 16 nghiệm quy hoạch (0,025 giây trở lên mỗi
+nghiệm) thay vì 2 tới 4. Với 1,2 giây mỗi bản, bản làn ngắn thêm khoảng 0,5% ở cả làn so le lẫn làn thẳng (12 đề, 8 hạt). Đo cả bước cả tấm, 12 đề,
+60 giây, 3 luồng: ngắn thêm 0,34 ± 0,15% (9/12 đề). Bảng 12 đề, 120 giây ở trên đo trước khi có thay đổi này.
+
+Đã thử mà không có lợi: tháo một cụm mảnh lớn rồi xếp lại, cho cả mảnh nhỏ hơn vào luyện kim, đẩy mảnh nhỏ đang làm nêm theo lực của bài LP,
+chấm bản vẽ theo diện tích lỗ trống, chia lại giờ giữa các việc (−0,03 ± 0,08%), xếp hạng bản theo chiều dài sau khi xoay (−0,04 ± 0,16%).

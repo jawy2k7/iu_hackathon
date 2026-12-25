@@ -9,7 +9,7 @@
 namespace {
 
 constexpr double kUnit = 0.25;     // bước chia khổ vải của bài toán cái túi (mm); làn được làm tròn lên nên bước thô làm hụt khổ
-constexpr double kSpread = 60.0;   // hai khuôn của một làn lệch nhau làm làn rộng thêm tối đa chừng này (mm)
+constexpr double kSpread = 60.0;   // hai khuôn của một làn lệch nhau làm làn rộng thêm tối đa chừng này (mm), xem thêm LaneStyle::stagger
 constexpr float kApart = 0.01f;    // hai làn kề nhau cách thêm chừng này, để sai số số thực không làm mảnh hai bên thành che nhau
 constexpr float kTouch = 0.004f;   // hai mảnh lệch nhau ngang chưa đủ chừng này thì vẫn coi là che nhau (nhỏ hơn kApart)
 constexpr double kBetter = 0.997;  // làn rộng hơn phải có chu kỳ ngắn hơn ít nhất chừng này lần thì mới giữ
@@ -33,12 +33,13 @@ struct Lane {
   int a, b;
   float dc, left, right, period;  // left, right: làn rộng ra hai bên tâm a chừng này
   bool lone = false;              // đứng một mình cũng đáng dùng (không thì chỉ để ghép bó)
+  float yield = 1;                // LP chỉ tính chừng này phần năng suất, xem LaneStyle::block
 };
 
 struct Part {  // một làn nằm trong bó
   int a, b;
   float dc, x;       // x: tâm a tính từ mép trái bó
-  float keep = 1;    // LP chỉ tính chừng này phần năng suất của làn: làn lệch pha với làn bên trái thì hai đầu tấm bị răng cưa
+  float keep = 1;    // LP chỉ tính chừng này phần năng suất của làn: Lane::yield, và làn lệch pha với làn bên trái thì hai đầu tấm bị răng cưa
 };
 
 // Bó: một hoặc nhiều làn cùng chu kỳ lấn vào nhau.
@@ -54,7 +55,7 @@ struct Bundle {
 
 // Các làn đáng giữ của từng cặp khuôn: cùng bề rộng thì chu kỳ ngắn nhất, rộng hơn thì chu kỳ phải ngắn hơn.
 // lone: còn tốt nhất trong cả cặp loại. Làn chỉ tốt trong cặp khuôn (thí dụ một mảnh lặp cùng chiều) vẫn có thể lấn sâu vào làn bên cạnh.
-std::vector<Lane> make_lanes(const LaneInput& I) {
+std::vector<Lane> make_lanes(const LaneInput& I, const LaneStyle& style) {
   const int kinds = static_cast<int>(I.need.size()), room = static_cast<int>(I.width / kUnit + 1e-6);
   std::vector<std::vector<int>> of(static_cast<size_t>(kinds));
   for (int i = 0; i < I.n; ++i) of[I.kind[i]].push_back(i);
@@ -72,10 +73,11 @@ std::vector<Lane> make_lanes(const LaneInput& I) {
           best.assign(static_cast<size_t>(room) + 1, none);
           const float ha = 0.5f * I.w[a], hb = 0.5f * I.w[b];
           const float alone = std::max(I.height(a, a, 0), I.height(b, b, 0));  // cách một mảnh thì vẫn không được chạm nhau
-          const float far = static_cast<float>(kSpread) + std::fabs(ha - hb);
+          const float spread = static_cast<float>(std::max(kSpread, style.stagger * std::max(I.y1[a] - I.y0[a], I.y1[b] - I.y0[b])));
+          const float far = spread + std::fabs(ha - hb);
           for (float dc = -std::floor(far / 2) * 2; dc <= far; dc += 2) {
             const float left = std::max(ha, hb - dc), right = std::max(ha, hb + dc), wide = left + right + kApart;
-            if (wide > 2 * std::max(ha, hb) + kSpread || wide > I.width || std::fabs(dc) > ha + hb - 4) continue;
+            if (wide > 2 * std::max(ha, hb) + spread || wide > I.width || std::fabs(dc) > ha + hb - 4) continue;
             const float period = std::max(I.height(a, b, dc) + I.height(b, a, -dc), alone);
             const int units = std::max(1, static_cast<int>(std::ceil(wide / kUnit - 1e-3)));
             if (units <= room && period < best[units].period) best[units] = {a, b, dc, left, right, period};
@@ -93,13 +95,15 @@ std::vector<Lane> make_lanes(const LaneInput& I) {
       for (size_t k = first; k < out.size(); ++k) {
         Lane& l = out[k];
         const int units = std::max(1, static_cast<int>(std::ceil((l.left + l.right + kApart) / kUnit - 1e-3)));
+        // Ở đầu khối, làn hụt trung bình nửa bước của nó; hai bên lệch nhau thì bên này còn hụt thêm nửa chu kỳ ở phần không chồng lên bên kia.
+        if (style.block > 0) l.yield = static_cast<float>(std::max(0.5, 1 - l.period * (0.25 + 0.5 * std::fabs(l.dc) / (l.left + l.right)) / style.block));
         l.lone = l.period <= least[units] && (units == 0 || l.period < least[units - 1] * kBetter);
       }
     }
   return out;
 }
 
-Lane turned(const LaneInput& I, const Lane& l) { return {I.flip[l.a], I.flip[l.b], -l.dc, l.right, l.left, l.period, l.lone}; }
+Lane turned(const LaneInput& I, const Lane& l) { return {I.flip[l.a], I.flip[l.b], -l.dc, l.right, l.left, l.period, l.lone, l.yield}; }
 
 // Đặt làn y bên phải làn x, cả hai kéo về chu kỳ P. Tìm khoảng cách ngang (giữa hai tâm a) ngắn nhất mà vẫn còn một độ lệch pha
 // để hai chuỗi mảnh không chạm nhau. lag: làn y cao hơn làn x chừng này.
@@ -205,7 +209,7 @@ Bundle alone(const LaneInput& I, const Lane& l) {
   b.units = std::max(1, static_cast<int>(std::ceil(b.wide / kUnit - 1e-3)));
   b.period = l.period;
   b.turns = I.flip[l.a] >= 0 && I.flip[l.b] >= 0 && I.flip[l.a] != l.b;
-  b.part[0] = {l.a, l.b, l.dc, l.left};
+  b.part[0] = {l.a, l.b, l.dc, l.left, l.yield};
   return b;
 }
 
@@ -225,7 +229,7 @@ Bundle join(const LaneInput& I, const Loom& m, int loom, const std::vector<int>&
   float P = 0;  // chu kỳ ngắn nhất chung cho các làn này (không dài hơn chu kỳ của nhóm)
   for (int k : path) P = std::max(P, m.node[k].period);
   Bundle b;
-  b.n = static_cast<int>(path.size());
+  b.n = static_cast<int>(std::min<size_t>(path.size(), kStack));
   b.loom = loom;
   for (int i = 0; i < b.n; ++i) b.path[i] = static_cast<uint8_t>(path[i]);
   std::array<float, 2 * kStack> y{}, at{};  // chỗ của từng mảnh trong mẫu lặp: dọc, ngang
@@ -239,7 +243,7 @@ Bundle join(const LaneInput& I, const Loom& m, int loom, const std::vector<int>&
       x += dist;
       lag += more;
     }
-    b.part[i] = {l.a, l.b, l.dc, x, keep};
+    b.part[i] = {l.a, l.b, l.dc, x, keep * l.yield};
     b.turns = b.turns && I.flip[l.a] >= 0 && I.flip[l.b] >= 0;
     shape[2 * i] = l.a;
     shape[2 * i + 1] = l.b;
@@ -338,7 +342,7 @@ Loom make_loom(const LaneInput& I, const std::vector<Lane>& lanes, const std::ve
   std::vector<std::pair<double, int>> pick;
   for (size_t k = 0; k < lanes.size(); ++k) {
     const Lane& l = lanes[k];
-    if (l.period <= P && l.period * kNear > P) pick.push_back({(pi[I.kind[l.a]] + pi[I.kind[l.b]]) / (l.left + l.right), static_cast<int>(k)});
+    if (l.period <= P && l.period * kNear > P) pick.push_back({l.yield * (pi[I.kind[l.a]] + pi[I.kind[l.b]]) / (l.left + l.right), static_cast<int>(k)});
   }
   std::sort(pick.begin(), pick.end(), std::greater<>());
   // Ưu tiên làn tốt nhất của mỗi cặp khuôn, rồi tới làn thứ nhì...: làn thưa khi đứng một mình có thể lại cài sâu nhất.
@@ -376,7 +380,7 @@ double best_path(const LaneInput& I, const Loom& m, const std::vector<double>& p
   from.assign(N * W, -1);
   std::vector<float> v(N);
   for (size_t y = 0; y < N; ++y) {
-    v[y] = static_cast<float>((pi[I.kind[m.node[y].a]] + pi[I.kind[m.node[y].b]]) / m.period);
+    v[y] = m.node[y].yield * static_cast<float>((pi[I.kind[m.node[y].a]] + pi[I.kind[m.node[y].b]]) / m.period);
     std::fill(f.begin() + y * W + std::min<size_t>(W, m.own[y]), f.begin() + (y + 1) * W, v[y]);
   }
   const int most_w = static_cast<int>(W);
@@ -491,8 +495,8 @@ bool plan_blocks(const LaneInput& I, const std::vector<Lane>& lanes, std::vector
     for (size_t k = 0; k < rate.size(); ++k) {
       if (I.kind[L[k].part[0].a] != t || I.kind[L[k].part[0].b] != t) continue;
       const int fit = std::min(kMaxLanes, room / L[k].units);
-      if (2 * fit * rate[k] > most) {
-        most = 2 * fit * rate[k];
+      if (const double got = 2 * fit * rate[k] * L[k].part[0].keep; got > most) {
+        most = got;
         col[t].assign(static_cast<size_t>(fit), static_cast<int>(k));
       }
     }
@@ -1032,8 +1036,10 @@ struct Turn { double from, until, heat; int rank; };
 
 // Nhiều lượt ngắn từ các nghiệm quy hoạch khác nhau, nửa số lượt tốt nhất đi tiếp, rồi bản tốt nhất đi tới hết giờ. Bản dựng
 // ngắn hơn một lượt dài cùng thời gian 0,35 +- 0,08 % (24 đề x 2 hạt, 8 giây): một lượt hay kẹt, chạy lâu gấp bốn cũng chỉ hơn 0,25 %.
+// Lượt đầu rất ngắn cũng đủ để loại nghiệm dở: với 1,2 giây, 24 lượt cho bản ngắn hơn 2 lượt 0,51 +- 0,22 % (làn so le), 0,46 +- 0,20 %
+// (làn thẳng; 12 đề x 8 hạt); với 5 giây, 16 lượt hơn 8 lượt 0,34 +- 0,17 % (làn so le, 8 đề x 6 hạt).
 std::vector<Turn> make_turns(double secs) {
-  const int wide = std::min(8, static_cast<int>(secs / 0.5)), mid = wide / 2;
+  const int wide = std::min(16, static_cast<int>(secs / 0.05)), mid = wide / 2;
   if (mid < 1) return {{0, 1, 10, -1}};
   std::vector<Turn> out;
   for (int k = 0; k < wide; ++k) out.push_back({0.5 * k / wide, 0.5 * (k + 1) / wide, 10, -1});
@@ -1048,27 +1054,61 @@ constexpr double kShare[kMoves] = {20, 10, 15, 15, 12, 2, 4, 8, 20, 5};
 
 }  // namespace
 
-LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadline dl, bool mixed) {
-  LaneLayout best;
-  Rng rng(seed);
-  const std::vector<Lane> lanes = make_lanes(in);
+struct LanePlan {
+  std::vector<Lane> lanes;
   std::vector<Bundle> L;
-  for (const Lane& l : lanes)
-    if (l.lone) L.push_back(alone(in, l));
-  const size_t singles = L.size();  // từ đây trở đi trong L là các bó cài
+  size_t singles = 0;  // từ đây trở đi trong L là các bó cài
   std::vector<Loom> looms;
-  Plan plan;
-  const auto born = std::chrono::steady_clock::now();
-  const Deadline until{born + (dl.t - born) * 2 / 5};  // quy hoạch chưa tối ưu thì vẫn dùng được, dành giờ cho bước tìm kiếm
-  if (L.empty() || L.size() > kTable || !plan_blocks(in, lanes, L, rng, noise, mixed, until, looms, plan)) return best;
+  Plan best;
+};
+
+struct LaneState {
+  std::shared_ptr<const LanePlan> plan;
+  std::vector<Block> blocks;
+  std::vector<Bundle> extra;  // các bó không có trong plan, số thứ tự nối tiếp plan->L
+};
+
+std::shared_ptr<const LanePlan> plan_lanes(const LaneInput& in, const LaneStyle& style, Deadline dl) {
+  auto P = std::make_shared<LanePlan>();
+  P->lanes = make_lanes(in, style);
+  for (const Lane& l : P->lanes)
+    if (l.lone) P->L.push_back(alone(in, l));
+  P->singles = P->L.size();
+  Rng rng(1);
+  if (P->L.empty() || P->L.size() > kTable || !plan_blocks(in, P->lanes, P->L, rng, 0, style.mixed, dl, P->looms, P->best)) return nullptr;
+  return P;
+}
+
+LaneLayout build_lanes(const LaneInput& in, const std::shared_ptr<const LanePlan>& given, uint64_t seed, double noise, Deadline dl, const LaneState* from) {
+  const std::shared_ptr<const LanePlan>& shared = from ? from->plan : given;
+  LaneLayout best;
+  if (!shared) return best;
+  Rng rng(seed);
+  const std::vector<Lane>& lanes = shared->lanes;
+  const std::vector<Loom>& looms = shared->looms;
+  const Plan& plan = shared->best;
+  const size_t singles = shared->singles, planned = shared->L.size();
+  std::vector<Bundle> L = shared->L;
+  std::vector<Loom> none;
+  Plan mine;
+  std::vector<Block> cur = plan.blocks, top, trial;  // top: bản tốt nhất
+  if (from) {
+    L.insert(L.end(), from->extra.begin(), from->extra.end());
+    cur = from->blocks;
+  } else if (noise > 0 && plan_blocks(in, lanes, L, rng, noise, false, dl, none, mine, &plan, planned)) {
+    cur = mine.blocks;
+  }
   best.bound = plan.bound;
-  std::vector<Block> cur = plan.blocks, trial;
   const float width = static_cast<float>(in.width);
   Builder B(in, L, plan.price);
   double cost = B.cost(cur);
   if (cost >= 1e300) return best;
-  best.items = B.ordered();
-  best.len = B.len;
+  auto take = [&] {
+    best.items = B.ordered();
+    best.len = B.len;
+    top = cur;
+  };
+  take();
   B.keep();
   using Clock = std::chrono::steady_clock;
   const auto t0 = Clock::now();
@@ -1078,10 +1118,10 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
     std::vector<Block> blocks;
     double cost;
   };
-  const std::vector<Turn> turns = make_turns(span);
+  const std::vector<Turn> turns = from ? std::vector<Turn>{{0, 1, 5, 0}} : make_turns(span);
+  bool away = !from;  // đã rời bản cũ đủ xa
   size_t turn = 0;
   std::vector<State> ended, ranked;  // trạng thái cuối của các lượt trong vòng này; của vòng trước, tốt nhất đứng đầu
-  const size_t planned = L.size();
   std::unordered_map<uint64_t, int> known;
   double shares = 0;
   for (double v : kShare) shares += v;
@@ -1092,13 +1132,19 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
         best.tries = it;
         break;
       }
+      if (!away && done >= 0.3) {
+        away = true;
+        B.cost(cur);
+        take();
+        B.keep();
+      }
       if (done >= turns[turn].until) {  // sang lượt mới
         ended.push_back({cur, cost});
         while (done >= turns[turn].until) ++turn;
         if (turns[turn].rank < 0) {
           Plan again;
           const Deadline stop{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(turns[turn].until * span))};
-          if (plan_blocks(in, lanes, L, rng, kJitter, false, stop, looms, again, &plan, planned)) cur = again.blocks;
+          if (plan_blocks(in, lanes, L, rng, kJitter, false, stop, none, again, &plan, planned)) cur = again.blocks;
         } else {
           if (turns[turn].rank == 0 || ranked.empty()) {
             ranked = std::move(ended);
@@ -1112,10 +1158,7 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
           cur = plan.blocks;
           cost = B.cost(cur);
         }
-        if (B.len < best.len) {
-          best.items = B.ordered();
-          best.len = B.len;
-        }
+        if (B.len < best.len) take();
         B.keep();
         done = std::chrono::duration<double>(Clock::now() - t0).count() / span;
       }
@@ -1135,6 +1178,7 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
             }
       };
       carry(cur);
+      carry(top);
       for (State& s : ended) carry(s.blocks);
       for (State& s : ranked) carry(s.blocks);
       L = std::move(keep);
@@ -1257,11 +1301,20 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
     if (c > limit) continue;
     std::swap(cur, trial);
     cost = c;
-    if (B.len < best.len) {
-      best.items = B.ordered();
-      best.len = B.len;
-    }
+    if (B.len < best.len) take();
     B.keep();
   }
+  auto S = std::make_shared<LaneState>();
+  S->plan = shared;
+  std::unordered_map<int, int> moved;
+  for (Block& c : top)
+    for (int k = 0; k < c.n; ++k)
+      if (c.s[k].lane >= static_cast<int>(planned)) {
+        const auto [at, fresh] = moved.try_emplace(c.s[k].lane, static_cast<int>(planned + S->extra.size()));
+        if (fresh) S->extra.push_back(L[c.s[k].lane]);
+        c.s[k].lane = static_cast<int16_t>(at->second);
+      }
+  S->blocks = std::move(top);
+  best.state = S;
   return best;
 }
