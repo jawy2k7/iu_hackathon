@@ -89,7 +89,7 @@ class Lap:
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
         self.cot = os.environ.get("KH_COT") != "0" and T.co_san()  # bài chủ tuyến tính trên các sơ đồ đã xếp
         self.rieng_tot = os.environ.get("KH_RIENG") == "1"  # chọn cách cắt riêng như từng đơn một cỡ (đang đo thử)
-        self.ml = ml if T.co_san() else None  # mô hình đoán chiều dài theo cách ghép cỡ (`doan_dai.py`, bật bằng KH_ML=1)
+        self.ml = ml if T.co_san() else None  # mô hình đoán chiều dài theo cách ghép cỡ (`doan_dai.py`, tắt bằng KH_ML=0)
         self.ml_nho: dict[Vec, float] = {}
         # sơ đồ dài quá bàn chừng này trở xuống thì ép thêm một lượt trước khi bỏ; đoán được chiều dài thì ít phải xếp thử nên dám nới
         self.nong = 1.03 if self.ml else 1.012
@@ -769,10 +769,10 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
             print(f"khối {v} hỏng: {e}", file=sys.stderr, flush=True)
             return None
 
-    ml = None
-    if os.environ.get("KH_ML", "0") != "0":
+    ml, kieu = None, DD.kieu(cd["huong"], os.environ.get("KH_ML"))
+    if kieu != "0":
         try:
-            ml = DD.Don(don["sizes"], W, cd["huong"]), DD.CongThuc() if os.environ["KH_ML"] == "2" else \
+            ml = DD.Don(don["sizes"], W, cd["huong"]), DD.CongThuc() if kieu == "2" else \
                 DD.doc_mo_hinh(Path(os.environ.get("KH_ML_FILE", DD.FILE)))
         except (OSError, ValueError) as e:  # thiếu mô hình thì chạy như cũ
             print(f"không dùng được mô hình đoán chiều dài: {e}", file=sys.stderr, flush=True)

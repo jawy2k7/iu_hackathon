@@ -69,6 +69,12 @@ class TestDoanDai(unittest.TestCase):
             self.assertTrue(all(hc(v) <= 9000.0 for v, _ in k))
         self.assertIn(khit, [v for v, _ in ds[0][1]])
 
+    def test_mac_dinh(self) -> None:
+        self.assertEqual([DD.kieu(h) for h in ("mot_chieu", "moi_bo", "manh_180", "tu_do")], ["1", "1", "0", "0"])
+        self.assertEqual([DD.kieu("moi_bo", d) for d in ("0", "1", "2", "", None)], ["0", "1", "2", "1", "1"])
+        self.assertEqual(DD.kieu("tu_do", "1"), "1")
+        self.assertGreater(len(DD.doc_mo_hinh().cay), 100)  # tệp cây đi kèm mã, đọc được
+
     def test_tim_tranh_so_do_qua_ban(self) -> None:
         hc = DD.HieuChinh(self.don, lambda x: 84.0, {})
         kh = [((1, 2, 2, 0), 40), ((1, 1, 1, 1), 40)]

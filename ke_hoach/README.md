@@ -86,13 +86,16 @@ Chạy lại 1.027 đơn cũ, 60 giây mỗi đơn, để canh không hỏng gì
 −2,33%, rẻ hơn ở 483 đơn, đắt hơn ở 26 đơn. Có 1 đơn không ra kế hoạch, ở cả bản cũ lẫn bản này.
 
 Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng. Bộ đơn và script đo do cùng một công cụ AI viết ra.
-Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_CO="..."` (thêm
+Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_ML=0` (mô hình đoán chiều dài), `KH_CO="..."` (thêm
 cờ cho lõi khi đo thử; mặc định để lõi tự chọn cách dựng).
 
-## Đoán chiều dài sơ đồ bằng mô hình học sẵn (thử nghiệm, mặc định tắt)
+## Đoán chiều dài sơ đồ bằng mô hình học sẵn (mặc định bật)
 
-Bật bằng `KH_ML=1` (cây LightGBM đã học, đọc từ `doan_dai.json`, lúc chạy không cần cài LightGBM) hoặc `KH_ML=2` (công thức ba số, không cần
-file). Mô hình đoán chiều dài sơ đồ từ hình rập và số bộ từng cỡ, khoảng 0,2 ms một cách ghép, rồi được chỉnh theo các sơ đồ dài đã xếp của
+Từ 25/12/2026 mặc định bật khi xoay "tất cả một chiều" và "mỗi bộ một chiều", hai kiểu mô hình đã học và đã đo. "Từng mảnh 0/180" và "tự do"
+vẫn chạy như cũ. `KH_ML=0` tắt hẳn, `KH_ML=1` bật ở mọi kiểu, `KH_ML=2` dùng công thức ba số thay cho cây. Cây LightGBM đọc từ
+`doan_dai.json`, lúc chạy không cần cài LightGBM; thiếu tệp này thì công cụ báo ra stderr và chạy như cũ.
+
+Mô hình đoán chiều dài sơ đồ từ hình rập và số bộ từng cỡ, khoảng 0,2 ms một cách ghép, rồi được chỉnh theo các sơ đồ dài đã xếp của
 chính đơn đó. Nhờ vậy lọc được hàng trăm cách ghép cỡ và chỉ xếp thật vài cách tốt nhất. Mã ở `doan_dai.py`, vòng chọn là `Lap._vong_ml`.
 Kế hoạch xuất ra vẫn là sơ đồ đã xếp thật và đã kiểm tra, mô hình không quyết định độ hợp lệ.
 
