@@ -1,4 +1,4 @@
 {"lenh": [
-  ["kh60_td", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --huong tu_do --manh {manh}/20 --bien @thu_ml/bien_val60.json --ra {ra}"],
-  ["kh60_m180", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap train --moi-buoc 6 --huong manh_180 --manh {manh}/20 --bien @thu_ml/bien_val60.json --ra {ra}"]
+  ["val60_td", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap val --huong tu_do --manh {manh}/20 --bien @thu_ml/bien_val60.json --ra {ra}"],
+  ["val60_m180", "python3 thu_ml/do_ke_hoach.py {t}/co_cau --tap val --huong manh_180 --manh {manh}/20 --bien @thu_ml/bien_val60.json --ra {ra}"]
 ]}
