@@ -132,5 +132,9 @@ Cờ `--lan-bo` của `nest so-do`: 0 là không cài, 1 (mặc định) là n�
 | thêm 3 luồng làn, hai luồng cài (`bo3`, tức `--ca-tam-lan 3`) | −1,17 ± 0,19% | 10 | chưa đo | |
 
 8 trong 32 đề chưa từng dùng để chỉnh; riêng 8 đề này `bo3` ngắn hơn 1,45 ± 0,30%. Số bộ trên cả lời giải 110 giây chưa đo, nên cờ này còn tắt.
+Ví dụ thuận lợi, đề 617: `main` 110 giây xếp 30 bộ (82,4%), dựng theo làn 60 giây xếp 32 bộ (87,9%), cùng máy, 4 luồng.
+
+![Đề 617: main và dựng theo làn](../results/fig/ca_tam_lan_617.png)
+
 Đề có quần nằm dọc vải (831, 902, 135) được lợi rất ít hoặc không, vì vậy vẫn để một luồng trong mỗi 4 luồng xếp theo cách cũ.
 Bản dựng `PGO=1` phải chạy tập cả chế độ này (`build.sh` đã có), nếu không g++ sẽ dịch phần dựng làn cho gọn thay vì cho nhanh.
