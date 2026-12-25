@@ -55,7 +55,7 @@ struct Args {
   int khoi_so = 3;         // số giá trị k được dựng
   int khoi_vong = 4;       // số lượt dồn cho n+1
   double sat = 0.0;        // --khoi moi: phần thời gian cuối mỗi khối dựng mới để ép theo đúng hình gốc (0: tắt)
-  double ca_tam = 0.0;     // --khoi moi: phần thời gian cuối để lõi so-do xếp thẳng cả tấm n+1 bộ (0: tắt)
+  double ca_tam = 0.5;     // --khoi moi: phần thời gian cuối để lõi so-do xếp thẳng cả tấm n+1 bộ (0: tắt)
   double ca_tam_phu = 0.885;  // chỉ thử khi n+1 bộ cần phủ không quá mức này
   bool sat_ep = false;     // --khoi moi: lượt ép tiếp một khối đã có thì ép hẳn trên hình gốc
   bool khoi_ep = true;     // lượt dồn đầu của mỗi khối ép tiếp bản cũ (false: luôn dựng mới)

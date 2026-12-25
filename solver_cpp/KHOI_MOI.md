@@ -6,10 +6,12 @@ Nhánh này tách từ `main` (4785655). `main` không bị sửa. Cách mới *
 
 `main` xếp một khối nhỏ gồm k bộ rồi lặp khối đó dọc tấm 6000 mm. Nhánh này giữ khung đó và đổi các bước sau:
 
-| Cờ của `bin/nest` (hai cờ đầu là mặc định) | Việc | Mã nguồn |
+| Cờ của `bin/nest` (ba cờ đầu là mặc định) | Việc | Mã nguồn |
 |---|---|---|
 | `--khoi moi` | Dựng khối bằng lõi `so-do` (bảng NFP, xếp theo hàng có luyện kim, dồn chặt), dài khoảng 1000 mm | `tile_phase_moi` trong `main.cpp`, `pack_block` trong `so_do.cpp` |
 | `--ep-tam 1` | Lấy tấm n+1 bộ hơi dài rồi ép cho vừa 6000 mm | `ep_tam.cpp` |
+| `--ca-tam 0.5` (mặc định) | Nửa thời gian cuối: lõi `so-do` xếp thẳng cả tấm n+1 bộ, không lặp khối. Chỉ thử khi n+1 bộ cần phủ không quá 88,5% (`--ca-tam-phu`) | `xep_ca_tam` trong `main.cpp` |
+| `--sat F`, `--sat-ep 1` | Ép sát khối theo hình gốc (ý từ nhánh `giac-so-do`), lợi không rõ nên để tắt | `press_exact` trong `so_do.cpp` |
 | `--noi 1` | Cách ghép khối khác, chưa thấy lợi nên để tắt | `tiling.cpp` |
 
 Luật giữ nguyên: khe từ 1 mm, không lật, góc lệch tối đa 8°. Đề quá ít thời gian hoặc mảnh quá nhỏ thì tự quay về cách cũ.
@@ -47,6 +49,13 @@ python scripts/do_de.py DE_TRAIN --tap huan_luyen --moi-buoc 30 --ra kq.csv \
 
 Trung bình thêm 0,294 ± 0,015 bộ mỗi đề; độ phủ trung bình từ 82,1% lên 83,4%. Số từng đề nằm trong `results/cai_tien_main/`.
 Trong nhóm `giu_rieng` có một đề (71) từng được chạy thử một lần trước khi chia tập.
+
+### Thêm bước xếp cả tấm (25/12)
+
+1.000 đề, cùng máy, 110 giây, 4 luồng: 19.318 bộ khi tắt, 19.357 bộ khi bật (+39; hơn 83 đề, bằng 872, kém 45), trung bình +0,039 ± 0,011 bộ mỗi đề, 0 lỗi, lâu nhất 110,1 giây.
+Phần lợi nằm gần hết ở đề mà n+1 bộ cần phủ dưới 86% tấm. Riêng 200 đề `giu_rieng` chỉ hơn 3 bộ (3.903 lên 3.906), nên đừng kỳ vọng nhiều ở đề lạ. Bảng số: `results/xep_ca_tam/`.
+
+Ép sát: `--sat-ep 1` được 2.203 bộ so với 2.200 trên 120 đề `huan_luyen` (+0,025 ± 0,019).
 
 ## Chỗ còn cải tiến được
 
