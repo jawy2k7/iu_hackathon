@@ -398,7 +398,7 @@ class TestSinhCot(unittest.TestCase):
 
 class TestGiac(unittest.TestCase):
     RAP = {"S": [ChiTiet("A", "S", ((0.0, 0.0), (100.0, 0.0), (100.0, 50.0), (0.0, 40.0)), 2)]}
-    CFG = CauHinh(don_hang={"S": 10}, giay_moi_so_do=1)
+    CFG = CauHinh(don_hang={"S": 10}, giay_moi_so_do=1, dong_co="wave6")  # nest giả ở dưới nói dòng lệnh của lõi wave6
 
     def setUp(self) -> None:
         p = mock.patch.object(giac_mod, "NEST", Path(__file__))  # chỉ cần một file có thật

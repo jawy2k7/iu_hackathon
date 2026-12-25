@@ -97,6 +97,7 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 25/12/2026 | `giac_so_do/giac/{giac,quy_tac,cau_hinh,cache,__main__}.py` (chọn lõi `dong_co`), `solver_cpp/build.sh`, `giac_so_do/tests/test_hop_nhat.py` | **Đội điền: chưa rõ công cụ** | **Đội điền** | Hợp nhất hai lõi giác, chép nguyên từ phần chưa commit của worktree `hop-nhat` | |
 | 23–24/12/2026 | `solver_cpp/src/` (12 file của lõi `so-do`), `src/so_do.py`, `tests/test_so_do.py` | Claude Code (Opus 5.6); **đội xác nhận phần commit của Mihucoding** | Sinh một phần | Lấy nguyên từ `origin/gop-tat-ca` (`96e7f9a`): gom chồng mảnh mỏng, trường `khe` theo đơn, `khac_chieu` theo mảnh. Các commit của Mihucoding không ghi công cụ đã dùng | |
 | 25/12/2026 | `giac_so_do/giac/{giac,cache}.py`, `giac_so_do/tests/test_hop_nhat.py`, `giac_so_do/benchmarks/ppj_v1/danh_muc.py`, `giac_so_do/kaggle/{chay,day,phan_tich}_hai_loi.py`, `PROGRESS.md`, `AI_USAGE.md` | Claude Code (Opus 5.6) | Sinh toàn bộ | Nối `giac_so_do` với lõi `so-do` mới: truyền khe thẳng cho lõi, bỏ 3 cờ ép cứng; sửa mốc ESICUP theo Sparrow; phép đo ghép cặp hai lõi trên Kaggle | |
+| 25/12/2026 | `giac_so_do/giac/{cau_hinh,giac}.py`, `giac_so_do/tests/{test_hop_nhat,test_toi_uu,test_quy_tac}.py`, `PROGRESS.md`, `AI_USAGE.md` | Claude Code (Opus 5.6) | Sinh một phần | Đổi lõi giác mặc định từ `wave6` sang `nfp` sau 1.008 lượt đo ghép cặp trên Kaggle; chế độ nghiêng nhẹ và bốn chiều dùng sơ đồ 0°/180° của lõi mới; ghim `wave6` ở các test kiểm dòng lệnh của lõi cũ | |
 
 ## Phần do đội tự viết hoàn toàn
 
