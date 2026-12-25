@@ -18,11 +18,16 @@ def main() -> int:
     """Ghi từng bản vẽ và kiem.csv; trả về 1 nếu có bản không hợp lệ."""
     log, don, ra = map(Path, sys.argv[1:4])
     ra.mkdir(parents=True, exist_ok=True)
-    dong = []
+    dong, gom = [], {}
     for d in log.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not d.startswith("BANVE "):
+        if d.startswith("BANVE "):
+            _, ten, h, c, hat, thu, khuc = d.split(" ")
+            gom.setdefault((ten, h, c, hat, int(thu.split("/")[1])), {})[int(thu.split("/")[0])] = khuc
+    for (ten, h, c, hat, n), khuc in gom.items():
+        if len(khuc) != n:
+            print(f"{ten} {h} {c}: log mới có {len(khuc)}/{n} khúc, bỏ qua")
             continue
-        _, ten, h, c, hat, goi = d.split(" ")
+        goi = "".join(khuc[j] for j in range(1, n + 1))
         o = json.loads((don / f"{ten}_{h}.json").read_text(encoding="utf-8"))
         kq = mo_goi(o, goi)
         k = kiem_tra(o, kq)

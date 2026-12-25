@@ -436,7 +436,9 @@ def main() -> int:
             ghi_dong(tep_dp, COT_DO_PHU, {"don": d, "huong": h, "so_bo": bo, "so_manh": manh, "cau_hinh": c, "giay": g, "hat_giong": s} | kq)
             print(f"[{k}/{len(viec)}] {d} {h} {c} luồng: {kq['do_phu'] or 'LỖI'} {kq['loi']}", flush=True)
             if a.in_ban_ve and kq["do_phu"]:
-                print("BANVE", d, h, c, s, dong_goi(don, json.loads(tep.read_text(encoding="utf-8"))), flush=True)
+                goi = dong_goi(don, json.loads(tep.read_text(encoding="utf-8")))  # Vast cắt mỗi dòng log còn 500 ký tự
+                khuc = [goi[j:j + 400] for j in range(0, len(goi), 400)]
+                print("\n".join(f"BANVE {d} {h} {c} {s} {j}/{len(khuc)} {x}" for j, x in enumerate(khuc, 1)), flush=True)
 
     print("\n" + tom_tat(may, doc_csv(tep_td), doc_csv(tep_dp)))
     print(f"\nKết quả nằm ở {ra.relative_to(GOC)}")
