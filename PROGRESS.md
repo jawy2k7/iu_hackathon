@@ -167,13 +167,14 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   - Đo ghép cặp hai lõi trên Kaggle: 12 mã × 3 seed, 4 và 15 giây, 1.008 lượt, 0 lỗi. Lõi mới trừ `wave6`, điểm độ phủ, 4 giây / 15 giây: hai chiều +1,84 / +1,49; một chiều +3,08 / +2,53; cùng chiều áo +3,99 / +3,14; tự do +3,61 / +3,68; nghiêng ±1–3° +2,05 đến +2,15 / +1,52 đến +1,62; bốn chiều +1,55 / +1,18.
   - Đổi lõi mặc định của `giac_so_do` sang `nfp`. Chạy lại 330 test của `giac_so_do`: đạt, 4 bỏ qua.
 - Vướng: `test_ke_hoach.ChayThat.test_mot_don` hỏng một lần khi chạy cùng lúc với các bộ test khác, chạy riêng thì đạt; hai dòng trong `AI_USAGE.md` còn chờ đội xác nhận công cụ đã dùng.
-- Ngày mai: sửa hai câu so với ShapeShifter trên slide chung kết (chưa có số đối chứng trực tiếp).
+- Ngày mai: slide tạm gác; khi làm lại thì sửa hai câu so với ShapeShifter (chưa có số đối chứng trực tiếp) và hai số ESICUP, 12 PO theo README.
 
 ### 25/12 (chiều, nhánh `claude/kho-cuon`)
 - Đã làm:
   - Kế hoạch cắt theo kho cuộn thật: nhập chiều dài và khổ từng cuộn, máy chọn sơ đồ, khổ sơ đồ (tối đa 3 khổ), số lớp và cuộn cho từng lần cắt; tự thêm sơ đồ ngắn để dùng đầu cuộn; báo thiếu mấy bộ, mua thêm mấy mét; cắt dở thì tính lại phần còn lại trong khoảng 10 giây.
   - Đo ghép cặp trên Kaggle: 66 đơn (11 mã × 700/3.500 m × khổ lệch 0/±1/±2 cm), 120 giây, 4 luồng, 0 lỗi. So với lấy cuộn theo danh sách: chi phí −3,36% ± 0,17, mẩu bỏ ở đơn 3.500 m từ 167 m còn 17 m; 4 đơn còn lại cách đó thiếu vải còn bản này cắt đủ. So với lập kế hoạch trước rồi chia cuộn tối ưu: −0,38% ± 0,15 (đơn 700 m −0,71%, đơn 3.500 m coi như ngang).
   - Test: 17 test mới và 59 test cũ (`test_ke_hoach`, `test_gop`, `test_dxf_plt`) đạt; thử trên Chrome ở máy tính, điện thoại 390 px và bản in.
+  - Sửa hai số sai trong `giac_so_do/README.md` theo nhánh `giac-so-do` (`dbe6933`): so với Sparrow còn cách 0,40 đến 4,03 điểm trên ESICUP; 12 PO vải 1 chiều tiết kiệm 7,14 triệu đồng (bản cũ ghi 15,29 triệu vì cộng bốn chế độ của cùng 12 đơn).
   - Gộp `claude/doi-loi` vào `claude/kho-cuon`, chạy lại test trên bản gộp: 330 test của `giac_so_do` (4 bỏ qua) và 101 test của `ke_hoach` và lõi `so-do` đều đạt.
 
   ![Kế hoạch theo kho cuộn so với hai cách mốc](results/fig/kho_cuon.png)

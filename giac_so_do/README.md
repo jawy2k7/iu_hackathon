@@ -208,8 +208,8 @@ Lời thoại 3 phút và checklist 24h chung kết: [`docs/KICH_BAN_DEMO_3PHUT.
 | Cùng chiều áo | **84,01%** | `+0,23 đ%` |
 | 1 chiều (`0°`) | **82,41%** | `+0,32 đ%` |
 
-- **`ESICUP`** (chênh so với SOTA quy đổi khe 1 mm): `trousers/nghieng_2` **89,25%** (`-0,46 đ%`), `mao/chuan_esicup` **85,04%** (`-0,06 đ%`), `swim/nghieng_2` **73,78%** (`-2,17 đ%` so với SOTA quy đổi khe 1 mm; **`+1,28 đ%` so với Wave 2.1**). Trung bình **`+0,133 đ%`** so với Wave 2.1.
-- **12 PO doanh nghiệp** (`48/48` PASS): tiết kiệm **`245,5 m` vải / `15,29 triệu VNĐ`** so với Wave 2.1.
+- **`ESICUP`** (chênh so với Sparrow quy đổi khe 1 mm; Sparrow là trung bình 100 lần × 20 phút theo arXiv 2509.13329 Bảng 2, `nest` chạy khoảng 4 giây): `mao/chuan_esicup` **85,04%** (`-0,40 đ%`), `trousers/nghieng_2` **89,25%** (`-1,88 đ%`), `swim/nghieng_2` **73,78%** (`-3,61 đ%`; **`+1,28 đ%` so với Wave 2.1**), `shirts/hai_chieu` **84,60%** (`-4,03 đ%`). Trung bình **`+0,133 đ%`** so với Wave 2.1.
+- **12 PO doanh nghiệp** (`48/48` PASS) so với Wave 2.1: vải 1 chiều giảm **`122,8 m` / `7,14 triệu VNĐ`** (0,28% chi phí, 11/12 PO rẻ hơn). Nghiêng nhẹ giảm `6,20 triệu`, 2 chiều `1,75 triệu`, cùng chiều áo `0,20 triệu`, đều trong khoảng sai số đo. Bản trước ghi `245,5 m` / `15,29 triệu` vì cộng bốn chế độ của cùng 12 PO.
 - **Tốc độ lõi**: `evals/s` **`+13,0%`** (`631k → 713k`).
 - **Kiểm định Wave 4**: `333/333` PPJ-Bench v1, ASan/UBSan `6/6`, stress + train `15/15`, unittest Python `255/255`, `12/12` gói sạch giấy phép.
 
