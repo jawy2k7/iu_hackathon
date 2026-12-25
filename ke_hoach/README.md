@@ -108,9 +108,9 @@ Xác nhận trên 200 đơn val theo cơ cấu sản phẩm, chạy một lần,
 
 Cả 600 lượt ở mỗi mức thời gian đều ra kế hoạch. `KH_ML=1` so thẳng với `KH_ML=2`: −0,23% ± 0,07 (60 giây), −0,15% ± 0,06 (300 giây). Không phải đơn nào cũng
 rẻ hơn: ở 60 giây `KH_ML=1` rẻ hơn 129 đơn, đắt hơn 66 đơn (4 đơn đắt hơn quá 1%, nhiều nhất 4,5%). Trong các đơn này chưa có rập của xưởng.
-Mô hình chỉ học từ đơn "tất cả một chiều" và "mỗi bộ một chiều", 200 đơn val ở trên cũng vậy. Hai kiểu còn lại đo riêng trên 100 đơn train chưa
-dùng để học, 60 giây, so với tắt: từng mảnh 0/180 −0,42% ± 0,09, tự do −0,19% ± 0,06. Ở hai kiểu này cây chưa hơn công thức ba số (−0,02% ± 0,07 và
-−0,08% ± 0,06).
+Mô hình chỉ học từ đơn "tất cả một chiều" và "mỗi bộ một chiều", 200 đơn val ở trên cũng vậy. Hai kiểu còn lại đo riêng trên cùng 200 đơn val,
+60 giây, chạy một lần, so với tắt: từng mảnh 0/180 −0,46% ± 0,09 (1.048 → 993 lần cắt), tự do −0,11% ± 0,05; đơn nào cũng ra kế hoạch. Ở hai kiểu
+này cây không hơn công thức ba số (−0,05% ± 0,06 và +0,04% ± 0,04): phần lợi đến từ cách tìm mới, không phải từ cây.
 Dữ liệu học là sơ đồ do chính lõi của đội xếp trên các đơn train; script sinh dữ liệu và học ở nhánh `claude/day-do-phu`, thư mục `thu_ml/`.
 
 ## Giới hạn cần nói thật
