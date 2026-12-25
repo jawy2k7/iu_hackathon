@@ -222,6 +222,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="dùng mô hình dự đoán số bộ để chọn mục tiêu BLF")
     ap.add_argument("--ml-oof", action="store_true",
                     help="benchmark trung thực: dùng mô hình fold KHÔNG chứa file này (models/folds.json)")
+    ap.add_argument("--va-180", action="store_true",
+                    help="né lỗi báo oan của trang chấm thử với hai mảnh xoay lệch đúng 180° (mặc định tắt)")
     ap.add_argument("--portfolio", choices=("on", "off"), default=PORTFOLIO_DEFAULT,
                     help="chạy lần lượt nhiều cấu hình BLF (src/placer.py PORTFOLIO), giữ bố cục tốt nhất rồi GLS")
     ap.add_argument("--portfolio-size", type=int, default=len(PORTFOLIO), help="số cấu hình đầu danh mục được dùng")
@@ -338,7 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if fh is not None:
             fh.close()
-    placements = tranh_loi_180(inp, placements, rep["n"], log)
+    if a.va_180:
+        placements = tranh_loi_180(inp, placements, rep["n"], log)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - t_main:.1f}s")

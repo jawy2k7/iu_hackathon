@@ -60,7 +60,7 @@ Trong nhóm `giu_rieng` có một đề (71) từng được chạy thử một 
 ## Lỗi 180° của trang chấm thử
 
 Trang chấm thử của ban tổ chức có thể báo hai mảnh chồng nhau khi cạnh của chúng song song tuyệt đối (xoay lệch đúng 180°), dù khe vẫn đủ 1 mm.
-Trước khi ghi nghiệm, `solve.py` gọi `src/web_180.py` để xoay thêm một góc cực nhỏ (đỉnh xa nhất dịch không quá 0,0001 mm) cho các mảnh dính lỗi, rồi kiểm lại khe và mép vải.
+Đây là lỗi của trang, không phải của nghiệm, nên mặc định đội **không** sửa nghiệm theo trang. Muốn né thì chạy `solve.py --va-180`: nó gọi `src/web_180.py` để xoay thêm một góc cực nhỏ (đỉnh xa nhất dịch không quá 0,0001 mm) cho các mảnh dính lỗi, rồi kiểm lại khe và mép vải.
 Nếu nghiệm sau khi sửa không qua `src/verifier.py` thì giữ nghiệm cũ. Test: `python -m unittest tests.test_web_180`.
 
 ## Khi đo
