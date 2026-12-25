@@ -20,6 +20,7 @@ Xem lại và vẽ hình (nhiều thư mục thì so các máy với nhau):
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import hashlib
 import json
@@ -31,6 +32,7 @@ import statistics
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 from typing import Any
 
@@ -144,6 +146,30 @@ def don_mau(huong: str) -> dict[str, dict[str, Any]]:
     return {t: tao_don(json.loads((GOC / f).read_text(encoding="utf-8-sig")), bo, huong) for t, (f, bo) in DON_MAU.items()}
 
 
+def don_tu_tep(tep: list[Path], huong: str) -> dict[str, dict[str, Any]]:
+    """Đơn của người dùng, đặt tên theo tên tệp, đổi sang chế độ `huong`."""
+    return {t.stem: json.loads(t.read_text(encoding="utf-8-sig")) | {"huong": huong} for t in tep}
+
+
+def dong_goi(don: dict[str, Any], kq: dict[str, Any]) -> str:
+    """Nén bản vẽ 0/180 độ thành một dòng chữ để in ra log: mỗi mảnh chỉ giữ chiều và độ dời."""
+    goc = {(c["size"], p["id"]): p["vertices"] for c in don["sizes"] for p in c["pieces"]}
+    ra = []
+    for m in kq["placements"]:
+        (x0, y0), (x1, y1) = goc[(m["size"], m["piece_id"])][:2]
+        (a0, b0), (a1, b1) = m["vertices"][:2]
+        d = 1 if (a1 - a0) * (x1 - x0) + (b1 - b0) * (y1 - y0) > 0 else -1
+        ra.append([m["size"], m["set_id"], m["piece_id"], d, round(a0 - d * x0, 9), round(b0 - d * y0, 9)])
+    return base64.b85encode(zlib.compress(json.dumps(ra, separators=(",", ":")).encode(), 9)).decode()
+
+
+def mo_goi(don: dict[str, Any], chu: str) -> dict[str, Any]:
+    """Dựng lại bản vẽ từ `dong_goi`, để kiểm độc lập ở máy khác."""
+    goc = {(c["size"], p["id"]): p["vertices"] for c in don["sizes"] for p in c["pieces"]}
+    return {"placements": [{"size": s, "set_id": b, "piece_id": p, "vertices": [[d * x + tx, d * y + ty] for x, y in goc[(s, p)]]}
+                           for s, b, p, d, tx, ty in json.loads(zlib.decompress(base64.b85decode(chu)))]}
+
+
 # ---------- đo ----------
 def do_toc_do(nest: str, don: Path, luong: int, giay: float) -> int:
     """Tổng số lần thử của `luong` luồng xếp hàng chạy cùng lúc trong `giay` giây."""
@@ -223,6 +249,8 @@ def lech(a: dict[tuple, float], b: dict[tuple, float]) -> tuple[float, float]:
 
 def xep_hang(muc: list[str], o: dict[str, dict[tuple, float]]) -> list[str]:
     """Các dòng so từng mức với mức có độ phủ trung bình cao nhất."""
+    if len(muc) < 2:
+        return []
     nhat = max(muc, key=lambda c: statistics.mean(o[c].values()))
     ra, ngang = [], []
     for c in muc:
@@ -332,6 +360,8 @@ def main() -> int:
     ap.add_argument("--time", type=float, default=60, help="giây mỗi lượt đo độ phủ")
     ap.add_argument("--huong", nargs="+", choices=("moi_bo", "mot_chieu"), default=["moi_bo", "mot_chieu"])
     ap.add_argument("--don", nargs="+", choices=list(DON_MAU), default=list(DON_MAU))
+    ap.add_argument("--tep-don", nargs="+", type=Path, help="dùng các đơn JSON này thay cho đơn mẫu")
+    ap.add_argument("--in-ban-ve", action="store_true", help="in từng bản vẽ đã nén ra màn hình (máy chỉ lấy được log)")
     ap.add_argument("--hat", nargs="+", type=int, default=[1], help="hạt giống; thêm hạt thì sai số nhỏ đi")
     ap.add_argument("--nest", help="lõi C++, mặc định solver_cpp/bin/nest")
     ap.add_argument("--giay-toc-do", type=float, default=10)
@@ -391,19 +421,22 @@ def main() -> int:
     if not a.chi_toc_do:
         da_do_dp = {(r["don"], r["huong"], r["cau_hinh"], float(r["giay"]), int(r["hat_giong"])) for r in doc_csv(tep_dp)}
         viec = []
-        nhom = [(s, h, d) for s in a.hat for h in a.huong for d in a.don]
+        nhom = [(s, h, d) for s in a.hat for h in a.huong for d in ([t.stem for t in a.tep_don] if a.tep_don else a.don)]
         for i, (s, h, d) in enumerate(nhom):
             viec += [(d, h, c, a.time, s) for c in muc[i % len(muc):] + muc[:i % len(muc)]]
         viec = [v for v in viec if v not in da_do_dp]
         print(f"độ phủ: {len(viec)} lượt, khoảng {len(viec) * (a.time + 3) / 60:.0f} phút", flush=True)
-        mau = {h: don_mau(h) for h in a.huong}
+        mau = {h: don_tu_tep(a.tep_don, h) if a.tep_don else don_mau(h) for h in a.huong}
         for k, (d, h, c, g, s) in enumerate(viec, 1):
             don = mau[h][d]
-            kq = do_mot_luot(nest, don, c, g, s, ra / "ban_ve" / f"{d}_{h}_{c}_{g:g}s_{s}.json")
+            tep = ra / "ban_ve" / f"{d}_{h}_{c}_{g:g}s_{s}.json"
+            kq = do_mot_luot(nest, don, c, g, s, tep)
             bo = sum(z["sets"] for z in don["sizes"])
             manh = sum(z["sets"] * p["quantity"] for z in don["sizes"] for p in z["pieces"])
             ghi_dong(tep_dp, COT_DO_PHU, {"don": d, "huong": h, "so_bo": bo, "so_manh": manh, "cau_hinh": c, "giay": g, "hat_giong": s} | kq)
             print(f"[{k}/{len(viec)}] {d} {h} {c} luồng: {kq['do_phu'] or 'LỖI'} {kq['loi']}", flush=True)
+            if a.in_ban_ve and kq["do_phu"]:
+                print("BANVE", d, h, c, s, dong_goi(don, json.loads(tep.read_text(encoding="utf-8"))), flush=True)
 
     print("\n" + tom_tat(may, doc_csv(tep_td), doc_csv(tep_dp)))
     print(f"\nKết quả nằm ở {ra.relative_to(GOC)}")

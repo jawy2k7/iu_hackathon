@@ -103,6 +103,12 @@ class TestChayThat(unittest.TestCase):
             self.assertAlmostEqual(dl.kiem_tra(don, json.loads(ra.read_text(encoding="utf-8")))["length"], kq["dai_mm"], places=2)
             tep = Path(t) / "don.json"
             tep.write_text(json.dumps(don), encoding="utf-8")
+            goi = dl.dong_goi(don, json.loads(ra.read_text(encoding="utf-8")))  # nén rồi mở lại phải ra đúng bản vẽ đó
+            lai = dl.kiem_tra(don, dl.mo_goi(don, goi))
+            self.assertTrue(lai["valid"], lai["errors"][:2])
+            self.assertAlmostEqual(lai["length"], kq["dai_mm"], places=2)
+            self.assertLess(len(goi), 4000)
+            self.assertEqual(dl.don_tu_tep([Path(t) / "don.json"], "mot_chieu")["don"]["huong"], "mot_chieu")
             self.assertGreater(dl.do_toc_do(str(NEST), tep, 1, 1), 1000)
 
 
