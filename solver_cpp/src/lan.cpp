@@ -23,7 +23,9 @@ constexpr float kLeast = 12.0f;    // lấn được ít hơn chừng này (mm) 
 constexpr float kEnds = 1200.0f;   // hai làn lệch pha d mm thì làn sau mất 2 * d / kEnds năng suất, vì hai đầu bó bị răng cưa
 constexpr size_t kLooms = 24;      // số nhóm chu kỳ được dựng kỹ
 constexpr size_t kNodes = 32;      // số làn tối đa của một nhóm
+constexpr float kSafe = 1.5f;      // dựng khối: các bó chạy riêng tới khi còn cách chỗ hết mảnh chừng này chu kỳ (xem Builder::block)
 constexpr size_t kTable = 25000;   // quy hoạch được dùng tối đa chừng này bó
+constexpr double kJitter = 0.02;   // quy hoạch lại cho một lượt tìm mới: xê dịch năng suất các bó chừng này để ra nghiệm khác
 constexpr size_t kExtra = 5000;    // tìm kiếm tạo thêm chừng này bó thì dọn các bó không còn dùng (số thứ tự bó phải vừa int16)
 
 // Làn đơn: xen kẽ khuôn a và b (có thể là một khuôn lặp lại); tâm b lệch ngang dc so với tâm a; mỗi `period` mm vải có một a và một b.
@@ -43,7 +45,7 @@ struct Part {  // một làn nằm trong bó
 struct Bundle {
   int n = 1, units = 0;  // số làn; bề rộng làm tròn lên theo kUnit
   float wide = 0, period = 0;
-  bool turns = true;     // mọi khuôn đều có bản xoay 180 độ
+  bool turns = true;     // xoay cả bó 180 độ thì ra bó khác (mọi khuôn đều có bản xoay)
   int loom = -1;         // nhóm chu kỳ và dãy nút đã ghép thành bó (-1: làn đơn)
   std::array<uint8_t, kStack> path{};
   std::array<Part, kStack> part;
@@ -202,7 +204,7 @@ Bundle alone(const LaneInput& I, const Lane& l) {
   b.wide = l.left + l.right + kApart;
   b.units = std::max(1, static_cast<int>(std::ceil(b.wide / kUnit - 1e-3)));
   b.period = l.period;
-  b.turns = I.flip[l.a] >= 0 && I.flip[l.b] >= 0;
+  b.turns = I.flip[l.a] >= 0 && I.flip[l.b] >= 0 && I.flip[l.a] != l.b;
   b.part[0] = {l.a, l.b, l.dc, l.left};
   return b;
 }
@@ -247,6 +249,7 @@ Bundle join(const LaneInput& I, const Loom& m, int loom, const std::vector<int>&
     y[2 * i + 1] = lag + 0.5f * (I.height(l.a, l.b, l.dc) + P - I.height(l.b, l.a, -l.dc));
     b.wide = std::max(b.wide, x + l.right + kApart);
   }
+  if (b.n == 1 && I.flip[b.part[0].a] == b.part[0].b) b.turns = false;
   b.units = std::max(1, static_cast<int>(std::ceil(b.wide / kUnit - 1e-3)));
   struct Arc { int from, to; float gain; };  // y[to] phải lớn hơn y[from] ít nhất gain
   std::vector<Arc> arcs;
@@ -308,6 +311,8 @@ struct Plan {
   std::vector<Block> blocks;
   std::vector<double> price;  // giá đối ngẫu: mỗi mảnh của loại này tốn ít nhất chừng này mm vải
   double bound = 0;
+  std::vector<std::vector<int>> col;  // cơ sở cuối cùng: các bó của từng cột (rỗng: cột bù của loại spare)
+  std::vector<int> spare;
 };
 
 Block to_block(std::vector<int> lanes, double len) {
@@ -438,16 +443,52 @@ std::vector<Loom> make_looms(const LaneInput& I, const std::vector<Lane>& lanes,
 // Ít vải nhất để đủ số mảnh mỗi loại: biến là bề dài của từng cách chia làn. Đơn hình với cột sinh dần bằng bài toán cái túi;
 // khi không còn cột nào từ các bó đã có thì ghép bó mới. noise: xê dịch ngẫu nhiên năng suất của các bó để mỗi luồng được một
 // nghiệm khác nhau. false: có loại không vừa khổ. Các bó mới được thêm vào L.
-bool plan_blocks(const LaneInput& I, const std::vector<Lane>& lanes, std::vector<Bundle>& L, Rng& rng, double noise, bool mixed, Deadline dl, std::vector<Loom>& looms, Plan& out) {
+// from: lời giải trước, đi tiếp từ cơ sở của nó thì chỉ cần vài bước. pool: chỉ dùng chừng này bó đầu của L.
+bool plan_blocks(const LaneInput& I, const std::vector<Lane>& lanes, std::vector<Bundle>& L, Rng& rng, double noise, bool mixed, Deadline dl, std::vector<Loom>& looms, Plan& out, const Plan* from = nullptr, size_t pool = std::numeric_limits<size_t>::max()) {
   const int K = static_cast<int>(I.need.size()), room = static_cast<int>(I.width / kUnit + 1e-6);
   std::vector<double> rate;
   auto add_rate = [&] { rate.push_back((1 + noise * (rng.uni() - 0.5)) / L[rate.size()].period); };
-  while (rate.size() < L.size()) add_rate();
+  while (rate.size() < std::min(pool, L.size())) add_rate();
   std::vector<std::vector<int>> col(static_cast<size_t>(K));  // các bó của cột cơ sở (rỗng: cột bù, thừa mảnh)
   std::vector<double> inv(static_cast<size_t>(K) * K, 0.0), x(K), pi(K), a(K), u(K);
-  for (int t = 0; t < K; ++t) {
+  std::vector<int> spares(static_cast<size_t>(K), -1);
+  const bool warm = from && [&] {  // nghịch đảo ma trận cơ sở cũ với năng suất mới; còn nghiệm không âm thì dùng
+    std::vector<double> M(static_cast<size_t>(K) * 2 * K, 0.0);  // dòng: loại; cột: cột cơ sở, rồi ma trận đơn vị
+    for (int r = 0; r < K; ++r) {
+      M[r * 2 * K + K + r] = 1;
+      if (from->col[r].empty()) M[from->spare[r] * 2 * K + r] = -1;
+      for (int k : from->col[r])
+        for (int q = 0; q < L[k].n; ++q) {
+          M[I.kind[L[k].part[q].a] * 2 * K + r] += rate[k] * L[k].part[q].keep;
+          M[I.kind[L[k].part[q].b] * 2 * K + r] += rate[k] * L[k].part[q].keep;
+        }
+    }
+    for (int c = 0; c < K; ++c) {
+      int most = c;
+      for (int r = c + 1; r < K; ++r)
+        if (std::fabs(M[r * 2 * K + c]) > std::fabs(M[most * 2 * K + c])) most = r;
+      if (std::fabs(M[most * 2 * K + c]) < 1e-9) return false;
+      std::swap_ranges(M.begin() + c * 2 * K, M.begin() + (c + 1) * 2 * K, M.begin() + most * 2 * K);
+      const double d = M[c * 2 * K + c];
+      for (int j = 0; j < 2 * K; ++j) M[c * 2 * K + j] /= d;
+      for (int r = 0; r < K; ++r)
+        if (const double f = M[r * 2 * K + c]; r != c && f != 0)
+          for (int j = 0; j < 2 * K; ++j) M[r * 2 * K + j] -= f * M[c * 2 * K + j];
+    }
+    for (int r = 0; r < K; ++r) {
+      x[r] = 0;
+      for (int t = 0; t < K; ++t) x[r] += (inv[r * K + t] = M[r * 2 * K + K + t]) * I.need[t];
+      if (x[r] < -1e-9) return false;
+      x[r] = std::max(0.0, x[r]);
+    }
+    col = from->col;
+    spares = from->spare;
+    return true;
+  }();
+  if (from && !warm) std::fill(inv.begin(), inv.end(), 0.0);
+  for (int t = 0; t < K && !warm; ++t) {
     double most = 0;
-    for (size_t k = 0; k < L.size(); ++k) {
+    for (size_t k = 0; k < rate.size(); ++k) {
       if (I.kind[L[k].part[0].a] != t || I.kind[L[k].part[0].b] != t) continue;
       const int fit = std::min(kMaxLanes, room / L[k].units);
       if (2 * fit * rate[k] > most) {
@@ -486,14 +527,16 @@ bool plan_blocks(const LaneInput& I, const std::vector<Lane>& lanes, std::vector
       if (!col[r].empty())
         for (int t = 0; t < K; ++t) pi[t] += inv[r * K + t];
     lanes_now.clear();
+    int bare = -1;
     const int spare = static_cast<int>(std::min_element(pi.begin(), pi.end()) - pi.begin());
     if (pi[spare] < -1e-9) {
       std::fill(a.begin(), a.end(), 0.0);
       a[spare] = -1;  // loại này đang bị ép vừa đúng số mảnh: cho thừa ra
+      bare = spare;
     } else {
       std::fill(f.begin(), f.end(), 0.0f);
       std::fill(pick.begin(), pick.end(), -1);
-      for (size_t k = 0; k < L.size(); ++k) {
+      for (size_t k = 0; k < rate.size(); ++k) {
         double sum = 0;
         for (int q = 0; q < L[k].n; ++q) sum += L[k].part[q].keep * (pi[I.kind[L[k].part[q].a]] + pi[I.kind[L[k].part[q].b]]);
         const float v = static_cast<float>(sum * rate[k]);
@@ -568,12 +611,15 @@ bool plan_blocks(const LaneInput& I, const std::vector<Lane>& lanes, std::vector
       }
     x[out_row] = step;
     col[out_row] = lanes_now;
+    spares[out_row] = bare;
   }
   for (int r = 0; r < K; ++r) {
     if (col[r].empty() || x[r] < 1e-6) continue;
     out.bound += x[r];
     out.blocks.push_back(to_block(col[r], x[r]));
   }
+  out.col = std::move(col);
+  out.spare = std::move(spares);
   out.price.assign(pi.begin(), pi.end());
   for (double& v : out.price) v = std::max(0.0, v);
   return !out.blocks.empty();
@@ -583,7 +629,12 @@ bool plan_blocks(const LaneInput& I, const std::vector<Lane>& lanes, std::vector
 class Builder {
  public:
   Builder(const LaneInput& in, const std::vector<Bundle>& lanes, const std::vector<double>& price)
-      : I(in), L(lanes), price_(price), K(static_cast<int>(in.need.size())), last_(in.need.size()), left_(in.need.size()), col_(static_cast<float>(kSky / in.width)) {}
+      : I(in), L(lanes), price_(price), K(static_cast<int>(in.need.size())), last_(in.need.size()), left_(in.need.size()), col_(static_cast<float>(kSky / in.width)) {
+    size_t all = 0;
+    for (int c : in.need) all += static_cast<size_t>(c);
+    for (auto* v : {&p, &kept_}) v->resize(all);
+    pace_.resize(in.need.size());
+  }
   std::vector<LanePiece> p;  // kết quả của lần dựng gần nhất
   double len = 0;            // đỉnh cao nhất
 
@@ -602,13 +653,16 @@ class Builder {
     if (from > 0) {
       std::copy(kept_marks_.begin(), kept_marks_.begin() + from, marks_.begin());
       const Mark& m = kept_marks_[from];
-      p.assign(kept_.begin(), kept_.begin() + m.at);
-      crest_.assign(kept_crest_.begin(), kept_crest_.begin() + m.at);
+      count_ = m.at;
+      std::copy(kept_.begin(), kept_.begin() + count_, p.begin());
+      face_.assign(kept_face_.begin(), kept_face_.begin() + m.faces);
+      high_ = m.high;
       std::copy(m.left.begin(), m.left.end(), left_.begin());
       sky_ = m.sky;
     } else {
-      p.clear();
-      crest_.clear();
+      count_ = 0;
+      high_ = 0;
+      face_.clear();
       left_ = I.need;
       sky_.fill(0);
     }
@@ -617,33 +671,52 @@ class Builder {
       end += B[q].len;
       if (q < from) continue;
       Mark& m = marks_[q];
-      m.at = p.size();
+      m.at = count_;
+      m.faces = static_cast<int>(face_.size());
+      m.high = high_;
       m.left = left_;
       m.sky = sky_;
-      block(B[q], q, static_cast<float>(end));
-      double mean = 0;  // vải đã dùng trung bình, cộng phần ít nhất còn cần cho các mảnh chưa xếp
-      for (float v : sky_) mean += v;
-      mean /= kSky;
+      if (!block(B[q], q, static_cast<float>(end), false)) block(B[q], q, static_cast<float>(end), true);
+      double mean = sum_sky([](float v) { return v; }) / kSky;  // vải đã dùng trung bình, cộng phần ít nhất còn cần cho các mảnh chưa xếp
       for (int t = 0; t < K; ++t) mean += price_[t] * left_[t];
       if (mean > most) return 1e300;
     }
     for (int c : left_)  // khối quá nhiều làn mỏng thì có làn không được dựng
       if (c > 0) return 1e300;
-    len = crest_.empty() ? 0 : crest_.back();
-    double sum = 0;
-    for (float v : sky_) {
-      const double r = v / len, r2 = r * r, r4 = r2 * r2;
-      sum += r4 * r4;
-    }
+    len = high_;
+    const float scale = static_cast<float>(1 / len);
+    const double sum = sum_sky([scale](float v) {
+      const float r = v * scale, r2 = r * r, r4 = r2 * r2;
+      return r4 * r4;
+    });
     return 0.5 * len * (1 + std::sqrt(std::sqrt(std::sqrt(sum / kSky))));  // nửa kia: trung bình bậc 8 của đường chân trời, như luyện kim hàng
   }
   void keep() {  // ghi lại bản vừa dựng để lần sau chỉ dựng tiếp từ khối thay đổi
     std::swap(kept_, p);
-    std::swap(kept_crest_, crest_);
+    std::swap(kept_face_, face_);
     std::swap(kept_marks_, marks_);
     kept_last_ = last_;
   }
-  const std::vector<LanePiece>& kept() const { return kept_; }
+  void forget() { fit_at_.clear(), fit_.clear(); }  // các bó trong L đã đổi số thứ tự
+  // Bản vừa dựng theo thứ tự thả: luôn thêm mảnh vào bó đang thấp nhất.
+  std::vector<LanePiece> ordered() const {
+    std::vector<LanePiece> out = p;
+    for (size_t q = 0; q + 1 < marks_.size(); ++q) {
+      const auto a = out.begin() + marks_[q].at, b = q + 2 < marks_.size() ? out.begin() + marks_[q + 1].at : out.end();
+      std::stable_sort(a, b, [](const LanePiece& x, const LanePiece& y) { return x.front < y.front; });
+    }
+    return out;
+  }
+  // Các khối từ khối i trở đi kết thúc xa hơn `more` mm. true: không làn nào của bản đã keep() đổi số mảnh nên bản vẽ như cũ.
+  bool stretch(size_t i, float more) {
+    for (size_t q = i; q + 1 < kept_marks_.size(); ++q)
+      if (more >= kept_marks_[q].room || more < -kept_marks_[q].spare) return false;
+    for (size_t q = i; q + 1 < kept_marks_.size(); ++q) {
+      kept_marks_[q].room -= more;
+      kept_marks_[q].spare += more;
+    }
+    return true;
+  }
 
  private:
   const LaneInput& I;
@@ -654,59 +727,99 @@ class Builder {
   const float col_;                           // số cột chân trời trên mỗi mm khổ
   std::array<float, kSky> sky_{};
   struct Mark {  // trạng thái khi bắt đầu một khối
-    size_t at = 0;
+    int at = 0, faces = 0;
+    float high = 0;  // đỉnh cao nhất của các khối trước
     std::vector<int> left;
     std::array<float, kSky> sky;
+    float room = 0, spare = 0;  // khối kết thúc xa hơn chưa tới room, hoặc gần hơn không quá spare (mm) thì số mảnh của các làn không đổi
   };
   std::vector<Mark> marks_, kept_marks_;
   std::vector<LanePiece> kept_;
-  std::vector<float> crest_, kept_crest_;  // đỉnh cao nhất của các mảnh từ đầu tới mảnh này
+  int count_ = 0;  // số mảnh đã thả
+  float high_ = 0;   // đỉnh cao nhất
+  struct Face {      // mảnh cuối của mỗi bên mỗi làn trong một khối: chỉ chúng mới có thể chạm mảnh của khối sau
+    float x0, x1, top;
+    int at;
+  };
+  std::vector<Face> face_, kept_face_;
+  std::vector<int> fit_at_;  // hằng số của từng bó (2 * số thứ tự + có xoay) bắt đầu ở đâu trong fit_; -1: chưa tính
+  std::vector<float> fit_;   // fit_[e * 2n + f]: mảnh ở chỗ e (2 * làn + bên) phải cao hơn mảnh ở chỗ f ít nhất chừng này
+  template <class F>
+  double sum_sky(F f) const {  // cộng theo 8 cột một để trình biên dịch gộp lệnh
+    float s[8] = {};
+    for (int c = 0; c < kSky; c += 8)
+      for (int k = 0; k < 8; ++k) s[k] += f(sky_[c + k]);
+    double all = 0;
+    for (float v : s) all += v;
+    return all;
+  }
   struct Run {  // một làn đang dựng
     int shape[2];
     float x[2], half;
-    int prev, own[3], u0, u1;  // ba mảnh gần nhất của làn; đoạn under_ là các mảnh của khối trước nằm dưới làn
+    int prev, own[3], end[2], u0, u1;  // ba mảnh gần nhất của làn; mảnh gần nhất ở mỗi bên; đoạn under_ là các mảnh của khối trước nằm dưới làn
     float under;               // đỉnh cao nhất của các mảnh đó
     float top;                 // đỉnh mảnh mới nhất (chưa có thì là mặt trên của khối trước); vô cùng: làn đã dừng
   };
   struct Group {  // một bó cài (hoặc một làn đơn): thả theo thứ tự seq của mẫu lặp
     const Bundle* of;
     int first, at;  // số thứ tự làn đầu tiên trong run_; vị trí trong seq
+    int fit;        // chỗ của các hằng số trong fit_
     bool turn;      // xoay 180 độ thì đọc seq ngược
+    bool odd;       // đã có mảnh lật khác mẫu: hằng số không còn đúng, phải tra bảng
+    float high;     // độ cao lớn nhất của bó ở các lượt trước
     int slot() const { return of->seq[turn ? 2 * of->n - 1 - at : at]; }
     int run() const { return first + (slot() >> 1); }
   };
   Run run_[kMaxLanes];
   Group group_[kMaxLanes];
-  float front_[kMaxLanes];  // độ cao hiện tại của làn sắp thả trong từng bó; vô cùng: cả bó đã dừng
+  float front_[kMaxLanes];    // độ cao hiện tại của làn sắp thả trong từng bó; vô cùng: cả bó đã dừng
+  float low_[2 * kMaxLanes];  // gốc mảnh mới nhất ở mỗi bên của từng làn
   std::vector<int> under_;
+  float room_, spare_;        // xem Mark
+  std::vector<std::array<float, 2>> pace_;  // các làn đang chạy cần loại này bao nhiêu mảnh mỗi mm; và tích đó với độ cao của làn
 
-  float touch(int k, int s, float x, float half, float y) const {
-    const LanePiece& o = p[k];
-    const float dx = x - o.x;
-    return std::fabs(dx) < half + 0.5f * I.w[o.shape] + kTouch ? std::max(y, o.y + I.height(o.shape, s, dx)) : y;
+  int fit_of(int lane, bool turn, const Group& g) {
+    const size_t k = 2 * static_cast<size_t>(lane) + turn;
+    if (k >= fit_at_.size()) fit_at_.resize(2 * L.size(), -1);
+    if (fit_at_[k] >= 0) return fit_at_[k];
+    const int m = 2 * g.of->n;
+    fit_at_[k] = static_cast<int>(fit_.size());
+    fit_.resize(fit_.size() + static_cast<size_t>(m) * m, -1e30f);
+    float* const h = &fit_[fit_at_[k]];
+    for (int e = 0; e < m; ++e)
+      for (int f = std::max(0, (e / 2 - 2) * 2); f < std::min(m, (e / 2 + 3) * 2); ++f) {
+        const Run &r = run_[g.first + e / 2], &o = run_[g.first + f / 2];
+        const int s = r.shape[e & 1], u = o.shape[f & 1];
+        const float dx = r.x[e & 1] - o.x[f & 1];
+        if (std::fabs(dx) < 0.5f * I.w[s] + 0.5f * I.w[u] + kTouch) h[e * m + f] = I.height(u, s, dx);
+      }
+    return fit_at_[k];
   }
 
-  void block(const Block& b, int q, float end) {
+  // Đặt các làn của khối lên mặt trên của các khối trước.
+  void lay(const Block& b, int q, int& n, int& groups) {
     float at = 0;
     const float slack = std::max(0.0f, static_cast<float>(I.width) - wide_of(b, L));
-    int n = 0, groups = 0;
+    n = groups = 0;
     under_.clear();
     for (int i = 0; i < b.n; ++i) {
       const Bundle& l = L[b.s[i].lane];
       const bool turn = b.s[i].turn && l.turns;
       if (i == b.slack_at) at += slack;
       for (int m = 0; m < b.s[i].many && n + l.n <= kMaxLanes; ++m, at += l.wide) {
-        group_[groups++] = {&l, n, b.s[i].phase % (2 * l.n), turn};
+        Group& g = group_[groups++];
+        g = {&l, n, b.s[i].phase % (2 * l.n), 0, turn, false, -1e30f};
         for (int j = 0; j < l.n; ++j, ++n) {
-          const Part& q = l.part[j];
+          const Part& u = l.part[j];
           Run& r = run_[n];
-          r.shape[0] = turn ? I.flip[q.a] : q.a;
-          r.shape[1] = turn ? I.flip[q.b] : q.b;
-          r.x[0] = at + (turn ? l.wide - kApart - q.x : q.x);
-          r.x[1] = r.x[0] + (turn ? -q.dc : q.dc);
+          r.shape[0] = turn ? I.flip[u.a] : u.a;
+          r.shape[1] = turn ? I.flip[u.b] : u.b;
+          r.x[0] = at + (turn ? l.wide - kApart - u.x : u.x);
+          r.x[1] = r.x[0] + (turn ? -u.dc : u.dc);
           r.half = 0.5f * l.period;
-          r.prev = r.own[0] = r.own[1] = r.own[2] = -1;
-          const float x0 = std::min(r.x[0] - 0.5f * I.w[q.a], r.x[1] - 0.5f * I.w[q.b]), x1 = std::max(r.x[0] + 0.5f * I.w[q.a], r.x[1] + 0.5f * I.w[q.b]);
+          r.prev = r.own[0] = r.own[1] = r.own[2] = r.end[0] = r.end[1] = -1;
+          low_[2 * n] = low_[2 * n + 1] = -1e30f;
+          const float x0 = std::min(r.x[0] - 0.5f * I.w[u.a], r.x[1] - 0.5f * I.w[u.b]), x1 = std::max(r.x[0] + 0.5f * I.w[u.a], r.x[1] + 0.5f * I.w[u.b]);
           const int c0 = std::clamp(static_cast<int>((x0 + 2) * col_), 0, kSky - 1), c1 = std::clamp(static_cast<int>((x1 - 2) * col_), c0, kSky - 1);
           float hi = 0, lo = 1e30f;
           for (int c = c0; c <= c1; ++c) {
@@ -715,64 +828,152 @@ class Builder {
           }
           r.top = r.under = hi;
           r.u0 = static_cast<int>(under_.size());
-          for (size_t k = p.size(); k-- > 0 && crest_[k] > lo - 60;) {
-            const float h = 0.5f * I.w[p[k].shape];
-            const float top = p[k].y + I.y1[p[k].shape];
-            if (p[k].x + h > x0 - kTouch && p[k].x - h < x1 + kTouch && top > lo - 60) {
-              under_.push_back(static_cast<int>(k));
-              r.under = std::max(r.under, top);
+          for (int v = q; v > 0 && marks_[v].high > lo - 60; --v)
+            for (int k = marks_[v - 1].faces; k < marks_[v].faces; ++k) {
+              const Face& f = face_[k];
+              if (f.x1 > x0 - kTouch && f.x0 < x1 + kTouch && f.top > lo - 60) {
+                under_.push_back(f.at);
+                r.under = std::max(r.under, f.top);
+              }
             }
-          }
           r.u1 = static_cast<int>(under_.size());
         }
+        g.fit = fit_of(b.s[i].lane, turn, g);
       }
+    }
+  }
+
+  // Thả một mảnh khuôn s vào chỗ e (2 * làn + bên) của bó u.
+  void drop(Group& u, int e, int s, float front) {
+    const int i = u.first + (e >> 1), side = e & 1, m = 2 * u.of->n;
+    Run& r = run_[i];
+    const float x = r.x[side], half = 0.5f * I.w[s], y0 = I.y0[s];
+    LanePiece* const all = p.data();
+    float y = -y0;
+    auto touch = [&](int k) {
+      const LanePiece& o = all[k];
+      const float dx = x - o.x;
+      if (std::fabs(dx) < half + 0.5f * I.w[o.shape] + kTouch) y = std::max(y, o.y + I.height(o.shape, s, dx));
+    };
+    if (u.odd) {
+      for (int o = std::max(u.first, i - 2); o <= std::min(u.first + u.of->n - 1, i + 2); ++o)
+        for (int k : run_[o].own)
+          if (k >= 0) touch(k);
+    } else {
+      const float *const h = &fit_[u.fit + e * m], *const low = low_ + 2 * u.first;
+      for (int f = std::max(0, (e >> 1) * 2 - 4); f < std::min(m, (e >> 1) * 2 + 6); ++f) y = std::max(y, low[f] + h[f]);
+    }
+    if (r.under + 1 > y + y0)
+      for (int k = r.u0; k < r.u1; ++k) touch(under_[k]);
+    r.own[2] = r.own[1];
+    r.own[1] = r.own[0];
+    r.own[0] = r.end[side] = count_;
+    low_[2 * i + side] = y;
+    all[count_++] = {s, x, y, front};
+    r.top = y + I.y1[s];
+    r.prev = s;
+  }
+
+  // Một lượt của bó u: thả một mảnh vào làn tới lượt, hoặc dừng làn đó. false: loại cần tới vừa hết ngay trong khối này.
+  bool turn(Group& u, int q, float end) {
+    const int slot = u.slot(), around = 2 * u.of->n;
+    Run& r = run_[u.first + (slot >> 1)];
+    bool gone = false;
+    auto may = [&](int side) {  // loại không còn ở khối nào sau thì phải xếp hết ở đây
+      const int t = I.kind[r.shape[side]];
+      if (left_[t] <= 0) {
+        gone = gone || marks_[q].left[t] > 0;
+        return false;
+      }
+      if (last_[t] == q) return true;
+      const float over = r.top + r.half - end;
+      if (over > 0) room_ = std::min(room_, over);
+      else spare_ = std::min(spare_, -over);
+      return over <= 0;
+    };
+    u.high = std::max(u.high, r.top);
+    int side = slot & 1;
+    if (!may(side)) side ^= 1;
+    if (!may(side)) {
+      r.top = 1e30f;
+    } else {
+      int s = r.shape[side];
+      if (s == r.prev && r.shape[0] != r.shape[1] && I.flip[s] >= 0) {  // hết loại kia: một loại tự xen kẽ xuôi ngược
+        s = I.flip[s];
+        u.odd = true;
+      }
+      --left_[I.kind[s]];
+      drop(u, (slot & ~1) | side, s, u.high);
+    }
+    int tries = around;  // tới lượt làn kế tiếp còn chạy trong bó
+    do u.at = u.at + 1 < around ? u.at + 1 : 0;
+    while (run_[u.run()].top > 1e29f && --tries > 0);
+    return !gone;
+  }
+
+  // Dựng khối q. Luật: luôn thêm mảnh vào bó đang thấp nhất. Khi chưa loại nào hết thì các bó không ảnh hưởng nhau nên cho từng bó
+  // chạy riêng tới một độ cao an toàn (nhanh hơn nhiều), rồi mới xếp xen kẽ đoạn cuối. strict: xếp xen kẽ từ đầu.
+  // false: có loại hết sớm hơn dự tính, phải dựng lại với strict = true.
+  bool block(const Block& b, int q, float end, bool strict) {
+    int n, groups;
+    lay(b, q, n, groups);
+    room_ = spare_ = 1e30f;
+    if (!strict) {
+      std::fill(pace_.begin(), pace_.end(), std::array<float, 2>{0, 0});
+      float period = 0;
+      std::array<bool, kMaxLanes> tied;
+      for (int g = 0; g < groups; ++g) {
+        const Group& u = group_[g];
+        tied[g] = false;
+        for (int k = u.first; k < u.first + u.of->n; ++k)
+          for (int side = 0; side < 2; ++side)
+            if (const int t = I.kind[run_[k].shape[side]]; last_[t] == q) {
+              tied[g] = true;
+              pace_[t][0] += 1 / u.of->period;
+              pace_[t][1] += run_[k].top / u.of->period;
+            }
+        if (tied[g]) period = std::max(period, u.of->period);
+      }
+      float level = 1e29f;  // tới độ cao này thì các loại phải xếp hết ở khối này vẫn còn mảnh
+      for (int t = 0; t < K; ++t)
+        if (pace_[t][0] > 0) level = std::min(level, (static_cast<float>(left_[t]) + pace_[t][1]) / pace_[t][0] - kSafe * period);
+      for (int g = 0; g < groups; ++g)
+        while (run_[group_[g].run()].top <= (tied[g] ? level : 1e29f))
+          if (!turn(group_[g], q, end)) {
+            left_ = marks_[q].left;
+            count_ = marks_[q].at;
+            return false;
+          }
     }
     for (int g = 0; g < groups; ++g) front_[g] = run_[group_[g].run()].top;
     while (groups > 0) {
-      const int g = static_cast<int>(std::min_element(front_, front_ + groups) - front_);
-      if (front_[g] > 1e29f) break;
-      Group& u = group_[g];
-      const int i = u.run();
-      Run& r = run_[i];
-      auto may = [&](int side) {  // loại không còn ở khối nào sau thì phải xếp hết ở đây
-        const int t = I.kind[r.shape[side]];
-        return left_[t] > 0 && (last_[t] == q || r.top + r.half <= end);
-      };
-      auto step = [&] {  // tới lượt làn kế tiếp còn chạy trong bó
-        int tries = 2 * u.of->n;
-        do u.at = u.at + 1 < 2 * u.of->n ? u.at + 1 : 0;
-        while (run_[u.run()].top > 1e29f && --tries > 0);
-        front_[g] = run_[u.run()].top;
-      };
-      int side = u.slot() & 1;
-      if (!may(side)) side ^= 1;
-      if (!may(side)) {
-        r.top = 1e30f;
-        step();
-        continue;
+      int g = 0;
+      float low = front_[0];
+      for (int k = 1; k < groups; ++k) {
+        const bool less = front_[k] < low;
+        low = less ? front_[k] : low;
+        g = less ? k : g;
       }
-      int s = r.shape[side];
-      if (s == r.prev && r.shape[0] != r.shape[1] && I.flip[s] >= 0) s = I.flip[s];  // hết loại kia: một loại tự xen kẽ xuôi ngược
-      const float x = r.x[side], half = 0.5f * I.w[s];
-      float y = -I.y0[s];
-      for (int o = std::max(u.first, i - 2); o <= std::min(u.first + u.of->n - 1, i + 2); ++o)
-        for (int k : run_[o].own)
-          if (k >= 0) y = touch(k, s, x, half, y);
-      if (r.under + 1 > y + I.y0[s])
-        for (int k = r.u0; k < r.u1; ++k) y = touch(under_[k], s, x, half, y);
-      const float top = y + I.y1[s];
-      r.own[2] = r.own[1];
-      r.own[1] = r.own[0];
-      r.own[0] = static_cast<int>(p.size());
-      p.push_back({s, x, y});
-      crest_.push_back(crest_.empty() ? top : std::max(crest_.back(), top));
-      const int c0 = std::clamp(static_cast<int>((x - half) * col_ + 0.5f), 0, kSky - 1), c1 = std::clamp(static_cast<int>((x + half) * col_ - 0.5f), c0, kSky - 1);
-      for (int c = c0; c <= c1; ++c) sky_[c] = std::max(sky_[c], top);
-      --left_[I.kind[s]];
-      r.top = top;
-      r.prev = s;
-      step();
+      if (low > 1e29f) break;
+      turn(group_[g], q, end);
+      front_[g] = run_[group_[g].run()].top;
     }
+    marks_[q].room = room_;
+    marks_[q].spare = spare_;
+    for (int k = 0; k < n; ++k) {  // các mảnh cuối của mỗi làn là mặt trên của khối
+      const Run& r = run_[k];
+      const int ends[4] = {r.end[0], r.end[1], r.own[0], r.own[1]};
+      for (int e = 0; e < 4; ++e) {
+        if (ends[e] < 0 || (e > 1 && (ends[e] == ends[0] || ends[e] == ends[1])) ) continue;
+        const LanePiece& o = p[ends[e]];
+        const float half = 0.5f * I.w[o.shape], top = o.y + I.y1[o.shape];
+        face_.push_back({o.x - half, o.x + half, top, ends[e]});
+        high_ = std::max(high_, top);
+        const int c0 = std::clamp(static_cast<int>((o.x - half) * col_ + 0.5f), 0, kSky - 1), c1 = std::clamp(static_cast<int>((o.x + half) * col_ - 0.5f), c0, kSky - 1);
+        for (int c = c0; c <= c1; ++c) sky_[c] = std::max(sky_[c], top);
+      }
+    }
+    return true;
   }
 };
 
@@ -808,6 +1009,35 @@ void align(Block& b, const Block& o, const std::vector<Bundle>& L, Rng& rng) {
   for (int i = 0; i < b.n; ++i) b.s[i] = was.s[order[i]];
 }
 
+// Hai khối có các bó như nhau, nên cho cùng một bản vẽ. (Bó không xoay được thì bỏ qua cờ xoay; một khuôn lặp lại thì bỏ qua pha.)
+bool same(const Block& x, const Block& y, const std::vector<Bundle>& L) {
+  if (x.n != y.n || x.slack_at != y.slack_at) return false;
+  for (int k = 0; k < x.n; ++k) {
+    const Strip &s = x.s[k], &t = y.s[k];
+    if (s.lane != t.lane || s.many != t.many) return false;
+    const Bundle& l = L[s.lane];
+    if (l.turns && s.turn != t.turn) return false;
+    if (s.phase != t.phase && (l.n > 1 || l.part[0].a != l.part[0].b || l.part[0].dc != 0)) return false;
+  }
+  return true;
+}
+
+// Một lượt tìm kiếm: chạy từ phần `from` tới phần `until` của thời gian, nhiệt độ lúc đầu `heat` (mm).
+// rank < 0: bắt đầu từ một nghiệm quy hoạch mới; không thì đi tiếp từ bản tốt thứ rank của vòng trước.
+struct Turn { double from, until, heat; int rank; };
+
+// Nhiều lượt ngắn từ các nghiệm quy hoạch khác nhau, nửa số lượt tốt nhất đi tiếp, rồi bản tốt nhất đi tới hết giờ. Bản dựng
+// ngắn hơn một lượt dài cùng thời gian 0,35 +- 0,08 % (24 đề x 2 hạt, 8 giây): một lượt hay kẹt, chạy lâu gấp bốn cũng chỉ hơn 0,25 %.
+std::vector<Turn> make_turns(double secs) {
+  const int wide = std::min(8, static_cast<int>(secs / 0.5)), mid = wide / 2;
+  if (mid < 1) return {{0, 1, 10, -1}};
+  std::vector<Turn> out;
+  for (int k = 0; k < wide; ++k) out.push_back({0.5 * k / wide, 0.5 * (k + 1) / wide, 10, -1});
+  for (int k = 0; k < mid; ++k) out.push_back({0.5 + 0.2 * k / mid, 0.5 + 0.2 * (k + 1) / mid, 5, k});
+  out.push_back({out.back().until, 1, 3, 0});
+  return out;
+}
+
 // Tỉ lệ các bước của tìm kiếm cục bộ, cộng dồn tới 1 (đo số mm vải rút được trên mỗi giây của từng bước, 24 đề).
 enum Move { kOrder, kAlign, kSwap, kTurn, kLength, kSlack, kDrop, kExtend, kEdit, kChange, kMoves };
 constexpr double kShare[kMoves] = {20, 10, 15, 15, 12, 2, 4, 8, 20, 5};
@@ -833,35 +1063,78 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
   Builder B(in, L, plan.price);
   double cost = B.cost(cur);
   if (cost >= 1e300) return best;
-  best.items = B.p;
+  best.items = B.ordered();
   best.len = B.len;
   B.keep();
   using Clock = std::chrono::steady_clock;
   const auto t0 = Clock::now();
   const double span = std::max(1e-3, std::chrono::duration<double>(dl.t - t0).count());
   double temp = 0;
+  struct State {
+    std::vector<Block> blocks;
+    double cost;
+  };
+  const std::vector<Turn> turns = make_turns(span);
+  size_t turn = 0;
+  std::vector<State> ended, ranked;  // trạng thái cuối của các lượt trong vòng này; của vòng trước, tốt nhất đứng đầu
   const size_t planned = L.size();
   std::unordered_map<uint64_t, int> known;
   double shares = 0;
   for (double v : kShare) shares += v;
   for (long long it = 0;; ++it) {
     if ((it & 31) == 0) {
-      const double left = 1 - std::chrono::duration<double>(Clock::now() - t0).count() / span;
-      if (left <= 0) {
+      double done = std::chrono::duration<double>(Clock::now() - t0).count() / span;
+      if (done >= 1) {
         best.tries = it;
         break;
       }
-      temp = 0.5 + 10 * left * left;
+      if (done >= turns[turn].until) {  // sang lượt mới
+        ended.push_back({cur, cost});
+        while (done >= turns[turn].until) ++turn;
+        if (turns[turn].rank < 0) {
+          Plan again;
+          const Deadline stop{t0 + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(turns[turn].until * span))};
+          if (plan_blocks(in, lanes, L, rng, kJitter, false, stop, looms, again, &plan, planned)) cur = again.blocks;
+        } else {
+          if (turns[turn].rank == 0 || ranked.empty()) {
+            ranked = std::move(ended);
+            ended.clear();
+            std::sort(ranked.begin(), ranked.end(), [](const State& x, const State& y) { return x.cost < y.cost; });
+          }
+          cur = ranked[std::min(ranked.size() - 1, static_cast<size_t>(turns[turn].rank))].blocks;
+        }
+        cost = B.cost(cur);
+        if (cost >= 1e300) {
+          cur = plan.blocks;
+          cost = B.cost(cur);
+        }
+        if (B.len < best.len) {
+          best.items = B.ordered();
+          best.len = B.len;
+        }
+        B.keep();
+        done = std::chrono::duration<double>(Clock::now() - t0).count() / span;
+      }
+      const double left = std::clamp((turns[turn].until - done) / (turns[turn].until - turns[turn].from), 0.0, 1.0);
+      temp = 0.5 + turns[turn].heat * left * left;
     }
     if (L.size() > planned + kExtra) {  // dọn các bó không còn dùng
       std::vector<Bundle> keep(L.begin(), L.begin() + static_cast<long>(planned));
-      for (Block& c : cur)
-        for (int k = 0; k < c.n; ++k)
-          if (c.s[k].lane >= static_cast<int>(planned)) {
-            keep.push_back(L[c.s[k].lane]);
-            c.s[k].lane = static_cast<int16_t>(keep.size() - 1);
-          }
+      std::unordered_map<int, int> moved;
+      auto carry = [&](std::vector<Block>& v) {
+        for (Block& c : v)
+          for (int k = 0; k < c.n; ++k)
+            if (c.s[k].lane >= static_cast<int>(planned)) {
+              const auto [at, fresh] = moved.try_emplace(c.s[k].lane, static_cast<int>(keep.size()));
+              if (fresh) keep.push_back(L[c.s[k].lane]);
+              c.s[k].lane = static_cast<int16_t>(at->second);
+            }
+      };
+      carry(cur);
+      for (State& s : ended) carry(s.blocks);
+      for (State& s : ranked) carry(s.blocks);
       L = std::move(keep);
+      B.forget();
       known.clear();
     }
     trial = cur;
@@ -888,10 +1161,15 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
       else std::rotate(b.s + y, b.s + x, b.s + x + 1);
     } else if (move == kTurn) {  // xoay cả bó, hoặc bắt đầu bằng khuôn kia
       Strip& s = b.s[rng.below(b.n)];
-      if (rng.uni() < 0.5) s.turn ^= 1;
+      if (L[s.lane].turns && rng.uni() < 0.5) s.turn ^= 1;
       else s.phase = static_cast<uint8_t>((s.phase + 1 + rng.below(2 * L[s.lane].n - 1)) % (2 * L[s.lane].n));
     } else if (move == kLength) {  // khối dài thêm hoặc ngắn bớt
-      b.len = std::max(20.0f, b.len + static_cast<float>(160 * (rng.uni() - 0.5)));
+      const float to = std::max(20.0f, b.len + static_cast<float>(160 * (rng.uni() - 0.5)));
+      if (B.stretch(i, to - b.len)) {
+        cur[i].len = to;
+        continue;
+      }
+      b.len = to;
     } else if (move == kSlack) {
       b.slack_at = static_cast<int>(rng.below(b.n + 1));
     } else if (move == kDrop) {  // bỏ khối, các khối khác nhận số mảnh của nó
@@ -970,12 +1248,13 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
       b.s[x].lane = static_cast<int16_t>(other);
       b.s[x].many = static_cast<int16_t>(std::min<int>(kMaxLanes / 2, static_cast<int>(room / L[other].wide)));
     }
+    if (move != kOrder && move != kLength && move != kDrop && same(b, cur[i], L) && from == i) continue;
     const double limit = cost - temp * std::log(rng.uni() + 1e-12), c = B.cost(trial, static_cast<int>(from), limit);
     if (c > limit) continue;
     std::swap(cur, trial);
     cost = c;
     if (B.len < best.len) {
-      best.items = B.p;
+      best.items = B.ordered();
       best.len = B.len;
     }
     B.keep();

@@ -101,6 +101,11 @@ các làn phải vừa khít khổ 1.500 mm. Luyện kim hàng khó tự tìm ra
 2. Quy hoạch tuyến tính chọn các bộ làn tốn ít vải nhất mà đủ số mảnh mỗi loại. Mỗi bộ làn khít khổ được sinh ra bằng bài toán cái túi.
 3. Luyện kim đổi thứ tự các khối và các làn, mỗi lần thử dựng lại bản vẽ thật bằng cách thả từng mảnh xuống tới khi chạm.
 
+Bước 3 chia thành nhiều lượt: 8 lượt ngắn, mỗi lượt từ một nghiệm quy hoạch khác; 4 lượt tốt nhất đi tiếp; bản tốt nhất đi tới hết giờ.
+Một lượt dài hay kẹt (chạy lâu gấp bốn chỉ ngắn thêm 0,25%), còn chia lượt thì bản dựng ngắn hơn 0,35 ± 0,08% với cùng thời gian (24 đề x 2 hạt, 8 giây).
+Mỗi phép thử cũng nhanh hơn 1,2 đến 2 lần nhờ bỏ qua các thay đổi không làm bản vẽ khác đi và cho từng bó chạy riêng tới gần chỗ hết mảnh.
+Bảng ở mục dưới đo trước khi có hai thay đổi này.
+
 Luyện kim hàng nhận bản này đi tiếp; mảnh nhỏ hơn 6% mảnh lớn nhất (trừ nẹp dài và mảnh cong) vẫn chèn sau như cũ.
 
 **Cài các làn vào nhau.** Mép làn thường răng cưa, vì đầu to và đầu nhỏ của mảnh nằm so le, nên hai làn đặt sát nhau vẫn hở vải ở giữa.

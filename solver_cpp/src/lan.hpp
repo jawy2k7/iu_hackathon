@@ -25,6 +25,7 @@ struct LaneInput {
 struct LanePiece {
   int shape;
   float x, y;  // tâm khung theo trục ngang, gốc mảnh theo trục đứng
+  float front = 0;  // làn đang cao tới đâu lúc thả mảnh này
 };
 
 struct LaneLayout {
