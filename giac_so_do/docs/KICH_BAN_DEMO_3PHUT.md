@@ -23,20 +23,20 @@
 | **0:55–1:30** Khóa mảnh & nén chặt | Bấm một mảnh, **Khóa mảnh**, rồi **Giác phần còn lại**. Sau đó bấm **Nén chặt (SS-Opt)**, chỉ vào số mm rút ngắn | "Thợ giác vẫn là người quyết định. Tôi khóa mảnh đã ưng, máy giác lại phần còn lại quanh nó. Nén chặt dồn sát các mảnh để rút ngắn sơ đồ. Nếu không ngắn hơn, bản cũ được giữ nguyên." |
 | **1:30–2:00** Điểm nối vải, Y-band, Pareto | Bật **Điểm nối vải**, chỉ vào nhãn `SPLICE #1` và **Lệch Y**. Bấm **So 3 mục tiêu (Pareto)** | "Khi cây vải hết giữa bàn, thợ biết nối ở đâu để ít phí nhất. Y-band báo nguy cơ lệch màu theo khổ vải. Bảng Pareto đặt ba phương án cạnh nhau: ít vải nhất, rẻ nhất, ít bàn cắt nhất." |
 | **2:00–2:30** Báo cáo & file máy cắt | Bấm **Xuất báo cáo SX**, cuộn qua KPI và sơ đồ, chỉ nút **In / Lưu PDF**. Quay lại chỉ các nút **DXF**, **PLT**, **ISO .cut** | "Một cú bấm ra báo cáo A4 cho quản đốc: mét vải, định mức, chi phí, sơ đồ vector và mã lưu vết SHA-256. File cho máy cắt có DXF, PLT và ISO." |
-| **2:30–3:00** Số liệu & cam kết | Màn hình kết: 3 con số lớn | "Trên PPJ-Bench v1, 333 trên 333 ca đạt kiểm định. Mười hai đơn hàng doanh nghiệp đều có phương án hợp lệ ở cả bốn chế độ canh sợi, và so với phiên bản trước tiết kiệm thêm 245,5 mét vải. Chạy offline hoàn toàn, không dùng thư viện GPL. Cảm ơn ban giám khảo." |
+| **2:30–3:00** Số liệu & cam kết | Màn hình kết: 3 con số lớn | "Trên PPJ-Bench v1, 333 trên 333 ca đạt kiểm định. Mười hai đơn hàng doanh nghiệp đều có phương án hợp lệ ở cả bốn chế độ canh sợi, và với vải một chiều, phiên bản này bớt được gần 123 mét vải so với phiên bản trước. Chạy offline hoàn toàn, không dùng thư viện GPL. Cảm ơn ban giám khảo." |
 
 ### Màn hình kết (một slide, 3 dòng)
 
 - **333/333** ca PPJ-Bench v1 đạt kiểm định
-- **−245,5 m vải, −15,29 triệu VNĐ** trên 12 PO, so với phiên bản Wave 2.1
+- **−122,8 m vải, −7,14 triệu VNĐ** trên 12 PO vải 1 chiều, so với phiên bản Wave 2.1
 - **100% offline, 0 GPL/AGPL**
 
 ### Câu hỏi dễ gặp
 
 | Câu hỏi | Trả lời ngắn |
 |---|---|
-| "Tiết kiệm 245,5 m là so với xưởng thật?" | Không. Đó là so với phiên bản Wave 2.1 của chính hệ thống, trên 12 PO của PPJ-Bench v1. So với xưởng thì dùng nút **Đối chứng với xưởng** và số thật của xưởng. |
-| "Có vượt kỷ lục thế giới không?" | Chưa vượt SOTA quy đổi khe 1 mm, nhưng áp sát trên bộ thực tế: `mao/chuan_esicup` thấp hơn `0,06 đ%` (`85,04%`), `trousers/nghieng_2` thấp hơn `0,46 đ%` (`89,25%`); `swim/nghieng_2` còn cách `2,17 đ%` (`73,78%`, tăng `+1,28 đ%` so với Wave 2.1). SOTA là số quy đổi vì các bài báo không dùng khe 1 mm. |
+| "Tiết kiệm 122,8 m là so với xưởng thật?" | Không. Đó là so với phiên bản Wave 2.1 của chính hệ thống, trên 12 PO của PPJ-Bench v1 ở chế độ 1 chiều: giảm 0,28% chi phí, 11/12 PO rẻ hơn. Ba chế độ còn lại chênh trong khoảng sai số đo. So với xưởng thì dùng nút **Đối chứng với xưởng** và số thật của xưởng. |
+| "Có vượt kỷ lục thế giới không?" | Chưa. So với Sparrow quy đổi sang khe 1 mm: `mao/chuan_esicup` thấp hơn `0,40 đ%` (`85,04%`), `trousers/nghieng_2` thấp hơn `1,88 đ%` (`89,25%`), `swim/nghieng_2` thấp hơn `3,61 đ%` (`73,78%`), xa nhất là `shirts` thấp hơn `4,03 đ%`. Sparrow chạy 20 phút mỗi lần (trung bình 100 lần, arXiv 2509.13329, Bảng 2), còn `nest` chạy khoảng 4 giây. Phải quy đổi vì bài báo không dùng khe 1 mm. |
 | "Sao tin sơ đồ hợp lệ?" | `src/verifier.py` tách khỏi bộ giải, kiểm bằng hình học vector, có thể chạy tại chỗ trên file kết quả. |
 
 ---
