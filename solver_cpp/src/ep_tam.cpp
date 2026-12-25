@@ -82,6 +82,7 @@ void window_worker(const Instance& inst, const SearchParams& P, uint64_t seed, D
         }
         if (!taken) break;
       }
+      if (id.empty()) continue;
       for (int i : id) {
         Item it = M.items[i];
         snap.push_back(it);

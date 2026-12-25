@@ -240,6 +240,31 @@ class LoiCpp(unittest.TestCase):
         kq = giai(d, 2, 2, extra=["--lan", "4", "--lan-bo", "2"], nest=self.nest)
         self.assertLess(kq["length"], 6010)
 
+    def test_lan_hep(self) -> None:
+        """Lỗi cũ: nẹp hẹp hơn một cột của đường chân trời không thấy mặt trên của khối trước nên rơi xuống đáy tấm, đè lên mảnh khác.
+        Khi đó luyện kim nhận bản dựng theo làn thì thấy nó dài hơn hẳn số bước làn đã báo."""
+        def cong(rong: float, cao: float, lom: float) -> list[list[float]]:
+            return [[0, 0], [rong * .3, -lom * cao], [rong * .7, -lom * cao], [rong, 0],
+                    [rong * .92, cao], [rong * .6, cao * (1 - lom)], [rong * .35, cao * (1 - lom)], [rong * .06, cao]]
+
+        def nep(a: float, b: float) -> list[list[float]]:
+            return [[0, 0], [a, 0], [a, b], [0, b]]
+        hinh = [(2, cong(377, 116, .18)), (2, cong(325, 152, .12)), (1, cong(406, 114, .2)), (1, cong(353, 162, .15)), (2, cong(359, 134, .1)),
+                (2, nep(4.4, 46)), (2, nep(4.7, 47.5)), (2, nep(14.7, 51.5)), (2, nep(219, 11.2)), (4, nep(223, 11.3))]
+        d = {"W": 1500, "huong": "tu_do", "sizes": [{"size": "M", "sets": 20, "pieces": [
+            {"id": f"p{i}", "quantity": q, "vertices": v} for i, (q, v) in enumerate(hinh)]}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            chay = [subprocess.Popen([str(self.nest), "so-do", str(vao), str(Path(tmp) / f"{seed}.json"), "--time", "60", "--threads", "1", "--seed",
+                                      str(seed), "--max-tilt", "8", "--max-dinh", "96", "--lan", "4", "--chi-hang", "4"], stdout=subprocess.DEVNULL,
+                                     stderr=subprocess.PIPE, text=True, encoding="utf-8", env={**os.environ, "SASTAT": "1"}) for seed in (1, 2, 3, 4)]
+            for seed, p in enumerate(chay, 1):
+                loi = p.communicate(timeout=60)[1]
+                with self.subTest(seed):
+                    lan = float(re.search(r"dựng được ([\d.]+)", loi).group(1))
+                    self.assertLess(float(re.search(r"nhận bản theo làn: .* dài ([\d.]+)", loi).group(1)), 1.001 * lan)
+
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""
         for co in ([], ["--hang", "1"], ["--hang", "1", "--hang-lon", "0.1"], ["--win-nen", "3", "--win2", "0.5"]):

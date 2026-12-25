@@ -98,6 +98,7 @@ struct SearchParams {
   int don_samples = 300;       // số vị trí thử cho mỗi mảnh đặt lại
   bool trace = false;          // print strip-shrinking progress to stderr
   int nen = 0;                 // nén khối có xoay nhẹ (nen_xoay.hpp): 0 tắt, 1 chỉ cuối khối, 2 thêm gỡ chồng các lần co thất bại
+  bool nen_lp = false;         // bản vẽ không tuần hoàn: nén và gỡ chồng bằng quy hoạch tuyến tính (nen_lp.hpp) thay cho nen_xoay.hpp
   int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
   int nen_pairs = 12;          // chỉ gỡ chồng khi còn tối đa bấy nhiêu cặp
   double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)

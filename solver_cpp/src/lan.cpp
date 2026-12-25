@@ -826,6 +826,9 @@ class Builder {
             hi = std::max(hi, sky_[c]);
             lo = std::min(lo, sky_[c]);
           }
+          // Mảnh hẹp hơn vài cột: độ cao ở cột đó có thể là của làn bên cạnh, nên xét mọi mặt trên nằm dưới làn.
+          const bool thin = std::min(I.w[u.a], I.w[u.b]) * col_ < 3;
+          if (thin) hi = lo = 0;
           r.top = r.under = hi;
           r.u0 = static_cast<int>(under_.size());
           for (int v = q; v > 0 && marks_[v].high > lo - 60; --v)
@@ -837,6 +840,7 @@ class Builder {
               }
             }
           r.u1 = static_cast<int>(under_.size());
+          if (thin) r.top = r.under;
         }
         g.fit = fit_of(b.s[i].lane, turn, g);
       }

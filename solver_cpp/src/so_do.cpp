@@ -33,6 +33,7 @@
 #include "hang.hpp"
 #include "json.hpp"
 #include "learned.hpp"
+#include "nen_lp.hpp"
 #include "nen_xoay.hpp"
 #include "output.hpp"
 #include "pairs.hpp"
@@ -642,6 +643,9 @@ struct Opts {
   int max_verts = 0;      // xem PrepParams::max_verts
   double max_tilt = 90;   // tu_do: độ lệch canh sợi tối đa so với 0/90/180/270 độ (>= 45: không giới hạn)
   double dich = 0;        // > 0: bước ép dừng ngay khi bản vẽ ngắn tới mức này (mm)
+  int lp = 0;             // tu_do: 1 = nén cả bản vẽ bằng quy hoạch tuyến tính (nen_lp.hpp) xen giữa các lượt ép
+  int win_rounds = 4;     // có lp: chia bước ép từng đoạn thành chừng này lượt, sau mỗi lượt nén một lần
+  bool only_lp = false;   // chỉ nén LP bản của --load-start rồi ghi ra
 };
 
 // So phép thử va chạm bằng NFP với phép thử trực tiếp ở n vị trí ngẫu nhiên, một nửa sát ngưỡng khe.
@@ -692,8 +696,9 @@ int check_nfp(const Instance& inst, int n, uint64_t seed) {
 
 // Ép tiếp bản vẽ theo đúng hình gốc. Các bước trước dùng hình đã phình ra vài phần nghìn diện tích cho nhanh, nên giữa
 // các mảnh còn dư một chút (ý "Stage 3" của nhánh giac-so-do). Trả về rỗng nếu không ép được thêm.
+// lp: chỉ nén một lượt bằng quy hoạch tuyến tính (1 luồng), dừng khi ngắn tới goal.
 std::vector<Item> press_exact(const Instance& inst, std::vector<Item> items, PrepParams pp, SearchParams P, double tilt_cap,
-                              double step_mm, uint64_t seed, int threads, Deadline dl) {
+                              double step_mm, uint64_t seed, int threads, Deadline dl, bool lp = false, double goal = 0) {
   Instance ex = inst;
   pp.simplify_frac = 0.0;
   pp.max_verts = 0;
@@ -708,6 +713,15 @@ std::vector<Item> press_exact(const Instance& inst, std::vector<Item> items, Pre
   Layout base(ex, len0 + 1e-6);
   base.rebuild(items, len0 + 1e-6);
   if (base.n_pairs() > 0) return {};
+  if (lp) {
+    NenLpParams q;
+    q.rotate = true;
+    q.cap_deg = tilt_cap;
+    q.goal = goal;
+    if (!nen_lp(base, q, dl)) return {};
+    turn(ex, inst, base.items);
+    return base.items;
+  }
   NenParams np;
   np.cap_deg = tilt_cap;
   nen_xoay(base, np, after(0.4 * left_s(dl)));
@@ -796,6 +810,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   if (free_nfp && a.scan < 0) P.scan_lines = 3;
   P.swap_trapped = a.swap_trapped > 0;
   if (o.dir != Dir::TuDo || free_nfp) P.nen_cap_deg = 0.0;  // hướng bị khóa: nén chỉ dời, không xoay
+  P.nen_lp = free_nfp && a.lp > 0;
   preprocess(inst, pp);
   for (const PieceType& t : inst.types)
     if (t.fit_angles.empty()) throw std::runtime_error("mảnh " + t.id + " không vừa khổ vải ở hướng cho phép");
@@ -1000,6 +1015,39 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   if (!a.save_start.empty() && !starts.empty()) save_items(o, a.save_start, starts[0].copies, starts[0].len, starts[0].items);
   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
 
+  // Nén LP các bản đứng đầu, mỗi luồng một bản, rồi xếp lại theo chiều dài.
+  const bool lp = free_nfp && a.lp > 0;
+  double lp_secs = 0;  // lượt có xoay gần nhất mất chừng này giây
+  auto press_lp = [&](bool rotate, double most) {
+    const auto t1 = Clock::now();
+    const Deadline end = after(std::min(most, left_s(dl)));
+    const double was = starts[0].len;
+    parallel([&](int k) {
+      if (k >= static_cast<int>(starts.size()) || starts[k].items.empty() || starts[k].len > 1.02 * was) return;
+      Layout L(inst, starts[k].len + 1e-6);
+      L.rebuild(starts[k].items, starts[k].len + 1e-6);
+      NenLpParams q;
+      q.rotate = rotate;
+      q.cap_deg = tilt_cap;
+      q.goal = a.dich;
+      if (L.n_pairs() > 0 || !nen_lp(L, q, end)) return;
+      starts[k].items = L.items;
+      starts[k].len = L.strip;
+    });
+    std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
+    const double secs = std::chrono::duration<double>(Clock::now() - t1).count();
+    if (rotate) lp_secs = secs;
+    log("nén LP %s: %.1f -> %.1f (%.2f%%), %.2f s", rotate ? "có xoay" : "chỉ dời", was, starts[0].len, 100 * (starts[0].len / was - 1), secs);
+  };
+  if (a.only_lp) {
+    press_lp(false, left_s(dl));
+    press_lp(true, left_s(dl));
+    std::vector<Item> x = press_exact(inst, starts[0].items, pp, P, tilt_cap, a.step_mm, a.seed, 1, het, true, a.dich);
+    if (!x.empty()) return {x, starts[0].items};
+    return {starts[0].items};
+  }
+  if (lp) press_lp(false, 0.1 * a.time);
+
   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
   // Ép 20 giây từ cùng xuất phát: +0,18 +- 0,08 điểm; chạy cả lượt 75 giây, 8 luồng: 0,00 +- 0,06 (không thấy lợi).
   const double win = a.win >= 0 ? a.win : (free_nfp ? 0.7 : lock ? 0.5 : 0.0);
@@ -1034,7 +1082,13 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   Qw.sep_strikes = a.win_strikes;
   Qw.nen = a.win_nen;
   if (o.dir == Dir::TuDo && a.win_rot) Qw.free_rotation = true;
-  if (win > 0) press_windows(Qw, win * left_s(dl), 6151ULL);
+  const int rounds = lp ? a.win_rounds : 1;
+  const double win_secs = win * left_s(dl) / rounds;
+  for (int r = 0; r < rounds && win > 0; ++r) {
+    press_windows(Qw, win_secs, 6151ULL + 977ULL * r);
+    if (lp) press_lp(false, 0.1 * a.time);
+  }
+  if (lp) press_lp(true, 0.15 * a.time);
   if (a.win2 > 0) {  // nén cả bản vẽ có xoay nhẹ, rồi ép tiếp từng đoạn có xoay
     const double secs = a.win2 * left_s(dl);
     const Deadline d2 = after(secs);
@@ -1043,7 +1097,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     NenParams np;
     np.rotate = o.dir == Dir::TuDo;
     np.cap_deg = tilt_cap;
-    if (L.n_pairs() == 0 && nen_xoay(L, np, after(0.3 * secs))) {
+    if (!lp && L.n_pairs() == 0 && nen_xoay(L, np, after(0.3 * secs))) {
       Start s;
       s.items = L.items;
       s.len = L.strip;
@@ -1056,6 +1110,10 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     press_windows(Q, left_s(d2), 7877ULL);
   }
   TileShared sh;
+  // Chừa giờ cho lượt nén LP cuối, và nếu đã sát đích thì cho lượt nén theo hình gốc (nhiều đỉnh hơn nên lâu hơn).
+  const auto close = [&] { return lp && a.dich > 0 && starts[0].len <= 1.004 * a.dich; };
+  const double spare = close() ? 4 * lp_secs : 0;
+  const Deadline dl2 = lp ? after(left_s(dl) - std::min(1.3 * lp_secs + spare, 0.15 * a.time)) : dl;
   parallel([&](int k) {
     const Start& s = starts[0];
     SearchParams Q = P;
@@ -1066,15 +1124,28 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     Q.dich = a.dich;
     Layout L(inst, s.len);
     L.rebuild(s.items, s.len);
-    Searcher S(inst, Q, a.seed * 7919ULL + 31ULL * k + 5, dl);
+    Searcher S(inst, Q, a.seed * 7919ULL + 31ULL * k + 5, dl2);
     if (L.n_pairs() > 0 && !S.separate(L)) return;
     S.continue_strip(L, &sh);
     log("luồng %d: %lld phép thử, %lld lần gỡ chồng (%lld được)", k, S.stats().evals, S.stats().seps, S.stats().sep_ok);
   });
 
+  if (!sh.best_items.empty() && (!lp || sh.best_strip < starts[0].len)) {
+    Start s;
+    s.items = sh.best_items;
+    s.len = sh.best_strip;
+    starts.insert(starts.begin(), std::move(s));
+  }
+  if (lp) press_lp(true, close() ? 0.4 * left_s(dl) : left_s(dl));
+
   std::vector<std::vector<Item>> cands;
-  if (!sh.best_items.empty()) cands.push_back(sh.best_items);
   for (const Start& s : starts) cands.push_back(s.items);
+  if (close() && starts[0].len > a.dich) {  // còn thiếu vài mm: nén tiếp theo hình gốc, vừa đích thì mới dùng
+    std::vector<Item> x = press_exact(inst, starts[0].items, pp, P, tilt_cap, a.step_mm, a.seed, 1, het, true, a.dich);
+    const double len = x.empty() ? starts[0].len : extent(inst, x);
+    log("nén LP theo hình gốc: %.2f -> %.2f", starts[0].len, len);
+    if (len <= a.dich) cands.insert(cands.begin(), std::move(x));
+  }
   if (sat > 0 && !cands.empty()) {
     std::vector<Item> x = press_exact(inst, cands[0], pp, P, tilt_cap, a.step_mm, a.seed, threads, het);
     if (!x.empty()) {
@@ -1189,6 +1260,9 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--it-manh") a.few = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--max-dinh") a.max_verts = std::atoi(val());
+    else if (k == "--nen-lp") a.lp = std::atoi(val());
+    else if (k == "--win-vong") a.win_rounds = std::max(1, std::atoi(val()));
+    else if (k == "--chi-nen") a.only_lp = std::atoi(val()) != 0;
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;
     else if (out.empty()) out = k;
@@ -1210,7 +1284,7 @@ int so_do_main(int argc, char** argv) {
 }
 
 bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
-                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi, double dich, int lan) {
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi, double dich, int lan, bool lp) {
   Order o;
   o.dir = Dir::TuDo;
   o.inst.W = thi.W;
@@ -1238,6 +1312,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   if (dai_khoi > 0) a.target = dai_khoi;
   a.dich = dich;
   a.lanes = lan;
+  a.lp = lp;
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;

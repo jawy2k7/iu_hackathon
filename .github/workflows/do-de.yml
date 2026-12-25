@@ -1,5 +1,5 @@
 # Đo lõi mới trên đề gốc cuộc thi bằng 20 máy song song. Chỉ chạy khi sửa file này trên nhánh claude/ca-tam, không dùng secret nào.
-# 40 khúc, mỗi lúc 20 máy: nửa đầu xong trước thì đã có số của 500 đề rải đều.
+# Hạn mới 5 phút mỗi đề nên chạy --giay 290. 40 khúc, mỗi lúc 20 máy: nửa đầu xong trước (khoảng 2 giờ) thì đã có số của 500 đề rải đều.
 name: Do de thi
 
 on:
@@ -11,11 +11,9 @@ permissions:
   contents: read
 
 env:
-  LENH: scripts/do_de.py --tap tat_ca
+  LENH: scripts/do_de.py --tap tat_ca --giay 290
   BIEN: >-
-    {"ct50": {"NEST_CO": "--ca-tam 0.5"},
-    "lan50": {"NEST_CO": "--ca-tam 0.5 --ca-tam-khoi 1200 --ca-tam-lan 3"},
-    "lan80": {"NEST_CO": "--ca-tam 0.8 --khoi-a 0.2 --ca-tam-khoi 1200 --ca-tam-lan 3"}}
+    {"lp80": {"NEST_CO": "--ca-tam 0.8 --khoi-a 0.2 --ca-tam-khoi 1200 --ca-tam-lan 3 --ca-tam-lp 1"}}
 
 jobs:
   do:

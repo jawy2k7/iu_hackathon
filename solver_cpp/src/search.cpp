@@ -1,4 +1,5 @@
 #include "search.hpp"
+#include "nen_lp.hpp"
 #include "nen_xoay.hpp"
 
 #include <algorithm>
@@ -553,14 +554,20 @@ bool Searcher::nen(Layout& T, Deadline dl, double limit) {
   np.cap_deg = P_.nen_cap_deg;
   np.rotate = np.rotate && P_.nen_cap_deg > 0.0;  // hướng khóa cứng: khỏi tính biến xoay
   np.limit = limit;
-  if (limit <= 0) return nen_xoay(T, np, dl, fix);
+  NenLpParams lp;
+  lp.cap_deg = np.cap_deg;
+  lp.rotate = np.rotate;
+  lp.limit = limit;
+  const bool by_lp = P_.nen_lp && !fix && !T.periodic;
+  auto press = [&] { return by_lp ? nen_lp(T, lp, dl) : nen_xoay(T, np, dl, fix); };
+  if (limit <= 0) return press();
   if (T.n_pairs() > P_.nen_pairs) return false;
   ++st_.nen_try;
   static const bool vet = std::getenv("GLS_QP") != nullptr;
   const int np0 = T.n_pairs();
   const double ov0 = T.total_overlap(), len0 = T.strip;
   const auto t0 = std::chrono::steady_clock::now();
-  const bool ok = nen_xoay(T, np, dl, fix);
+  const bool ok = press();
   if (vet) std::fprintf(stderr, "QP %d %.5f %.2f %.2f %d %.4f %.2f\n", np0, ov0, len0, limit, ok, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), T.strip);
   st_.nen_ok += ok;
   return ok;

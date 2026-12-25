@@ -81,6 +81,7 @@ Bước dựng cũng dừng sớm: mảnh lớn đã đủ ngắn để chèn n�
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 | `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |
+| `--ca-tam-lp 1` | Nén cả bản vẽ bằng quy hoạch tuyến tính (mục cuối) | 38 đề, 14 giây, 2 luồng: ngắn hơn 0,23 ± 0,07%. Đang đo số bộ (biến thể `lp80`) |
 | `--ca-tam-lan K` | K trong mỗi 4 luồng dựng bản đầu theo làn (mục dưới) | K = 3 cùng `--ca-tam-khoi 1200` trên 32 trong 62 đề đó: ngắn hơn 1,17 ± 0,19% so với không có cả hai |
 
 Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi các mốc dạng `tên@giây:số bộ nhắm tới:% dài hơn tấm`.
@@ -137,4 +138,37 @@ Ví dụ thuận lợi, đề 617: `main` 110 giây xếp 30 bộ (82,4%), dựn
 ![Đề 617: main và dựng theo làn](../results/fig/ca_tam_lan_617.png)
 
 Đề có quần nằm dọc vải (831, 902, 135) được lợi rất ít hoặc không, vì vậy vẫn để một luồng trong mỗi 4 luồng xếp theo cách cũ.
+Lỗi đã sửa ngày 26/12: nẹp hẹp hơn vài cột của đường chân trời (rộng dưới 35 mm) có lúc không thấy mặt trên của khối trước nên rơi xuống đáy tấm
+và đè lên mảnh khác. Đề 342 bị 8/16 lượt, sửa rồi còn 0/16 và bản sau luyện kim ngắn hơn khoảng 1% (`test_lan_hep`).
+
 Bản dựng `PGO=1` phải chạy tập cả chế độ này (`build.sh` đã có), nếu không g++ sẽ dịch phần dựng làn cho gọn thay vì cho nhanh.
+
+### Nén cả bản vẽ bằng quy hoạch tuyến tính (`src/nen_lp.cpp`, `--ca-tam-lp 1`)
+
+Bản dựng xong vẫn còn khe thừa rải khắp tấm, mỗi chỗ vài phần mười mm. Ép từng đoạn không gom được các khe này vì mỗi lần chỉ dời
+các mảnh trong một đoạn, còn `nen_xoay.cpp` quét lặp thì chưa hội tụ khi các mảnh kê nhau thành chuỗi dài 6 m. Bước này dời (và xoay nhẹ)
+mọi mảnh cùng lúc:
+
+1. Mỗi cặp mảnh gần nhau được ngăn bằng vài đường thẳng, lấy theo hướng gần nhau nhất của từng cặp cạnh. Cạnh nào dùng lại được đường đã có
+   thì dùng lại, nhờ vậy mảnh vẫn trượt được qua góc của mảnh bên cạnh.
+2. "Bản vẽ ngắn nhất mà không mảnh nào vượt đường ngăn" là một bài quy hoạch tuyến tính, giải đúng tối ưu bằng phương pháp điểm trong.
+   Mảnh chỉ chạm mảnh ở gần, nên khi sắp mảnh theo chiều dài thì ma trận có dạng dải: 2 đến 40 mili giây một bài.
+3. Dời mảnh theo lời giải, tính lại đường ngăn rồi giải tiếp, khoảng 10 đến 40 vòng. Bản nào cũng phải qua phép thử va chạm chính xác thì mới nhận.
+
+Trong một bước, mỗi mảnh đi tối đa 2 mm mỗi trục và đỉnh xa nhất xoay đi tối đa 2 mm, nên hai mảnh có thể lại gần nhau tới 4,83 lần bước đi.
+Mọi cặp cạnh trong tầm đó đều phải có đường ngăn. Lúc đầu chỉ xét tới 2 lần bước đi thì có đề mảnh đâm vào nhau và cả lượt nén bị bỏ (đề 702).
+
+Thứ tự trong bước cả tấm: nén mọi bản dựng (chỉ dời), rồi 4 lượt "ép từng đoạn, nén", rồi nén có xoay, ép cả bản vẽ, nén có xoay lần cuối.
+Nếu còn dài hơn tấm dưới 0,4% thì nén thêm một lần theo đúng hình gốc, vì hình dùng khi tìm kiếm phình ra khoảng 0,1% diện tích.
+
+| Phép đo | Kết quả |
+|---|---|
+| Cả luồng dựng và ép, 38 đề không dùng để chỉnh, 14 giây, 2 luồng, cùng tổng thời gian | ngắn hơn 0,229 ± 0,069% (25/38 đề), vừa tấm 5 đề so với 3 |
+| Chỉ bước ép, cùng 24 bản dựng, 8 giây, 4 luồng: chia 1 / 2 / 4 lượt | ngắn hơn 0,115 / 0,129 / 0,153% (± 0,03) so với không nén |
+| Nén thêm theo hình gốc, 10 bản đã nén xong, 1 luồng, 0,3 đến 4,2 giây | ngắn thêm 0,06% (0,004 đến 0,18%) |
+
+Dùng nén này cho pha dựng khối thì kém đi (24 đề, 22 giây, 4 luồng: −0,055 ± 0,024 bộ quy đổi mỗi đề) nên chỉ bật ở bước cả tấm.
+
+Đã thử mà không có lợi: gỡ chồng bằng quy hoạch trong từng đoạn (khoảng 1% số lần gỡ được), ép từng đoạn với mảnh đã nghiêng
+(dài hơn 0,045 ± 0,036%), lắc ngẫu nhiên rồi nén lại (về đúng chỗ cũ). Bỏ hẳn một mảnh nhỏ khỏi bản đã nén chỉ ngắn được 0,01 đến 0,4 mm,
+nên chiều dài do cách xếp mảnh lớn quyết định; tối ưu thêm bước chèn mảnh nhỏ không giúp được gì.
