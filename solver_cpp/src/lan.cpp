@@ -1084,7 +1084,7 @@ LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadlin
   for (long long it = 0;; ++it) {
     if ((it & 31) == 0) {
       double done = std::chrono::duration<double>(Clock::now() - t0).count() / span;
-      if (done >= 1) {
+      if (done >= 1 || dl.expired() || best.len <= in.goal) {
         best.tries = it;
         break;
       }

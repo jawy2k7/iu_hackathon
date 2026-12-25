@@ -71,10 +71,13 @@ Sửa `.github/workflows/do-de.yml` trên nhánh này sẽ khởi động 20 má
 ## Xếp thẳng cả tấm (`--ca-tam`, mặc định tắt)
 
 Bước này để lõi so-do xếp thẳng n+1 bộ lên cả tấm, không lặp khối. Vừa tấm thì dừng ngay và thử tiếp n+2 nếu còn ít nhất 25% giờ.
+Bước dựng cũng dừng sớm: mảnh lớn đã đủ ngắn để chèn nốt mảnh nhỏ (chừa 1,4 lần diện tích mảnh nhỏ chia khổ vải) thì không dựng tiếp.
+Đề 617, 60 giây: 31 bộ xong ở giây 15 thay vì 48, nên còn giờ xếp được 32 bộ.
 
 | Cờ | Ý nghĩa | Trạng thái |
 |---|---|---|
 | `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | F = 0,5 trên 1.000 đề: 19.357 so với 19.318 bộ (+0,039 ± 0,011 bộ/đề), độ phủ +0,21 ± 0,05 điểm, 0 lỗi |
+| `--ca-tam 0.8 --khoi-a 0.2` | Dành 80% giờ cho bước cả tấm, lượt dựng khối đầu rút còn 20% phần giờ của nó. Bản cả tấm của `bo3` dày tương đương ít nhất n + 0,25 bộ ở cả 32 đề, nên phần xếp n bộ chỉ cần đủ để biết n | Đang đo (biến thể `lan80` trong `do-de.yml`) |
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 | `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |

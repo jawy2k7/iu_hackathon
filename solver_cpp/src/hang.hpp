@@ -36,6 +36,7 @@ struct RowOpts {
   double lane_noise = 0.01; // xê dịch năng suất các làn để mỗi luồng ra một nghiệm khác nhau (luồng đầu không xê dịch)
   bool lane_mix = false;    // cho cài các làn vào nhau (bó)
   double lane_slim = 6.0;   // dài hơn chừng này lần rộng là nẹp
+  double goal = 0;          // > 0: cả bản vẽ chỉ cần ngắn tới mức này (mm); mảnh lớn đủ ngắn để chèn nốt mảnh nhỏ thì dừng ngay
 };
 
 // Hình các mảnh và bản xếp ngắn nhất, dùng chung cho các luồng cùng luyện kim một đơn.

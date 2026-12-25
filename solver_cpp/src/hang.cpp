@@ -35,6 +35,7 @@ const double kDown = env("SA_DOWN", 0.5), kCutMin = env("SA_CUTMIN", 0.0008), kH
 const double kHigh = env("SA_HIGH", 6.0), kMax = env("SA_MAX", 0.3);
 
 double left_s(const Deadline& dl) {
+  if (dl.stop && dl.stop->load(std::memory_order_relaxed)) return 0;
   return std::chrono::duration<double>(dl.t - std::chrono::steady_clock::now()).count();
 }
 Deadline after(double s) {
@@ -186,6 +187,7 @@ struct RowShared {
   Table T;
   std::vector<int> pool, rest;  // khuôn của từng mảnh vào luyện kim; loại của từng mảnh để lại
   double total = 0, widest = 0;
+  double goal = 0;              // xem RowOpts::goal, tính riêng cho các mảnh vào luyện kim
   std::atomic<int> next{0}, done{0};
   std::atomic<bool> late{false};  // lấy hình quá lâu (nhiều loại mảnh nhiều đỉnh)
   std::atomic<bool> first{true};  // luồng đầu tiên dựng theo làn
@@ -297,6 +299,11 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
     T.quarter[r] = T.flip[i];
     T.flip[q] = r;
     T.flip[r] = q;
+  }
+  if (ro.goal > 0) {  // chèn mảnh nhỏ làm bản vẽ dài thêm nhiều nhất 1,38 lần diện tích của chúng chia khổ vải (62 đề, 122 lượt)
+    double small = 0;
+    for (int t : S.rest) small += inst.types[t].area;
+    S.goal = ro.goal - 1.4 * small / inst.W;
   }
   T.n = static_cast<int>(T.type.size());
   for (int i = 0; i < T.n; ++i) {
@@ -967,7 +974,7 @@ void Annealer::run(Deadline dl) {
   int n_fill = 0, n_keep = 0, n_adopt = 0;
   double cut = kShrink;  // phần rút ngắn của lượt tới: hỏng thì nhắm gần hơn, được thì nới lại
   int fails = 0;
-  while (left_s(dl) > 0) {
+  while (left_s(dl) > 0 && !(good_len > 0 && sh_.len.load() <= sh_.goal)) {
     // Một lượt luyện kim ở chiều dài L; đạt "vừa khổ" thì dừng sớm và rút ngắn.
     Stack best = cur;
     const double secs = std::max(0.15, kLevel * span), t_end = left_s(dl) - secs;
@@ -1077,8 +1084,11 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
       in.kind.push_back(k);
     }
     for (int i : S.pool) ++in.need[in.kind[i]];
+    in.goal = S.goal;
     const double t1 = left_s(dl);
-    const LaneLayout B = build_lanes(in, seed ^ 0x9e3779b97f4a7c15ULL, S.first.exchange(false) ? 0.0 : ro.lane_noise, after(ro.lane_part * t1), ro.lane_mix);
+    Deadline end = after(ro.lane_part * t1);
+    end.stop = dl.stop;
+    const LaneLayout B = build_lanes(in, seed ^ 0x9e3779b97f4a7c15ULL, S.first.exchange(false) ? 0.0 : ro.lane_noise, end, ro.lane_mix);
     if (!B.items.empty()) A.adopt(B.items);
     if (std::getenv("SASTAT"))
       std::fprintf(stderr, "làn: %zu mảnh, LP %.1f, dựng được %.1f (%lld lần thử, %.2f s)\n", B.items.size(), B.bound, B.len, B.tries, t1 - left_s(dl));

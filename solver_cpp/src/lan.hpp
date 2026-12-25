@@ -16,6 +16,7 @@ struct LaneInput {
   std::vector<int> kind, flip;     // loại của khuôn; khuôn xoay thêm 180 độ
   std::vector<float> w, y0, y1;    // bề rộng kể cả khe; đáy và đỉnh theo trục đứng
   std::vector<int> need;           // số mảnh phải xếp của mỗi loại
+  double goal = 0;                 // > 0: dừng ngay khi dựng được bản ngắn tới mức này (mm)
 
   float height(int a, int b, float dc) const {  // b cao hơn a ít nhất chừng này khi tâm khung lệch ngang dc
     return 0.0625f * static_cast<float>(mid[static_cast<size_t>(a) * n + b][static_cast<int>(dc / static_cast<float>(cell) + 4096.5f) - 4096]);

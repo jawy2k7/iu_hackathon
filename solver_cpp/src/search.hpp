@@ -68,7 +68,8 @@ class Rng {
 
 struct Deadline {
   std::chrono::steady_clock::time_point t;
-  bool expired() const { return std::chrono::steady_clock::now() >= t; }
+  const std::atomic<bool>* stop = nullptr;  // luồng khác đã xong việc: coi như hết giờ
+  bool expired() const { return (stop && stop->load(std::memory_order_relaxed)) || std::chrono::steady_clock::now() >= t; }
 };
 
 struct SearchParams {

@@ -201,7 +201,14 @@ std::vector<Plan> make_plans(const Order& o, double target) {
 Deadline after(double s) {
   return {Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::max(0.0, s)))};
 }
-double left_s(const Deadline& d) { return std::chrono::duration<double>(d.t - Clock::now()).count(); }
+double left_s(const Deadline& d) {
+  return d.stop && d.stop->load(std::memory_order_relaxed) ? 0.0 : std::chrono::duration<double>(d.t - Clock::now()).count();
+}
+Deadline within(const Deadline& d, double s) {  // hạn ngắn hơn nằm trong hạn d
+  Deadline r = after(s);
+  r.stop = d.stop;
+  return r;
+}
 
 std::vector<int> singles(const std::vector<int>& cnt) {
   std::vector<int> pool;
@@ -260,7 +267,7 @@ std::vector<Item> pack_straight(const Instance& inst, const Pairing* pr, const S
   if (pr && !pr->parts.empty()) {
     SearchParams Pg = P;
     Pg.nen = 0;
-    Searcher S(pr->inst, Pg, seed, after(0.75 * left_s(dl)));
+    Searcher S(pr->inst, Pg, seed, within(dl, 0.75 * left_s(dl)));
     Layout LP(pr->inst, inst.L);
     S.minimize_pool(LP, paired(*pr, cnt, variant));
     L.rebuild(expand_pairs(*pr, LP.items), LP.strip);
@@ -282,12 +289,14 @@ struct RowTeam {
 
 // Xếp thẳng số mảnh cnt theo hàng: mảnh lớn xếp hàng bằng luyện kim (hang.hpp), rồi đặt mảnh nhỏ vào chỗ trống và
 // ép ngắn. Rỗng nếu đơn không có mảnh nằm ngang.
-std::vector<Item> pack_rows(const Instance& inst, const Pairing* pr, const SearchParams& P, uint64_t seed, const std::vector<int>& cnt,
+std::vector<Item> pack_rows(const Instance& inst, const Pairing* pr, const SearchParams& P0, uint64_t seed, const std::vector<int>& cnt,
                             Deadline dl, double part, const RowOpts& ro, RowShared* sh, double* len, RowTeam* team = nullptr, const std::vector<int>* with_stacks = nullptr) {
   const Instance& J = with_stacks ? pr->inst : inst;  // chồng mảnh cong cũng vào hàng thì xếp trên đơn có mảnh ghép
-  const RowStack R = stack_rows(J, with_stacks ? *with_stacks : singles(cnt), seed, after(part * left_s(dl)), ro, sh);
+  const RowStack R = stack_rows(J, with_stacks ? *with_stacks : singles(cnt), seed, within(dl, part * left_s(dl)), ro, sh);
   Layout L(J, 2 * inst.L);
   if (R.items.empty()) return {};
+  SearchParams P = P0;
+  P.dich = ro.goal;
   // Bảng độ cao của luyện kim đã chừa khe nên thường không còn gì chồng nhau; có thì gỡ ngay ở chiều dài đó, không được thì giãn dần.
   Searcher S(J, P, seed + 11, dl);
   bool ok = false;
@@ -308,7 +317,7 @@ std::vector<Item> pack_rows(const Instance& inst, const Pairing* pr, const Searc
     SearchParams Pg = P;
     Pg.nen = 0;
     static const double kGroup = std::getenv("GLS_FG") ? std::atof(std::getenv("GLS_FG")) : 0.45;  // THU NGHIEM
-    Searcher G(pr->inst, Pg, seed + 13, after(kGroup * left_s(dl)));
+    Searcher G(pr->inst, Pg, seed + 13, within(dl, kGroup * left_s(dl)));
     Layout LP(pr->inst, L.strip);
     LP.rebuild(L.items, L.strip);
     G.complete_strip(LP, pool, fill, team ? &team->fill : nullptr, team ? &team->grouped : nullptr);
@@ -348,10 +357,10 @@ Start build_start(const Order& o, const Pairing* pr, const SearchParams& P, uint
   }
   const double rest_area = area_of(o, pl.rest);
   const double t_rest = rest_area > 0 ? 0.2 * left_s(dl) : 0.0;
-  const Deadline dl_block = after(left_s(dl) - t_rest);
+  const Deadline dl_block = within(dl, left_s(dl) - t_rest);
   double len = 0;
   std::vector<Item> b;
-  const Deadline dl_b = after(0.5 * left_s(dl_block));
+  const Deadline dl_b = within(dl, 0.5 * left_s(dl_block));
   if (rows > 0) b = pack_rows(inst, pr, P, seed, counts_of(o, pl.block), dl_b, rows, ro, sh, &len, nullptr, with_stacks);
   if (b.empty()) b = pack_straight(inst, pr, P, seed, counts_of(o, pl.block), dl_b, variant, &len);
   Layout Q(inst, inst.L);
@@ -799,6 +808,7 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   std::vector<Plan> row_plans;
   if (est_len > a.hang_len) row_plans = make_plans(o, 0.5 * a.hang_len);
   if (row_plans.size() > 1) row_plans.resize(1);
+  ro.goal = row_plans.empty() ? a.dich : 0;
   // Khóa hướng thì dựng theo hàng với mọi loại đồ (50 đơn theo cơ cấu sản phẩm, 60 giây: mot_chieu +0,3..0,5 điểm so với lặp khối).
   // Xoay tự do thì mọi luồng xếp hàng khi mảnh lớn nằm dài chiếm đa số (quần), không thì một nửa xếp hàng, một nửa lặp khối
   // (+0,13 +- 0,04 điểm so với chỉ lặp khối, 3 lượt đo trên đơn theo cơ cấu sản phẩm).
@@ -918,7 +928,9 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
   const bool few_small = mix.small < 0.04;
   const double build = a.build >= 0 ? a.build : !hang ? 0.5 : few_small ? 0.8 : 0.65;
   const double row_part = a.hang_part >= 0 ? a.hang_part : few_small ? 0.8 : 0.6;
-  const Deadline dl1 = after(build * left_s(dl));
+  std::atomic<bool> enough{false};  // có luồng xếp cả đơn đủ ngắn (a.dich) thì các luồng khác khỏi dựng tiếp
+  Deadline dl1 = after(build * left_s(dl));
+  dl1.stop = &enough;
   std::vector<Start> starts(jobs.size());
   // Các luồng xếp hàng chia thành vài nhóm, mỗi nhóm hợp tác trong một bản và để lại phần mảnh nhỏ khác nhau.
   const int groups = std::max(1, std::min(a.row_groups, threads));
@@ -977,10 +989,11 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
       RowOpts mine = lane_opts;
       mine.lane_mix = a.lane_mix > 1 || (a.lane_mix > 0 && k % 2 == 1);
       starts[k] = build_start(o, a.stack > 0 ? &pr : nullptr, P, seed + 7, whole, dl1, row_part, mine, lane_rows.get());
-      return;
+    } else {
+      const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
+      starts[k] = hang && rows ? by_rows(dl1) : by_blocks(dl1);
     }
-    const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
-    starts[k] = hang && rows ? by_rows(dl1) : by_blocks(dl1);
+    if (!starts[k].items.empty() && starts[k].len <= a.dich) enough = true;
   });
   std::sort(starts.begin(), starts.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
   for (const Start& s : starts) log("khối x%d: dài %.1f, độ phủ %.2f%%", s.copies, s.len, 100 * total / inst.W / s.len);
