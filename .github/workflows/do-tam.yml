@@ -1,0 +1,55 @@
+# So các cách dựng khi lõi so-do xếp thẳng cả tấm, theo chiều dài. Chỉ chạy khi sửa file này trên nhánh claude/ca-tam, không dùng secret nào.
+name: Do ca tam
+
+on:
+  push:
+    branches: [claude/ca-tam]
+    paths: [.github/workflows/do-tam.yml]
+
+permissions:
+  contents: read
+
+env:
+  LENH: scripts/do_thuan.py --tap huan_luyen --moi-buoc 5 --chi-dai --phu-toi-da 0.885 --giay 50
+  BIEN: >-
+    {"goc": "8 --max-dinh 96",
+    "hang1": "8 --max-dinh 96 --hang 1",
+    "hang0": "8 --max-dinh 96 --hang 0",
+    "win0": "8 --max-dinh 96 --win 0",
+    "win2": "8 --max-dinh 96 --win2 0.3",
+    "nen3": "8 --max-dinh 96 --win-nen 3",
+    "sat": "8 --max-dinh 96 --sat 0.15",
+    "nhom2": "8 --max-dinh 96 --hang-nhom 2",
+    "dung5": "8 --max-dinh 96 --build 0.5",
+    "dung8": "8 --max-dinh 96 --build 0.8",
+    "chong": "8 --max-dinh 96 --chong-hang 1",
+    "chen": "8 --max-dinh 96 --chen-nhom 1"}
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Dựng lõi, cài thư viện, tải đề
+        run: |
+          PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
+          uv sync
+          git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
+          mkdir -p "$RUNNER_TEMP/ra"
+      - name: Đo
+        run: .venv/bin/python $LENH --bien "$BIEN" "$RUNNER_TEMP/bt/train" --manh ${{ matrix.manh }}/20 --ra "$RUNNER_TEMP/ra/kq.csv"
+      - name: Ghi bảng số vào phần chú thích của lần chạy
+        if: always()
+        run: |
+          echo "::notice title=tam-${{ matrix.manh }}::$(tr -d '%\r' < "$RUNNER_TEMP/ra/kq.csv" | sed -z 's/\n/%0A/g')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tam-${{ matrix.manh }}
+          path: ${{ runner.temp }}/ra
