@@ -194,6 +194,23 @@ def pick_verified(inp: dict[str, Any], types: list, cands: list,
     return best
 
 
+def tranh_loi_180(inp: dict[str, Any], placements: list[dict[str, Any]], n: int, log=None) -> list[dict[str, Any]]:
+    """Xoay thêm góc cực nhỏ ở các cặp mảnh mà trang chấm thử báo oan (src/web_180.py); không chắc thì giữ bản cũ."""
+    try:
+        from src.web_180 import GAP_KIEM, sua
+        moi, da_sua, con = sua(inp, placements)
+        if log and (da_sua or con):
+            log(f"tránh lỗi 180° của trang chấm: xoay thêm {da_sua} mảnh, còn {con}")
+        if da_sua:
+            rep = verify(inp, {"placements": moi}, gap=GAP_KIEM)
+            if rep["valid"] and rep["n"] == n:
+                return moi
+    except Exception as e:
+        if log:
+            log(f"tránh lỗi 180°: bỏ qua ({type(e).__name__}: {e})")
+    return placements
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Xếp mảnh rập lên tấm vải")
     ap.add_argument("input")
@@ -321,6 +338,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if fh is not None:
             fh.close()
+    placements = tranh_loi_180(inp, placements, rep["n"], log)
     write_output(a.output, placements)
     print(f"n={rep['n']} WA={rep['WA']:.4f} tỉ lệ dùng vải={rep['utilization']:.4f} "
           f"thời gian={time.monotonic() - t_main:.1f}s")

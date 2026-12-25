@@ -10,9 +10,9 @@ permissions:
   contents: read
 
 env:
-  LENH: scripts/do_thuan.py --tap phat_trien --moi-buoc 2
+  LENH: scripts/do_de.py --tap phat_trien
   BIEN: >-
-    {"goc8": "8", "tu_do": ""}
+    {"va180": {}}
 
 jobs:
   do:
@@ -38,7 +38,7 @@ jobs:
           git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
           mkdir -p "$RUNNER_TEMP/ra"
       - name: Đo
-        run: .venv/bin/python $LENH --bien "$BIEN" "$RUNNER_TEMP/bt/train" --manh ${{ matrix.manh }}/20 --ra "$RUNNER_TEMP/ra/kq.csv"
+        run: .venv/bin/python $LENH --bien "$BIEN" "$RUNNER_TEMP/bt/train" --manh ${{ matrix.manh }}/20 --ra "$RUNNER_TEMP/ra/kq.csv" --luu "$RUNNER_TEMP/ra/nghiem"
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
