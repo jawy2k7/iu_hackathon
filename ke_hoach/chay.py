@@ -769,7 +769,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
             print(f"khối {v} hỏng: {e}", file=sys.stderr, flush=True)
             return None
 
-    ml, kieu = None, DD.kieu(cd["huong"], os.environ.get("KH_ML"))
+    ml, kieu = None, os.environ.get("KH_ML") or "1"  # 1: cây đã học, 2: công thức ba số, 0: tắt
     if kieu != "0":
         try:
             ml = DD.Don(don["sizes"], W, cd["huong"]), DD.CongThuc() if kieu == "2" else \

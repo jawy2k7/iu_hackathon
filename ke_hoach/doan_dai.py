@@ -1,6 +1,6 @@
 """Mô hình nhẹ đoán chiều dài sơ đồ theo cách ghép cỡ, để lọc hàng trăm cách ghép trước khi xếp thật.
 
-Mặc định bật ở các kiểu xoay trong `DA_DO`. Biến môi trường KH_ML đổi được: 1 = cây đã học, 2 = công thức ba số, 0 = tắt.
+Mặc định bật. Biến môi trường KH_ML đổi được: 1 = cây đã học, 2 = công thức ba số, 0 = tắt.
 
 Vì sao cần: mô hình đường thẳng của `tron_co.py` (dài = a + tổng b[cỡ] × số bộ) cho mọi cách ghép cùng tổng số lớp một giá
 như nhau khi phải cắt đúng số lượng, nên nó không biết nên trộn cỡ nào với cỡ nào. Ở đây:
@@ -22,12 +22,6 @@ Vec = tuple[int, ...]
 LON = 0.12   # mảnh lớn: diện tích từ 12% mảnh lớn nhất, giống lõi xếp
 O_DAY = 5.0  # bước lưới khổ vải khi đoán cách chồng hàng (mm)
 FILE = Path(__file__).with_name("doan_dai.json")
-DA_DO = ("mot_chieu", "moi_bo")  # kiểu xoay mô hình đã học và đã đo; kiểu khác thì mặc định chạy như cũ
-
-
-def kieu(huong: str, dat: str | None = None) -> str:
-    """Cách đoán chiều dài cho kiểu xoay này; `dat` là giá trị của KH_ML, để trống thì theo mặc định."""
-    return dat or ("1" if huong in DA_DO else "0")
 
 
 def _dt(v: Sequence[Sequence[float]]) -> float:
