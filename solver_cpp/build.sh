@@ -18,7 +18,7 @@ if [ "$NATIVE" = "1" ]; then
     PROXY_FLAGS="$PROXY_FLAGS -Wa,-muse-unaligned-vector-move" ;;
   esac
 fi
-SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/ep_tam.cpp src/chia.cpp src/win_qos.cpp src/main.cpp"
+SRCS="src/geom.cpp src/nfp.cpp src/hang.cpp src/lan.cpp src/shape.cpp src/layout.cpp src/search.cpp src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp src/output.cpp src/so_do.cpp src/ep_tam.cpp src/chia.cpp src/win_qos.cpp src/main.cpp"
 T="$OUT_BIN.tam"  # file .o và bản đang nối; xong mới đổi tên thành $OUT_BIN nên không bao giờ để lại bản dở
 rm -rf "$T"
 mkdir -p "$T"
@@ -71,7 +71,7 @@ echo "built $OUT_BIN"
 if [ "$1" = "--ml" ]; then  # training-data harness for ml/gen_data.py
   mkdir -p bin
   $CXX_BIN $PROXY_FLAGS -Isrc -c src/proxy.cpp -o bin/proxy_ml.o
-  $CXX_BIN $BASE_FLAGS -Isrc -o bin/harness ml/harness.cpp src/geom.cpp src/nfp.cpp src/hang.cpp src/shape.cpp src/layout.cpp src/search.cpp \
+  $CXX_BIN $BASE_FLAGS -Isrc -o bin/harness ml/harness.cpp src/geom.cpp src/nfp.cpp src/hang.cpp src/lan.cpp src/shape.cpp src/layout.cpp src/search.cpp \
     src/nen_xoay.cpp src/features.cpp src/learned.cpp src/pairs.cpp src/tiling.cpp bin/proxy_ml.o
   rm -f bin/proxy_ml.o
   echo "built $(pwd)/bin/harness"

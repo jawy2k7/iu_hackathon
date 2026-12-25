@@ -11,6 +11,8 @@
 #include <mutex>
 #include <thread>
 
+#include "lan.hpp"
+
 namespace {
 
 constexpr double kStep = 2.0;   // bước lưới ngang của bảng độ cao (mm); chỉ dùng để dựng, va chạm vẫn thử bằng vector
@@ -35,6 +37,9 @@ const double kHigh = env("SA_HIGH", 6.0), kMax = env("SA_MAX", 0.3);
 double left_s(const Deadline& dl) {
   return std::chrono::duration<double>(dl.t - std::chrono::steady_clock::now()).count();
 }
+Deadline after(double s) {
+  return {std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(s))};
+}
 
 // -ln(u) với u ngẫu nhiên trong (0, 1), tra bảng.
 double minus_log(Rng& rng) {
@@ -57,7 +62,7 @@ struct Table {
   std::vector<float> w, y0, y1;        // bề rộng kể cả khe, đáy và đỉnh khung
   std::vector<int16_t> flat;           // độ cao tính bằng 1/16 mm, các cặp nối tiếp nhau
   std::vector<const int16_t*> mid;     // ô giữa của cặp (a, b)
-  std::vector<float> most;             // độ cao lớn nhất của cặp (a, b)
+  std::vector<int> half;               // khuôn là ảnh xoay 180 độ của khuôn này (-1: không có)
 
   // Độ cao của b khi thả lên a, pair = a * n + b. dc: tâm khung b trừ tâm khung a; |dc| phải nhỏ hơn tổng hai nửa bề rộng.
   float height(size_t pair, float dc) const {
@@ -66,10 +71,30 @@ struct Table {
   double centre(int i) const { return 0.5 * (box[i].x0 + box[i].x1); }
   int reach(int a, int b) const { return static_cast<int>(0.5 * (w[a] + w[b]) / kStep) + 1; }
 
+  // Xoay cả hai mảnh 180 độ thì "b nằm trên a" thành "a' nằm trên b'" với cùng độ dời, nên cặp (b', a') dùng chung bảng với (a, b):
+  // bảng nhỏ một nửa, đỡ tràn bộ nhớ đệm khi có mảnh hai chiều.
+  size_t twin(int a, int b) const {
+    return half[a] >= 0 && half[b] >= 0 ? static_cast<size_t>(half[b]) * n + half[a] : static_cast<size_t>(a) * n + b;
+  }
+  void find_halves(const Instance& inst) {
+    half.assign(n, -1);
+    for (int a = 0; a < n; ++a)
+      for (int b = a; b < n && half[a] < 0; ++b) {
+        const Poly &p = inst.types[type[a]].axis[axis[a]].pts, &q = inst.types[type[b]].axis[axis[b]].pts;
+        if (half[b] >= 0 || p.size() != q.size()) continue;
+        for (size_t s = 0; s < q.size() && half[a] < 0; ++s) {
+          size_t k = 0;
+          while (k < p.size() && std::fabs(p[k].x + q[(k + s) % q.size()].x) < 1e-9 && std::fabs(p[k].y + q[(k + s) % q.size()].y) < 1e-9) ++k;
+          if (k == p.size()) half[a] = b, half[b] = a;
+        }
+      }
+  }
+
   // Bảng của mọi cặp (a, b) với a cho trước.
   void build(const Instance& inst, int a) {
     std::vector<float> u;
     for (int b = 0; b < n; ++b) {
+      if (twin(a, b) < static_cast<size_t>(a) * n + b) continue;
       const int R = reach(a, b);
       u.assign(2 * R + 1, kNone);
       const double shift = centre(b) - centre(a), pad = kGap + kPad * kStep;
@@ -92,7 +117,6 @@ struct Table {
         }
       }
       int16_t* to = const_cast<int16_t*>(mid[static_cast<size_t>(a) * n + b]) - R;
-      most[static_cast<size_t>(a) * n + b] = *std::max_element(u.begin(), u.end()) + 0.0625f;
       for (size_t c = 0; c < u.size(); ++c) to[c] = static_cast<int16_t>(std::ceil(std::clamp(u[c] * 16.0f, -32000.0f, 32000.0f)));
     }
   }
@@ -137,7 +161,16 @@ void exchange(Row& a, Row& b) {  // đổi chỗ nội dung hai hàng, chỉ đ�
   std::swap(a.s, b.s);
   std::swap(a.top, b.top);
   std::swap(a.bot, b.bot);
-  std::swap_ranges(a.p, a.p + n, b.p);
+  // Đổi theo khối 32 byte: nhanh hơn đổi từng số của từng mảnh.
+  static_assert(sizeof(a.p) % 32 == 0 && std::is_trivially_copyable<Piece>::value);
+  char *x = reinterpret_cast<char*>(a.p), *y = reinterpret_cast<char*>(b.p);
+  for (size_t k = 0, e = static_cast<size_t>(n) * sizeof(Piece); k < e; k += 32) {
+    char u[32], v[32];
+    std::memcpy(u, x + k, 32);
+    std::memcpy(v, y + k, 32);
+    std::memcpy(x + k, v, 32);
+    std::memcpy(y + k, u, 32);
+  }
 }
 
 struct Stack {
@@ -155,6 +188,7 @@ struct RowShared {
   double total = 0, widest = 0;
   std::atomic<int> next{0}, done{0};
   std::atomic<bool> late{false};  // lấy hình quá lâu (nhiều loại mảnh nhiều đỉnh)
+  std::atomic<bool> first{true};  // luồng đầu tiên dựng theo làn
   std::mutex m;
   std::atomic<double> len{1e300};
   Stack best;
@@ -193,7 +227,15 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
     if (!inst.types[t].circle) longest = std::max(longest, side(t));
   }
   // Dải dài và mảnh (cạp, viền) khó chèn vào chỗ trống nên cũng phải xếp cùng mảnh lớn dù diện tích nhỏ.
-  auto slim = [&](int t) { return !inst.types[t].circle && side(t) >= ro.slim * longest; };
+  auto slim = [&](int t) {
+    const PieceType& p = inst.types[t];
+    if (p.circle) return false;
+    if (side(t) >= ro.slim * longest) return true;
+    if (!ro.lanes) return false;
+    const Box& b = p.axis[static_cast<int>(std::lround(p.fit_angles[0] * 2.0 / kPi)) & 3].box;
+    const double w = b.x1 - b.x0, h = b.y1 - b.y0;
+    return std::max(w, h) >= ro.lane_slim * std::min(w, h) || p.area < 0.45 * w * h;  // nẹp dài, đáp cong
+  };
   for (int t : types)
     if (!slim(t)) area.push_back(inst.types[t].area);
   std::sort(area.begin(), area.end(), std::greater<>());
@@ -246,7 +288,8 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
     T.flip[T.flip[i]] = i;
     const Box& b = p.axis[T.axis[i]].box;
     const double w = b.x1 - b.x0, h = b.y1 - b.y0;
-    if (p.rots != 0 || !may(p, (T.axis[i] + 1) & 3) || w > kQuarterMost * h || (p.area > kQuarterArea * amax && w > kQuarterLong * h)) continue;
+    if (p.rots != 0 || !may(p, (T.axis[i] + 1) & 3)) continue;
+    if (!ro.lanes && (w > kQuarterMost * h || (p.area > kQuarterArea * amax && w > kQuarterLong * h))) continue;
     const int q = more(i, 1), r = more(i, 3);
     T.quarter[i] = q;
     T.quarter[q] = i;
@@ -266,13 +309,17 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
   }
   std::vector<size_t> at;
   size_t cells = 0;
+  T.find_halves(inst);
   for (int a = 0; a < T.n; ++a)
     for (int b = 0; b < T.n; ++b) {
+      if (const size_t other = T.twin(a, b); other < at.size()) {
+        at.push_back(at[other]);
+        continue;
+      }
       at.push_back(cells + T.reach(a, b));
       cells += 2 * T.reach(a, b) + 1;
     }
   T.flat.resize(cells);
-  T.most.resize(at.size());
   for (size_t k : at) T.mid.push_back(T.flat.data() + k);
 }
 
@@ -289,6 +336,7 @@ class Annealer {
   double good_len = 0;
 
   void run(Deadline dl);
+  void adopt(const std::vector<LanePiece>& pieces);
 
  private:
   const bool up_;      // hàng chạy theo khổ vải: bề dài hàng cố định, chiều dài bản vẽ là chiều cao của chồng hàng
@@ -455,9 +503,14 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
     }
     const float was = row.top;
     const double most = r > a && r > b ? room : 3 * room;  // tổng độ đội lên của hàng quá mức này thì bỏ dở
+    const bool still = old && !moved;  // hàng đứng yên: chỉ xét các mảnh nằm trong khoảng ô bị ảnh hưởng
+    const int lo_cell = !still ? 0 : near[0] ? __builtin_ctzll(near[0]) : 64 + __builtin_ctzll(near[1]);
+    const int hi_cell = !still ? 127 : near[1] ? 127 - __builtin_clzll(near[1]) : 63 - __builtin_clzll(near[0]);
     std::memset(from_.data(), 0, sizeof(int) * static_cast<size_t>(r));  // mảnh đầu tiên của mỗi hàng dưới còn có thể giao với mảnh đang xét
     for (int k = 0; k < row.n; ++k) {
       Piece& p = row.p[k];
+      if (p.c1 < lo_cell) continue;
+      if (p.c0 > hi_cell) break;
       bool kept = old && k < old->n;
       if (kept && moved) {
         const Piece& q = old->p[k];
@@ -482,8 +535,7 @@ bool Annealer::drop(Stack& S, int a, int b, const Row* oa, const Row* ob, double
         for (; j < below.n; ++j) {
           const Piece& s = below.p[j];
           if (s.x - s.h >= x1) break;
-          const size_t pair = static_cast<size_t>(s.t) * T_.n + p.t;
-          if (s.y + T_.most[pair] > y) y = std::max(y, s.y + T_.height(pair, p.x - s.x));
+          y = std::max(y, s.y + T_.height(static_cast<size_t>(s.t) * T_.n + p.t, p.x - s.x));
         }
       }
       if (kept && y == p.y) continue;
@@ -861,6 +913,45 @@ void Annealer::offer(const Stack& cur) {
   }
 }
 
+// Nhận bản dựng theo làn làm bản xuất phát chung: mảnh nào tựa lên mảnh nào thì ở hàng cao hơn, mỗi hàng gồm các mảnh không che nhau.
+void Annealer::adopt(const std::vector<LanePiece>& pieces) {
+  std::vector<std::vector<int>> rows;
+  std::vector<int> level(pieces.size(), 0);
+  for (size_t k = 0; k < pieces.size(); ++k) {
+    for (size_t j = 0; j < k; ++j)
+      if (level[j] >= level[k] && std::fabs(pieces[k].x - pieces[j].x) < 0.5f * (T_.w[pieces[k].shape] + T_.w[pieces[j].shape]) - 1e-3f) level[k] = level[j] + 1;
+    if (level[k] >= static_cast<int>(rows.size())) rows.resize(static_cast<size_t>(level[k]) + 1);
+    rows[level[k]].push_back(static_cast<int>(k));
+  }
+  set_length(size_);
+  Stack S;
+  for (std::vector<int>& ids : rows) {
+    std::sort(ids.begin(), ids.end(), [&](int a, int b) { return pieces[a].x < pieces[b].x; });
+    for (size_t from = 0; from < ids.size(); from += kMaxRow - 1) {
+      S.rows.emplace_back();
+      Row& r = S.rows.back();
+      double end = 0;
+      for (size_t k = from; k < std::min(ids.size(), from + kMaxRow - 1); ++k) {
+        const LanePiece& o = pieces[ids[k]];
+        Piece& p = r.p[r.n++];
+        const double w = T_.w[o.shape], left = std::max(end, o.x - 0.5 * w);
+        p.t = o.shape;
+        p.g = static_cast<float>(left - end);
+        r.w += w;
+        r.s += p.g;
+        end = left + w;
+      }
+      lay_x(r);
+    }
+  }
+  drop(S, -1, -1, nullptr, nullptr);
+  float top = 0;
+  for (const Row& r : S.rows) top = std::max(top, r.top);
+  if (std::getenv("SASTAT")) std::fprintf(stderr, "nhận bản theo làn: %zu mảnh, %zu hàng, dài %.1f\n", pieces.size(), S.rows.size(), top);
+  resize(S, top + 0.01);
+  offer(S);
+}
+
 void Annealer::run(Deadline dl) {
   Stack cur;
   if (sh_.len.load() < 1e300) {  // đi tiếp từ bản tốt nhất của lần luyện trước
@@ -966,6 +1057,32 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   }
   out.table_s = t0 - left_s(dl);
   Annealer A(inst, ro, seed, S);
+  if (ro.lanes && ro.upright) {
+    LaneInput in;
+    in.n = S.T.n;
+    in.mid = S.T.mid.data();
+    in.cell = kStep;
+    in.width = inst.W - 2 * kMargin + kGap;
+    in.flip = S.T.flip;
+    in.w = S.T.w;
+    in.y0 = S.T.y0;
+    in.y1 = S.T.y1;
+    std::vector<int> id(inst.types.size(), -1);
+    for (int i = 0; i < S.T.n; ++i) {
+      int& k = id[S.T.type[i]];
+      if (k < 0) {
+        k = static_cast<int>(in.need.size());
+        in.need.push_back(0);
+      }
+      in.kind.push_back(k);
+    }
+    for (int i : S.pool) ++in.need[in.kind[i]];
+    const double t1 = left_s(dl);
+    const LaneLayout B = build_lanes(in, seed ^ 0x9e3779b97f4a7c15ULL, S.first.exchange(false) ? 0.0 : ro.lane_noise, after(ro.lane_part * t1));
+    if (!B.items.empty()) A.adopt(B.items);
+    if (std::getenv("SASTAT"))
+      std::fprintf(stderr, "làn: %zu mảnh, LP %.1f, dựng được %.1f (%lld lần thử, %.2f s)\n", B.items.size(), B.bound, B.len, B.tries, t1 - left_s(dl));
+  }
   A.run(dl);
   out.evals = A.evals;
   if (A.good.rows.empty()) return out;

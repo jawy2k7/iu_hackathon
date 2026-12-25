@@ -77,6 +77,8 @@ Bước này để lõi so-do xếp thẳng n+1 bộ lên cả tấm, không l�
 | `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | F = 0,5 trên 1.000 đề: 19.357 so với 19.318 bộ (+0,039 ± 0,011 bộ/đề), độ phủ +0,21 ± 0,05 điểm, 0 lỗi |
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
+| `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |
+| `--ca-tam-lan K` | K trong mỗi 4 luồng dựng bản đầu theo làn (mục dưới) | K = 2 cùng `--ca-tam-khoi 1200` trên 62 đề đó: ngắn hơn 0,76 ± 0,13% so với không có cả hai |
 
 Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi các mốc dạng `tên@giây:số bộ nhắm tới:% dài hơn tấm`.
 `khoi` là bản ghép khối, `tam` là bản cả tấm, `ep` và `xong` là trước và sau pha ép.
@@ -89,3 +91,25 @@ Số đo ở `results/xep_ca_tam/ca_1000_de.csv`. So hai lượt chạy `main` g
 83 đề hơn, 45 đề kém. Vậy số đề kém gần bằng mức nhiễu, còn lợi nằm ở các đề mà n+1 bộ cần phủ dưới 86% (57 hơn, 19 kém).
 
 Đã thử mà không có lợi cho bước cả tấm: luyện kim hàng tự chỉnh nhiệt của `gop-tat-ca` (6 đề, 24 giây, 4 luồng: chiều dài +0,005 ± 0,056%).
+
+### Dựng theo làn (`src/lan.cpp`)
+
+Nhiều bản vẽ tốt có dạng vài làn chạy dọc 6.000 mm. Mỗi làn là một chuỗi mảnh nối nhau, thường xen kẽ xuôi ngược, và tổng bề rộng
+các làn phải vừa khít khổ 1.500 mm. Luyện kim hàng khó tự tìm ra bộ làn khít vì phải đổi nhiều mảnh cùng lúc, nên bước này làm ba việc:
+
+1. Với từng cặp loại mảnh, tính các kiểu làn đáng dùng: rộng bao nhiêu, cứ bao nhiêu mm vải thì hết một cặp mảnh.
+2. Quy hoạch tuyến tính chọn các bộ làn tốn ít vải nhất mà đủ số mảnh mỗi loại. Mỗi bộ làn khít khổ được sinh ra bằng bài toán cái túi.
+3. Luyện kim đổi thứ tự các khối và các làn, mỗi lần thử dựng lại bản vẽ thật bằng cách thả từng mảnh xuống tới khi chạm.
+
+Luyện kim hàng nhận bản này đi tiếp; mảnh nhỏ hơn 6% mảnh lớn nhất (trừ nẹp dài và mảnh cong) vẫn chèn sau như cũ.
+
+Đo trên 62 đề `huan_luyen`, 50 giây, 4 luồng, mọi nghiệm qua `src/verifier.py`, 0 lỗi; số từng đề ở `results/cach_dung_ca_tam/kq_62_de.csv`:
+
+| Bản | Chiều dài so với `--ca-tam` hiện tại | Số đề vừa n+1 bộ |
+|---|---:|---:|
+| `--ca-tam` hiện tại (`goc`) | 0 | 8 |
+| thêm `--ca-tam-khoi 1200` (`khoi1200`) | −0,20 ± 0,08% | 9 |
+| thêm cả `--ca-tam-lan 2` (`lan2`) | −0,76 ± 0,13% | 15 |
+
+Trên 38 đề chưa từng dùng để chỉnh thì lợi so với `goc` cũng là 0,76 ± 0,15%. Số bộ trên cả lời giải 110 giây chưa đo, nên cờ này còn tắt.
+Đề có quần nằm dọc vải (831, 902, 135) được lợi rất ít hoặc không, vì vậy chỉ cho nửa số luồng dựng theo làn.

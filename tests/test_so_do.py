@@ -205,6 +205,19 @@ class LoiCpp(unittest.TestCase):
                 kq = giai(d, 0.4, 1, seed, extra=["--hang", "1"], nest=self.nest)  # tự ném lỗi nếu bản vẽ không hợp lệ
                 self.assertGreater(kq["density"], 0.6)  # lỗi cũ thứ hai: một mảnh bị hất ra xa, bản vẽ dài gấp sáu lần
 
+    def test_dung_theo_lan(self) -> None:
+        """--lan (bản đầu gồm các làn chạy dọc vải): 700 + 1 + 798 mm mới khít khổ 1500 nên phải ghép hai loại cạnh nhau;
+        rập jean có nẹp dài và mảnh nhỏ thì vẫn phải ra bản vẽ hợp lệ."""
+        hai = [{"id": "a", "quantity": 2, "vertices": [[0, 0], [1000, 0], [1000, 700], [0, 700]]},
+               {"id": "b", "quantity": 2, "vertices": [[0, 0], [1000, 0], [1000, 798], [0, 798]]}]
+        kq = giai({"W": 1500, "huong": "tu_do", "sizes": [{"size": "M", "sets": 3, "pieces": hai}]}, 2, 2, extra=["--lan", "4"], nest=self.nest)
+        self.assertLess(kq["length"], 6006)  # 6 mảnh nối nhau và 5 khe
+        d = tao_don(json.loads(JEAN.read_text(encoding="utf-8")), {"M": 4}, "tu_do")
+        for seed in (1, 2):
+            kq = giai(d, 3, 2, seed, extra=["--lan", "2", "--max-tilt", "8"], nest=self.nest)
+            self.assertEqual(kiem_tra(d, kq)["errors"], [])
+            self.assertGreater(kq["density"], 0.65)
+
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""
         for co in ([], ["--hang", "1"], ["--hang", "1", "--hang-lon", "0.1"], ["--win-nen", "3", "--win2", "0.5"]):

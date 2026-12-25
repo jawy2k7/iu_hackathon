@@ -1,10 +1,8 @@
-# So các cách dựng khi lõi so-do xếp thẳng cả tấm, theo chiều dài. Chỉ chạy khi sửa file này trên nhánh claude/ca-tam, không dùng secret nào.
+# So các cách dựng khi lõi so-do xếp thẳng cả tấm, theo chiều dài. Không dùng secret nào.
+# Đang tắt để dành máy cho do-de.yml: muốn chạy thì đổi "on" lại thành push trên nhánh claude/ca-tam với paths là file này.
 name: Do ca tam
 
-on:
-  push:
-    branches: [claude/ca-tam]
-    paths: [.github/workflows/do-tam.yml]
+on: workflow_dispatch
 
 permissions:
   contents: read

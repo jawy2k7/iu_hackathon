@@ -31,6 +31,10 @@ struct RowOpts {
   double slim = 9.0;  // mảnh có cạnh dài từ chừng này lần cạnh dài nhất cũng vào luyện kim, dù diện tích nhỏ
   double max_table = 1e18;  // giây tối đa để lấy hình các mảnh; quá mức này thì bỏ cách xếp theo hàng
   double tall = 2.0;  // mảnh cao hơn chừng này lần rộng cũng để chèn sau
+  bool lanes = false;       // bản đầu dựng theo làn (lan.hpp); nẹp dài, mảnh cong cũng vào hàng và mảnh nào cũng được quay 90 độ
+  double lane_part = 0.5;   // phần thời gian dành cho bước dựng theo làn, còn lại luyện kim đi tiếp từ bản đó
+  double lane_noise = 0.01; // xê dịch năng suất các làn để mỗi luồng ra một nghiệm khác nhau (luồng đầu không xê dịch)
+  double lane_slim = 6.0;   // dài hơn chừng này lần rộng là nẹp
 };
 
 // Hình các mảnh và bản xếp ngắn nhất, dùng chung cho các luồng cùng luyện kim một đơn.

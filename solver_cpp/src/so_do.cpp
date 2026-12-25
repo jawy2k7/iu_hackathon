@@ -616,6 +616,9 @@ struct Opts {
   double hang_part = -1;  // phần thời gian dựng dành cho luyện kim hàng (< 0: tự chọn)
   double hang_small = 0.08;  // tu_do: mảnh nhỏ chiếm hơn chừng này phần diện tích thì chỉ nửa số luồng dựng theo hàng
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
+  int lanes = 0;          // tu_do: số luồng trong mỗi 4 luồng dựng theo làn (lan.hpp) rồi luyện kim tiếp (0: không)
+  double lane_big = 0.06;   // dựng theo làn: mảnh nhỏ hơn chừng này lần mảnh lớn nhất (trừ nẹp) thì chèn sau
+  double lane_part = 0.5;   // xem RowOpts
   int team = 0;           // 1: các luồng cùng nhóm chung sức ở bước chèn mảnh nhỏ
   RowOpts ro;             // xem hang.hpp (ro.flip tự đặt theo chế độ xoay)
   int upright = -1;       // tu_do: 1 dựng đứng mọi mảnh lớn khi xếp hàng, 0 không, < 0 luyện thử cả hai
@@ -839,7 +842,8 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     head = sh[ro.upright];
     log("luyện thử: nằm dọc vải %.1f, dựng đứng %.1f", len[0], len[1]);
   }
-  if (free_nfp && !ro.upright)  // ít khuôn góc hơn thì bảng NFP nhỏ và dựng nhanh
+  const bool lanes = a.lanes > 0 && hang && free_nfp && !warm;
+  if (free_nfp && !ro.upright && !lanes)  // ít khuôn góc hơn thì bảng NFP nhỏ và dựng nhanh
     for (Instance* I : {&inst, &pr.inst})
       for (PieceType& t : I->types)
         if (!t.circle && t.fit_axis[0] && t.fit_axis[2] && t.rot_w[1] + t.rot_w[3] < a.rot_min) t.fit_axis[1] = t.fit_axis[3] = false;
@@ -848,6 +852,11 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     std::mutex mx;
     std::vector<std::thread> pool;
     const auto shared = share_rows();
+    if (lanes) {
+      ro.lanes = ro.upright = true;
+      ro.big = a.lane_big;
+      ro.lane_part = a.lane_part;
+    }
     for (int k = 0; k < threads; ++k)
       pool.emplace_back([&, k] {
         const RowStack R = stack_rows(ri, row_types, a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro, shared.get());
@@ -918,6 +927,11 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     teams.push_back(std::make_shared<RowTeam>());
     if (g % 2) row_opts[g].rest *= 0.4;
   }
+  RowOpts lane_opts = ro;
+  lane_opts.lanes = lane_opts.upright = true;
+  lane_opts.big = a.lane_big;
+  lane_opts.lane_part = a.lane_part;
+  const std::shared_ptr<RowShared> lane_rows = share_rows();
   auto parallel = [&](auto&& fn) {
     std::vector<std::thread> pool;
     for (int k = 0; k < threads; ++k)
@@ -956,6 +970,10 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     auto by_blocks = [&](Deadline d) {
       return build_start(o, k % 4 < a.pairs && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
     };
+    if (lanes && (k * 7 + 3) % 4 < a.lanes) {  // luồng 0, 1, 2, 3 vào lượt 3, 2, 1, 0
+      starts[k] = build_start(o, a.stack > 0 ? &pr : nullptr, P, seed + 7, whole, dl1, row_part, lane_opts, lane_rows.get());
+      return;
+    }
     const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
     starts[k] = hang && rows ? by_rows(dl1) : by_blocks(dl1);
   });
@@ -1115,6 +1133,9 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--win-strikes") a.win_strikes = std::atoi(val());
     else if (k == "--chong") a.stack = std::atoi(val());
     else if (k == "--chong-hang") a.stack_rows = std::atoi(val());
+    else if (k == "--lan") a.lanes = std::atoi(val());
+    else if (k == "--lan-nho") a.lane_big = std::atof(val());
+    else if (k == "--lan-phan") a.lane_part = std::atof(val());
     else if (k == "--don") a.don = std::atof(val());
     else if (k == "--ghep-manh") a.pairs = std::atoi(val());
     else if (k == "--win-pool") a.win_pool = std::atoi(val());
@@ -1170,7 +1191,7 @@ int so_do_main(int argc, char** argv) {
 }
 
 bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t seed, double max_tilt,
-                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi, double dich) {
+                const std::vector<Item>* tu_ban_cu, std::vector<Item>& ra, double& dai, double sat, double dai_khoi, double dich, int lan) {
   Order o;
   o.dir = Dir::TuDo;
   o.inst.W = thi.W;
@@ -1197,6 +1218,7 @@ bool pack_block(const Instance& thi, int k, double giay, int luong, uint64_t see
   a.sat = sat;
   if (dai_khoi > 0) a.target = dai_khoi;
   a.dich = dich;
+  a.lanes = lan;
   std::vector<Item> warm;
   if (tu_ban_cu) {
     warm = *tu_ban_cu;

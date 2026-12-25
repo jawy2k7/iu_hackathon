@@ -1,9 +1,10 @@
-# Đo lõi mới trên đề gốc cuộc thi bằng 20 máy song song. Chỉ chạy khi sửa file này trên nhánh cai-tien-main, không dùng secret nào.
+# Đo lõi mới trên đề gốc cuộc thi bằng 20 máy song song. Chỉ chạy khi sửa file này trên nhánh claude/ca-tam, không dùng secret nào.
+# 40 khúc, mỗi lúc 20 máy: nửa đầu xong trước thì đã có số của 500 đề rải đều.
 name: Do de thi
 
 on:
   push:
-    branches: [cai-tien-main]
+    branches: [claude/ca-tam]
     paths: [.github/workflows/do-de.yml]
 
 permissions:
@@ -12,7 +13,7 @@ permissions:
 env:
   LENH: scripts/do_de.py --tap tat_ca
   BIEN: >-
-    {"moi": {}, "ct50": {"NEST_CO": "--ca-tam 0.5"}}
+    {"ct50": {"NEST_CO": "--ca-tam 0.5"}, "lan2": {"NEST_CO": "--ca-tam 0.5 --ca-tam-khoi 1200 --ca-tam-lan 2"}}
 
 jobs:
   do:
@@ -21,24 +22,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+        manh: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          ref: 47856558c59bb05acc4e49921b90d1e6859a8fc3   # main, bản đang so
-          path: goc
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Dựng lõi, cài thư viện, tải đề
         run: |
           sh solver_cpp/build.sh
           PGO=1 NATIVE=1 OUT=bin/nest_avx2 sh solver_cpp/build.sh
-          (cd goc && sh solver_cpp/build.sh)
           uv sync
           git clone --depth 1 https://github.com/miqua2308/ITHackathon.git "$RUNNER_TEMP/bt"
           mkdir -p "$RUNNER_TEMP/ra"
       - name: Đo
-        run: .venv/bin/python $LENH --bien "$BIEN" "$RUNNER_TEMP/bt/train" --manh ${{ matrix.manh }}/20 --ra "$RUNNER_TEMP/ra/kq.csv" --luu "$RUNNER_TEMP/ra/nghiem"
+        run: .venv/bin/python $LENH --bien "$BIEN" "$RUNNER_TEMP/bt/train" --manh ${{ matrix.manh }}/40 --ra "$RUNNER_TEMP/ra/kq.csv" --luu "$RUNNER_TEMP/ra/nghiem"
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
