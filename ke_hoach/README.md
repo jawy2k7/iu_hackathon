@@ -96,9 +96,16 @@ file). Mô hình đoán chiều dài sơ đồ từ hình rập và số bộ t�
 chính đơn đó. Nhờ vậy lọc được hàng trăm cách ghép cỡ và chỉ xếp thật vài cách tốt nhất. Mã ở `doan_dai.py`, vòng chọn là `Lap._vong_ml`.
 Kế hoạch xuất ra vẫn là sơ đồ đã xếp thật và đã kiểm tra, mô hình không quyết định độ hợp lệ.
 
-Đo trên 200 đơn train để riêng (không dùng để học), 60 giây mỗi đơn, so với bản `96e7f9a`, trước vài chỉnh nhỏ cuối cùng:
-`KH_ML=1` chi phí −0,47% ± 0,11 (100 đơn theo cơ cấu sản phẩm) và −0,34% ± 0,09 (100 đơn kiểu xưởng), số lần cắt 1.055 xuống 980;
-`KH_ML=2` −0,39% ± 0,12 và −0,23% ± 0,08, số lần cắt 979. Số trên 200 đơn val đang chạy, sẽ điền sau.
+Xác nhận trên 200 đơn val theo cơ cấu sản phẩm, chạy một lần, không chỉnh gì theo val. So với bản `96e7f9a`, cùng đơn, cùng máy, 2 luồng mỗi đơn:
+
+| | Chi phí mỗi đơn, 60 giây | Số lần cắt, 60 giây | Chi phí mỗi đơn, 300 giây | Số lần cắt, 300 giây |
+|---|---|---|---|---|
+| Tắt | 0 | 1.067 | 0 | 1.016 |
+| `KH_ML=2` (công thức) | −0,30% ± 0,07 | 1.005 | −0,21% ± 0,09 | 959 |
+| `KH_ML=1` (LightGBM) | −0,54% ± 0,09 | 977 | −0,36% ± 0,07 | 949 |
+
+Cả 600 lượt ở mỗi mức thời gian đều ra kế hoạch. `KH_ML=1` so thẳng với `KH_ML=2`: −0,23% ± 0,07 (60 giây), −0,15% ± 0,06 (300 giây). Không phải đơn nào cũng
+rẻ hơn: ở 60 giây `KH_ML=1` rẻ hơn 129 đơn, đắt hơn 66 đơn (4 đơn đắt hơn quá 1%, nhiều nhất 4,5%). Trong các đơn này chưa có rập của xưởng.
 Dữ liệu học là sơ đồ do chính lõi của đội xếp trên các đơn train; script sinh dữ liệu và học ở nhánh `claude/day-do-phu`, thư mục `thu_ml/`.
 
 ## Giới hạn cần nói thật
