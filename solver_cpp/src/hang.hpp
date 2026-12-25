@@ -34,6 +34,7 @@ struct RowOpts {
   bool lanes = false;       // bản đầu dựng theo làn (lan.hpp); nẹp dài, mảnh cong cũng vào hàng và mảnh nào cũng được quay 90 độ
   double lane_part = 0.5;   // phần thời gian dành cho bước dựng theo làn, còn lại luyện kim đi tiếp từ bản đó
   double lane_noise = 0.01; // xê dịch năng suất các làn để mỗi luồng ra một nghiệm khác nhau (luồng đầu không xê dịch)
+  bool lane_mix = false;    // cho cài các làn vào nhau (bó)
   double lane_slim = 6.0;   // dài hơn chừng này lần rộng là nẹp
 };
 

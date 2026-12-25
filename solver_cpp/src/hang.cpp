@@ -1078,7 +1078,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     }
     for (int i : S.pool) ++in.need[in.kind[i]];
     const double t1 = left_s(dl);
-    const LaneLayout B = build_lanes(in, seed ^ 0x9e3779b97f4a7c15ULL, S.first.exchange(false) ? 0.0 : ro.lane_noise, after(ro.lane_part * t1));
+    const LaneLayout B = build_lanes(in, seed ^ 0x9e3779b97f4a7c15ULL, S.first.exchange(false) ? 0.0 : ro.lane_noise, after(ro.lane_part * t1), ro.lane_mix);
     if (!B.items.empty()) A.adopt(B.items);
     if (std::getenv("SASTAT"))
       std::fprintf(stderr, "làn: %zu mảnh, LP %.1f, dựng được %.1f (%lld lần thử, %.2f s)\n", B.items.size(), B.bound, B.len, B.tries, t1 - left_s(dl));

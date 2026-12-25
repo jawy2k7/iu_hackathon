@@ -617,6 +617,7 @@ struct Opts {
   double hang_small = 0.08;  // tu_do: mảnh nhỏ chiếm hơn chừng này phần diện tích thì chỉ nửa số luồng dựng theo hàng
   int row_groups = 1;     // số nhóm luồng khi dựng theo hàng
   int lanes = 0;          // tu_do: số luồng trong mỗi 4 luồng dựng theo làn (lan.hpp) rồi luyện kim tiếp (0: không)
+  int lane_mix = 1;         // 0: chỉ làn đơn, 1: nửa số luồng làn cho cài các làn vào nhau, 2: mọi luồng làn
   double lane_big = 0.06;   // dựng theo làn: mảnh nhỏ hơn chừng này lần mảnh lớn nhất (trừ nẹp) thì chèn sau
   double lane_part = 0.5;   // xem RowOpts
   int team = 0;           // 1: các luồng cùng nhóm chung sức ở bước chèn mảnh nhỏ
@@ -859,7 +860,9 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
     }
     for (int k = 0; k < threads; ++k)
       pool.emplace_back([&, k] {
-        const RowStack R = stack_rows(ri, row_types, a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), ro, shared.get());
+        RowOpts mine = ro;
+        mine.lane_mix = a.lane_mix > 1 || (a.lane_mix > 0 && k % 2 == 1);
+        const RowStack R = stack_rows(ri, row_types, a.seed * 1000003ULL + 17ULL * k + 7, after(a.probe_rows), mine, shared.get());
         double big = 0;
         for (const Item& it : R.items) {
           if (it.type < static_cast<int>(inst.types.size())) big += inst.types[it.type].area;
@@ -971,7 +974,9 @@ std::vector<std::vector<Item>> search_order(Order& o, const Opts& a, const std::
       return build_start(o, k % 4 < a.pairs && !pr.parts.empty() ? &pr : nullptr, P, seed, jobs[k], d);
     };
     if (lanes && (k * 7 + 3) % 4 < a.lanes) {  // luồng 0, 1, 2, 3 vào lượt 3, 2, 1, 0
-      starts[k] = build_start(o, a.stack > 0 ? &pr : nullptr, P, seed + 7, whole, dl1, row_part, lane_opts, lane_rows.get());
+      RowOpts mine = lane_opts;
+      mine.lane_mix = a.lane_mix > 1 || (a.lane_mix > 0 && k % 2 == 1);
+      starts[k] = build_start(o, a.stack > 0 ? &pr : nullptr, P, seed + 7, whole, dl1, row_part, mine, lane_rows.get());
       return;
     }
     const bool rows = row_threads == 1 || (row_threads == 3 ? k % 2 == 0 : k % 4 != 3);
@@ -1134,6 +1139,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--chong") a.stack = std::atoi(val());
     else if (k == "--chong-hang") a.stack_rows = std::atoi(val());
     else if (k == "--lan") a.lanes = std::atoi(val());
+    else if (k == "--lan-bo") a.lane_mix = std::atoi(val());
     else if (k == "--lan-nho") a.lane_big = std::atof(val());
     else if (k == "--lan-phan") a.lane_part = std::atof(val());
     else if (k == "--don") a.don = std::atof(val());

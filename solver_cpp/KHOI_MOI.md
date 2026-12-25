@@ -78,7 +78,7 @@ Bước này để lõi so-do xếp thẳng n+1 bộ lên cả tấm, không l�
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 | `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |
-| `--ca-tam-lan K` | K trong mỗi 4 luồng dựng bản đầu theo làn (mục dưới) | K = 2 cùng `--ca-tam-khoi 1200` trên 62 đề đó: ngắn hơn 0,76 ± 0,13% so với không có cả hai |
+| `--ca-tam-lan K` | K trong mỗi 4 luồng dựng bản đầu theo làn (mục dưới) | K = 3 cùng `--ca-tam-khoi 1200` trên 32 trong 62 đề đó: ngắn hơn 1,17 ± 0,19% so với không có cả hai |
 
 Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi các mốc dạng `tên@giây:số bộ nhắm tới:% dài hơn tấm`.
 `khoi` là bản ghép khối, `tam` là bản cả tấm, `ep` và `xong` là trước và sau pha ép.
@@ -103,13 +103,26 @@ các làn phải vừa khít khổ 1.500 mm. Luyện kim hàng khó tự tìm ra
 
 Luyện kim hàng nhận bản này đi tiếp; mảnh nhỏ hơn 6% mảnh lớn nhất (trừ nẹp dài và mảnh cong) vẫn chèn sau như cũ.
 
-Đo trên 62 đề `huan_luyen`, 50 giây, 4 luồng, mọi nghiệm qua `src/verifier.py`, 0 lỗi; số từng đề ở `results/cach_dung_ca_tam/kq_62_de.csv`:
+**Cài các làn vào nhau.** Mép làn thường răng cưa, vì đầu to và đầu nhỏ của mảnh nằm so le, nên hai làn đặt sát nhau vẫn hở vải ở giữa.
+Hai làn có chu kỳ chênh nhau dưới 3% thì cho chạy cùng nhịp và lệch pha, để răng của làn này lọt vào khe của làn kia. Các làn cài nhau gọi là một bó:
 
-| Bản | Chiều dài so với `--ca-tam` hiện tại | Số đề vừa n+1 bộ |
-|---|---:|---:|
-| `--ca-tam` hiện tại (`goc`) | 0 | 8 |
-| thêm `--ca-tam-khoi 1200` (`khoi1200`) | −0,20 ± 0,08% | 9 |
-| thêm cả `--ca-tam-lan 2` (`lan2`) | −0,76 ± 0,13% | 15 |
+1. Với mỗi nhóm chu kỳ, `weave` tính cho từng cặp làn khoảng cách ngắn nhất mà vẫn còn một độ lệch pha không chạm nhau.
+2. `best_path` (quy hoạch động theo khổ vải) tìm dãy làn đáng giá nhất theo giá của quy hoạch tuyến tính; dãy đó thành một cột mới.
+3. `join` tính thứ tự thả sao cho mảnh nằm dưới luôn được thả trước, nên bó thật giữ đúng nhịp như lúc tính.
 
-Trên 38 đề chưa từng dùng để chỉnh thì lợi so với `goc` cũng là 0,76 ± 0,15%. Số bộ trên cả lời giải 110 giây chưa đo, nên cờ này còn tắt.
-Đề có quần nằm dọc vải (831, 902, 135) được lợi rất ít hoặc không, vì vậy chỉ cho nửa số luồng dựng theo làn.
+Hai đầu bó lệch pha thì răng cưa. Quy hoạch trừ năng suất của làn lệch pha theo độ lệch (`kEnds`); không trừ thì bản dựng thật dài hơn cả cách không cài.
+Cờ `--lan-bo` của `nest so-do`: 0 là không cài, 1 (mặc định) là nửa số luồng làn có cài, 2 là mọi luồng làn đều cài.
+
+Đo 50 giây, 4 luồng, mọi nghiệm qua `src/verifier.py`, 0 lỗi; số từng đề ở `results/cach_dung_ca_tam/kq_62_de.csv`:
+
+| Bản | 32 đề: chiều dài so với `goc` | 32 đề: số đề vừa n+1 bộ | 62 đề: chiều dài so với `goc` | 62 đề: số đề vừa n+1 bộ |
+|---|---:|---:|---:|---:|
+| `--ca-tam` hiện tại (`goc`) | 0 | 5 | 0 | 8 |
+| thêm `--ca-tam-khoi 1200` (`khoi1200`) | −0,31 ± 0,11% | 6 | −0,20 ± 0,08% | 9 |
+| thêm 2 luồng làn, không cài (`lan2`) | −0,78 ± 0,18% | 8 | −0,76 ± 0,13% | 15 |
+| thêm 2 luồng làn, một luồng cài (`bo2`) | −0,99 ± 0,17% | 8 | chưa đo | |
+| thêm 3 luồng làn, hai luồng cài (`bo3`, tức `--ca-tam-lan 3`) | −1,17 ± 0,19% | 10 | chưa đo | |
+
+8 trong 32 đề chưa từng dùng để chỉnh; riêng 8 đề này `bo3` ngắn hơn 1,45 ± 0,30%. Số bộ trên cả lời giải 110 giây chưa đo, nên cờ này còn tắt.
+Đề có quần nằm dọc vải (831, 902, 135) được lợi rất ít hoặc không, vì vậy vẫn để một luồng trong mỗi 4 luồng xếp theo cách cũ.
+Bản dựng `PGO=1` phải chạy tập cả chế độ này (`build.sh` đã có), nếu không g++ sẽ dịch phần dựng làn cho gọn thay vì cho nhanh.

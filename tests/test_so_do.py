@@ -5,6 +5,7 @@ import copy
 import json
 import math
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -217,6 +218,27 @@ class LoiCpp(unittest.TestCase):
             kq = giai(d, 3, 2, seed, extra=["--lan", "2", "--max-tilt", "8"], nest=self.nest)
             self.assertEqual(kiem_tra(d, kq)["errors"], [])
             self.assertGreater(kq["density"], 0.65)
+
+    def test_cai_lan(self) -> None:
+        """--lan-bo (cài các làn vào nhau): ba mảnh chữ T đặt cạnh nhau rộng 1.659 mm, quay đầu mảnh giữa thì lọt khổ 1.500 mm."""
+        def chu_t(rong: float) -> list[list[float]]:
+            a, b = 90, rong - 90
+            return [[0, 0], [480, 0], [480, a], [1000, a], [1000, b], [480, b], [480, rong], [0, rong]]
+        d = {"W": 1500, "huong": "tu_do", "sizes": [{"size": "M", "sets": 6, "pieces": [
+            {"id": i, "quantity": 1, "vertices": chu_t(r)} for i, r in (("a", 555), ("b", 553), ("c", 551))]}]}
+        dai = {}
+        with tempfile.TemporaryDirectory() as tmp:
+            vao = Path(tmp) / "don.json"
+            vao.write_text(json.dumps(d), encoding="utf-8")
+            for bo in ("0", "2"):  # chỉ chạy bước dựng theo làn rồi đọc chiều dài nó dựng được
+                r = subprocess.run([str(self.nest), "so-do", str(vao), str(Path(tmp) / "ra.json"), "--time", "20", "--threads", "1", "--chi-hang", "1",
+                                    "--lan", "4", "--lan-phan", "1", "--lan-bo", bo], capture_output=True, text=True, encoding="utf-8",
+                                   env={**os.environ, "SASTAT": "1"})
+                dai[bo] = float(re.search(r"dựng được ([\d.]+)", r.stderr).group(1))
+        self.assertGreater(dai["0"], 8000)  # không cài thì khổ 1.500 mm không đủ chỗ cho ba làn
+        self.assertLess(dai["2"], 6010)     # cài được: ba làn, mỗi làn 6 mảnh nối nhau
+        kq = giai(d, 2, 2, extra=["--lan", "4", "--lan-bo", "2"], nest=self.nest)
+        self.assertLess(kq["length"], 6010)
 
     def test_tu_do_dung_goc_khoa(self) -> None:
         """tu_do dựng bằng NFP ở góc khóa rồi mới xoay (--td-nfp 1), có và không dựng theo hàng: bản vẽ vẫn hợp lệ."""

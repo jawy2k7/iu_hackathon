@@ -34,4 +34,5 @@ struct LaneLayout {
   long long tries = 0;
 };
 
-LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadline dl);
+// mixed: ghép thêm các bó gồm nhiều làn cùng chu kỳ lấn vào nhau.
+LaneLayout build_lanes(const LaneInput& in, uint64_t seed, double noise, Deadline dl, bool mixed = false);

@@ -13,7 +13,7 @@ permissions:
 env:
   LENH: scripts/do_de.py --tap tat_ca
   BIEN: >-
-    {"ct50": {"NEST_CO": "--ca-tam 0.5"}, "lan2": {"NEST_CO": "--ca-tam 0.5 --ca-tam-khoi 1200 --ca-tam-lan 2"}}
+    {"ct50": {"NEST_CO": "--ca-tam 0.5"}, "lan3": {"NEST_CO": "--ca-tam 0.5 --ca-tam-khoi 1200 --ca-tam-lan 3"}}
 
 jobs:
   do:

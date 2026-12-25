@@ -35,7 +35,7 @@ noi() {  # $1: cờ thêm, $2: file ra
   $CXX_BIN $BASE_FLAGS $1 -pthread -o "$2" "$T"/*.o
 }
 if [ "$PGO" = "1" ]; then
-  # PGO=1 (chỉ g++, mất khoảng 2 phút): chạy thử vài bài ở cả ba chế độ rồi biên dịch lại theo các đoạn mã chạy nhiều.
+  # PGO=1 (chỉ g++, mất khoảng 2 phút rưỡi): chạy thử vài bài ở cả bốn chế độ rồi biên dịch lại theo các đoạn mã chạy nhiều.
   # Cách làm của nhánh gop-tat-ca (đo cùng NATIVE=1, 8 luồng, 30 s, so-do moi_bo: +0,22 +- 0,07 điểm độ phủ, 48 đơn).
   case "$($CXX_BIN --version)" in *clang*) echo "PGO=1 cần g++" >&2; exit 1 ;; esac
   PROXY_GOC="$PROXY_FLAGS"
@@ -43,9 +43,13 @@ if [ "$PGO" = "1" ]; then
   dich "-fprofile-generate"
   noi "-fprofile-generate -static" "$T/tap" 2>/dev/null || noi "-fprofile-generate" "$T/tap"
   for d in r01 r02 r03; do
-    for h in moi_bo mot_chieu tu_do; do
-      sed "s/\"moi_bo\"/\"$h\"/" "pgo/$d.json" > "$T/de.json"
-      if [ "$h" = "tu_do" ]; then c="--td-nfp 1"; else c=""; fi
+    for h in moi_bo mot_chieu tu_do lan; do
+      case "$h" in
+        tu_do) c="--td-nfp 1" ;;
+        lan) c="--max-tilt 8 --max-dinh 96 --lan 4 --lan-bo 2" ;;  # dựng theo làn, như nest --ca-tam-lan: mã không chạy ở đây bị g++ dịch cho gọn chứ không cho nhanh
+        *) c="" ;;
+      esac
+      sed "s/\"moi_bo\"/\"$(echo $h | sed 's/^lan$/tu_do/')\"/" "pgo/$d.json" > "$T/de.json"
       "$T/tap" so-do "$T/de.json" "$T/ra.json" --time 9 --threads 1 --quiet $c
     done
   done
