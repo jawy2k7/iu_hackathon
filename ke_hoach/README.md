@@ -55,6 +55,9 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 - **Wash:** bù co dọc và ngang riêng, tính độ co từ ô mẫu giặt thử, trộn hai mức wash trong một đơn (mỗi mảnh bù theo mức của nó).
 - **Cuộn vải** (`cuon.py`): nhập chiều dài từng cuộn, công cụ chia cuộn nào trải sơ đồ nào mấy lớp để đầu cuộn thừa ít nhất, và gợi ý
   sơ đồ ngắn cắt vừa đầu cuộn. Mỗi lớp lấy trọn từ một cuộn nên một sản phẩm luôn cùng tông màu.
+- **Kho cuộn thật** (`kho_cuon.py`): nhập chiều dài và khổ của từng cuộn, công cụ chọn cùng lúc sơ đồ, khổ sơ đồ (tối đa 3 khổ), số lớp và cuộn;
+  in phiếu trải theo cuộn, báo cuộn nào trả kho, kho thiếu thì báo thiếu mấy bộ và cần mua thêm bao nhiêu mét. Cắt dở mà thiếu vải thì nhập số
+  đã cắt, tính lại phần còn lại trong vài giây.
 - **Sửa tay** (`sua.py`): kéo mảnh trên trang web, mảnh tự dừng khi còn cách mảnh khác 1 mm; lưu thì máy chủ kiểm lại bằng cùng bộ kiểm.
 - **So với kế hoạch xưởng đang dùng:** nhập số mét và số lần cắt cũ, giá vải, số đơn mỗi tháng thì ra số tiền chênh.
 
@@ -69,13 +72,14 @@ thành sơ đồ, rồi xếp liền lại các sơ đồ được chọn.
 | `xuat.py` | CSV, SVG, DXF, PLT (HPGL, 40 đơn vị = 1 mm) |
 | `gop.py` | Ghép nhiều đơn nhỏ cùng loại vải, cùng cài đặt để cắt chung |
 | `sua.py`, `cuon.py` | Sửa sơ đồ bằng tay, chia cuộn vải |
+| `kho_cuon.py` | Kế hoạch theo kho cuộn thật: chọn sơ đồ, khổ và cuộn cùng lúc (CP-SAT, cái túi, sửa dần) |
 | `goi_windows.py` | Gói bản Windows bấm đúp là chạy |
 | `server.py`, `API.md` | Máy chủ và hợp đồng với giao diện |
 | `static/` | Giao diện, không cần internet |
 | `mau/` | Đơn mẫu đã tính sẵn |
 | `dong_goi.py` | Đóng giao diện và đơn mẫu thành một file HTML chỉ xem |
 
-Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt tests.test_gop`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
+Test: `uv run python -m unittest tests.test_ke_hoach tests.test_dxf_plt tests.test_gop tests.test_kho_cuon`. Đo: `uv run python scripts/do_ke_hoach.py --help`.
 
 ## Kết quả đo
 200 đơn giữ riêng của bộ theo cơ cấu sản phẩm (`benchmarks/don_xuong`, `co_cau.json`, tập holdout), 402.010 cái, mỗi đơn 300 giây, 2 luồng,
@@ -126,6 +130,15 @@ số lần cắt 351 còn 168, vải +0,44%, không ca nào đắt hơn. Lợi �
 
 Chạy lại 1.027 đơn cũ, 60 giây mỗi đơn, để canh không hỏng gì: trên 599 đơn đọc được số ở cả hai bản, chi phí −1,48% ± 0,06 mỗi đơn, tổng
 −2,33%, rẻ hơn ở 483 đơn, đắt hơn ở 26 đơn. Có 1 đơn không ra kế hoạch, ở cả bản cũ lẫn bản này.
+
+Kế hoạch theo kho cuộn (25/12/2026, `benchmarks/kho_cuon/`, 66 đơn = 11 mã × 700/3.500 m × khổ lệch 0/±1/±2 cm, 120 giây, 4 luồng Kaggle, kho cuộn
+**giả lập**). Chi phí gồm vải trải, mẩu bỏ, lần cắt và công đổi cuộn, quy ra vải:
+
+- So với lấy cuộn theo thứ tự danh sách: −3,36% ± 0,17, rẻ hơn ở cả 62 đơn so được. Mẩu bỏ ở đơn 3.500 m từ 167 m còn 17 m. Bốn đơn còn lại, cách theo
+  danh sách thiếu vải (20–361 bộ) dù kho dư 10%, còn bản này cắt đủ cả 66 đơn. Xưởng có nối vải giữa lớp thì mức lợi này nhỏ hơn.
+- So với lập kế hoạch cho khổ hẹp nhất rồi chia cuộn tối ưu (cách này được thêm 15 giây): −0,38% ± 0,15; đơn 700 m −0,71% ± 0,25, đơn 3.500 m
+  −0,03% ± 0,14 nên coi như ngang nhau. Phần lợi chính đến từ việc chia cuộn tối ưu, phần chọn sơ đồ theo cuộn chỉ giúp đơn nhỏ.
+- Thêm giờ cho bước chia cuộn (5 lên 40 giây, 4 đơn 49–50 cuộn) chỉ bớt 0,1–0,3% nên giữ như cũ. Hình: `results/fig/kho_cuon.png`.
 
 Mỗi đơn chạy một lần. Rập tự sinh hoặc lấy từ đề thi, chưa có rập của xưởng. Bộ đơn và script đo do cùng một công cụ AI viết ra.
 Tắt từng phần để đo: `KH_COT=0` (chọn lại theo chiều dài đã đo), `KH_DON=0` (dồn đuôi), `KH_CHIA=0` (`nest chia` góp ý), `KH_CO=""` (để lõi

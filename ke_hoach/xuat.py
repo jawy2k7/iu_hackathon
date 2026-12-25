@@ -31,6 +31,14 @@ def csv_ke_hoach(pa: dict[str, Any], co: list[str]) -> bytes:
     w.writerow(["Tổng cắt", *(sum(s["bo"].get(t, 0) * s["tong_lop"] for s in pa["so_do"]) for t in co), "",
                 sum(s["tong_lop"] for s in pa["so_do"]), f"{pa['so_lan_cat']} lần cắt", "", so(100 * pa["do_phu"], 1),
                 so(pa["tong_vai_m"], 2)])
+    if kc := pa.get("kho_cuon"):  # phiếu trải và tình trạng từng cuộn
+        kho = {x["stt"]: x["kho_mm"] for x in pa["so_do"]}
+        w.writerows([[], ["Lần cắt", "Sơ đồ", "Khổ sơ đồ (cm)", "Cuộn", "Số lớp", "Ghi chú"]])
+        w.writerows([f"Lần {i}", f"Sơ đồ {x['so_do']}", so(kho[x["so_do"]] / 10, 1), _chu(c["cuon"]), c["lop"], "phần còn lại của cuộn đã mở" if c.get("mo_do") else ""]
+                    for i, x in enumerate(kc["phieu"], 1) for c in x["cuon"])
+        viec = {"khong_dung": "không mở", "tra_kho": "cất lại kho", "bo": "mẩu bỏ"}
+        w.writerows([[], ["Cuộn", "Dài (m)", "Khổ (cm)", "Còn lại (m)", "Việc cần làm"]])
+        w.writerows([_chu(c["ten"]), so(c["met"], 1), so(c["kho_mm"] / 10, 1), so(c["con_m"], 2), viec[c["viec"]]] for c in kc["cuon"])
     return ("\ufeff" + f.getvalue()).encode("utf-8")
 
 

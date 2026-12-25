@@ -19,10 +19,12 @@
   const laTam = () => !!(dangChay() || viec?.ket_qua?.ban_tam);
   const hep = () => matchMedia('(max-width: 59.99em)').matches;
   const thuongPA = () => dsPhuongAn().find((x) => x.id === 'rieng');
+  const khoPA = () => dsPhuongAn().find((x) => x.id === 'kho');
   const stt = (s, i) => s.stt ?? i + 1;
   const khoaBo = (s) => JSON.stringify(Object.entries(s.bo).filter((x) => x[1]).sort());
   const tongBoLop = (bo) => Object.values(bo).reduce((a, b) => a + b, 0);
-  const catCo = (p, co) => p.so_do.reduce((a, s) => a + (s.bo[co] || 0) * s.tong_lop, 0);
+  /* số bộ của một cỡ sau khi cắt xong phương án, gồm cả phần đã cắt trước khi tính lại theo kho */
+  const catCo = (p, co) => p.so_do.reduce((a, s) => a + (s.bo[co] || 0) * s.tong_lop, p.da_cat?.[co] || 0);
   function duBo(p) {
     let du = 0, thieu = 0;
     (viec.don?.co || []).forEach((c) => { const d = catCo(p, c.ten) - c.so_luong; if (d > 0) du += d; else thieu -= d; });
@@ -30,12 +32,13 @@
   }
   /* Cách thường ít vải hơn mọi phương án thì "Ít vải nhất" chỉ đúng trong giới hạn số lần cắt */
   function thuongItVaiHon() {
-    const r = thuongPA(), khac = dsPhuongAn().filter((p) => p.id !== 'rieng');
+    const r = thuongPA(), khac = dsPhuongAn().filter((p) => p.id !== 'rieng' && p.id !== 'kho');
     return !!r && khac.length > 0 && khac.every((p) => r.tong_vai_m < p.tong_vai_m - 1e-9);
   }
 
   function nenChon() {
-    const ds = dsPhuongAn();
+    const ds = dsPhuongAn(), kho = khoPA();
+    if (kho) return kho;   // đã nhập kho cuộn thật thì theo đúng kho đó
     const xet = ds.filter((p) => p.id !== 'rieng');
     return (xet.length ? xet : ds).reduce((t, p) => {
       if (!t) return p;
@@ -44,7 +47,7 @@
     }, null);
   }
   const dangXem = () => dsPhuongAn().find((p) => p.id === chonTay) || nenChon();
-  const tenPhuongAn = (p) => p.id === 'rieng' ? 'Cách thường' : `${p.so_lan_cat} lần cắt`;
+  const tenPhuongAn = (p) => p.id === 'rieng' ? 'Cách thường' : p.id === 'kho' ? 'Theo kho cuộn' : `${p.so_lan_cat} lần cắt`;
   const cacCo = () => (viec?.don?.co || []).map((c) => c.ten);
 
   function nhanCua(p) {
@@ -53,6 +56,7 @@
     if (p.nhan?.includes('it_vai')) ra.push(thuongItVaiHon() ? 'Ít vải nhất trong giới hạn' : 'Ít vải nhất');
     if (p.nhan?.includes('it_lan_cat')) ra.push('Ít lần cắt nhất');
     if (p.id === 'rieng') ra.push('Cách thường');
+    if (p.id === 'kho') ra.push(p.da_cat ? 'Phần còn thiếu' : 'Theo kho cuộn');
     if (p.vuot_lan_cat) ra.push('Vượt số lần cắt tối đa');
     return ra;
   }
@@ -191,6 +195,8 @@
 
   function cauSoSanh(p) {
     const r = thuongPA();
+    if (p.id === 'kho') return p.da_cat ? 'Chỉ tính phần chưa cắt. Số liệu từng cuộn ở mục “Theo kho cuộn vải thật”.'
+      : 'Lập theo đúng chiều dài và khổ từng cuộn. So sánh trên cùng kho cuộn ở mục “Theo kho cuộn vải thật”.';
     if (!r) return (viec.don?.co || []).length === 1 ? 'Đơn chỉ có một cỡ nên không cần so với cách cắt riêng từng cỡ.' : '';
     const vuot = r.vuot_lan_cat ? `, vượt số lần cắt tối đa (${viec.don?.cai_dat?.max_lan_cat ?? '?'} lần) nên chỉ để so sánh` : '';
     if (p === r) return `Đây là cách thường: mỗi cỡ một sơ đồ riêng, trải và cắt riêng từng cỡ.${r.vuot_lan_cat ? ` Cách này vượt số lần cắt tối đa (${viec.don?.cai_dat?.max_lan_cat ?? '?'} lần).` : ''}`;
@@ -205,7 +211,7 @@
   function veLoiIch(p) {
     const ul = $('loi-ich'), r = thuongPA();
     ul.textContent = '';
-    ul.hidden = !r || p === r;
+    ul.hidden = !r || p === r || p.id === 'kho';   // kho có nhiều khổ nên so mét với cách thường một khổ là không công bằng
     if (ul.hidden) return;
     const o = (ten, hon, so, phu) => ul.append(el('li', { class: hon > 0 ? 'duoc' : hon < 0 ? 'mat' : '' },
       el('span', { class: 'o-ten-loi', chu: ten }),
@@ -255,8 +261,8 @@
       if (dangFocus === p.id) nut.focus({ preventScroll: true });
     });
     $('khoi-phuong-an').classList.toggle('mot', dsPhuongAn().length < 2);
-    /* Chỉ có một phương án để chọn thì thanh kéo không có tác dụng */
-    $('khoi-quy-doi').hidden = dsPhuongAn().filter((p) => p.id !== 'rieng').length < 2;
+    /* Chỉ có một phương án để chọn, hoặc đang theo kho cuộn, thì thanh kéo không có tác dụng */
+    $('khoi-quy-doi').hidden = !!khoPA() || dsPhuongAn().filter((p) => p.id !== 'rieng').length < 2;
   }
 
   /* Bước chia tròn: 1, 2, 5 × 10^n */
@@ -266,7 +272,7 @@
   }
 
   function veBieuDo() {
-    const ds = dsPhuongAn(), khung = $('khung-bieu-do'), svg = $('bieu-do');
+    const ds = dsPhuongAn().filter((p) => p.id !== 'kho'), khung = $('khung-bieu-do'), svg = $('bieu-do');
     khung.hidden = ds.length < 2;
     svg.textContent = '';
     if (ds.length < 2 || !khung.clientWidth) return;
@@ -328,7 +334,8 @@
     p.so_do.forEach((s, i) => {
       const lop = s.lop_tung_lan || [s.tong_lop];
       than.append(el('tr', { class: s.id === soDoChon ? 'chon' : '' },
-        el('th', { scope: 'row' }, el('button', { type: 'button', class: 'nut-chu', chu: `Sơ đồ ${stt(s, i)}`, onclick: () => { chonSoDo(s.id); $('khoi-so-do').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } })),
+        el('th', { scope: 'row' }, el('button', { type: 'button', class: 'nut-chu', chu: `Sơ đồ ${stt(s, i)}`, onclick: () => { chonSoDo(s.id); $('khoi-so-do').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }),
+          s.kho_mm ? el('small', { class: 'mo-ta', chu: ` khổ ${khoCm(s.kho_mm)}` }) : null),
         el('td', { 'data-ten': 'Mỗi lớp có' }, el('span', { class: 'gia-tri' }, chuBo(s.bo))),
         el('td', { 'data-ten': 'Số lớp', class: 'so' }, el('span', { class: 'gia-tri' },
           el('span', { chu: soVN(s.tong_lop) }),
@@ -346,7 +353,7 @@
       }));
     });
     const tongDat = (viec.don?.co || []).reduce((a, c) => a + c.so_luong, 0);
-    const tongCat = p.so_do.reduce((a, s) => a + tongBoLop(s.bo) * s.tong_lop, 0);
+    const tongCat = cacCo().reduce((a, c) => a + catCo(p, c), 0);
     $('tong-ket').textContent = `Tổng: cắt ${soVN(tongCat)} bộ / đặt ${soVN(tongDat)} bộ · ${p.so_lan_cat} lần cắt · ${met(p.tong_vai_m)} vải · độ phủ ${phanTram(p.do_phu)}`;
     const ds = $('du-tung-co');
     ds.textContent = '';
@@ -373,7 +380,7 @@
     const khoaXem = `${ma}|${p.id}|${khoaChon}`;
     $('than-bang').querySelectorAll('tr').forEach((tr, k) => tr.classList.toggle('chon', k === i));
     $('chon-so-do').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-    $('mo-ta-so-do').textContent = `Sơ đồ ${stt(s, i)}: dài ${soVN(s.dai_mm / 1000, 2)} m, trải ${soVN(s.tong_lop)} lớp.`;
+    $('mo-ta-so-do').textContent = `Sơ đồ ${stt(s, i)}:${s.kho_mm ? ` khổ ${khoCm(s.kho_mm)},` : ''} dài ${soVN(s.dai_mm / 1000, 2)} m, trải ${soVN(s.tong_lop)} lớp.`;
     const goc = url(`/${encodeURIComponent(p.id)}/${stt(s, i)}`);
     $('tai-so-do').hidden = !!window.XEM_THU;
     $('tai-svg').href = goc + '.svg';
@@ -440,8 +447,9 @@
 
   function veKetQua() {
     veKetLuan(); veThe(); veBieuDo(); veChiTiet(); veTietKiem();
-    $('kq-cuon').textContent = $('loi-cuon').textContent = '';
-    $('khoi-cuon').hidden = !!window.XEM_THU;
+    $('loi-cuon').textContent = '';
+    $('khoi-cuon').hidden = !!window.XEM_THU || dangChay();
+    veKho();
   }
 
   function chonPhuongAn(id) {
@@ -454,7 +462,7 @@
     chonTay = null;
     veKetLuan(); veThe(); veBieuDo();
     /* so với phương án đang vẽ ở bảng: thanh kéo đã đổi giá trị trước khi hàm này chạy */
-    if (dangXem()?.id !== paDaVe) { soDoChon = null; khoaChon = null; veChiTiet(); veTietKiem(); $('kq-cuon').textContent = ''; }
+    if (dangXem()?.id !== paDaVe) { soDoChon = null; khoaChon = null; veChiTiet(); veTietKiem(); }
   }
 
   /* ---------- Giá vải ---------- */
@@ -687,7 +695,11 @@
     try {
       const b = await goi(url(`/so-do/${encodeURIComponent(soDoChon)}/luu`), { method: 'POST', body: JSON.stringify({ doi: SoDo.layDoi() }) });
       if (l !== luot) return;
-      if (b.hop_le) { dongSua(); hoi(); $('thong-bao').textContent = 'Đã lưu sơ đồ sửa tay.'; }
+      if (b.hop_le) {
+        dongSua(); $('thong-bao').textContent = 'Đã lưu sơ đồ sửa tay.';
+        await hoi();   // vẽ lại xong mới báo, vì vẽ lại thì xóa ô báo lỗi của mục kho cuộn
+        if (l === luot) $('loi-cuon').textContent = b.bo_kho ? 'Sơ đồ vừa sửa dài ra nên có cuộn không còn đủ vải. Bấm “Tính theo kho cuộn” để chia lại.' : '';
+      }
       else { b.loi.slice(0, 5).forEach((c) => ds.append(el('li', { chu: c }))); nut.disabled = false; }
     } catch (e) { if (l === luot) { ds.append(el('li', { chu: e.message })); nut.disabled = false; } }
   });
@@ -710,32 +722,102 @@
   }
   ['o-cu-vai', 'o-cu-lan', 'o-gia-cat', 'o-don-thang', 'o-gia'].forEach((id) => $(id).addEventListener('input', veTietKiem));
 
-  /* ---------- Chia cuộn ---------- */
-  function docCuon() {
-    return $('o-cuon').value.split(/\r?\n/).filter((h) => h.trim()).map((h, i) => {
-      const m = h.trim().match(/^(.*?)[\s;:\t]*(\d+(?:[.,]\d+)?)\s*m?$/i);
-      if (!m) throw new Error(`Dòng ${i + 1} không có số mét.`);
-      return { ten: m[1].trim() || `Cuộn ${i + 1}`, met: docSo(m[2]) };
-    });
+  /* ---------- Theo kho cuộn ---------- */
+  const khoCm = (mm) => `${soVN(mm / 10, mm % 10 ? 1 : 0)} cm`;
+  const o = (ten, chu, lop) => el('td', { 'data-ten': ten, class: lop, chu });
+  const bang = (dau, hang) => el('table', {}, el('thead', {}, el('tr', {}, dau.map((c) => el('th', { scope: 'col', chu: c })))), el('tbody', {}, hang));
+  const VIEC_CUON = { khong_dung: 'không mở', tra_kho: 'cất lại kho', bo: 'mẩu bỏ' };
+  let donDaDien = null;   // đơn mà ô cuộn đã điền sẵn, để không ghi đè chữ người dùng đang sửa
+
+  function dienKho() {
+    if (donDaDien === ma) return;
+    donDaDien = ma;
+    const c = khoPA();
+    $('o-cuon').value = c ? chuDsCuon(c.kho_cuon.cuon) : '';
+    $('o-giu-2').value = String(c?.kho_cuon.giu_m ?? viec.don?.cai_dat?.giu_m ?? 10).replace('.', ',');
+    $('o-da-cat').textContent = '';
+    cacCo().forEach((t, i) => $('o-da-cat').append(el('div', { 'data-truong': true }, el('label', { for: `o-da-cat-${i}`, chu: `Cỡ ${t}` }),
+      el('input', { id: `o-da-cat-${i}`, inputmode: 'numeric', autocomplete: 'off', value: c?.da_cat?.[t] || '' }))));
+    $('cat-do').open = !!c?.da_cat;
   }
-  $('nut-cuon').addEventListener('click', async () => {
-    const nut = $('nut-cuon'), kq = $('kq-cuon'), p = dangXem(), l = luot;
-    $('loi-cuon').textContent = kq.textContent = '';
-    nut.disabled = true;
-    try {
-      const r = await goi(url(`/${encodeURIComponent(p.id)}/cuon`), { method: 'POST', body: JSON.stringify({ cuon: docCuon() }) });
-      if (l !== luot || dangXem().id !== p.id) return;
-      kq.append(el('p', { class: 'tong', chu: `Mở ${r.mo} cuộn, đầu cuộn thừa tổng cộng ${met(r.dau_cuon_m)}${r.toi_uu ? ' (ít nhất có thể)' : ''}.` }),
-        el('table', {}, el('thead', {}, el('tr', {}, ...['Cuộn', 'Dài', 'Trải', 'Còn lại', 'Đầu cuộn đủ cho'].map((c) => el('th', { scope: 'col', chu: c })))),
-          el('tbody', {}, r.cuon.map((c) => el('tr', {}, el('th', { scope: 'row', chu: c.ten }),
-            el('td', { 'data-ten': 'Dài', chu: met(c.met) }),
-            el('td', { 'data-ten': 'Trải', chu: c.dung ? Object.entries(c.lop).map(([s, n]) => `${n} lớp sơ đồ ${s}`).join(', ') : 'không dùng' }),
-            el('td', { 'data-ten': 'Còn lại', chu: met(c.con_m) }),
-            el('td', { 'data-ten': 'Đầu cuộn đủ cho', chu: c.goi_y ? `một lớp ${c.goi_y}` : '–' }))))),
-        el('p', { class: 'mo-ta', chu: 'Mỗi lớp lấy trọn từ một cuộn, không nối vải, nên các mảnh của một sản phẩm luôn cùng tông màu.' }));
-    } catch (e) { if (l === luot) $('loi-cuon').textContent = e.message; }
-    finally { nut.disabled = false; }
-  });
+
+  function ketLuanKho(p) {
+    const k = p.kho_cuon, thieu = Object.entries(k.thieu);
+    if (thieu.length) return `Kho này không đủ vải: còn thiếu ${thieu.map(([t, n]) => `${soVN(n)} bộ ${t}`).join(', ')}. Cần mua thêm khoảng ${met(k.mua_them_m)}.`;
+    const c = k.moc.chia_sau, bot = c ? c.chi_phi_m - k.chi_phi_m : 0;
+    const dau = `Đủ vải: trải ${met(k.trai_m)}, mẩu bỏ ${met(k.bo_m)}, ${soVN(k.lan_cat)} lần cắt.`;
+    if (c && c.thieu_bo) return `${dau} Lập theo khổ hẹp nhất rồi mới chia cuộn thì kho này không đủ vải.`;
+    return bot > 0.002 * c?.chi_phi_m ? `${dau} Ít hơn ${met(bot)} so với lập theo khổ hẹp nhất rồi mới chia cuộn${giaVai() ? `, khoảng ${tien(bot)}` : ''}.` : dau;
+  }
+
+  function veKho() {
+    if (dangChay()) return;   // mục này chỉ hiện khi đã tính xong
+    dienKho();
+    const vung = $('kq-cuon'), p = khoPA();
+    vung.textContent = '';
+    vung.classList.toggle('kq-kho', !!p);
+    if (!p) return;
+    const k = p.kho_cuon;
+    vung.append(el('p', { class: 'ket-tk', chu: ketLuanKho(p) }));
+    const mocs = [['Theo kho cuộn', k, true], ['Lập theo khổ hẹp nhất, rồi chia cuộn', k.moc.chia_sau], ['Lập theo khổ hẹp nhất, lấy cuộn theo danh sách', k.moc.lan_luot]].filter((x) => x[1]);
+    if (mocs.length > 1) {
+      vung.append(el('h4', { chu: 'So trên cùng kho cuộn' }),
+        bang(['Cách làm', 'Vải trải', 'Mẩu bỏ', 'Lần cắt', 'Cộng quy ra vải'], mocs.map(([ten, t, minh]) => el('tr', { class: minh ? 'cua-minh' : null }, el('th', { scope: 'row', chu: ten }),
+          o('Vải trải', met(t.trai_m)), o('Mẩu bỏ', met(t.bo_m)), o('Lần cắt', soVN(t.lan_cat)),
+          o('Cộng quy ra vải', t.thieu_bo ? `thiếu vải cho ${soVN(t.thieu_bo)} bộ` : met(t.chi_phi_m))))),
+        el('p', { class: 'mo-ta', chu: `Mỗi lần cắt tính bằng ${soVN(viec.don?.cai_dat?.gia_cat_m ?? 8)} m vải, mỗi cuộn cắt dở phải cất lại kho tính 3 m (đơn sau dùng sẽ lại thừa một đầu cuộn), mỗi lần đưa lại một cuộn lên bàn tính 0,2 m. Cả ba cách đều không nối vải giữa lớp; xưởng có nối vải thì mẩu bỏ của cách cuối sẽ ít hơn.` }));
+    }
+    vung.append(...[el('h4', { chu: 'Phiếu trải: lần nào lấy cuộn nào' }),
+      bang(['Lần cắt', 'Sơ đồ', 'Khổ', 'Số lớp', 'Lấy từ cuộn'], k.phieu.map((x, i) => {
+        const s = p.so_do.find((y) => y.stt === x.so_do);
+        return el('tr', {}, el('th', { scope: 'row', class: 'lien', chu: `Lần ${i + 1}` }), o('Sơ đồ', `Sơ đồ ${x.so_do}`, 'lien'), o('Khổ', khoCm(s.kho_mm), 'lien'), o('Số lớp', soVN(x.lop)),
+          el('td', { 'data-ten': 'Lấy từ cuộn' }, el('span', { class: 'gia-tri' }, x.cuon.map((c) => el('span', { class: 'cuon-lop', chu: `${c.cuon}${c.mo_do ? '*' : ''}: ${soVN(c.lop)} lớp` })))));
+      })),
+      k.phieu.some((x) => x.cuon.some((c) => c.mo_do)) ? el('p', { class: 'mo-ta', chu: 'Dấu * là phần còn lại của cuộn đã trải ở lần cắt trước: ghi tên cuộn lên đầu vải và giữ lại, đừng bỏ.' }) : null,
+      el('h4', { chu: 'Sau khi cắt, mỗi cuộn còn lại' }),
+      bang(['Cuộn', 'Dài', 'Khổ', 'Còn lại', 'Việc cần làm'], k.cuon.map((c) => el('tr', {}, el('th', { scope: 'row', chu: c.ten }),
+        o('Dài', met(c.met)), o('Khổ', khoCm(c.kho_mm)), o('Còn lại', met(c.con_m)), o('Việc cần làm', VIEC_CUON[c.viec])))),
+      el('p', { class: 'mo-ta', chu: 'Mỗi lớp lấy trọn từ một cuộn nên các mảnh của một sản phẩm luôn cùng tông màu.' }),
+      dangXem() === p ? null : el('button', { type: 'button', class: 'nut-phu', chu: 'Xem sơ đồ và tải file của kế hoạch này', onclick: () => { chonPhuongAn('kho'); $('khoi-so-do').scrollIntoView({ block: 'start' }); } })].filter(Boolean));
+  }
+
+  async function guiCuon(viecLam) {
+    const l = luot;
+    $('loi-cuon').textContent = '';
+    $('nut-kho').disabled = $('nut-cuon').disabled = true;
+    try { await viecLam(l); }
+    catch (e) { if (l === luot) $('loi-cuon').textContent = e.message; }
+    finally { $('nut-kho').disabled = $('nut-cuon').disabled = false; $('cho-kho').textContent = ''; }
+  }
+
+  $('nut-kho').addEventListener('click', () => guiCuon(async (l) => {
+    const cuon = docDsCuon($('o-cuon').value), giu = docSo($('o-giu-2').value), daCat = {};
+    if (!cuon.length) throw new Error('Nhập ít nhất một cuộn vải.');
+    if (!(giu >= 0 && giu <= 200)) throw new Error('Mức cất lại kho phải từ 0 đến 200 m.');
+    cacCo().forEach((t, i) => {
+      const n = docSo($(`o-da-cat-${i}`).value, true);
+      if (Number.isNaN(n)) throw new Error(`Số đã cắt cỡ ${t} phải là số nguyên.`);
+      if (n) daCat[t] = n;
+    });
+    $('cho-kho').textContent = 'Đang chọn sơ đồ cho từng cuộn, khoảng 10 giây…';
+    const p = await goi(url('/theo-kho'), { method: 'POST', body: JSON.stringify({ cuon, giu_m: giu, da_cat: daCat }) });
+    if (l !== luot) return;
+    viec.ket_qua.phuong_an = [...dsPhuongAn().filter((x) => x.id !== 'kho'), p];
+    chuKy = JSON.stringify(viec.ket_qua.phuong_an) + '|' + viec.trang_thai;
+    chonPhuongAn('kho');
+  }));
+
+  $('nut-cuon').addEventListener('click', () => guiCuon(async (l) => {
+    const p = dangXem(), kq = $('kq-cuon');
+    const r = await goi(url(`/${encodeURIComponent(p.id)}/cuon`), { method: 'POST', body: JSON.stringify({ cuon: docDsCuon($('o-cuon').value) }) });
+    if (l !== luot || dangXem().id !== p.id) return;
+    kq.textContent = '';
+    kq.append(el('p', { class: 'tong', chu: `Mở ${r.mo} cuộn, đầu cuộn thừa tổng cộng ${met(r.dau_cuon_m)}${r.toi_uu ? ' (ít nhất có thể)' : ''}.` }),
+      bang(['Cuộn', 'Dài', 'Trải', 'Còn lại', 'Đầu cuộn đủ cho'], r.cuon.map((c) => el('tr', {}, el('th', { scope: 'row', chu: c.ten }),
+        o('Dài', met(c.met)), o('Trải', c.dung ? Object.entries(c.lop).map(([s, n]) => `${n} lớp sơ đồ ${s}`).join(', ') : 'không dùng'),
+        o('Còn lại', met(c.con_m)), o('Đầu cuộn đủ cho', c.goi_y ? `một lớp ${c.goi_y}` : '–')))),
+      el('p', { class: 'mo-ta', chu: 'Cách này coi mọi cuộn đều đủ khổ của phương án đang xem. Mỗi lớp lấy trọn từ một cuộn, không nối vải.' }));
+  }));
 
   $('nut-in').addEventListener('click', async () => { await vePhieu(); print(); });
   $('sua-don').addEventListener('click', suaDon);

@@ -47,3 +47,25 @@ const MAU_CO = ['#56b4e9', '#e69f00', '#009e73', '#f0e442', '#cc79a7', '#0072b2'
 const CHU_TREN_MAU = ['#111', '#111', '#111', '#111', '#111', '#fff', '#111', '#111', '#111', '#111', '#111', '#fff'];
 
 const TEN_HUONG = { mot_chieu: 'Tất cả một chiều', moi_bo: 'Mỗi bộ một chiều', manh_180: 'Xoay mảnh 180°', tu_do: 'Xoay tự do' };
+
+/* Danh sách cuộn: mỗi dòng "tên; mét; khổ cm", cột cách nhau bằng tab, ; hoặc từ hai dấu cách. Cũng nhận "A1 98,5" và "A1 98,5 150cm" */
+function docDsCuon(chu) {
+  const so = (x) => /^\d/.test(x) ? docSo(x.replace(/\s*(m|cm)$/i, '')) : NaN;
+  const ra = [];
+  chu.split(/\r?\n/).forEach((h, i) => {
+    if (!h.trim() || (!ra.length && !/\d/.test(h))) return;   // dòng trống, hoặc dòng tiêu đề của Excel
+    let cot = h.replace(/^ +/, '').replace(/[\s;]+$/, '').split(/\t|;|\s{2,}/).map((c) => c.trim());
+    if (cot.length === 1) {
+      const m = cot[0].match(/^(.*?)\s*(\d+(?:[.,]\d+)?)\s*m?(?:\s+(\d+(?:[.,]\d+)?)\s*cm)?$/i);
+      if (!m) throw new Error(`Dòng ${i + 1} không có số mét.`);
+      cot = [m[1], m[2], m[3] || ''];
+    }
+    const met = so(cot[1] || ''), kho = cot[2] ? so(cot[2]) : null;
+    if (/^\d{1,3}\.\d{3}$/.test(cot[1])) throw new Error(`Dòng ${i + 1}: “${cot[1]}” là ${cot[1].replace('.', '')} hay ${cot[1].replace('.', ',')} mét? Hãy dùng dấu phẩy cho phần lẻ.`);
+    if (!(met > 0)) throw new Error(`Dòng ${i + 1}: số mét “${cot[1] || ''}” không hợp lệ.`);
+    if (kho !== null && !(kho >= 30 && kho <= 400)) throw new Error(`Dòng ${i + 1}: khổ “${cot[2]}” phải từ 30 đến 400 cm.`);
+    ra.push({ ten: cot[0] || `Cuộn ${ra.length + 1}`, met, ...(kho === null ? {} : { kho_mm: Math.round(kho * 100) / 10 }) });
+  });
+  return ra;
+}
+const chuDsCuon = (ds) => ds.map((c) => [c.ten, String(c.met).replace('.', ','), ...(c.kho_mm ? [String(c.kho_mm / 10).replace('.', ',')] : [])].join('; ')).join('\n');

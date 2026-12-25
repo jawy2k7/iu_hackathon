@@ -89,7 +89,7 @@ def gop_don(ds_don: list[Any], ten: str = "") -> dict[str, Any]:
 def _re_nhat(kq: dict[str, Any], gia_cat_m: float) -> dict[str, Any]:
     """Phương án rẻ nhất (không tính cách thường): vải, số lần cắt, chi phí quy ra mét vải."""
     cp = lambda p: p["tong_vai_m"] + gia_cat_m * p["so_lan_cat"]  # noqa: E731
-    p = min((p for p in kq["phuong_an"] if p["id"] != "rieng"), key=cp)
+    p = min((p for p in kq["phuong_an"] if p["id"] not in ("rieng", "kho")), key=cp)
     return {"vai_m": p["tong_vai_m"], "so_lan_cat": p["so_lan_cat"], "chi_phi": round(cp(p), 3)}
 
 

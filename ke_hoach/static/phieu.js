@@ -67,7 +67,8 @@ const Phieu = (() => {
     goc.append(el('h1', { chu: `Phiếu cắt: ${viec.ten}` }));
     goc.append(el('p', { chu: `Lập đơn ${gio(viec.tao_luc)} · in ${gio(Date.now())}` }));
     const vai = [];
-    if (cd.kho_mm) vai.push(`Khổ vải ${soVN(cd.kho_mm / 10)} cm`);
+    if (p.kho_cuon) vai.push('Khổ vải theo từng cuộn');
+    else if (cd.kho_mm) vai.push(`Khổ vải ${soVN(cd.kho_mm / 10)} cm`);
     if (cd.dai_ban_mm) vai.push(`bàn dài ${soVN(cd.dai_ban_mm / 1000, cd.dai_ban_mm % 1000 ? 1 : 0)} m`);
     vai.push(`thừa hai đầu ${soVN(dau / 10, dau % 10 ? 1 : 0)} cm mỗi lớp`);
     if (cd.huong) vai.push((TEN_HUONG[cd.huong] || cd.huong).toLowerCase());
@@ -93,13 +94,25 @@ const Phieu = (() => {
     goc.append(el('table', {}, el('thead', {}, el('tr', {}, dauBang)), than));
     goc.append(el('p', { chu: `Tổng: ${lan} lần cắt · ${soVN(tongLop)} lớp · ${soVN(tongBo)} bộ · ${met(p.tong_vai_m)} vải` }));
 
-    const cat = (c) => p.so_do.reduce((a, s) => a + (s.bo[c] || 0) * s.tong_lop, 0);
+    const k = p.kho_cuon;
+    if (k) {
+      const kho = (mm) => soVN(mm / 10, mm % 10 ? 1 : 0) + ' cm', lop = (c) => k.cuon.find((x) => x.ten === c);
+      goc.append(el('h2', { chu: 'Phiếu trải: lần nào lấy cuộn nào' }), el('table', {},
+        el('thead', {}, el('tr', {}, ['Lần cắt', 'Sơ đồ', 'Khổ sơ đồ', 'Cuộn', 'Khổ cuộn', 'Số lớp', 'Đã trải'].map((c) => o('th', c)))),
+        el('tbody', {}, k.phieu.flatMap((x, i) => x.cuon.map((c) => el('tr', {}, o('th', `Lần ${i + 1}`), o('td', `Sơ đồ ${x.so_do}`),
+          o('td', kho(p.so_do.find((s) => s.stt === x.so_do).kho_mm)), o('td', c.cuon + (c.mo_do ? '*' : '')), o('td', kho(lop(c.cuon).kho_mm)), o('td', soVN(c.lop)), el('td', { class: 'o-danh-dau' }, el('span'))))))));
+      if (k.phieu.some((x) => x.cuon.some((c) => c.mo_do))) goc.append(el('p', { chu: '* Phần còn lại của cuộn đã trải ở lần cắt trước: ghi tên cuộn lên đầu vải và giữ lại, đừng bỏ.' }));
+      const cat = k.cuon.filter((c) => c.viec === 'tra_kho');
+      if (cat.length) goc.append(el('p', { chu: `Cất lại kho: ${cat.map((c) => `${c.ten} còn ${met(c.con_m)}`).join(' · ')}` }));
+    }
+
+    const cat = (c) => p.so_do.reduce((a, s) => a + (s.bo[c] || 0) * s.tong_lop, 0) + (p.da_cat?.[c] || 0);
     const hang = (ten, f) => el('tr', {}, o('th', ten), ...(don.co || []).map((c) => o('td', f(c))));
     goc.append(el('h2', { chu: 'Tổng từng cỡ' }), el('table', { class: 'bang-tong' },
       el('thead', {}, el('tr', {}, o('th', 'Cỡ'), ...co.map((c) => o('th', c)))),
       el('tbody', {},
         hang('Đặt', (c) => soVN(c.so_luong)),
-        hang('Cắt ra', (c) => soVN(cat(c.ten))),
+        hang(p.da_cat ? 'Đã cắt và sẽ cắt' : 'Cắt ra', (c) => soVN(cat(c.ten))),
         hang('Chênh', (c) => { const d = cat(c.ten) - c.so_luong; return d > 0 ? `dư ${soVN(d)}` : d < 0 ? `thiếu ${soVN(-d)}` : 'đủ'; }))));
 
     goc.append(el('h2', { chu: 'Hình sơ đồ (chữ trên mảnh: cỡ · số bộ)' }));

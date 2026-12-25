@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import math
 import re
 from pathlib import Path
@@ -9,6 +10,7 @@ from typing import Any
 
 from ke_hoach.chay import ghi_json
 from ke_hoach.don import LoiDon, _so
+from ke_hoach.kho_cuon import doi_dai
 from src.so_do import kiem_tra
 
 
@@ -49,7 +51,7 @@ def kiem(don: dict[str, Any], sd: dict[str, Any], manh: list[dict[str, Any]]) ->
     """{"hop_le", "dai_mm", "do_phu", "cham": số thứ tự các mảnh phạm lỗi, "loi": [câu cho người dùng]}."""
     cd = don["cai_dat"]
     dat = [{"size": m["co"], "set_id": m["bo"], "piece_id": m["id"], **({"center": m["tam"]} if "tam" in m else {"vertices": m["dinh"]})} for m in manh]
-    b = kiem_tra({"W": cd["kho_mm"], "huong": cd["huong"],
+    b = kiem_tra({"W": sd["W"], "huong": cd["huong"],  # khổ của chính sơ đồ: đơn theo kho cuộn có sơ đồ rộng hơn khổ của đơn
                   "sizes": [{**s, "sets": sd["bo"][s["size"]]} for s in don["sizes"] if sd["bo"].get(s["size"])]}, {"placements": dat})
     cham, loi = set(), []
     for e in b["errors"]:
@@ -73,7 +75,10 @@ def kiem(don: dict[str, Any], sd: dict[str, Any], manh: list[dict[str, Any]]) ->
 
 
 def luu(thu_muc: Path, don: dict[str, Any], kq: dict[str, Any], sd: dict[str, Any], manh: list[dict[str, Any]], b: dict[str, Any]) -> str:
-    """Ghi bản sửa thành sơ đồ mới, thay vào mọi phương án đang dùng sơ đồ cũ. Trả về mã mới; bản cũ vẫn còn trên đĩa."""
+    """Ghi bản sửa thành sơ đồ mới, thay vào mọi phương án đang dùng sơ đồ cũ. Trả về mã mới; bản cũ vẫn còn trên đĩa.
+
+    Sơ đồ dài ra làm một cuộn không còn đủ vải thì bỏ phương án "kho" và ghi `b["bo_kho"] = True`.
+    """
     so = max(int(f.stem[1:]) for f in (thu_muc / "so-do").glob("s*.json")) + 1
     ma = f"s{so}"
     ghi_json(thu_muc / "so-do" / f"{ma}.json", {**sd, "id": ma, "dai_mm": b["dai_mm"], "manh": manh, "sua_tu": sd["id"]})
@@ -86,5 +91,13 @@ def luu(thu_muc: Path, don: dict[str, Any], kq: dict[str, Any], sd: dict[str, An
                          vai_m=round(s["tong_lop"] * (b["dai_mm"] + cd["dau_ban_mm"]) / 1000, 3))
         p["tong_vai_m"] = round(sum(s["vai_m"] for s in p["so_do"]), 3)
         p["do_phu"] = round(p["do_phu"] * truoc / p["tong_vai_m"], 4)
+        if p["id"] == "kho" and any(s["id"] == ma for s in p["so_do"]) and not doi_dai(p, cd["dau_ban_mm"]):
+            b["bo_kho"] = True
+    if b.get("bo_kho"):
+        kq["phuong_an"] = [p for p in kq["phuong_an"] if p["id"] != "kho"]
+    bang = thu_muc / "bang_so_do.json"
+    if bang.is_file():
+        ds = json.loads(bang.read_text(encoding="utf-8"))
+        ghi_json(bang, [{**x, "id": ma, "dai_mm": b["dai_mm"]} if x["id"] == sd["id"] else x for x in ds])
     ghi_json(thu_muc / "ket_qua.json", kq)
     return ma

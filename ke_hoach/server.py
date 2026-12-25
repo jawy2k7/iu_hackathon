@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-from ke_hoach import cuon, sua
+from ke_hoach import cuon, kho_cuon, sua
 from ke_hoach import don as D
 from ke_hoach.chay import ghi_json
 from ke_hoach.dxf import doc_dxf
@@ -164,7 +164,7 @@ class QuanLy:
                     if j is None:
                         self.co_viec.wait()
                 ma, tm = j["id"], self.thu_muc(j["id"])
-                for f in ("ket_qua.json", "loi.json", "tien_do.json"):
+                for f in ("ket_qua.json", "loi.json", "tien_do.json", "bang_so_do.json"):
                     (tm / f).unlink(missing_ok=True)
                 shutil.rmtree(tm / "so-do", ignore_errors=True)
                 j.update(trang_thai="chay", bat_dau=time.time(), ket_thuc=None, loi=None)
@@ -290,12 +290,74 @@ class QuanLy:
         if not pa:
             raise D.LoiDon("Không có phương án này")
         ngan = []
+        kho = max(s.get("kho_mm", 0) for s in pa["so_do"])  # phương án theo kho cuộn có sơ đồ ở vài khổ khác nhau
         for f in (self.thu_muc(ma) / "so-do").glob("s*.json"):
             d = doc_json(f)
-            if d:
+            if d and (not kho or d["W"] <= kho):
                 ngan.append((", ".join(f"{n} {t}" for t, n in d["bo"].items()), d["dai_mm"]))
         dau = (doc_json(self.thu_muc(ma) / "job.json") or {}).get("don", {}).get("cai_dat", {}).get("dau_ban_mm", 0)
         return cuon.chia(pa["so_do"], cuon.doc_cuon(vao), ngan, dau)
+
+    def theo_kho(self, ma: str, vao: dict[str, Any]) -> dict[str, Any]:
+        """Tính lại kế hoạch theo kho cuộn, chỉ dùng các sơ đồ đã xếp của đơn nên mất vài giây. Kết quả thành phương án "kho" của đơn.
+
+        vao: {"cuon": [...], "da_cat": {cỡ: số bộ đã cắt xong}, "giu_m": mét}. Có `da_cat` thì chỉ tính phần còn thiếu.
+        """
+        if not kho_cuon.co_san():
+            raise D.LoiDon("Máy này chưa cài OR-Tools nên không tính theo kho cuộn được. Vẫn dùng được nút chia cuộn.")
+        tm = self.thu_muc(ma)
+        kq, vao_cu = self.ket_qua(ma), doc_json(tm / "don.json")
+        if ma in self.jobs and self.jobs[ma]["trang_thai"] not in XONG:
+            raise D.LoiDon("Đơn đang tính, đợi xong rồi hãy tính theo kho cuộn")
+        if not kq or not vao_cu:
+            raise D.LoiDon("Đơn này chưa có kết quả. Hãy bấm “Sửa đơn này” rồi tính lại một lần.")
+        them = {"giu_m": vao["giu_m"]} if vao.get("giu_m") is not None else {}
+        don = D.doc_don({**vao_cu, "cuon": vao.get("cuon") or [], "cai_dat": {**(vao_cu.get("cai_dat") or {}), **them}}, kiem_kho=False)
+        if not don["cuon"]:
+            raise D.LoiDon("Chưa nhập cuộn vải nào")
+        cd, ten = don["cai_dat"], [s["size"] for s in don["sizes"]]
+        da = vao.get("da_cat") or {}
+        if not isinstance(da, dict) or set(da) - set(ten):
+            raise D.LoiDon("Số đã cắt có cỡ không thuộc đơn này")
+        da = {t: int(D._so(n, f"Số đã cắt cỡ {t}", True)) for t, n in da.items()}
+        if any(n < 0 for n in da.values()):
+            raise D.LoiDon("Số đã cắt không được âm")
+        Q = [max(0, s["sets"] - da.get(t, 0)) for s, t in zip(don["sizes"], ten)]
+        if not any(Q):
+            raise D.LoiDon("Đơn này đã cắt đủ số lượng rồi")
+        tren = [max(0, D.tran_cat(s["sets"], cd) - da.get(t, 0)) if q else 0 for s, t, q in zip(don["sizes"], ten, Q)]
+        tren = [t + t % 2 if cd["lop_chan"] else t for t in tren]  # đã cắt số lẻ mà phải trải lớp chẵn: cho dư một bộ
+        cd["min_lop"] = min(cd["min_lop"], min(t for t in tren if t))  # phần còn lại ít hơn số lớp tối thiểu thì đành trải ít lớp
+        bang = doc_json(tm / "bang_so_do.json") or [  # đơn mẫu và đơn tính bằng bản cũ: dùng các sơ đồ có trong kết quả
+            {"id": s["id"], "v": [s["bo"].get(t, 0) for t in ten], "kho_mm": cd["kho_mm"], "dai_mm": s["dai_mm"] + 0.05}
+            for p in kq["phuong_an"] if p["id"] != "kho" for s in p["so_do"]]
+        ma_so_do = {kho_cuon.Cot(tuple(b["v"]), b["kho_mm"], b["dai_mm"]): b["id"] for b in bang}
+        ck = kho_cuon.ChonKho(Q, tren, [D.dien_tich_bo(s["pieces"]) for s in don["sizes"]], cd, don["cuon"], cd["giu_m"], self.luong)
+        if not ck.loc(list(ma_so_do)):
+            hep = min(b["kho_mm"] for b in bang)
+            raise D.LoiDon(f"Không cuộn nào trải được sơ đồ của đơn này. Sơ đồ hẹp nhất rộng {hep / 10:g} cm. Hãy tính lại đơn với khổ của các cuộn này.")
+        moc, sau, theo_ma = {}, None, {m: c for c, m in ma_so_do.items()}
+        thuong = [p for p in kq["phuong_an"] if p["id"] not in ("rieng", "kho")]
+        if thuong and not any(da.values()):  # so với phương án rẻ nhất lập theo một khổ, trên cùng các cuộn
+            re = min(thuong, key=lambda p: p["tong_vai_m"] + p["so_lan_cat"] * cd["gia_cat_m"])
+            if all(s["id"] in theo_ma for s in re["so_do"]):
+                moc = {theo_ma[s["id"]]: s["tong_lop"] for s in re["so_do"]}
+        if moc:
+            sau = ck.gan(moc, 2.0)
+        cu = next((p for p in kq["phuong_an"] if p["id"] == "kho"), None)  # bấm lại với cùng kho thì chỉ có thể tốt hơn
+        cu = kho_cuon.doc_lai(ck, cu, theo_ma, ten) if cu else None
+        kh = ck.giai(list(ma_so_do), 8.0, [x for x in (sau, cu) if x])
+        if not kh:
+            raise D.LoiDon("Không chia được theo các giới hạn của đơn. Hãy tính lại đơn với số lần cắt tối đa lớn hơn hoặc số lớp tối thiểu nhỏ hơn.")
+        pa = kho_cuon.phuong_an(ck, kh, ma_so_do, ten, moc, sau)
+        if any(da.values()):
+            pa["da_cat"] = da
+        with self.khoa:
+            if ma in self.jobs and self.jobs[ma]["trang_thai"] in XONG:  # đơn mẫu chỉ để xem: trả kết quả mà không ghi
+                kq = self.ket_qua(ma) or kq
+                kq["phuong_an"] = [p for p in kq["phuong_an"] if p["id"] != "kho"] + [pa]
+                ghi_json(tm / "ket_qua.json", kq)
+        return pa
 
     def danh_sach(self) -> list[dict[str, Any]]:
         with self.khoa:
@@ -305,7 +367,7 @@ class QuanLy:
             kq = self.ket_qua(j["id"]) if j["trang_thai"] != "cho" else None
             tt = None
             if kq:
-                t = min((p for p in kq["phuong_an"] if p["id"] != "rieng"), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"] * j.get("don", {}).get("cai_dat", {}).get("gia_cat_m", 1))
+                t = min((p for p in kq["phuong_an"] if p["id"] not in ("rieng", "kho")), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"] * j.get("don", {}).get("cai_dat", {}).get("gia_cat_m", 1))
                 tt = {k: t[k] for k in ("tong_vai_m", "so_lan_cat", "do_phu")}
             ra.append({**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "tong_bo", "so_co")}, "mau": j["id"] in self.mau, "tom_tat": tt})
         return ra
@@ -446,7 +508,7 @@ class XuLy(BaseHTTPRequestHandler):
             return self._loi(404, "Đơn này chưa có kết quả")
         if duoi == "ket-qua.json":
             return self._tai(json.dumps(kq, ensure_ascii=False, indent=1).encode("utf-8"), "application/json; charset=utf-8", f"{ma}.json")
-        if n := re.fullmatch(r"(k\d+|rieng)(?:\.csv|/(\d{1,3})\.(svg|dxf|plt))", duoi):
+        if n := re.fullmatch(r"(k\d+|rieng|kho)(?:\.csv|/(\d{1,3})\.(svg|dxf|plt))", duoi):
             pa = next((p for p in kq["phuong_an"] if p["id"] == n[1]), None)
             if pa and n[2] is None:
                 return self._tai(csv_ke_hoach(pa, [c["ten"] for c in (q.jobs.get(ma) or q.mau[ma])["don"]["co"]]), "text/csv; charset=utf-8", f"{ma}-{n[1]}.csv")
@@ -519,14 +581,16 @@ class XuLy(BaseHTTPRequestHandler):
                 return self._loi(400, str(e))
             except (ValueError, KeyError, TypeError, RecursionError):
                 return self._loi(400, "Dữ liệu gửi lên không đọc được")
-        if m := re.fullmatch(r"/api/jobs/([\w-]+)/(?:so-do/(s\d+)/(kiem|luu)|(k\d+|rieng)/cuon)", d):
+        if m := re.fullmatch(r"/api/jobs/([\w-]+)/(?:so-do/(s\d+)/(kiem|luu)|(k\d+|rieng|kho)/cuon|theo-kho)", d):
             if not q.co(m[1]):
                 return self._loi(404, "Không có đơn này")
             try:
                 vao = json.loads(than.decode("utf-8"))
                 if not isinstance(vao, dict):
                     raise ValueError
-                return self._json(q.sua_so_do(m[1], m[2], vao.get("doi"), m[3] == "luu") if m[2] else q.chia_cuon(m[1], m[4], vao.get("cuon")))
+                if m[2]:
+                    return self._json(q.sua_so_do(m[1], m[2], vao.get("doi"), m[3] == "luu"))
+                return self._json(q.chia_cuon(m[1], m[4], vao.get("cuon")) if m[4] else q.theo_kho(m[1], vao))
             except D.LoiDon as e:
                 return self._loi(400, str(e))
             except (ValueError, RecursionError):

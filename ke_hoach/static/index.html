@@ -87,6 +87,14 @@
       <div data-truong><label for="o-max-lop">Số lớp tối đa</label><input id="o-max-lop" inputmode="numeric" autocomplete="off"></div>
     </div>
     <p class="mo-ta">Các số điền sẵn là giả định, không phải số của xưởng nào. Hãy sửa theo xưởng của bạn.</p>
+    <details id="nhap-kho">
+      <summary>Tính theo các cuộn vải đang có</summary>
+      <label for="o-kho-cuon" class="mo-ta">Mỗi dòng một cuộn: tên, số mét, khổ (cm). Dán thẳng từ Excel được. Cuộn không ghi khổ thì lấy khổ vải ở trên.</label>
+      <textarea id="o-kho-cuon" class="o-cuon" rows="4" spellcheck="false" placeholder="A1; 98,5; 150&#10;A2; 102; 152&#10;B1; 87; 148"></textarea>
+      <p id="xem-kho" class="mo-ta" aria-live="polite"></p>
+      <p id="loi-kho" class="loi-o" role="alert"></p>
+      <div data-truong><label for="o-giu">Đầu cuộn còn từ bao nhiêu mét thì cất lại kho</label><input id="o-giu" inputmode="decimal" autocomplete="off"></div>
+    </details>
     <fieldset>
       <legend>Hướng mảnh trên vải</legend>
       <div id="cac-huong" class="cac-huong"></div>
@@ -245,10 +253,22 @@
     </section>
 
     <section id="khoi-cuon" class="the">
-      <h3>Chia cho từng cuộn vải</h3>
-      <label for="o-cuon" class="mo-ta">Mỗi dòng một cuộn: tên rồi số mét. Chỉ có số mét cũng được.</label>
-      <textarea id="o-cuon" rows="4" spellcheck="false" placeholder="A1  98,5&#10;A2  102&#10;B1  87"></textarea>
-      <div class="hang"><button type="button" id="nut-cuon" class="nut-phu">Chia cuộn</button></div>
+      <h3>Theo kho cuộn vải thật</h3>
+      <label for="o-cuon" class="mo-ta">Mỗi dòng một cuộn: tên, số mét, khổ (cm). Dán thẳng từ Excel được. Cuộn không ghi khổ thì lấy khổ của đơn.</label>
+      <textarea id="o-cuon" class="o-cuon" rows="4" spellcheck="false" placeholder="A1; 98,5; 150&#10;A2; 102; 152&#10;B1; 87; 148"></textarea>
+      <div class="luoi-2">
+        <div data-truong><label for="o-giu-2">Đầu cuộn còn từ bao nhiêu mét thì cất lại kho</label><input id="o-giu-2" inputmode="decimal" autocomplete="off"></div>
+      </div>
+      <details id="cat-do">
+        <summary>Đã cắt dở? Tính lại phần còn thiếu</summary>
+        <p class="mo-ta">Ghi số bộ đã cắt xong của từng cỡ, và sửa danh sách cuộn ở trên thành số vải còn lại.</p>
+        <div id="o-da-cat" class="luoi-3"></div>
+      </details>
+      <div class="hang">
+        <button type="button" id="nut-kho" class="nut-chinh nut-vua">Tính theo kho cuộn</button>
+        <button type="button" id="nut-cuon" class="nut-phu">Giữ phương án đang xem, chỉ chia cuộn</button>
+      </div>
+      <p id="cho-kho" class="mo-ta" aria-live="polite"></p>
       <p id="loi-cuon" class="loi-o" role="alert"></p>
       <div id="kq-cuon"></div>
     </section>

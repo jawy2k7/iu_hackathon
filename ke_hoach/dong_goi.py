@@ -20,7 +20,7 @@ def du_lieu() -> dict[str, object]:
     for tm in sorted(p.parent for p in DON_MAU.glob("*/job.json")):
         j, kq = doc_json(tm / "job.json"), doc_json(tm / "ket_qua.json")
         d = f"/api/jobs/{j['id']}"
-        t = min((p for p in kq["phuong_an"] if p["id"] != "rieng"), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"] * j["don"]["cai_dat"].get("gia_cat_m", 1))
+        t = min((p for p in kq["phuong_an"] if p["id"] not in ("rieng", "kho")), key=lambda p: p["tong_vai_m"] + p["so_lan_cat"] * j["don"]["cai_dat"].get("gia_cat_m", 1))
         ds.append({**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "tong_bo", "so_co")}, "mau": True,
                    "tom_tat": {k: t[k] for k in ("tong_vai_m", "so_lan_cat", "do_phu")}})
         ra[d] = {**{k: j[k] for k in ("id", "ten", "tao_luc", "trang_thai", "loi", "canh_bao", "don", "giay_toi_da")}, "mau": True,

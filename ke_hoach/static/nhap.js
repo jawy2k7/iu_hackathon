@@ -19,7 +19,7 @@ const Nhap = (() => {
     co_doc: ['o-co-doc', 1, false, '%'], co_ngang: ['o-co-ngang', 1, false, '%'],
     max_lan_cat: ['o-max-lan', 1, true, 'lần'], max_bo: ['o-max-bo', 1, true, 'bộ'], min_lop: ['o-min-lop', 1, true, 'lớp'],
     cat_du: ['o-cat-du', 1, false, '%'], dau_ban_mm: ['o-dau-ban', 10, false, 'cm'],
-    gia_cat_m: ['o-gia-cat-m', 1, false, 'm'],
+    gia_cat_m: ['o-gia-cat-m', 1, false, 'm'], giu_m: ['o-giu', 1, false, 'm'],
   };
 
   const MO_TA_HUONG = {
@@ -377,6 +377,15 @@ const Nhap = (() => {
     caiDat.lop_chan = $('o-lop-chan').checked;
     caiDat.giay = Number($('o-giay').value);
 
+    let cuon = [];
+    try {
+      cuon = docDsCuon($('o-kho-cuon').value);
+      if (!im) $('loi-kho').textContent = '';
+    } catch (e) {
+      if (!im) { $('loi-kho').textContent = e.message; $('nhap-kho').open = true; }
+      dau = dau || $('o-kho-cuon');
+    }
+
     if (!dau && co.length > gh.so_co[1]) {
       if (!im) $('loi-gui').textContent = `Tính cả hai mức wash thì đơn có ${co.length} dòng cỡ, tối đa ${gh.so_co[1]}.`;
       dau = $('o-hai-wash');
@@ -388,7 +397,22 @@ const Nhap = (() => {
     const ngay = new Date().toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const don = { ten: $('o-ten-don').value.trim() || 'Đơn ' + ngay, rap: thanRap, co, cai_dat: caiDat };
     if (rap.kieu !== 'mau' && rap.tenRap) don.ten_rap = rap.tenRap;
+    if (cuon.length) don.cuon = cuon;
     return don;
+  }
+
+  /* Đọc lại danh sách cuộn khi gõ: tổng số mét và các khổ */
+  function xemKho() {
+    let chu = '';
+    try {
+      const ds = docDsCuon($('o-kho-cuon').value), kho = ds.map((c) => (c.kho_mm || (docSo($('o-kho').value) || 0) * 10) / 10);
+      if (ds.length) {
+        const a = Math.min(...kho), b = Math.max(...kho), le = (x) => x % 1 ? 1 : 0;
+        chu = `${ds.length} cuộn, ${met(ds.reduce((t, c) => t + c.met, 0))}, khổ ${soVN(a, le(a))}${b > a ? ` đến ${soVN(b, le(b))}` : ''} cm.` +
+          (b > a ? ' Máy lập sơ đồ cho tối đa 3 khổ, nên thời gian mỗi khổ ít đi. Nên để 5 phút.' : '');
+      }
+    } catch { /* đang gõ dở: để yên, lúc gửi mới báo */ }
+    $('xem-kho').textContent = chu;
   }
 
   /* Gợi ý số lần cắt tối đa theo đơn đang nhập: máy chủ tính, ô để trống thì máy chủ dùng đúng số này */
@@ -590,6 +614,10 @@ const Nhap = (() => {
     const khop = cauHinh.wash.find((w) => w.co_doc === cd.co_doc && w.co_ngang === cd.co_ngang);
     $('o-wash').value = khop ? khop.id : '';
     $('o-ten-don').value = don.ten || '';
+    $('o-kho-cuon').value = chuDsCuon(don.cuon || []);
+    $('nhap-kho').open = !!don.cuon?.length;
+    $('loi-kho').textContent = '';
+    xemKho();
     veBang();
     dongBoCo();
     if (tiLeRieng) $('nang-cao').open = true;
@@ -704,6 +732,8 @@ const Nhap = (() => {
     $('them-co').addEventListener('click', () => themCo(''));
     $('nut-nhanh').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => themCo(b.textContent)));
     $('bieu-mau').addEventListener('submit', gui);
+    $('o-kho-cuon').addEventListener('input', () => { $('loi-kho').textContent = ''; xemKho(); });
+    $('o-kho').addEventListener('input', xemKho);
     $('o-dan').addEventListener('input', () => { daoDan = false; xemDan(); });
     $('dao-dan').addEventListener('click', () => { daoDan = !daoDan; xemDan(); });
     $('dien-dan').addEventListener('click', dienDan);

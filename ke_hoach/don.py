@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from src.verifier import check_input
 
@@ -14,10 +14,10 @@ MAU = {"r01_quan_jean": "Quần jean", "r02_quan_jean_nho": "Quần jean nhỏ",
 
 MAC_DINH: dict[str, Any] = {
     "kho_mm": 1500, "dai_ban_mm": 10000, "max_lop": 80, "min_lop": 1, "max_bo": 60, "max_lan_cat": 6,
-    "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": False, "cat_du": 0, "giay": 300, "gia_cat_m": 8}
+    "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": False, "cat_du": 0, "giay": 300, "gia_cat_m": 8, "giu_m": 10}
 GIOI_HAN: dict[str, tuple[float, float]] = {
     "kho_mm": (300, 4000), "dai_ban_mm": (500, 30000), "max_lop": (1, 500), "min_lop": (1, 500), "max_bo": (1, 200),
-    "max_lan_cat": (1, 60), "dau_ban_mm": (0, 1000), "co_doc": (0, 20), "co_ngang": (0, 20), "cat_du": (0, 20), "gia_cat_m": (0, 200),
+    "max_lan_cat": (1, 60), "dau_ban_mm": (0, 1000), "co_doc": (0, 20), "co_ngang": (0, 20), "cat_du": (0, 20), "gia_cat_m": (0, 200), "giu_m": (0, 200),
     "giay": (15, 300), "so_luong": (1, 20000), "so_co": (1, 12)}
 PHU_THUC = 0.75  # độ phủ dè dặt, để ước số lần cắt thực sự cần
 DU_LAN_CAT = 3   # số lần cắt dư ra ngoài mức ước, cho bộ chọn có chỗ xoay
@@ -25,7 +25,7 @@ SO_NGUYEN = {"max_lop", "min_lop", "max_bo", "max_lan_cat"}
 TEN_O = {"kho_mm": "Khổ vải", "dai_ban_mm": "Chiều dài bàn", "max_lop": "Số lớp tối đa", "min_lop": "Số lớp tối thiểu",
          "max_bo": "Số bộ tối đa mỗi sơ đồ", "max_lan_cat": "Số lần cắt tối đa", "dau_ban_mm": "Thừa hai đầu",
          "co_doc": "Co dọc", "co_ngang": "Co ngang", "cat_du": "Cho cắt dư", "giay": "Thời gian tính",
-         "gia_cat_m": "Tiền một lần cắt (tính bằng mét vải)"}
+         "gia_cat_m": "Tiền một lần cắt (tính bằng mét vải)", "giu_m": "Đầu cuộn còn dùng được"}
 HUONG = [
     {"id": "mot_chieu", "ten": "Tất cả một chiều", "mo_ta": "Mọi mảnh giữ đúng một hướng. Đều màu nhất, tốn vải nhất."},
     {"id": "moi_bo", "ten": "Mỗi bộ một chiều", "mo_ta": "Các mảnh của một sản phẩm cùng hướng; hai sản phẩm có thể ngược đầu nhau."},
@@ -179,6 +179,35 @@ def phong(pieces: list[dict[str, Any]], a: float, b: float) -> list[dict[str, An
     return ra
 
 
+class Cuon(NamedTuple):
+    """Một cuộn vải: tên, số mét, khổ cắt được (mm)."""
+
+    ten: str
+    met: float
+    kho_mm: float
+
+
+def doc_cuon_kho(vao: Any, kho_mac_dinh: float) -> list[Cuon]:
+    """Kiểm danh sách cuộn: [{"ten", "met", "kho_mm"}]; thiếu khổ thì dùng khổ của đơn."""
+    if not isinstance(vao, list) or not 1 <= len(vao) <= 200:
+        raise LoiDon("Nhập từ 1 đến 200 cuộn vải")
+    ra: list[Cuon] = []
+    for i, c in enumerate(vao, 1):
+        if not isinstance(c, dict):
+            raise LoiDon(f"Cuộn thứ {i} không đúng dạng")
+        ten = str(c.get("ten") or f"Cuộn {i}").strip()[:30] or f"Cuộn {i}"
+        kho = c.get("kho_mm")
+        met, kho = _so(c.get("met"), f"{ten}: số mét"), kho_mac_dinh if kho is None else _so(kho, f"{ten}: khổ")
+        if not 0.5 <= met <= 2000:
+            raise LoiDon(f"{ten}: chiều dài phải từ 0,5 đến 2.000 m")
+        if not GIOI_HAN["kho_mm"][0] <= kho <= GIOI_HAN["kho_mm"][1]:
+            raise LoiDon(f"{ten}: khổ phải từ {GIOI_HAN['kho_mm'][0] / 10:g} đến {GIOI_HAN['kho_mm'][1] / 10:g} cm")
+        if any(ten == x.ten for x in ra):
+            raise LoiDon(f"Có hai cuộn cùng tên {ten}")
+        ra.append(Cuon(ten, met, kho))
+    return ra
+
+
 def doc_mau(ma: str) -> dict[str, Any]:
     """Rập mẫu trong repo."""
     if ma not in MAU:
@@ -186,11 +215,17 @@ def doc_mau(ma: str) -> dict[str, Any]:
     return {"ten": MAU[ma], "pieces": json.loads((THU_MUC_MAU / f"{ma}.json").read_text(encoding="utf-8"))["pieces"]}
 
 
-def doc_don(vao: Any) -> dict[str, Any]:
-    """Thân yêu cầu (xem API.md) -> đơn sẵn sàng để tính: {ten, sizes, cai_dat, canh_bao}. Sai thì ném LoiDon."""
+def doc_don(vao: Any, kiem_kho: bool = True) -> dict[str, Any]:
+    """Thân yêu cầu (xem API.md) -> đơn sẵn sàng để tính: {ten, sizes, cai_dat, canh_bao, cuon}. Sai thì ném LoiDon.
+
+    `kiem_kho=False`: giữ khổ của đơn dù cuộn hẹp hơn (khi chỉ chọn lại từ các sơ đồ đã xếp).
+    """
     if not isinstance(vao, dict):
         raise LoiDon("Đơn không đúng dạng")
     cd = doc_cai_dat(vao.get("cai_dat") or {})
+    cuon = doc_cuon_kho(vao["cuon"], cd["kho_mm"]) if vao.get("cuon") else []
+    if cuon and kiem_kho:
+        cd["kho_mm"] = min(c.kho_mm for c in cuon)
     co = vao.get("co")
     if not isinstance(co, list) or not co:
         raise LoiDon("Đơn chưa có cỡ nào")
@@ -285,7 +320,7 @@ def doc_don(vao: Any) -> dict[str, Any]:
         canh_bao.append("Đơn ghép: " + ", ".join(f"{c} = {str(t)[:80]}" for c, t in zip("ABCDEF", ghep["don"]))
                         + ". Phần mềm không biết loại vải và màu: chỉ cắt chung khi cùng loại vải, cùng màu, cùng cây vải.")
         canh_bao += [str(x)[:300] for x in (ghep.get("canh_bao") or [])[:20]]
-    return {"ten": (str(vao.get("ten") or "").strip() or "Đơn cắt")[:80], "sizes": sizes, "cai_dat": cd, "canh_bao": canh_bao}
+    return {"ten": (str(vao.get("ten") or "").strip() or "Đơn cắt")[:80], "sizes": sizes, "cai_dat": cd, "canh_bao": canh_bao, "cuon": cuon}
 
 
 def _loi_lan_cat(sizes: list[dict[str, Any]], cd: dict[str, Any], can: int, nen: int) -> str:

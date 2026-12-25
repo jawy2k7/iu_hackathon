@@ -6,10 +6,11 @@ Trục x là chiều dài vải (canh dọc), trục y là khổ vải.
 ## GET /api/cau-hinh
 ```json
 {"mac_dinh": {"kho_mm": 1500, "dai_ban_mm": 10000, "max_lop": 80, "min_lop": 1, "max_bo": 60, "max_lan_cat": 6,
-              "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": false, "cat_du": 0, "giay": 300, "gia_cat_m": 8},
+              "dau_ban_mm": 40, "huong": "moi_bo", "co_doc": 0, "co_ngang": 0, "lop_chan": false, "cat_du": 0, "giay": 300, "gia_cat_m": 8,
+              "giu_m": 10},
  "gioi_han": {"kho_mm": [300, 4000], "dai_ban_mm": [500, 30000], "max_lop": [1, 500], "min_lop": [1, 500], "max_bo": [1, 200],
               "max_lan_cat": [1, 60], "dau_ban_mm": [0, 1000], "co_doc": [0, 20], "co_ngang": [0, 20], "cat_du": [0, 20],
-              "giay": [15, 300], "so_luong": [1, 20000], "so_co": [1, 12], "gia_cat_m": [0, 200]},
+              "giay": [15, 300], "so_luong": [1, 20000], "so_co": [1, 12], "gia_cat_m": [0, 200], "giu_m": [0, 200]},
  "huong": [{"id": "mot_chieu", "ten": "Tất cả một chiều", "mo_ta": "..."}, {"id": "moi_bo", ...}, {"id": "manh_180", ...}, {"id": "tu_do", ...}],
  "ti_le_co": {"XS": [0.94, 0.90], "S": [0.97, 0.95], "M": [1, 1], "L": [1.03, 1.05], "XL": [1.06, 1.10]},
  "wash": [{"id": "khong", "ten": "Không bù", "co_doc": 0, "co_ngang": 0}, {"id": "nhe", "ten": "Wash nhẹ (ví dụ)", ...}, ...],
@@ -33,6 +34,10 @@ Mảnh có thể kèm `"phu": {"bam": [[x,y]], "dui": [[x,y]], "noi_bo": [[[x,y]
 Rập tải lên có thể kèm `"ten_rap": "tên file"`. Trả 200 `{"id": "20261222-191500-ab12"}`.
 
 `max_lan_cat` bỏ trống (hoặc `null`) thì máy chủ tự tính theo đơn: 6, đơn lớn thì theo số lần cần khi phủ 75% mặt bàn cộng 3; trên 6 cỡ thì không ít hơn số cỡ.
+
+`cuon` (không bắt buộc): kho cuộn thật, 1 đến 200 dòng `{"ten": "A1", "met": 98.5, "kho_mm": 1500}`, thiếu `kho_mm` thì lấy khổ của đơn. Có `cuon`
+thì `kho_mm` của đơn bị thay bằng khổ cuộn hẹp nhất, và kết quả có thêm phương án `"kho"` (xem dưới). `giu_m`: đầu cuộn dài từ
+chừng này mét trở lên thì cất lại kho, không tính là bỏ.
 
 ## POST /api/goi-y  → `{"it_nhat": 5, "goi_y": 10}`
 Thân như POST /api/jobs. `it_nhat` là cận dưới số lần cắt, `goi_y` là số sẽ dùng khi để trống `max_lan_cat`.
@@ -92,14 +97,34 @@ không xóa được. Dùng cho nút "Xem kết quả mẫu".
 ## POST /api/jobs/<id>/so-do/<sơ đồ>/kiem và …/luu  (sửa bằng tay)
 `{"doi": {"<số thứ tự mảnh trong manh>": [dx_mm, dy_mm, quay_180]}}` → `{"hop_le", "dai_mm", "do_phu", "cham": [số thứ tự], "loi": ["câu"]}`.
 `luu` mà hợp lệ thì ghi thành sơ đồ mới, thay vào mọi phương án đang dùng sơ đồ cũ và trả thêm `id` mới; sơ đồ đó có `"sua_tay": true`.
+Sơ đồ thuộc phương án `kho` đổi chiều dài thì phần còn của từng cuộn được tính lại; nếu có cuộn không còn đủ vải thì phương án `kho` bị bỏ và kết quả có `"bo_kho": true`.
 Tọa độ tính lại từ rập gốc và kiểm bằng cùng bộ kiểm với bản tự động. Đơn mẫu chỉ kiểm được, không lưu được.
 
 ## POST /api/jobs/<id>/<phương án>/cuon  (chia cuộn vải)
 `{"cuon": [{"ten": "A1", "met": 98.5}]}` → `{"cuon": [{"ten", "met", "dung", "lop": {"<stt>": số lớp}, "con_m", "goi_y"}], "mo", "dau_cuon_m", "can_m", "toi_uu"}`.
 Mỗi lớp lấy trọn từ một cuộn. `goi_y`: sơ đồ ngắn của chính đơn này còn cắt vừa đầu cuộn.
 
+## Phương án `"kho"` (kế hoạch theo kho cuộn)
+Có khi đơn gửi kèm `cuon`, hoặc sau khi gọi `/theo-kho`. Luôn nằm cuối mảng `phuong_an`, không tính vào `tom_tat`. Khác phương án thường:
+mỗi sơ đồ có `kho_mm` riêng (tối đa 3 khổ), và có thêm
+```json
+"kho_cuon": {"giu_m": 10, "trai_m": 1385.1, "bo_m": 8.8, "tra_m": 34.5, "cuon_mo": 18, "cuon_do": 1, "len_lai": 12, "lan_cat": 3, "thieu_bo": 0, "chi_phi_m": 1423.3,
+  "phieu": [{"so_do": 1, "lop": 80, "cuon": [{"cuon": "A1", "lop": 12, "mo_do": false}]}],
+  "cuon": [{"ten": "A1", "met": 98.5, "kho_mm": 1500, "lop": {"1": 12}, "con_m": 0.4, "viec": "bo|tra_kho|khong_dung"}],
+  "thieu": {"M": 12}, "mua_them_m": 18.2, "moc": {"lan_luot": {…}, "chia_sau": {…} | null}}
+```
+- `phieu`: từng lần cắt theo thứ tự, lấy mấy lớp từ cuộn nào. Mỗi lớp lấy trọn từ một cuộn, không nối vải.
+  `mo_do`: cuộn này đã mở ở lần cắt trước, lớp trải trên phần còn lại. Sơ đồ ngắn trải trên đầu cuộn luôn đứng cuối phiếu.
+- `chi_phi_m` = `trai_m` + `bo_m` + `lan_cat` × `gia_cat_m` + `cuon_do` × 3 (số cuộn mở dở phải cất lại) + 0,2 × `len_lai` (số lần đưa lại lên bàn một cuộn đã mở). Kho không đủ vải thì `thieu` khác rỗng, `mua_them_m` là số mét cần mua thêm.
+- `moc`: cùng đơn, cùng các cuộn, nhưng kế hoạch lập theo khổ hẹp nhất. `lan_luot`: cắt từng sơ đồ một, mỗi lớp lấy từ cuộn đầu tiên trong danh sách còn đủ dài; `chia_sau`: chia cuộn tối ưu.
+
+## POST /api/jobs/<id>/theo-kho  (tính lại theo kho cuộn, vài giây)
+`{"cuon": […], "da_cat": {"M": 40}, "giu_m": 10}` → phương án `"kho"` mới, thay phương án `"kho"` cũ. Chỉ dùng các sơ đồ đã xếp của đơn
+(`bang_so_do.json`) nên không xếp lại. `da_cat`: số bộ đã cắt xong của từng cỡ, chỉ lập kế hoạch cho phần còn lại; khi đó phương án có thêm
+`da_cat`. Đơn tính không kèm cuộn vẫn gọi được. Đơn mẫu tính được nhưng không lưu. Lỗi 400 khi đơn đang chạy hoặc khi mọi cuộn đều hẹp hơn sơ đồ hẹp nhất.
+
 ## Tải file
-`/api/jobs/<id>/<phương án>/<stt>.svg`, `/api/jobs/<id>/<phương án>/<stt>.dxf`, `/api/jobs/<id>/<phương án>/<stt>.plt`, `/api/jobs/<id>/<phương án>.csv` (cả `rieng`), `/api/jobs/<id>/ket-qua.json`
+`/api/jobs/<id>/<phương án>/<stt>.svg`, `/api/jobs/<id>/<phương án>/<stt>.dxf`, `/api/jobs/<id>/<phương án>/<stt>.plt`, `/api/jobs/<id>/<phương án>.csv` (cả `rieng`, `kho`; file của `kho` có thêm phiếu trải và tình trạng từng cuộn), `/api/jobs/<id>/ket-qua.json`
 
 ## POST /api/jobs/<id>/huy, POST /api/jobs/<id>/xoa → `{"ok": true}`
 Mọi POST phải có `Content-Type: application/json` và thân JSON (`{}` nếu không có gì). Xóa đơn đang chạy được: máy chủ tự dừng rồi xóa.

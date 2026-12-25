@@ -12,6 +12,8 @@ Không có OR-Tools, hoặc cách trên không ra kế hoạch, thì dùng cách
 4. Giờ còn lại: xếp lại khối tốn vải nhất với cách khởi đầu khác.
 Mỗi sơ đồ đều qua `src.so_do.kiem_tra` (mã độc lập với lõi) trước khi được ghi ra.
 
+Đơn có danh sách cuộn vải ("cuon") thì chia giờ cho tối đa 3 khổ, rồi `kho_cuon.py` chọn kế hoạch theo đúng các cuộn đó.
+
 Chạy: python -m ke_hoach.chay don.json thu_muc_ra      (don.json: thân POST /api/jobs trong API.md)
 """
 from __future__ import annotations
@@ -28,10 +30,12 @@ import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable
 
 from ke_hoach import chon as C
+from ke_hoach import kho_cuon as K
 from ke_hoach import tron_co as T
 from ke_hoach.don import LoiDon, dien_tich_bo, doc_don, tran_cat
 from src.ghep_cpp import tim_hoac_build_cpp
@@ -43,6 +47,8 @@ CO_LOI = "--hang 1 --hang-lon 0.12 --hang-phan 0.5"  # lõi luôn thử dựng t
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
 TOI_THIEU = 3.0      # giây ít nhất cho một lần xếp
 KHOI_DAI = 2600.0    # khối một cỡ dài hơn mức này thì để bước xếp liền lo
+GIAY_MOI_KHO = 20.0  # giây ít nhất cho mỗi khổ khi lập theo kho cuộn
+GIAY_NOI = 1.0       # giây ép một sơ đồ khổ hẹp cho vừa một khổ rộng hơn
 BOT_IT_NHAT = 5e-4   # phương án thêm lần cắt phải bớt ít nhất 0,05% vải mới đáng hiện
 
 
@@ -539,12 +545,13 @@ class Xuat:
 
     def mot_so_do(self, lap: Lap, v: Vec) -> dict[str, Any] | None:
         khoi = lap.khoi(v)
-        khoa = (v, tuple((k, round(lap.so_do[k]["length"], 6)) for k in khoi))
+        W = lap.cd["kho_mm"]
+        khoa = (W, v, tuple((k, round(lap.so_do[k]["length"], 6)) for k in khoi))
         if khoa in self.so_do:
             return self.so_do[khoa]
         cd = self.don["cai_dat"]
         dat = ghep(khoi, lap.so_do, self.ten)
-        b = kiem_tra({"W": cd["kho_mm"], "huong": cd["huong"],
+        b = kiem_tra({"W": W, "huong": cd["huong"],
                       "sizes": [{**s, "sets": n} for s, n in zip(self.don["sizes"], v) if n]}, {"placements": dat})
         if not b["valid"] or b["length"] > cd["dai_ban_mm"] - cd["dau_ban_mm"] + 1e-6:
             print(f"bỏ sơ đồ {v}: {b['errors'][:3]}", file=sys.stderr, flush=True)
@@ -562,7 +569,7 @@ class Xuat:
             else:
                 m["tam"], m["r"] = p["center"], self.goc[p["size"], p["piece_id"]]["radius"]
             manh.append(m)
-        ghi_json(self.ra / "so-do" / f"{ma}.json", {"id": ma, "W": cd["kho_mm"], "dai_mm": b["length"], "bo": bo, "manh": manh})
+        ghi_json(self.ra / "so-do" / f"{ma}.json", {"id": ma, "W": W, "dai_mm": b["length"], "bo": bo, "manh": manh})
         self.so_do[khoa] = {"id": ma, "bo": bo, "so_bo": sum(v), "dai_mm": b["length"], "do_phu": b["density"]}
         return self.so_do[khoa]
 
@@ -582,7 +589,15 @@ class Xuat:
                 "do_phu": round(sum(c * a for c, a in zip(cat, lap.A)) / (vai * 1000 * cd["kho_mm"]), 4), "nhan": nhan,
                 "cat_du": {t: c - q for t, c, q in zip(self.ten, cat, lap.Q)}, "so_do": ds}
 
-    def ghi(self, lap: Lap, tam: bool) -> dict[str, Any] | None:
+    def bang(self, lap: Lap) -> dict[K.Cot, str]:
+        """Mọi sơ đồ dùng được của một khổ, đã kiểm và ghi ra file: {sơ đồ: mã file}."""
+        ra = {}
+        for v in sorted({*lap.so_do, *(v for kh in lap.phuong_an() for v, _ in kh)}):
+            if lap.dai(v) <= lap.D and (s := self.mot_so_do(lap, v)):
+                ra[K.Cot(v, lap.cd["kho_mm"], s["dai_mm"])] = s["id"]
+        return ra
+
+    def ghi(self, lap: Lap, tam: bool, kho: dict[str, Any] | None = None) -> dict[str, Any] | None:
         pa = [x for i, kh in enumerate(lap.phuong_an()) if (x := self.phuong_an(lap, kh, f"k{lap.so_lan(kh)}", []))]
         if not pa:
             return None
@@ -595,6 +610,8 @@ class Xuat:
             r["vuot_lan_cat"] = r["so_lan_cat"] > lap.K
             pa.append(r)
             kq["cat_rieng"] = "rieng"
+        if kho:
+            pa.append(kho)
         ghi_json(self.ra / "ket_qua.json", kq)
         return kq
 
@@ -617,6 +634,54 @@ def ban_nhanh(nest: str) -> str:
     return str(nhanh) if co else nest
 
 
+def _noi_kho(hep: Lap, rong: list[Lap], vs: list[Vec], han: float) -> None:
+    """Xếp các sơ đồ `vs` ở các khổ rộng hơn, xuất phát từ chính bản khổ hẹp, tới lúc `han`.
+
+    Khổ chỉ hơn kém vài cm thì cách trộn cỡ tốt nhất gần như không đổi, nên không tìm kế hoạch riêng cho từng khổ. Ép thêm 1 giây
+    (4 luồng) đã được phần lớn chỗ ngắn bớt, 8 giây chỉ hơn chút ít (đo 25/12/2026), nên mỗi sơ đồ một lượt ngắn là đủ.
+    """
+    viec = [(v, lap) for v in vs if v in hep.so_do for lap in rong]
+    for i, (v, lap) in enumerate(viec):
+        con = han - time.monotonic()
+        if con < 0.5:
+            break
+        hep.bao(f"Đang xếp sơ đồ {hep.ten(v)} cho khổ {lap.cd['kho_mm'] / 10:g} cm")
+        lap.nhan(v, lap.xep(v, max(GIAY_NOI, con / (len(viec) - i)), 1.0, 1, tiep=True))
+    for lap in rong:
+        lap.tinh_noi()
+
+
+def ghi_bang(ra: Path, bang: dict[K.Cot, str]) -> None:
+    """Mọi sơ đồ đã xếp của đơn, để sau này tính lại theo kho cuộn khác mà không phải xếp lại."""
+    ghi_json(ra / "bang_so_do.json", [{"id": m, "v": c.v, "kho_mm": c.kho_mm, "dai_mm": c.dai_mm} for c, m in bang.items()])
+
+
+def _theo_kho(don: dict[str, Any], ds: list[Lap], xuat: Xuat, ra: Path, luong: int, con: Callable[[], float], chot: float,
+              bao: Callable[[str], None]) -> dict[str, Any] | None:
+    """Kế hoạch theo kho cuộn thật. `ds`: một `Lap` cho mỗi khổ, khổ hẹp nhất đứng đầu và đã tính xong, các khổ khác còn trống.
+    `con()`: số giây còn lại; `chot`: số giây để dành cho bước chia cuộn và ghi file."""
+    hep, W0 = ds[0], ds[0].cd["kho_mm"]
+    ck = K.ChonKho(hep.Q, hep.tren, hep.A, hep.cd, don["cuon"], don["cai_dat"]["giu_m"], luong)
+    if ds[1:]:
+        bao("Đang chọn sơ đồ theo kho cuộn")
+        thu = ck.giai([K.Cot(v, W0, hep.dai(v)) for v in hep.so_do if hep.dai(v) <= hep.D], 0.3 * chot) or {}
+        nang = {v: p * hep.dai(v) for v, p in hep.re_nhat() or []}
+        for c, p in K.so_lop(thu).items():
+            nang[c.v] = max(nang.get(c.v, 0), p * c.dai_mm)
+        _noi_kho(hep, ds[1:], sorted(nang, key=nang.get, reverse=True), time.monotonic() + con() - chot)
+    bao("Đang chia lớp cho từng cuộn vải")
+    bang: dict[K.Cot, str] = {}
+    for x in ds:
+        bang.update(xuat.bang(x))
+    ghi_bang(ra, bang)
+    moi = {(c.v, c.kho_mm): c for c in bang}
+    re = hep.re_nhat() or []
+    moc = {moi[v, W0]: p for v, p in re} if all((v, W0) in moi for v, _ in re) else {}
+    sau = ck.gan(moc, max(0.5, 0.15 * (con() - 1))) if moc else None
+    kh = ck.giai(list(bang), max(1.2, con() - 1), [sau] if sau else [])
+    return K.phuong_an(ck, kh, bang, xuat.ten, moc, sau) if kh else None
+
+
 def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     """Đọc đơn, tính đến hết giờ, ghi vào `ra`. Ném LoiDon với câu cho người dùng nếu không làm được."""
     t0 = time.monotonic()
@@ -632,14 +697,13 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     loi_xep = [ban_nhanh(nest)]  # bản đang dùng để xếp; bản nhanh mà sập thì đổi về `nest`
     Q = [s["sets"] for s in don["sizes"]]
     A = [dien_tich_bo(s["pieces"]) for s in don["sizes"]]
-    W = cd["kho_mm"]
     hong: list[str] = []
 
     tho = tempfile.TemporaryDirectory(prefix="ke_hoach_")  # bản xếp thô ngắn nhất của từng sơ đồ, để ép tiếp
-    ngan: dict[Vec, float] = {}
+    ngan: dict[tuple[float, Vec], float] = {}
 
-    def xep(v: Vec, giay: float, phan: float, seed: int, tiep: bool = False) -> dict[str, Any] | None:
-        cu = Path(tho.name) / ("_".join(map(str, v)) + ".txt")
+    def xep_kho(W: float, v: Vec, giay: float, phan: float, seed: int, tiep: bool = False) -> dict[str, Any] | None:
+        cu = Path(tho.name) / ("_".join(map(str, (W, *v))) + ".txt")
         d = {"W": W, "huong": cd["huong"], "sizes": [{**s, "sets": n} for s, n in zip(don["sizes"], v) if n]}
         moi = cu.with_suffix(f".{seed}.{tiep}")
         them = ["--save-best", str(moi), *os.environ.get("KH_CO", "" if cd["huong"] == "tu_do" else CO_LOI).split()]  # KH_CO: đổi cờ của lõi khi đo thử
@@ -657,11 +721,13 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
 
         try:
             k = None
-            if tiep and cu.exists():
-                k = chay(["--load-start", str(cu)])
+            # chưa có bản ở khổ này thì xuất phát từ bản của khổ hẹp hơn gần nhất: nằm gọn trong khổ rộng nên vẫn hợp lệ
+            goc = [w for w, u in ngan if u == v and w <= W] if tiep else []
+            if goc:
+                k = chay(["--load-start", str(Path(tho.name) / ("_".join(map(str, (max(goc), *v))) + ".txt"))])
             k = k or chay([])
-            if k["length"] < ngan.get(v, math.inf) and moi.exists():
-                ngan[v] = k["length"]
+            if k["length"] < ngan.get((W, v), math.inf) and moi.exists():
+                ngan[W, v] = k["length"]
                 os.replace(moi, cu)
             return k
         except Exception as e:  # một khối hỏng thì bỏ khối đó, các khối khác vẫn dùng được
@@ -671,15 +737,29 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
 
     xuat = Xuat(don, ra)
     quy = 0.96 * cd["giay"] - 2 - (time.monotonic() - t0)
-    lap = Lap(xep, Q, A, {**cd, "ten_co": xuat.ten}, quy,
-              bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}), tam=lambda x: xuat.ghi(x, True), luong=luong,
-              nest=nest)
+    cuon = don["cuon"]
+    muc = K.chon_kho(cuon, max(1, min(K.KHO_NHIEU, int(quy // GIAY_MOI_KHO)))) if cuon else [cd["kho_mm"]]
+
+    def tao_lap(W: float, giay: float) -> Lap:
+        return Lap(partial(xep_kho, W), Q, A, {**cd, "kho_mm": W, "ten_co": xuat.ten}, giay,
+                   bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}),
+                   tam=lambda x: xuat.ghi(x, True) if W == cd["kho_mm"] else None, luong=luong, nest=nest)
+
+    chot = min(0.3 * quy, 8 + 0.08 * len(cuon)) if cuon else 0.0   # giờ chọn sơ đồ theo cuộn, chia cuộn và ghi file
+    noi = min(0.15 * quy, 8 * GIAY_NOI * (len(muc) - 1))           # giờ xếp các sơ đồ được chọn ở khổ rộng hơn
+    lap = tao_lap(cd["kho_mm"], quy - chot - noi)
     if not lap.chay():
         ly_do = "Rập không xếp được lên khổ vải và bàn này." if not all(lap.noi) else (
             "Không có kế hoạch nào thỏa các giới hạn. Hãy thử tăng số lần cắt tối đa, giảm số lớp tối thiểu, "
             "hoặc cho cắt dư vài phần trăm.")
         raise LoiDon(ly_do + (f" (Lõi báo: {hong[-1][:200]})" if hong and not all(lap.noi) else ""))
-    kq = xuat.ghi(lap, False)
+    kho = None
+    if cuon:
+        kho = _theo_kho(don, [lap] + [tao_lap(W, quy) for W in muc[1:]], xuat, ra, luong, lambda: quy + t0 + 1 - time.monotonic(), chot,
+                        lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}))
+    else:
+        ghi_bang(ra, xuat.bang(lap))
+    kq = xuat.ghi(lap, False, kho)
     if not kq:
         raise LoiDon("Các sơ đồ tìm được không qua được bước kiểm tra, nên không xuất kết quả.")
     ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": "Xong", "giay": round(time.monotonic() - t0, 1)})

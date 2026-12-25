@@ -102,7 +102,11 @@ body.hai-wash .dau-co, body.hai-wash .dong-co { grid-template-columns: 14px minm
 .thanh-sua { border: 1px solid var(--vien); border-radius: 8px; padding: 12px; margin: 8px 0; }
 .dang-sua canvas { cursor: move; outline: 2px solid var(--nhan); outline-offset: -2px; }
 .ket-tk { font-weight: 600; font-size: 1.05rem; }
-#o-cuon { width: 100%; }
+.o-cuon { width: 100%; font-variant-numeric: tabular-nums; }
+.kq-kho h4 { margin: 20px 0 6px; font-size: 1rem; }
+.kq-kho tr.cua-minh { background: var(--tot-nen); }
+.kq-kho .lien { white-space: nowrap; }
+.kq-kho .cuon-lop { display: inline-block; margin-right: 12px; white-space: nowrap; }
 .dau-co { font-size: .875rem; font-weight: 600; margin-bottom: 4px; }
 .dong-co { margin-bottom: 8px; }
 .dong-co .loi-o { grid-column: 2 / -1; margin: 0; }
