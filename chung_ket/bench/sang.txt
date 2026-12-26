@@ -1,11 +1,4 @@
-free cu - BANG=0
-free hoc - BANG=0,CO_THEM=--pha-hoc+2
-free xoay - BANG=0 --loose-build
-free hoc_xoay - BANG=0,CO_THEM=--pha-hoc+2 --loose-build
-free hoc_xoay_bang - CO_THEM=--pha-hoc+2 --loose-build
-one_way cu - BANG=0
-one_way hoc - BANG=0,CO_THEM=--pha-hoc+2
-one_way bang - -
-one_way hoc_bang - CO_THEM=--pha-hoc+2
-set_way cu - BANG=0
-set_way hoc_bang - CO_THEM=--pha-hoc+2
+free cu - - --width 1450 --table 8000 --plies 80
+free xoay - - --loose-build --width 1450 --table 8000 --plies 80
+free hoc - CO_THEM=--pha-hoc+2 --width 1450 --table 8000 --plies 80
+free hoc_xoay - CO_THEM=--pha-hoc+2 --loose-build --width 1450 --table 8000 --plies 80

@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [free, set_way, one_way]
+        mode: [free]
         file: ["228", "9968", "44720", IN51]
         seed: [1, 2, 3, 4]
     steps:
