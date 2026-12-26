@@ -1,0 +1,88 @@
+--- a/chung_ket/app/team.py
++++ b/chung_ket/app/team.py
+@@ -29,6 +29,7 @@
+ MIN_RUN = 2.0
+ BREED_GAIN = 0.0005  # đoán bớt được ít hơn chừng này phần vải thì khỏi đổi cỡ
+ FOCUS = 4  # số sơ đồ dài giác thử cho kế hoạch tập trung
++RACE = 12  # số sơ đồ dài tối đa ở vòng đầu của cuộc đua
+ FILL = 1.5  # giây mỗi lượt giác chen vào lúc bộ chọn kế hoạch đang tính
+ 
+ 
+@@ -146,7 +147,7 @@
+         try:
+             if 4 * min(self.dai(self.vec(s, 1)) for s in range(self.S)) < self.D and self.cd["max_bo"] > 3:
+                 if self.pl.focus:
+-                    self._tap_trung(FOCUS)
++                    self._tap_trung(0 if self.pl.race else FOCUS)
+                 den = (1 - self.pl.share[0] - self.pl.share[1]) * self.quy
+                 self._vong_ml(den) if self.ml else self._vong_tron(den)
+         finally:
+@@ -219,8 +220,10 @@
+         todo = []
+         for _, vs in sorted(plans):
+             todo += [v for v in vs if v not in todo and v not in self.so_do]
+-            if len(todo) >= k:
++            if len(todo) >= max(k, RACE if self.pl.race else 0):
+                 break
++        if self.pl.race:
++            self._dua(todo)
+         for v in todo[:k]:
+             self.da_thu.add(v)
+             self.nhan(v, self.nest_one(v, 0.03 * self.quy, 1.0, 5))
+@@ -228,6 +231,27 @@
+         self._chon_cot()
+         self.tam(self)
+ 
++    def _dua(self, todo):
++        """Đua loại dần: giác ngắn nhiều sơ đồ dài, nửa có triển vọng nhất được giác lại với hạt giống khác.
++
++        Cùng một sơ đồ, đổi hạt giống có thể chênh hơn 1 điểm, nên một lượt chưa đủ để loại hay chọn.
++        """
++        giay = max(1.5, 0.012 * self.quy)
++        pool = todo[: max(4, min(RACE, int(0.14 * self.quy / giay)))]
++        for seed in (5, 6, 7):
++            for v in pool:
++                if self.con() < 0.4 * self.quy:
++                    return
++                self.da_thu.add(v)
++                self.nhan(v, self.nest_one(v, giay * (1.7 if seed == 7 else 1), 1.0, seed))
++            cols = {v: x["length"] for v, x in self.so_do.items()}
++
++            def worth(v):  # vải còn lại nếu sơ đồ này ngắn thêm được 1%
++                sol = self.pl.master.prices({**cols, v: 0.99 * cols[v]})
++                return sum((0.99 if u == v else 1) * cols[u] * x for u, x in sol[1].items()) if sol else math.inf
++
++            pool = sorted((v for v in pool if v in cols), key=worth)[: max(2, len(pool) // 2)]
++
+     def _take_short(self):
+         for v, m in self.pl.usable_markers().items():
+             self.nhan(v, self.keep(v, m))
+--- a/chung_ket/app/plan.py
++++ b/chung_ket/app/plan.py
+@@ -185,6 +185,7 @@
+         self.breed = True  # đổi cỡ vài bộ của sơ đồ khít nhất để có sơ đồ mới (breed.py)
+         self.press = True  # sơ đồ ngắn: ép tiếp bằng lõi so-do
+         self.focus = True  # thử kế hoạch chỉ gồm một hoặc hai sơ đồ dài (team.py, _tap_trung)
++        self.race = False  # để đo: đua loại dần nhiều sơ đồ dài, mỗi cái vài hạt giống (team.py, _dua)
+         self.fill = True  # giác tiếp sơ đồ ngắn trong lúc bộ chọn kế hoạch đang tính
+         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
+         self.workers = workers or os.cpu_count() or 2
+--- a/chung_ket/tools/solve.py
++++ b/chung_ket/tools/solve.py
+@@ -31,6 +31,7 @@
+     a.add_argument("--cycle", help="để đo: thứ tự các kiểu giác kỹ sơ đồ dài, chọn trong rows,blocks,press,loose,turn,nester")
+     a.add_argument("--share", help="để đo: phần thời gian giác nhanh sơ đồ ngắn và thử sơ đồ dài, ví dụ 0.1,0.4")
+     a.add_argument("--off", default="", help="để đo: tắt vài cách, chọn trong breed,press,fill,focus,loose_build")
++    a.add_argument("--race", action="store_true", help="để đo: đua loại dần nhiều sơ đồ dài, mỗi cái vài hạt giống")
+     a.add_argument("--no-ml", action="store_true", help="để đo: tắt mô hình học máy đoán chiều dài sơ đồ")
+     a.add_argument("--seed", type=int, default=0)
+     a.add_argument("-v", "--verbose", action="store_true", help="in từng sơ đồ và ba giá trị đề xuất")
+@@ -49,7 +50,7 @@
+     limits = Limits(o.plies, o.sets, o.table)
+     settings = Settings(o.mode, o.margin, o.gap, {key: int(angle) for key, angle in (x.rsplit("=", 1) for x in o.pin)})
+     planner = Planner(problem, settings, limits, o.time, cores=o.cores, seed=o.seed)
+-    planner.ml = not o.no_ml
++    planner.ml, planner.race = not o.no_ml, o.race
+     for name in filter(None, o.off.split(",")):
+         assert name in ("breed", "press", "fill", "focus", "loose_build")
+         setattr(planner, name, False)

@@ -1,4 +1,1 @@
-{
-  "goc": {"ma": "goc"},
-  "A": {"ma": "A", "loi": ["--pha-hoc", "2"]}
-}
+{"goc": {"ma": "goc"}, "ngan": {"ma": "dua", "ke": ["--share", "0.10,0.25"]}, "dua": {"ma": "dua", "ke": ["--share", "0.10,0.37", "--race"]}}
