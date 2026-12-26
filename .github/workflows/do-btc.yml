@@ -1,0 +1,50 @@
+# Chạy 11 file của BTC bằng 11 máy song song, in cả file kết quả (nén, base64) ra log để vẽ và kiểm lại ở máy khác.
+# Chạy khi sửa danh sách cách chạy chung_ket/bench/btc.txt: mỗi dòng gồm tên, commit (- là bản hiện tại), số giây, hạt giống, tham số thêm.
+name: Do BTC
+
+on:
+  push:
+    branches: ["ck/loi-giac*"]
+    paths: [chung_ket/bench/btc.txt]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: do-btc
+  cancel-in-progress: true
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ["228", "232161", "282626", "44720", "54304", "9968", IN51, PPJ-QJM-002-100CT, V3207-BLUE, Z80252, dev3-105-pcs]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Cài thư viện, biên dịch lõi
+        run: |
+          pip install -q -r chung_ket/requirements.txt
+          sh chung_ket/build.sh
+          for ref in $(awk '$2 != "-" {print $2}' chung_ket/bench/btc.txt | sort -u); do
+            git worktree add -q --detach "../ref_$ref" "$ref" && sh "../ref_$ref/chung_ket/build.sh"
+          done
+      - name: Chạy
+        run: |
+          goc="$PWD"
+          while read -r ten ref giay hat them; do
+            [ -n "$ten" ] || continue
+            noi="$goc"; [ "$ref" = "-" ] || noi="$goc/../ref_$ref"
+            cd "$noi/chung_ket"
+            rm -rf /tmp/ra
+            echo "CHAY,$ten,$hat"
+            python tools/solve.py "data/${{ matrix.file }}.json" --time "$giay" --seed "$hat" --out /tmp/ra $them < /dev/null || true
+            echo "FILE,${{ matrix.file }},$ten,$hat,$(xz -9c "/tmp/ra/${{ matrix.file }}.json" | base64 -w0)"
+          done < chung_ket/bench/btc.txt

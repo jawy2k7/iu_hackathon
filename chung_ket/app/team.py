@@ -120,6 +120,7 @@ class TeamLoop(old.Lap):
                 off.wait(0.05)
             else:
                 self.pl.short_burst(FILL, max(1, self.luong - 1))
+                off.wait(0.01)  # không còn sơ đồ nào để giác thì cũng không quay vòng chiếm CPU
 
     def _xep_moi(self, viec, giay):
         self._take_short()
@@ -203,7 +204,7 @@ class TeamLoop(old.Lap):
     def _breed(self, lan) -> bool:
         """Đổi cỡ vài bộ của các sơ đồ khít nhất để có những sơ đồ mà kế hoạch còn thiếu. False nếu không thấy lợi."""
         p, W = self.pl.p, self.margin_w
-        if self.twin is None or self.S < 2 or p.set_area is None or self.pl.st.pins:
+        if self.twin is None or self.S < 2 or self.pl.st.pins or not SO_DO.exists():
             return False
         order = sorted(range(self.S), key=lambda i: self.A[i])
         cols = {v: k["length"] for v, k in self.so_do.items()}

@@ -366,8 +366,9 @@ class Planner:
         sol = self.master.prices(cols) if cols else None
         step = min(max(4.0, self.T / 10), 30.0)
         if sol is None:  # bàn cắt quá chật cho vài bộ: dồn sức cho sơ đồ một bộ còn thiếu
-            short = [c for r, c in self.cols.items() if r not in cols and not c.busy]
-            c = min(short or list(self.cols.values()), key=lambda c: (sum(c.ratio), c.seconds))
+            with self.lock:
+                short = [c for r, c in self.cols.items() if r not in cols and not c.busy]
+                c = min(short or list(self.cols.values()), key=lambda c: (sum(c.ratio), c.seconds))
             return c.ratio, step, "new" if c.runs % 2 == 0 else "warm"
         price, flow = sol
         W = self.p.W
