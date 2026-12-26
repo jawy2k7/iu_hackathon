@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import copy
 import json
 import time
 from typing import Any, Callable
@@ -78,18 +79,61 @@ CAU_MOI: list[tuple[str, Kiem]] = [  # viết cùng lúc với trang báo giá, 
 ]
 
 
+# Câu khó: không dấu, gõ tắt, tiếng địa phương, đổi ý giữa câu, và trò chuyện nhiều lượt (người dùng đồng ý sau mỗi lượt).
+CAU_KHO: list[tuple[str | tuple[str, ...], Kiem]] = [
+    ("lam 40 cai size M voi 20 cai size L thoi nha", _dien(S=0, M=40, L=20, XL=0)),
+    ("sz M thêm 5c, sz S bớt 5c", _dien(S=15, M=45)),
+    ("vải khổ 1m55 giá 68k5", _dien(kho_vai_mm=1550, gia_vai=68500)),
+    ("dzải kaki nha shop, mà tui mua được có 62 ngàn một thước hà", _dien(vai="kaki", gia_vai=62000)),
+    ("à không, 90 cái thôi, chia đều", lambda k: {**DANG_CO["so_luong"], **{a[9:]: b for a, b in _o(k).items()}} in ({"S": 23, "M": 23, "L": 22, "XL": 22},)),
+    ("size S 30, à thôi 35 đi", _dien(S=35)),
+    ("gấp rưỡi số lượng hết các size", _dien(S=30, M=60, L=60, XL=30)),
+    ("làm hai trăm rưởi cái, S M L XL theo tỉ lệ 1:2:1:1", _dien(S=50, M=100, L=50, XL=50)),
+    ("nửa quần nửa áo được không", lambda k: not k["thay_doi"]),
+    ("mẫu nào ít tốn vải nhất vậy", lambda k: not k["thay_doi"] and not k["xem_gia"]),
+    ("vải kate khổ bao nhiêu, giá sao", lambda k: not k["thay_doi"] and "45" in k["tra_loi"] and "160" in k["tra_loi"].replace("1.600", "160").replace("1600", "160").replace("1,6", "160")),
+    ("mình muốn lời 20 ngàn mỗi cái", lambda k: "loi_pct" not in _o(k)),
+    ("bỏ giới hạn lớp vải đi", lambda k: not k["thay_doi"]),
+    ("giá này là của cửa hàng nào", lambda k: not k["thay_doi"] and not k["xem_gia"] and "mẫu" in k["tra_loi"].lower()),
+    ("gửi cho xưởng giùm mình luôn", lambda k: not k["thay_doi"] and not any(x in k["tra_loi"].lower() for x in ("đã gửi", "mình gửi rồi"))),
+    ("tiền công trả thợ 1 triệu 2 cho 120 cái", _dien(tien_cong=10000)),
+    ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and _o(k).get("rap") in ("54304", "IN51") and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
+     and _o(k).get("so_luong.L") == 50 and _o(k).get("so_luong.S") == 0),
+    (("làm cho mình một ít size nhỏ thôi", "chừng 15 cái"), lambda k: _o(k).get("so_luong.S") == 15 or bool(k["hoi"])),
+    (("vải mắc quá, đổi loại rẻ hơn đi", "dưới 60 ngàn một mét"), _vai("kate", "du")),
+    (("cho mình vải jean", "ủa mắc vậy, quay lại kaki đi"), _dien(vai="kaki", gia_vai=75000)),
+    (("đổi qua quần ngắn", "tính thử coi"), lambda k: k["xem_gia"] and not k["thay_doi"]),
+    (("size L tăng gấp đôi giùm mình", "nữa đi"), lambda k: _o(k) == {"so_luong.L": 160} or bool(k["hoi"])),
+    (("khổ vải là gì vậy", "vậy của mình là 1m4"), _dien(kho_vai_mm=1400)),
+]
+
+
+def noi(cau: str | tuple[str, ...]) -> dict[str, Any]:
+    """Nói lần lượt từng câu; sau mỗi lượt coi như người dùng bấm Đồng ý. Trả về kết quả của câu cuối."""
+    dang, luot, k = copy.deepcopy(DANG_CO), [], {}
+    for c in (cau,) if isinstance(cau, str) else cau:
+        k = dien_ho.de_nghi(c, dang, luot, KET_QUA)
+        for t in k["thay_doi"]:
+            if t["khoa"].startswith("so_luong."):
+                dang["so_luong"][t["khoa"][9:]] = t["gia_tri"]
+            else:
+                dang[t["khoa"]] = t["gia_tri"]
+        luot.append([c, k["hoi"] or k["tra_loi"] or "Đề nghị: " + (", ".join(f"{t['nhan']}: {t['moi']}" for t in k["thay_doi"]) or "tính báo giá")])
+    return k
+
+
 def main() -> None:
-    for ten, bo in (("CU", CAU), ("MOI", CAU_MOI)):
+    for ten, bo in (("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO)):
         dat = 0
         for cau, dung in bo:
             t = time.time()
             try:
-                k = dien_ho.de_nghi(cau, DANG_CO, ket_qua=KET_QUA)
+                k = noi(cau)
                 ok = dung(k)
             except Exception as e:  # noqa: BLE001 - một câu hỏng không được làm dừng cả bài thử
                 k, ok = {"loi": repr(e)}, False
             dat += ok
-            k["thay_doi"] = {t["khoa"]: t["gia_tri"] for t in k.get("thay_doi", [])}
+            k["thay_doi"] = {x["khoa"]: x["gia_tri"] for x in k.get("thay_doi", [])}
             print(f"RA LENH {ten} {'DAT' if ok else 'TRUOT'} {time.time() - t:.1f} s | {cau} | {json.dumps(k, ensure_ascii=False)}", flush=True)
         print(f"RA LENH {ten} XONG {dat}/{len(bo)}", flush=True)
 
