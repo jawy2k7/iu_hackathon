@@ -1,4 +1,4 @@
-"""Kết nối khách và xưởng: khách gửi yêu cầu kèm báo giá nhanh, xưởng trả lời giá, khách chọn thì xưởng đó mới thấy liên hệ.
+"""Kết nối khách và xưởng: khách gửi yêu cầu, xưởng báo giá trọn gói, khách chọn thì xưởng đó mới thấy liên hệ và báo tiến độ.
 
 Bản thử: dữ liệu nằm trong một tệp JSON ngoài repo (biến BAN_LE_KHO), chưa có tài khoản. Quyền xem dựa trên mã khóa ngẫu nhiên trao cho từng bên.
 """
@@ -8,8 +8,10 @@ import json
 import os
 import secrets
 import tempfile
+import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -17,7 +19,10 @@ from . import bao_gia
 
 KHO = Path(os.environ.get("BAN_LE_KHO") or Path(tempfile.gettempdir()) / "yeu_cau_ban_le.json")
 TOI_DA, TRA_LOI_TOI_DA = 200, 20
+GOM = ["vai", "phu_lieu", "giao_hang"]  # giá của xưởng đã gồm những gì, ngoài công may
+TIEN_DO = ["Đã nhận đơn", "Đang cắt", "Đang may", "Đã giao"]
 _khoa = threading.RLock()
+_nen, _dang_xep = ThreadPoolExecutor(2), set()  # xếp nền cho các yêu cầu mới gửi
 Loi = bao_gia.LoiYeuCau
 
 
@@ -43,24 +48,50 @@ def _chu(d: Mapping[str, Any], khoa: str, nhan: str, dai: int, can: bool = True)
 
 
 def gui(d: Mapping[str, Any]) -> dict[str, str]:
-    """Khách gửi yêu cầu. Số mét và tiền được tính lại ở máy chủ, không lấy số trang gửi lên."""
+    """Khách gửi yêu cầu. Trả lời ngay; số mét và tiền vải do máy chủ xếp nền rồi điền sau, không lấy số trang gửi lên."""
     if d.get("dong_y") is not True:
         raise Loi("Bạn cần đồng ý cho xưởng được chọn xem liên hệ")
     ten, lien_he = _chu(d, "ten", "tên", 60), _chu(d, "lien_he", "số điện thoại hoặc email", 80)
     don = d.get("don") if isinstance(d.get("don"), dict) else {}
-    vai = bao_gia.tinh_vai(don)
-    tien = bao_gia.tinh_tien({**don, "met": vai["met"], "so_cai": vai["so_cai"]})
+    de, v = bao_gia.de_theo_don(don), bao_gia.chon_vai(don)
+    rap = next((r for r in bao_gia.rap_co_san() if r["ma"] == don.get("rap")), None)
     ma, khoa = secrets.token_hex(3).upper(), secrets.token_urlsafe(16)
-    yc = {"ma": ma, "khoa": khoa, "luc": time.time(), "ten": ten, "lien_he": lien_he, "ghi_chu": _chu(d, "ghi_chu", "ghi chú", 300, can=False),
-          "ten_rap": _chu(don, "ten_rap", "tên mẫu", 80), "ten_vai": _chu(don, "ten_vai", "loại vải", 60), "kho_vai_mm": bao_gia.so(don, "kho_vai_mm"), "gia_vai": bao_gia.so(don, "gia_vai"), "can_trong_ngay": bao_gia.so(don, "so_ngay"), "co_chieu": don.get("co_chieu") is True,
-          "met": vai["met"], "met_mua": tien["met_mua"], "so_cai": vai["so_cai"], "gia_von": tien["gia_von"], "de": bao_gia.de_theo_don(don), "tra_loi": [], "chon": None}
+    yc = {"ma": ma, "khoa": khoa, "luc": time.time(), "ten": ten, "lien_he": lien_he, "ghi_chu": _chu(don, "ghi_chu", "ghi chú", 300, can=False),
+          "ten_rap": rap["ten"] if rap else _chu(don, "ten_rap", "tên mẫu", 80), "loai": rap["loai"] if rap else "rieng", "ten_vai": v["ten"], "kho_vai_mm": v["kho_vai_mm"], "gia_vai": v["gia_vai"],
+          "can_trong_ngay": bao_gia.so(don, "so_ngay"), "co_chieu": v["co_chieu"], "so_cai": sum(de["order"].values()), "met": None, "met_mua": None, "tien_vai": None, "vai_moi_cai": None,
+          "de": de, "tra_loi": [], "chon": None, "tien_do": None}
     with _khoa:
         tat = _doc()
         if len(tat) >= TOI_DA:
             raise Loi("Hộp yêu cầu của bản thử đã đầy")
         tat[ma] = yc
         _ghi(tat)
+    xep_nen(yc)
     return {"ma": ma, "khoa": khoa}
+
+
+def xep_nen(yc: Mapping[str, Any]) -> None:
+    """Xếp thật một yêu cầu ở luồng nền rồi ghi số mét vào kho. Yêu cầu đang xếp thì thôi."""
+    ma = yc["ma"]
+    with _khoa:
+        if ma in _dang_xep:
+            return
+        _dang_xep.add(ma)
+
+    def lam() -> None:
+        try:
+            kq = bao_gia.xep(yc["de"], yc["co_chieu"])
+            with _khoa:
+                tat = _doc()
+                if ma in tat:  # khách có thể đã xóa trong lúc xếp
+                    tat[ma] |= {"met": kq["met"], **bao_gia.tien_vai(kq["met"], kq["so_cai"], yc["gia_vai"])}
+                    _ghi(tat)
+        except Exception as e:  # lần mở danh sách sau sẽ thử lại
+            sys.stderr.write(f"xếp nền {ma} lỗi: {e!r}\n")
+        finally:
+            with _khoa:
+                _dang_xep.discard(ma)
+    _nen.submit(lam)
 
 
 def _lay(tat: dict[str, dict[str, Any]], ma: Any) -> dict[str, Any]:
@@ -80,27 +111,42 @@ def danh_sach() -> list[dict[str, Any]]:
     """Danh sách cho mọi xưởng xem: không có tên, liên hệ hay khóa của khách."""
     with _khoa:
         tat = _doc()
-    an = {"khoa", "ten", "lien_he", "de", "tra_loi", "chon"}
+    for y in tat.values():
+        if y["met"] is None and y["chon"] is None:
+            xep_nen(y)
+    an = {"khoa", "ten", "lien_he", "de", "tra_loi", "chon", "tien_do"}
     return [{**{k: v for k, v in y.items() if k not in an}, "so_luong": y["de"]["order"], "hinh": bao_gia.hinh_rap(y["de"]), "so_tra_loi": len(y["tra_loi"]), "da_chon": y["chon"] is not None}
             for y in sorted(tat.values(), key=lambda y: -y["luc"])]
 
 
+def _cua_xuong(yc: Mapping[str, Any], khoa: Any) -> int | None:
+    """Vị trí báo giá của xưởng giữ `khoa`."""
+    return next((i for i, t in enumerate(yc["tra_loi"]) if isinstance(khoa, str) and secrets.compare_digest(khoa.encode(), t["khoa"].encode())), None)
+
+
 def tra_loi(d: Mapping[str, Any]) -> dict[str, str]:
-    """Xưởng báo giá cho một yêu cầu. Trả về khóa để xưởng xem mình có được chọn không."""
-    gia, ngay = d.get("gia_moi_cai"), d.get("so_ngay")
+    """Xưởng báo giá cho một yêu cầu, hoặc sửa báo giá cũ nếu gửi kèm `khoa_xuong`. Trả về khóa để xưởng xem mình có được chọn không."""
+    gia, ngay, gom = d.get("gia_moi_cai"), d.get("so_ngay"), d.get("gom", [])
     if isinstance(gia, bool) or not isinstance(gia, (int, float)) or not 1000 <= gia <= 50_000_000:
         raise Loi("Giá mỗi cái phải từ 1.000 đ")
     if isinstance(ngay, bool) or not isinstance(ngay, int) or not 1 <= ngay <= 365:
         raise Loi("Số ngày phải từ 1 đến 365")
-    moi = {"khoa": secrets.token_urlsafe(16), "ten_xuong": _chu(d, "ten_xuong", "tên xưởng", 60), "gia_moi_cai": round(gia), "so_ngay": ngay, "loi_nhan": _chu(d, "loi_nhan", "lời nhắn", 300, can=False), "luc": time.time()}
+    if not isinstance(gom, list) or not all(g in GOM for g in gom):
+        raise Loi("Yêu cầu không hợp lệ")
+    moi = {"khoa": secrets.token_urlsafe(16), "ten_xuong": _chu(d, "ten_xuong", "tên xưởng", 60), "gia_moi_cai": round(gia), "so_ngay": ngay, "gom": [g for g in GOM if g in gom],
+           "loi_nhan": _chu(d, "loi_nhan", "lời nhắn", 300, can=False), "luc": time.time()}
     with _khoa:
         tat = _doc()
         yc = _lay(tat, d.get("ma"))
         if yc["chon"] is not None:
             raise Loi("Khách đã chọn xưởng cho yêu cầu này")
-        if len(yc["tra_loi"]) >= TRA_LOI_TOI_DA:
+        if (i := _cua_xuong(yc, d.get("khoa_xuong"))) is not None:
+            moi["khoa"] = yc["tra_loi"][i]["khoa"]
+            yc["tra_loi"][i] = moi
+        elif len(yc["tra_loi"]) >= TRA_LOI_TOI_DA:
             raise Loi("Yêu cầu này đã đủ báo giá")
-        yc["tra_loi"].append(moi)
+        else:
+            yc["tra_loi"].append(moi)
         _ghi(tat)
     return {"khoa_xuong": moi["khoa"]}
 
@@ -110,7 +156,7 @@ def cua_toi(d: Mapping[str, Any]) -> dict[str, Any]:
     with _khoa:
         yc = _cua_khach(_doc(), d)
     ds = [{"stt": i, **{k: v for k, v in t.items() if k != "khoa"}, "duoc_chon": yc["chon"] == i} for i, t in enumerate(yc["tra_loi"])]
-    return {"ma": yc["ma"], "ten_rap": yc["ten_rap"], "so_cai": yc["so_cai"], "tra_loi": sorted(ds, key=lambda t: t["gia_moi_cai"]), "da_chon": yc["chon"] is not None}
+    return {**{k: yc[k] for k in ("ma", "ten_rap", "ten_vai", "so_cai", "can_trong_ngay", "tien_do")}, "tra_loi": sorted(ds, key=lambda t: t["gia_moi_cai"]), "da_chon": yc["chon"] is not None}
 
 
 def chon(d: Mapping[str, Any]) -> dict[str, Any]:
@@ -120,7 +166,9 @@ def chon(d: Mapping[str, Any]) -> dict[str, Any]:
         yc, i = _cua_khach(tat, d), d.get("stt")
         if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < len(yc["tra_loi"]):
             raise Loi("Không tìm thấy báo giá này")
-        yc["chon"] = i
+        if yc["chon"] is not None:
+            raise Loi("Bạn đã chọn xưởng cho yêu cầu này rồi")
+        yc["chon"], yc["tien_do"] = i, TIEN_DO[0]
         _ghi(tat)
     return cua_toi(d)
 
@@ -138,13 +186,27 @@ def lien_he(d: Mapping[str, Any]) -> dict[str, Any]:
     """Xưởng hỏi kết quả báo giá của mình. Chỉ xưởng được chọn mới nhận tên và liên hệ của khách."""
     with _khoa:
         yc = _lay(_doc(), d.get("ma"))
-    k = d.get("khoa_xuong")
-    i = next((i for i, t in enumerate(yc["tra_loi"]) if isinstance(k, str) and secrets.compare_digest(k.encode(), t["khoa"].encode())), None)
+    i = _cua_xuong(yc, d.get("khoa_xuong"))
     if i is None:
         raise Loi("Xưởng chưa báo giá cho yêu cầu này")
+    bao = {k: v for k, v in yc["tra_loi"][i].items() if k != "khoa"}
     if yc["chon"] is None:
-        return {"trang_thai": "cho"}
-    return {"trang_thai": "duoc_chon", "ten": yc["ten"], "lien_he": yc["lien_he"]} if yc["chon"] == i else {"trang_thai": "khong_chon"}
+        return {"trang_thai": "cho", "bao": bao}
+    return {"trang_thai": "duoc_chon", "bao": bao, "ten": yc["ten"], "lien_he": yc["lien_he"], "tien_do": yc["tien_do"], "cac_buoc": TIEN_DO} if yc["chon"] == i else {"trang_thai": "khong_chon", "bao": bao}
+
+
+def bao_tien_do(d: Mapping[str, Any]) -> dict[str, Any]:
+    """Xưởng được chọn báo đơn đang tới bước nào, khách thấy ở trang của mình."""
+    if d.get("tien_do") not in TIEN_DO:
+        raise Loi("Yêu cầu không hợp lệ")
+    with _khoa:
+        tat = _doc()
+        yc = _lay(tat, d.get("ma"))
+        if yc["chon"] is None or _cua_xuong(yc, d.get("khoa_xuong")) != yc["chon"]:
+            raise Loi("Chỉ xưởng được khách chọn mới báo tiến độ được")
+        yc["tien_do"] = d["tien_do"]
+        _ghi(tat)
+    return lien_he(d)
 
 
 def file_de(ma: str) -> dict[str, Any]:

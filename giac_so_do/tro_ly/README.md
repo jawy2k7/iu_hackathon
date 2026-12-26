@@ -1,4 +1,4 @@
-# Trợ lý AI và trang báo giá nhanh
+# Trợ lý AI, trang đặt may và trang xưởng
 
 Gói này bọc ngoài `web/app.py`, không sửa file nào của `web/` hay `giac/`.
 
@@ -6,8 +6,8 @@ Gói này bọc ngoài `web/app.py`, không sửa file nào của `web/` hay `gi
 |---|---|---|
 | `/` | Mọi người | Hỏi "Bạn là ai?" rồi mở đúng một trong ba trang dưới |
 | `/ke-hoach` | Người làm rập, làm sơ đồ | Trang xếp chi tiết như cũ, thêm khung chat hỏi đáp |
-| `/bao-gia` | Người bán hàng nhỏ | Chọn mẫu, số lượng, vải; ra số mét vải, giá vốn, giá bán; AI điền hộ, người dùng bấm Đồng ý mới đổi |
-| `/xuong` | Xưởng may | Xem yêu cầu của khách, mở bằng công cụ xếp, báo giá |
+| `/bao-gia` | Khách đặt may | Chọn mẫu, số lượng, vải; ra số mét và tiền vải; gửi yêu cầu, chọn xưởng, xem tiến độ. Không sửa được giá. AI điền hộ, người dùng bấm Đồng ý mới đổi |
+| `/xuong` | Xưởng may, cần mã xưởng | Đặt giá và khổ vải, xem đơn, báo giá trọn gói theo giá gợi ý, sửa báo giá, nhận liên hệ khi được chọn, báo tiến độ |
 
 ## Ghép vào nhánh web
 
@@ -38,6 +38,14 @@ uv run python -m unittest tests.test_ban_le tests.test_tro_ly
 
 ## Chỗ sửa dữ liệu
 
-- `loai_vai.csv`: loại vải, khổ, giá mẫu mỗi mét.
-- `rap_co_san.csv`: mã file đề và tên mẫu hiện trên trang.
+- `loai_vai.csv`: loại vải, khổ, giá mẫu mỗi mét. Xưởng sửa giá trên trang `/xuong` thì giá đó thay giá mẫu.
+- `rap_co_san.csv`: mã file đề và tên mẫu hiện trên trang. Cột `che_pct` là phần trăm mặt vải mẫu đó thường che được, lấy trung bình từ các đơn xếp thật, dùng để tạm tính số mét ngay trên trang.
 - `BAN_LE_KHO`: biến môi trường chỉ chỗ lưu yêu cầu gửi xưởng, mặc định là một tệp trong thư mục tạm.
+- `BAN_LE_GIA`: chỗ lưu bảng giá vải của xưởng, mặc định cũng trong thư mục tạm.
+- `MA_XUONG`: mã vào trang xưởng. Không đặt thì máy chủ có mật khẩu tự sinh mã và in ra lúc mở; máy chủ không mật khẩu (chạy trên máy mình) thì không hỏi mã.
+
+## Khi nhiều người dùng cùng lúc
+
+- Tiền vải tạm tính ngay trong trình duyệt, không gọi máy chủ. Chỉ nút "Xếp thử lên vải" và yêu cầu gửi xưởng mới xếp thật.
+- Các đơn giống nhau chỉ xếp một lần. `bao_gia.giam_tai` đặt trần số luồng của bộ giải và cho dừng sớm lúc báo giá; trang `/ke-hoach` giữ nguyên cách tính.
+- Mô hình trả lời 2 câu một lúc, quá 8 câu chờ thì trang báo bận ngay.

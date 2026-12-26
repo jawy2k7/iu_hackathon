@@ -1,25 +1,33 @@
-// Trang báo giá cho người bán hàng nhỏ. Mọi con số đều do máy chủ tính; trang chỉ nhập và hiện.
+// Trang đặt may cho khách. Khách chỉ chọn mẫu, số cái, loại vải; giá vải do xưởng đặt, trang chỉ hiện.
 'use strict';
-const HE_SO = { gia_vai: 1, tien_cong: 1, phu_lieu: 1, gia_ban: 1, loi_pct: 1, du_pct: 1, so_lop: 1, so_ngay: 1, kho_vai_mm: 10, dai_ban_mm: 1000 }; // ô trên trang -> đơn vị của máy chủ
-const O_XEP = ['kho_vai_mm', 'so_lop', 'dai_ban_mm']; // đổi các ô này thì phải xếp lại
-let D = { rap: [], vai: [], ai: false };
-let S = { rap: null, so_luong: {}, vai: null, co_chieu: false, loi_pct: 30, du_pct: 3 };
-let kq = null, tien = null, dangTinh = false, luot = [], lanTien = 0, donSau = []; // donSau: câu cho các mẫu để làm báo giá sau
+let D = { rap: [], vai: [], ai: false, du_pct: 0 };
+let S = { rap: null, so_luong: {}, vai: null, co_chieu: false, so_ngay: null, ghi_chu: '' };
+let kq = null, dangTinh = false, luot = [], donSau = []; // kq: kết quả xếp thật gần nhất. donSau: câu cho các mẫu để làm yêu cầu sau
 
 const rap = () => D.rap.find((r) => r.ma === S.rap);
 const vai = () => D.vai.find((v) => v.ma === S.vai);
 const cacCo = () => (rap() ? rap().co : ['S', 'M', 'L', 'XL']);
 const tongCai = () => cacCo().reduce((t, c) => t + (S.so_luong[c] || 0), 0);
 const docSo = (chu) => { const s = chu.trim().replace(/\./g, '').replace(',', '.'); return s === '' ? null : /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
-const don = () => ({ ...S, so_luong: Object.fromEntries(cacCo().map((c) => [c, S.so_luong[c] || 0])), ten_rap: rap()?.ten, ten_vai: vai()?.ten || 'Vải của khách' });
-const khoaXep = (d = don()) => JSON.stringify([d.rap, d.so_luong, d.co_chieu, ...O_XEP.map((k) => d[k] ?? null)]);
+const don = () => ({ ...S, so_luong: Object.fromEntries(cacCo().map((c) => [c, S.so_luong[c] || 0])), ten_rap: rap()?.ten });
+const khoaXep = (d = don()) => JSON.stringify([d.rap, d.so_luong, d.vai, d.co_chieu]);
+const thieu = () => [!S.rap && 'chọn mẫu', !tongCai() && 'nhập số lượng', !S.vai && 'chọn vải'].filter(Boolean);
+
+// Tạm tính ngay trên trang: diện tích rập chia cho phần mặt vải mà mẫu này thường dùng được. Không gọi máy chủ.
+function tamTinh(v = vai()) {
+  if (!rap() || !v || !tongCai()) return null;
+  const dt = cacCo().reduce((t, c) => t + (S.so_luong[c] || 0) * rap().mot_cai_mm2[c], 0), met = dt / (rap().che_pct / 100) / v.kho_vai_mm / 1000;
+  const mua = Math.ceil(met * (100 + D.du_pct) / 10 - 1e-6) / 10;
+  return { met, met_mua: mua, tien_vai: mua * v.gia_vai, vai_moi_cai: mua * v.gia_vai / tongCai() };
+}
+const daXep = () => (kq && kq.khoa === khoaXep() ? kq : null);
+const tron = (x) => Math.round(x / 500) * 500; // số tạm tính chỉ nên đọc tới năm trăm đồng
 
 function doi(moi) { // nơi duy nhất đổi dữ liệu biểu mẫu
   Object.assign(S, moi);
   loi($('#kq-loi'));
   try { sessionStorage.setItem('bao-gia', JSON.stringify(S)); } catch { /* bỏ qua */ }
   hien();
-  if (kq && kq.khoa === khoaXep()) tinhTien();
 }
 
 // ---------- Hiện biểu mẫu ----------
@@ -41,95 +49,68 @@ function hienCo() {
   $('#co-tong').textContent = tongCai() ? `Tổng ${vn(tongCai())} cái` : '';
 }
 
-const chonVai = (v) => doi({ vai: v.ma, gia_vai: v.gia_vai, kho_vai_mm: v.kho_vai_mm, co_chieu: v.co_chieu });
+const chonVai = (v) => doi({ vai: v.ma, co_chieu: v.co_chieu });
 function hienVai() {
   const loai = rap()?.loai, hop = (v) => v.hop_voi.includes(loai);
   const ds = [...D.vai].sort((a, b) => hop(b) - hop(a));
   $('#vai').replaceChildren(...ds.map((v) => tao('button', { type: 'button', class: 'o-vai', role: 'radio', 'aria-checked': String(v.ma === S.vai),
     onclick: () => chonVai(v) },
-  tao('b', {}, v.ten), hop(v) ? tao('span', { class: 'hop' }, 'Hợp mẫu này') : null, tao('span', { class: 'nho' }, v.mo_ta), tao('span', {}, `khoảng ${vn(v.gia_vai)} đ/m`), tao('span', { class: 'nho' }, `khổ ${vn(v.kho_vai_mm / 10)} cm`))));
+  tao('b', {}, v.ten), hop(v) ? tao('span', { class: 'hop' }, 'Hợp mẫu này') : null, tao('span', { class: 'nho' }, v.mo_ta), tao('span', {}, `${v.gia_mau ? 'khoảng ' : ''}${vn(v.gia_vai)} đ/m`))));
+  const mau = D.vai.filter((v) => v.gia_mau).length;
+  $('#vai-ghi').textContent = `Giá vải do xưởng đặt.${mau ? ` ${mau === D.vai.length ? 'Hiện tất cả' : `${mau} loại ghi “khoảng”`} đang là giá mẫu để ước lượng.` : ''}`;
 }
 
 function hien() {
-  hienGoiY();
   hienRap(); hienCo(); hienVai();
-  for (const [k, h] of Object.entries(HE_SO)) { const o = $('#' + k); if (o !== document.activeElement) o.value = S[k] == null ? '' : vn(S[k] / h, 2); }
+  for (const k of ['so_ngay', 'ghi_chu']) { const o = $('#' + k); if (o !== document.activeElement) o.value = S[k] ?? ''; }
   $('#co_chieu').checked = S.co_chieu;
+  $('#co_chieu').disabled = Boolean(vai()?.co_chieu); // vải có lông, tuyết thì luôn xếp một chiều
   hienKq();
 }
 
-// ---------- Báo giá ----------
+// ---------- Tiền vải ----------
 function dong(nhan, gia, ghi) { return tao('div', { class: 'dong' }, tao('dt', {}, nhan, ghi ? tao('span', { class: 'nho' }, ghi) : null), tao('dd', {}, gia)); }
 
 function hienKq() {
   hienGoiY();
-  const g = $('#kq-than'), cu = kq && kq.khoa !== khoaXep(), nut = $('#tinh'), thieu = [!S.rap && 'chọn mẫu', !tongCai() && 'nhập số lượng', !S.gia_vai && 'chọn vải hoặc nhập giá vải'].filter(Boolean);
-  $('#day-gia').textContent = tien && !cu ? `Bán ${vn(tien.gia_ban)} đ/cái` : thieu.length ? `Còn thiếu: ${thieu[0]}` : 'Sẵn sàng tính';
-  if (!dangTinh) { nut.textContent = kq ? 'Tính lại' : 'Tính báo giá'; $('#day-nut').textContent = tien && !cu ? 'Xem báo giá' : nut.textContent; }
-  nut.hidden = Boolean(kq && !cu && tien);
-  $('#gui').hidden = !kq || cu || !tien;
-  if (!kq || !tien) {
-    g.replaceChildren(tao('p', { class: 'trong' }, thieu.length ? `Bạn còn cần ${thieu.join(', ')}.` : 'Đủ thông tin rồi, bấm nút bên dưới. Thường mất 5 đến 15 giây.'));
-    return;
-  }
-  const v = vai(), mau = v && v.gia_vai === S.gia_vai, s = kq.so_do;
+  const g = $('#kq-than'), con = thieu(), t = tamTinh(), x = daXep(), k = x || t, nut = $('#tinh');
+  $('#day-gia').textContent = k ? `Vải ${x ? '' : 'khoảng '}${vn(x ? x.vai_moi_cai : tron(k.vai_moi_cai))} đ/cái` : `Còn thiếu: ${con[0]}`;
+  $('#day-nut').hidden = !k;
+  $('#gui').hidden = $('#toi-gui').hidden = !k;
+  nut.hidden = !k || Boolean(x);
+  if (!k) { g.replaceChildren(tao('p', { class: 'trong' }, `Bạn còn cần ${con.join(', ')}. Đủ là hiện tiền vải ngay.`)); return; }
   g.replaceChildren(...[
-    cu ? tao('p', { class: 'nhac' }, 'Bạn đã đổi mẫu, số lượng hoặc vải. Bấm Tính lại để có số mới.') : null,
-    tao('div', { class: 'gia-ban' + (cu ? ' cu' : '') }, tao('span', {}, S.gia_ban ? 'Giá bạn định bán' : 'Nên bán'), tao('b', {}, `${vn(tien.gia_ban)} đ`), tao('span', {}, tien.loi_pct < 0 ? 'mỗi cái' : `mỗi cái, lời ${vn(S.gia_ban ? tien.loi_pct : S.loi_pct || 0, 1)}%`)),
-    tien.loi_pct < 0 ? tao('p', { class: 'loi' }, `Bán giá này lỗ ${vn(tien.gia_von - tien.gia_ban)} đ mỗi cái.`) : null,
-    tao('dl', { class: cu ? 'cu' : '' },
-      dong('Vốn mỗi cái', `${vn(tien.gia_von)} đ`, S.tien_cong || S.phu_lieu ? `gồm ${vn(tien.vai_moi_cai)} đ tiền vải` : 'mới có tiền vải, chưa có công may'),
-      dong('Vải cần mua', `${vn(tien.met_mua, 1)} m`, S.du_pct ? `xếp hết ${vn(kq.met, 1)} m, mua dư ${vn(S.du_pct, 1)}%` : null),
-      dong('Tiền vải', `${vn(tien.tien_vai)} đ`, `${vn(S.gia_vai)} đ/m, ${mau ? 'giá mẫu' : 'giá bạn nhập'}`),
-      dong('Vốn cả đợt', `${vn(tien.von_ca_don)} đ`, `${vn(kq.so_cai)} cái`),
-      dong(tien.loi_ca_don < 0 ? 'Lỗ nếu bán hết' : 'Lời nếu bán hết', `${vn(Math.abs(tien.loi_ca_don))} đ`)),
-    tao('figure', {}, veSoDo(s[0]), tao('figcaption', { class: 'nho' }, `Cách xếp rập trên vải: dài ${vn(s[0].dai_mm / 1000, 1)} m, ${tenBo(s[0])}. Rập che ${vn(kq.hieu_suat_pct, 0)}% mặt vải.`)),
-    s.length > 1 ? tao('details', {}, tao('summary', {}, `Xem ${s.length - 1} cách xếp còn lại`), ...s.slice(1).map((x) => tao('figure', {}, veSoDo(x), tao('figcaption', { class: 'nho' }, `Dài ${vn(x.dai_mm / 1000, 1)} m, ${tenBo(x)}`)))) : null,
-    cu ? null : tao('details', { id: 'so-vai' }, tao('summary', {}, 'So với loại vải khác'), tao('div', {}))].filter(Boolean));
-  const sv = $('#so-vai', g);
-  if (sv) sv.addEventListener('toggle', () => { if (sv.open) soVai($('div', sv)); }, { once: true });
+    tao('div', { class: 'gia-ban' }, tao('span', {}, x ? 'Đã xếp thử lên vải' : 'Tạm tính, khoảng'), tao('b', {}, `${vn(x ? k.vai_moi_cai : tron(k.vai_moi_cai))} đ`), tao('span', {}, 'tiền vải mỗi cái')),
+    tao('p', { class: 'nhac' }, 'Chưa gồm công may và phụ liệu. Phần này xưởng báo khi bạn gửi yêu cầu.'),
+    tao('dl', {},
+      dong('Vải cần dùng', `${vn(k.met_mua, 1)} m`, `đã tính dư ${vn(D.du_pct)}%${x ? '' : ', xếp thật có thể lệch vài phần trăm'}`),
+      dong('Giá vải', `${vn(vai().gia_vai)} đ/m`, `${vai().ten}, ${vai().gia_mau ? 'giá mẫu' : 'giá xưởng đặt'}`),
+      dong('Tiền vải cả đơn', `${vn(x ? k.tien_vai : tron(k.tien_vai))} đ`, `${vn(tongCai())} cái`)),
+    x ? tao('figure', {}, veSoDo(x.so_do[0]), tao('figcaption', { class: 'nho' }, `Cách xếp rập trên vải: dài ${vn(x.so_do[0].dai_mm / 1000, 1)} m, ${tenBo(x.so_do[0])}. Rập che ${vn(x.hieu_suat_pct, 0)}% mặt vải.`)) : null,
+    x && x.so_do.length > 1 ? tao('details', {}, tao('summary', {}, `Xem ${x.so_do.length - 1} cách xếp còn lại`), ...x.so_do.slice(1).map((y) => tao('figure', {}, veSoDo(y), tao('figcaption', { class: 'nho' }, `Dài ${vn(y.dai_mm / 1000, 1)} m, ${tenBo(y)}`)))) : null,
+    soVai(k)].filter(Boolean));
 }
 const tenBo = (s) => `trải ${s.lop} lớp${s.ban > 1 ? ` chia ${s.ban} lần cắt` : ''}, mỗi lớp ra ${Object.entries(s.bo).map(([c, n]) => `${n} cái ${c}`).join(', ')}`;
 const veSoDo = (s) => ve([s.dai_mm, s.kho_mm], s.hinh.map(([c, d]) => [d, MAU_CO[Math.max(0, cacCo().indexOf(c)) % MAU_CO.length]]), 'Cách xếp rập trên vải');
 
-async function tinhTien() {
-  const lan = ++lanTien;
-  try { const t = await goi('/api/ban-le/tinh-tien', { ...S, met: kq.met, so_cai: kq.so_cai }); if (lan === lanTien) { tien = t; loi($('#kq-loi')); hienKq(); } }
-  catch (e) { if (lan === lanTien) { tien = null; loi($('#kq-loi'), e); hienKq(); } }
+// So các loại vải hợp với mẫu, tính ngay trên trang.
+function soVai(k) {
+  const loai = rap().loai, mo = $('#so-vai')?.open, khac = D.vai.filter((v) => (v.hop_voi.includes(loai) || loai === 'rieng') && v.ma !== S.vai).map((v) => [v, tamTinh(v)]).sort((a, b) => a[1].vai_moi_cai - b[1].vai_moi_cai);
+  if (!khac.length) return null;
+  const hang = (v, t, chon) => tao('tr', chon ? { class: 'dang' } : {}, tao('th', { scope: 'row' }, chon ? `${v.ten} (đang chọn)` : v.ten), tao('td', {}, `${vn(t.met_mua, 1)} m`), tao('td', {}, `${vn(tron(t.vai_moi_cai))} đ`));
+  return tao('details', { id: 'so-vai', open: Boolean(mo) }, tao('summary', {}, 'So với loại vải khác'), tao('table', {}, tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, 'Vải'), tao('th', { scope: 'col' }, 'Cần dùng'), tao('th', { scope: 'col' }, 'Tiền vải mỗi cái'))),
+    tao('tbody', {}, hang(vai(), k, true), ...khac.map(([v, t]) => hang(v, t)))));
 }
 
 async function tinh() {
   if (dangTinh) return;
   loi($('#kq-loi'));
-  const d = don(), hong = document.querySelector('.bl-trai input:invalid');
-  if (hong) { hong.reportValidity(); return; }
-  if (!S.rap || !tongCai() || !S.gia_vai) { loi($('#kq-loi'), !S.rap ? 'Bạn chọn một mẫu ở bước 1' : !tongCai() ? 'Bạn nhập số lượng ở bước 2' : 'Bạn chọn vải hoặc nhập giá vải ở bước 3'); return; }
+  const con = thieu();
+  if (con.length) { loi($('#kq-loi'), `Bạn còn cần ${con.join(', ')}`); return; }
   dangTinh = true;
-  const khoa = khoaXep(d);
-  try {
-    await cho($('#day-nut'), 'Đang tính…', () => cho($('#tinh'), 'Đang xếp rập lên vải…', async () => { kq = { ...await goi('/api/ban-le/tinh-vai', d), khoa }; }));
-    await tinhTien();
-  } catch (e) { loi($('#kq-loi'), e); } finally { dangTinh = false; hienKq(); }
-  if (kq && innerWidth < 960) $('#kq').scrollIntoView({ behavior: 'smooth' });
-}
-
-// So vài loại vải hợp với mẫu: vải nào cùng khổ và cùng chiều thì máy chủ trả lại kết quả đã tính, không phải xếp lại.
-async function soVai(g) {
-  const loai = rap()?.loai, khoa = khoaXep(), d = don();
-  const ds = D.vai.filter((v) => v.hop_voi.includes(loai) || loai === 'rieng').filter((v) => v.ma !== S.vai).slice(0, 5);
-  const than = tao('tbody', {});
-  const hang = (ten, met, von, chon) => tao('tr', chon ? { class: 'dang' } : {}, tao('th', { scope: 'row' }, ten), tao('td', {}, met), tao('td', {}, von));
-  than.append(hang(`${vai()?.ten || 'Vải của bạn'} (đang chọn)`, `${vn(tien.met_mua, 1)} m`, `${vn(tien.gia_von)} đ`, true));
-  g.replaceChildren(tao('table', {}, tao('thead', {}, tao('tr', {}, tao('th', { scope: 'col' }, 'Vải'), tao('th', { scope: 'col' }, 'Cần mua'), tao('th', { scope: 'col' }, 'Vốn mỗi cái'))), than), tao('p', { class: 'nho' }, 'Các loại vải khác tính theo giá mẫu.'));
-  for (const v of ds) {
-    const h = hang(v.ten, 'đang tính…', ''); than.append(h);
-    try {
-      const x = { ...d, vai: v.ma, gia_vai: v.gia_vai, kho_vai_mm: v.kho_vai_mm, co_chieu: v.co_chieu };
-      const k = await goi('/api/ban-le/tinh-vai', x), t = await goi('/api/ban-le/tinh-tien', { ...x, met: k.met, so_cai: k.so_cai });
-      h.replaceWith(hang(v.ten, `${vn(t.met_mua, 1)} m`, `${vn(t.gia_von)} đ`));
-    } catch { h.replaceWith(hang(v.ten, 'chưa tính được', '')); }
-    if (khoa !== khoaXep()) return;
-  }
+  const d = don(), khoa = khoaXep(d);
+  try { await cho($('#tinh'), 'Đang xếp, thường mất 5 đến 15 giây…', async () => { kq = { ...await goi('/api/ban-le/tinh-vai', d), khoa }; }); } catch (e) { loi($('#kq-loi'), e); } finally { dangTinh = false; hienKq(); }
+  if (daXep() && innerWidth < 960) $('#kq').scrollIntoView({ behavior: 'smooth' });
 }
 
 // ---------- Tải rập ----------
@@ -159,10 +140,9 @@ function apDung(ds) {
 }
 
 function hienGoiY() { // câu mẫu theo bước người dùng đang làm; bấm là hỏi luôn
-  const ds = kq && tien && kq.khoa === khoaXep()
-    ? ['Mỗi cái mình muốn lời 20 ngàn', 'Làm gấp đôi thì vốn mỗi cái còn bao nhiêu?', 'Có vải nào rẻ hơn không?', 'Số mét vải này tính sao ra vậy?']
+  const ds = !thieu().length ? ['Làm gấp đôi thì mỗi cái còn bao nhiêu tiền vải?', 'Có vải nào rẻ hơn không?', 'Mình muốn thêu logo ngực trái', 'Bao giờ thì biết giá trọn gói?']
     : !S.rap ? ['Mình có rập riêng thì bỏ vào đâu?', 'May 60 quần ngắn, chia đều các cỡ', 'Mình muốn may áo khoác']
-      : ['Tổng 100 cái, chia đều các cỡ', 'Vải nào mỏng mát mặc mùa hè?', 'Công may 25 ngàn, phụ liệu 5 ngàn'];
+      : ['Tổng 100 cái, chia đều các cỡ', 'Vải nào mỏng mát mặc mùa hè?', 'Hai tuần nữa mình cần hàng'];
   $('#ai-goi-y').replaceChildren(...(D.ai ? [...donSau, ...ds] : []).map((c) => tao('button', { type: 'button', class: donSau.includes(c) ? 'nut-goi-y sau' : 'nut-goi-y', onclick: () => { if ($('#ai-gui').disabled) return; donSau = donSau.filter((x) => x !== c); hienGoiY(); $('#ai-cau').value = c; $('#ai-form').requestSubmit(); } }, c)));
 }
 
@@ -170,13 +150,17 @@ async function hoiAi(e) {
   e.preventDefault();
   const o = $('#ai-cau'), cau = o.value.trim(), ra = $('#ai-ra');
   if (!cau) { o.focus(); return; }
-  ra.replaceChildren(tao('p', { class: 'nho' }, 'Đang đọc câu của bạn, thường mất dưới 10 giây.'));
+  const dangCho = tao('p', { class: 'nho' }, 'Đang đọc câu của bạn, thường mất dưới 10 giây.');
+  let dem = 0;
+  ra.replaceChildren(dangCho);
   try {
-    const tt = kq && tien && kq.khoa === khoaXep() ? { 'vải cần mua (m)': tien.met_mua, 'tiền vải (đ)': tien.tien_vai, 'vốn mỗi cái (đ)': tien.gia_von, [S.gia_ban ? 'giá người bán định (đ)' : 'giá bán gợi ý (đ)']: tien.gia_ban, 'lời (%)': tien.loi_pct, 'lời cả đợt (đ)': tien.loi_ca_don, 'số cái': kq.so_cai, 'rập che mặt vải (%)': Math.round(kq.hieu_suat_pct) } : null;
+    const x = daXep(), t = x || tamTinh();
+    const tt = t ? { 'loại số': x ? 'đã xếp thật lên vải' : 'tạm tính', 'vải cần dùng (m)': Math.round(t.met_mua * 10) / 10, 'tiền vải cả đơn (đ)': x ? t.tien_vai : tron(t.tien_vai), 'tiền vải mỗi cái (đ)': x ? t.vai_moi_cai : tron(t.vai_moi_cai), 'số cái': tongCai(), ...(x && { 'rập che mặt vải (%)': Math.round(x.hieu_suat_pct) }) } : null;
+    dem = setInterval(async () => { try { const h = await goi('/api/tro-ly/hang'); if (h.cho > 0 && dangCho.isConnected) dangCho.textContent = `Đang có ${h.cho} câu của người khác chờ trước, bạn đợi chút nhé.`; } catch { /* không biết thì thôi */ } }, 4000);
     let truoc = JSON.stringify(S);
     const k = await cho($('#ai-gui'), 'Đang đọc…', () => goi('/api/ban-le/dien-ho', { cau, dang_co: don(), luot, ket_qua: tt, cua_so: cuaSo }));
     const tomTat = k.thay_doi.map((t) => `${t.nhan}: ${t.moi}`).join(', ');
-    luot = [...luot, [cau, k.hoi || k.tra_loi || (k.lua_chon.length ? `Đưa các lựa chọn: ${k.lua_chon.map((l) => l.ten).join(', ')}` : `Đề nghị: ${tomTat || 'tính báo giá'}`)]].slice(-3);
+    luot = [...luot, [cau, k.hoi || k.tra_loi || (k.lua_chon.length ? `Đưa các lựa chọn: ${k.lua_chon.map((l) => l.ten).join(', ')}` : `Đề nghị: ${tomTat || 'xếp thử lên vải'}`)]].slice(-3);
     o.value = '';
     const the = tao('div', { class: 'de-nghi' }, tao('p', { class: 'nho' }, `Bạn nói: “${cau}”`));
     const xong = (chu) => the.replaceChildren(tao('p', {}, chu));
@@ -185,11 +169,11 @@ async function hoiAi(e) {
         tao('ul', { class: 'doi' }, ...k.thay_doi.map((t) => tao('li', {}, tao('span', {}, t.nhan), tao('span', { class: 'cu-moi' }, tao('s', {}, t.cu), tao('span', { class: 'an' }, ' đổi thành '), tao('b', {}, t.moi))))));
       const sau = Object.fromEntries(k.thay_doi.map((t) => [t.khoa, t.gia_tri])), mau = D.rap.find((x) => x.ma === (sau.rap || S.rap));
       const sl = (mau ? mau.co : Object.keys(S.so_luong)).map((c) => [c, +(sau[`so_luong.${c}`] ?? S.so_luong[c] ?? 0)]).filter(([, n]) => n > 0);
-      if (sl.length) the.append(tao('p', { class: 'tong-don' }, 'Cả đơn sẽ là ', tao('b', {}, `${vn(sl.reduce((a, [, n]) => a + n, 0))} cái`), `: ${sl.map(([c, n]) => `${c} ${vn(n)}`).join(', ')}. Dư cỡ nào thì bạn sửa ở bước 2.`));
+      if (sl.length && Object.keys(sau).some((x) => x === 'rap' || x.startsWith('so_luong.'))) the.append(tao('p', { class: 'tong-don' }, 'Cả đơn sẽ là ', tao('b', {}, `${vn(sl.reduce((a, [, n]) => a + n, 0))} cái`), `: ${sl.map(([c, n]) => `${c} ${vn(n)}`).join(', ')}. Dư cỡ nào thì bạn sửa ở bước 2.`));
       the.append(tao('div', { class: 'hang' },
         tao('button', { type: 'button', class: 'nut chinh', onclick: () => { if (truoc !== JSON.stringify(S)) { xong('Bạn đã sửa biểu mẫu sau khi hỏi, nên đề nghị này không còn đúng. Bạn hỏi lại giúp.'); return; } apDung(k.thay_doi); xong(`Đã điền: ${tomTat}.`); if (k.xem_gia) tinh(); } }, k.xem_gia ? 'Đồng ý và tính giá' : 'Đồng ý'),
         tao('button', { type: 'button', class: 'nut', onclick: () => xong('Đã bỏ qua, các ô giữ nguyên.') }, 'Bỏ qua')));
-    } else if (k.xem_gia && !k.lua_chon.length) { the.append(tao('p', {}, 'Mình tính báo giá với các ô đang điền nhé?'), tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut chinh', onclick: () => { xong('Đang tính, xem ở phần Báo giá.'); tinh(); } }, 'Tính giá'))); }
+    } else if (k.xem_gia && !k.lua_chon.length) { the.append(tao('p', {}, 'Mình xếp thử lên vải với các ô đang điền nhé?'), tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut chinh', onclick: () => { xong('Đang xếp, xem ở phần Tiền vải.'); tinh(); } }, 'Xếp thử'))); }
     if (k.hoi) the.append(tao('p', {}, tao('b', {}, k.hoi)));
     if (k.lua_chon.length) {
       const khung = tao('div', {}, tao('p', {}, tao('b', {}, 'Bạn bấm chọn một loại:')), tao('div', { class: 'lua' }, ...k.lua_chon.map((l) => tao('button', { type: 'button', class: 'o-vai', onclick: () => {
@@ -205,12 +189,12 @@ async function hoiAi(e) {
     if (k.don_sau.length) {
       donSau = [...new Set([...donSau, ...k.don_sau])].slice(-3);
       hienGoiY();
-      the.append(tao('p', { class: 'don-sau' }, tao('b', {}, 'Mỗi báo giá tính cho một mẫu,'), ' nên mình điền mẫu đầu trước. Xong mẫu này thì bấm nút “', k.don_sau.join('”, “'), '” ở trên để làm tiếp.'));
+      the.append(tao('p', { class: 'don-sau' }, tao('b', {}, 'Mỗi yêu cầu chỉ có một mẫu,'), ' nên mình điền mẫu đầu trước. Xong mẫu này thì bấm nút “', k.don_sau.join('”, “'), '” ở trên để làm tiếp.'));
     }
     if (k.tra_loi) the.append(...doanVan(k.tra_loi));
     ra.replaceChildren(the);
     if (k.hoi) o.focus();
-  } catch (x) { ra.replaceChildren(tao('p', { class: 'loi' }, x.message)); }
+  } catch (x) { ra.replaceChildren(tao('p', { class: 'loi' }, x.message)); } finally { clearInterval(dem); }
 }
 
 // ---------- Hỏi giá xưởng ----------
@@ -238,8 +222,11 @@ async function xemNhan() {
   g.replaceChildren(...con.reverse().map(([y, k]) => {
     if (!k) return tao('p', { class: 'loi' }, `Chưa tải được yêu cầu ${y.ma}.`);
     const lam = (duong, them) => async (e) => { try { await cho(e.currentTarget, 'Đang gửi…', () => goi(duong, { ...y, ...them })); await xemNhan(); } catch (x) { g.append(tao('p', { class: 'loi', role: 'alert' }, x.message)); } };
-    return tao('article', { class: 'yc' }, tao('h3', {}, `${k.ten_rap}, ${vn(k.so_cai)} cái`), tao('p', { class: 'nho' }, `Mã ${k.ma}`),
-      k.tra_loi.length ? tao('ul', { class: 'gia-xuong' }, ...k.tra_loi.map((t) => tao('li', {}, tao('div', {}, tao('b', {}, t.ten_xuong), t.loi_nhan ? tao('p', { class: 'nho' }, t.loi_nhan) : null), tao('div', {}, tao('b', {}, `${vn(t.gia_moi_cai)} đ/cái`), tao('p', { class: 'nho' }, `${t.so_ngay} ngày`)),
+    return tao('article', { class: 'yc' }, tao('h3', {}, `${k.ten_rap}, ${vn(k.so_cai)} cái, ${k.ten_vai}`), tao('p', { class: 'nho' }, `Mã ${k.ma}`),
+      k.tien_do ? tao('p', { class: 'duoc-chon' }, 'Tiến độ: ', tao('b', {}, k.tien_do)) : null,
+      k.tra_loi.length ? tao('ul', { class: 'gia-xuong' }, ...k.tra_loi.map((t) => tao('li', {},
+        tao('div', {}, tao('b', {}, t.ten_xuong), tao('p', { class: 'nho' }, `Giá gồm công may${(t.gom || []).map((x) => `, ${GOM[x]}`).join('')}`), t.loi_nhan ? tao('p', { class: 'nho' }, t.loi_nhan) : null),
+        tao('div', {}, tao('b', {}, `${vn(t.gia_moi_cai)} đ/cái`), tao('p', { class: 'nho' }, `cả đơn ${vn(t.gia_moi_cai * k.so_cai)} đ`), tao('p', { class: 'nho' }, `xong trong ${t.so_ngay} ngày${k.can_trong_ngay && t.so_ngay > k.can_trong_ngay ? ', trễ hơn bạn cần' : ''}`)),
         t.duoc_chon ? tao('span', { class: 'hop' }, 'Đã chọn') : k.da_chon ? null : tao('button', { type: 'button', class: 'nut', onclick: lam('/api/ban-le/chon', { stt: t.stt }) }, 'Chọn xưởng này')))) : tao('p', {}, 'Chưa có xưởng nào báo giá.'),
       k.da_chon ? tao('p', { class: 'nho' }, 'Xưởng bạn chọn giờ đã xem được tên và liên hệ của bạn.') : null,
       tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut', onclick: (e) => cho(e.currentTarget, 'Đang tải…', xemNhan) }, 'Xem báo giá mới'),
@@ -251,11 +238,8 @@ async function xemNhan() {
 let cuaSo = '';
 async function mo() {
   try { cuaSo = sessionStorage.getItem('cua-so') || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('cua-so', cuaSo); } catch { cuaSo = cuaSo || String(Math.random()).repeat(2).slice(0, 24); }
-  for (const [k, h] of Object.entries(HE_SO)) {
-    const o = $('#' + k);
-    o.addEventListener('input', () => { const n = docSo(o.value); o.setCustomValidity(Number.isNaN(n) ? 'Chỉ nhập số' : ''); if (!Number.isNaN(n)) doi({ ...(k === 'loi_pct' && { gia_ban: null }), [k]: n === null ? null : n * h }); });
-    o.addEventListener('blur', () => { if (o.validity.valid) o.value = S[k] == null ? '' : vn(S[k] / h, 2); });
-  }
+  $('#so_ngay').addEventListener('input', (e) => { const n = docSo(e.target.value), ok = n === null || (Number.isInteger(n) && n > 0 && n <= 365); e.target.setCustomValidity(ok ? '' : 'Nhập số ngày từ 1 đến 365'); if (ok) doi({ so_ngay: n }); });
+  $('#ghi_chu').addEventListener('input', (e) => doi({ ghi_chu: e.target.value }));
   $('#co_chieu').addEventListener('change', (e) => doi({ co_chieu: e.target.checked }));
   $('#chia-deu').addEventListener('click', () => {
     const n = docSo($('#tong').value), co = cacCo();
@@ -263,14 +247,14 @@ async function mo() {
     doi({ so_luong: Object.fromEntries(co.map((c, i) => [c, Math.floor(n / co.length) + (i < n % co.length ? 1 : 0)])) });
   });
   $('#tinh').addEventListener('click', tinh);
-  $('#day-nut').addEventListener('click', () => (tien && kq.khoa === khoaXep() ? $('#kq').scrollIntoView({ behavior: 'smooth' }) : tinh()));
+  $('#day-nut').addEventListener('click', () => $('#kq').scrollIntoView({ behavior: 'smooth' }));
   $('#ai-form').addEventListener('submit', hoiAi);
   $('#ai-cau').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#ai-form').requestSubmit(); } });
   $('#gui-form').addEventListener('submit', guiXuong);
   try { D = await goi('/api/ban-le/danh-muc'); } catch (e) { loi($('#rap-loi'), e); }
   try { D.rap.push(...JSON.parse(sessionStorage.getItem('rap-rieng') || '[]')); } catch { /* bỏ qua */ }
-  try { const cu = JSON.parse(sessionStorage.getItem('bao-gia')); if (cu) { S = { ...S, ...cu }; if (!rap()) S.rap = null; } } catch { /* bỏ qua */ }
-  if (!D.ai) { $('#ai').classList.add('tat'); $('#ai-ghi').textContent = 'Trợ lý AI đang tắt. Bạn tự điền các bước bên dưới, báo giá vẫn chạy bình thường.'; for (const o of ['#ai-cau', '#ai-gui']) $(o).disabled = true; }
+  try { const cu = JSON.parse(sessionStorage.getItem('bao-gia')); if (cu) { for (const k of Object.keys(S)) if (k in cu) S[k] = cu[k]; if (!rap()) S.rap = null; if (!vai()) S.vai = null; } } catch { /* bỏ qua */ }
+  if (!D.ai) { $('#ai').classList.add('tat'); $('#ai-ghi').textContent = 'Trợ lý AI đang tắt. Bạn tự điền các bước bên dưới, trang vẫn chạy bình thường.'; for (const o of ['#ai-cau', '#ai-gui']) $(o).disabled = true; }
   hien();
   xemNhan();
 }

@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Báo giá may nhanh</title>
+  <title>Đặt may</title>
   <link rel="stylesheet" href="/static/style.css" />
   <link rel="stylesheet" href="/tro-ly/ban_le.css" />
 </head>
 <body class="bl">
   <header class="bl-dau">
     <div class="bl-rong">
-      <strong>Báo giá may nhanh</strong>
+      <strong>Đặt may</strong>
       <nav aria-label="Trang khác"><a href="/">Đổi vai trò</a></nav>
     </div>
   </header>
@@ -19,14 +19,14 @@
     <div class="bl-trai">
       <div class="bl-mo">
         <h1>May một đợt hàng hết bao nhiêu tiền?</h1>
-        <p>Chọn mẫu, nhập số lượng, chọn vải. Phần mềm xếp rập lên vải để biết cần mua bao nhiêu mét, rồi tính giá vốn và giá bán.</p>
+        <p>Chọn mẫu, nhập số lượng, chọn vải là thấy ngay tiền vải. Gửi yêu cầu thì các xưởng báo giá trọn gói cho bạn chọn.</p>
       </div>
 
       <section class="the ai" id="ai" aria-labelledby="ai-ten">
         <h2 id="ai-ten">Không biết điền chỗ nào? Nói với trợ lý AI</h2>
         <form id="ai-form">
           <label for="ai-cau" class="an">Bạn cần gì</label>
-          <textarea id="ai-cau" rows="2" maxlength="500" placeholder="Ví dụ: làm 100 quần dài, M với L nhiều gấp đôi S, XL, vải dày dày, lời 30%"></textarea>
+          <textarea id="ai-cau" rows="2" maxlength="500" placeholder="Ví dụ: làm 100 quần dài, M với L nhiều gấp đôi S, XL, vải dày dày, có thêu logo"></textarea>
           <button class="nut chinh" id="ai-gui">Điền giúp mình</button>
         </form>
         <p class="nho" id="ai-ghi">Bạn đang nói chuyện với máy. Trợ lý chỉ đề nghị, bạn bấm Đồng ý thì các ô mới đổi.</p>
@@ -55,38 +55,23 @@
       <section class="the" aria-labelledby="b3">
         <h2 id="b3"><span class="so">3</span>Dùng vải gì?</h2>
         <div class="luoi-vai" id="vai" role="radiogroup" aria-labelledby="b3"></div>
-        <div class="hang">
-          <label>Giá vải (đ/m) <input id="gia_vai" inputmode="numeric" autocomplete="off" placeholder="80.000" /></label>
-          <label>Khổ vải (cm) <input id="kho_vai_mm" inputmode="decimal" autocomplete="off" placeholder="150" /></label>
-          <label>Mua dư vải (%) <input id="du_pct" inputmode="decimal" autocomplete="off" /></label>
-        </div>
-        <label class="tich"><input type="checkbox" id="co_chieu" /> <span>Vải có lông, tuyết hoặc hình chỉ theo một chiều<span class="nho">Phải xếp mọi miếng cùng chiều nên thường tốn vải hơn.</span></span></label>
-        <p class="nho">Giá trong danh sách là <b>giá mẫu để ước lượng</b>, chưa phải báo giá của cửa hàng nào. Bạn hỏi được giá thật thì sửa lại ô giá.</p>
+        <label class="tich"><input type="checkbox" id="co_chieu" /> <span>Vải có hình in chỉ theo một chiều<span class="nho">Phải xếp mọi miếng cùng chiều nên thường tốn vải hơn.</span></span></label>
+        <p class="nho" id="vai-ghi"></p>
       </section>
 
       <section class="the" aria-labelledby="b4">
-        <h2 id="b4"><span class="so">4</span>Tiền công và tiền lời</h2>
-        <div class="hang">
-          <label>Công may mỗi cái (đ) <input id="tien_cong" inputmode="numeric" autocomplete="off" placeholder="chưa có" /></label>
-          <label>Phụ liệu mỗi cái (đ) <input id="phu_lieu" inputmode="numeric" autocomplete="off" placeholder="nút, chỉ, nhãn" /></label>
-          <label>Muốn lời (%) <input id="loi_pct" inputmode="decimal" autocomplete="off" /></label>
-          <label>Hoặc giá bán (đ) <input id="gia_ban" inputmode="numeric" autocomplete="off" placeholder="tự tính" /></label>
-        </div>
-        <details>
-          <summary>Xưởng có giới hạn khi cắt? (không bắt buộc)</summary>
-          <div class="hang">
-            <label>Chồng tối đa mấy lớp vải <input id="so_lop" inputmode="numeric" autocomplete="off" placeholder="tự chọn" /></label>
-            <label>Bàn cắt dài (m) <input id="dai_ban_mm" inputmode="decimal" autocomplete="off" placeholder="tự chọn" /></label>
-          </div>
-        </details>
+        <h2 id="b4"><span class="so">4</span>Dặn thêm xưởng</h2>
+        <label for="ghi_chu" class="an">Lời dặn cho xưởng</label>
+        <textarea id="ghi_chu" rows="2" maxlength="300" placeholder="Không bắt buộc. Ví dụ: thêu logo ngực trái, mình có sẵn vải, muốn khoảng 100.000 đ một cái"></textarea>
       </section>
     </div>
 
     <aside class="bl-phai" aria-labelledby="kq-ten">
       <section class="the kq" id="kq">
-        <h2 id="kq-ten">Báo giá</h2>
+        <h2 id="kq-ten">Tiền vải</h2>
         <div id="kq-than" aria-live="polite"></div>
-        <button type="button" class="nut chinh to" id="tinh">Tính báo giá</button>
+        <a href="#gui" class="nut chinh to" id="toi-gui" hidden>Hỏi giá trọn gói từ xưởng</a>
+        <button type="button" class="nut to" id="tinh" hidden>Xếp thử lên vải</button>
         <p class="loi" id="kq-loi" role="alert" hidden></p>
       </section>
     </aside>
@@ -97,8 +82,7 @@
         <form id="gui-form">
           <label>Tên của bạn <input name="ten" autocomplete="name" maxlength="60" required /></label>
           <label>Số điện thoại hoặc email <input name="lien_he" autocomplete="tel" maxlength="80" required /></label>
-          <label>Ghi chú cho xưởng <textarea name="ghi_chu" rows="2" maxlength="300" placeholder="Cần hàng ngày nào, in thêu gì không"></textarea></label>
-          <label class="tich"><input type="checkbox" name="dong_y" required /> <span>Mình đồng ý cho các xưởng xem rập, số lượng, loại vải và ghi chú. Tên và liên hệ chỉ mở cho xưởng mình chọn.</span></label>
+          <label class="tich"><input type="checkbox" name="dong_y" required /> <span>Mình đồng ý cho các xưởng xem rập, số lượng, loại vải và lời dặn. Tên và liên hệ chỉ mở cho xưởng mình chọn.</span></label>
           <button class="nut chinh">Gửi cho các xưởng</button>
           <p class="loi" role="alert" hidden></p>
         </form>
@@ -110,7 +94,7 @@
       </section>
     </div>
   </main>
-  <div class="bl-day"><span id="day-gia">Chưa có báo giá</span><button type="button" class="nut chinh" id="day-nut">Tính báo giá</button></div>
+  <div class="bl-day"><span id="day-gia">Chưa đủ thông tin</span><button type="button" class="nut chinh" id="day-nut" hidden>Xem tiền vải</button></div>
   <script src="/tro-ly/ban_le_chung.js"></script>
   <script src="/tro-ly/ban_le.js"></script>
 </body>
