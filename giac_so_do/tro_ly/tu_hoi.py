@@ -15,6 +15,7 @@ from typing import Any
 
 # (đề và chế độ hướng cần chạy trước, các câu hỏi liền mạch trong một cửa sổ)
 BO_CAU: list[tuple[list[tuple[str, str]], list[str]]] = [
+    ([("228.json", "moi_bo")], ["Nên chọn phương án nào?", "3 phuong án khác nhau ở đâu và tối ưu chỗ nào", "phương án nào ít bàn nhất, tốn thêm bao nhiêu vải", "khe giữa các chi tiết đang để bao nhiêu, tăng lên thì sao"]),
     ([("44720.json", "moi_bo")], ["điểm nối mảnh là gì", "điểm nối vải của sơ đồ 1 nằm ở đâu", "nút nén chặt để làm gì", "file kết quả nộp là gì", "canh sọc thì làm sao", "có tính được nhiều cuộn vải không",
                                   "đường cắt trước và sau là gì", "sửa số lượng cỡ M được không", "shadow mode là gì"]),
     ([], ["hiệu suất trung bình của giải pháp là bao nhiêu", "ý tôi là hiệu suất qua các lần thử và độ tin cậy của pp là bao nhiêu", "khả năng tối đa của mô hình là gì", "giải thích thuật toán xếp",

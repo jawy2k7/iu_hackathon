@@ -7,7 +7,7 @@ set -u
 : "${MAT_KHAU_DEMO:?cần đặt mật khẩu cho web demo}"
 KHO=${KHO:-https://github.com/jawy2k7/iu_hackathon}
 KHO_DE=${KHO_DE:-https://github.com/miqua2308/dataset-finalhackathon}
-NHANH_WEB=${NHANH_WEB:-ck/web-jawy2k7}
+NHANH_WEB=${NHANH_WEB:-ck/ghep-web-loi-ai}
 NHANH_TRO_LY=${NHANH_TRO_LY:-$NHANH_WEB}
 MO_HINH=${MO_HINH:-https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf}
 W=${W:-/w}

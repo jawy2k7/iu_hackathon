@@ -24,9 +24,10 @@ import urllib.error
 import urllib.request
 import uuid
 from collections import OrderedDict
+from contextlib import contextmanager
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterator
 from urllib.parse import urlsplit
 
 from web import app as web_app
@@ -37,14 +38,15 @@ THU_MUC = Path(__file__).resolve().parent
 _JS, _CSS, _HTML = "application/javascript; charset=utf-8", "text/css; charset=utf-8", "text/html; charset=utf-8"
 TINH = {"/tro-ly/tro_ly.js": _JS, "/tro-ly/tro_ly.css": _CSS, "/tro-ly/ban_le_chung.js": _JS, "/tro-ly/ban_le.js": _JS, "/tro-ly/xuong.js": _JS, "/tro-ly/ban_le.css": _CSS}
 TRANG = {"/": "bat_dau.html", "/bao-gia": "ban_le.html", "/xuong": "xuong.html"}  # trang hỏi vai trò, trang cho người bán hàng nhỏ và cho xưởng
-BAN_LE = {"/api/ban-le/nhan-rap": bao_gia.nhan_rap, "/api/ban-le/tinh-vai": bao_gia.tinh_vai, "/api/ban-le/tinh-tien": bao_gia.tinh_tien,
+BAN_LE = {"/api/ban-le/nhan-rap": bao_gia.nhan_rap, "/api/ban-le/tinh-vai": bao_gia.tinh_vai,
           "/api/ban-le/gui": cho_xuong.gui, "/api/ban-le/cua-toi": cho_xuong.cua_toi, "/api/ban-le/chon": cho_xuong.chon, "/api/ban-le/xoa": cho_xuong.xoa,
-          "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he}
+          "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he, "/api/xuong/tien-do": cho_xuong.bao_tien_do, "/api/xuong/bang-gia": bao_gia.doi_gia_vai}
 CHEN = b'<link rel="stylesheet" href="/tro-ly/tro_ly.css" />\n<script src="/tro-ly/tro_ly.js" defer%s></script>\n</body>'
 # Các lượt tính lâu của web. Đường dẫn tạm ngắt mọi yêu cầu quá 100 giây, nên ở bản demo trang gửi việc rồi hỏi lại định kỳ
 VIEC_LAU = {"/api/plan", "/api/pareto", "/api/precosting", "/api/pin-renest", "/api/optimize-marker", "/api/plan/multi-roll", "/api/plan/multi-fabric", "/api/shadow-compare"}
 DUONG_TAM = THU_MUC.parents[2] / "cf.log"  # may_gpu.sh tạo khi mở đường dẫn tạm của cloudflared
 MOI_PHUT = 12  # số câu mỗi phút của một cửa sổ
+AI_CUNG_LUC, AI_CHO = 2, 8  # máy chủ mô hình trả lời 2 câu một lúc (-np 2 trong may_gpu.sh); quá 8 câu chờ thì báo bận ngay thay vì để người dùng đợi mãi
 
 
 class XuLy(web_app.GiacRequestHandler):
@@ -68,14 +70,37 @@ class XuLy(web_app.GiacRequestHandler):
             self._gui_bytes(HTTPStatus.UNAUTHORIZED, "Cần mật khẩu".encode(), "text/plain; charset=utf-8", {"WWW-Authenticate": 'Basic realm="demo"'})
         return dung
 
+    def _la_xuong(self, d: str) -> bool:
+        """Mọi API của xưởng cần mã xưởng, để khách không tự vào sửa giá hay xem đơn của người khác."""
+        if not d.startswith("/api/xuong/") or d == "/api/xuong/vao" or not self.server.ma_xuong:
+            return True
+        co = re.search(r"(?:^|;\s*)xuong=([0-9a-f]{64})(?:;|$)", self.headers.get("Cookie", ""))
+        if co and hmac.compare_digest(co[1], self.server.ve_xuong):
+            return True
+        self.close_connection = True
+        self._gui_json(HTTPStatus.FORBIDDEN, {"loi": "Phần này dành cho xưởng. Bạn nhập mã xưởng ở trang Xưởng may trước", "can_ma": True})
+        return False
+
+    def _vao_xuong(self) -> None:
+        """Đổi mã xưởng lấy vé vào, giữ trong cookie mà mã trên trang không đọc được."""
+        ma = self._doc_json().get("ma")
+        self.server.dem_thu_ma()
+        if not isinstance(ma, str) or not hmac.compare_digest(ma.strip().lower().encode(), self.server.ma_xuong.lower().encode()):
+            raise web_app.LoiYeuCau("Mã xưởng chưa đúng", HTTPStatus.FORBIDDEN)
+        self._gui_bytes(HTTPStatus.OK, b"{}", "application/json", {"Set-Cookie": f"xuong={self.server.ve_xuong}; HttpOnly; SameSite=Strict; Path=/" + ("; Secure" if "Cf-Ray" in self.headers else "")})
+
     def do_GET(self) -> None:
         if not self._duoc_vao():
             return
         d = urlsplit(self.path).path
+        if not self._la_xuong(d):
+            return
         if d in ("/ke-hoach", "/index.html"):  # trang chính của web, cho người làm rập
             self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if DUONG_TAM.exists() else b""))), "text/html; charset=utf-8")
         elif d == "/api/tro-ly/ranh":  # bộ câu tự hỏi xem có ai đang dùng không để nhường
             self._gui_json(HTTPStatus.OK, {"giay": time.monotonic() - self.server.khach_luc})
+        elif d == "/api/tro-ly/hang":  # số câu đang chờ tới lượt, để trang nói thật với người dùng
+            self._gui_json(HTTPStatus.OK, {"cho": max(0, self.server.dang_hoi - AI_CUNG_LUC)})
         elif d.startswith("/api/tro-ly/viec/"):
             v = self.server.viec.get(d.rsplit("/", 1)[1])
             self._gui_json(HTTPStatus.OK, {"mat": True} if v is None else {"xong": v["xong"], "ma": v.get("ma"), "than": v.get("than")})
@@ -84,7 +109,7 @@ class XuLy(web_app.GiacRequestHandler):
         elif d in TRANG:
             self._gui_bytes(HTTPStatus.OK, (THU_MUC / TRANG[d]).read_bytes(), _HTML)
         elif d == "/api/ban-le/danh-muc":
-            self._gui_json(HTTPStatus.OK, {"rap": bao_gia.rap_co_san(), "vai": bao_gia.loai_vai(), "ai": khung.dang_chay()})
+            self._gui_json(HTTPStatus.OK, {"rap": bao_gia.rap_co_san(), "vai": bao_gia.loai_vai(), "du_pct": bao_gia.DU_PCT, "ai": khung.dang_chay()})
         elif d == "/api/xuong/danh-sach":
             self._gui_json(HTTPStatus.OK, {"yeu_cau": cho_xuong.danh_sach()})
         elif d.startswith("/api/xuong/de/"):
@@ -99,12 +124,21 @@ class XuLy(web_app.GiacRequestHandler):
         if not self._duoc_vao():
             return
         d = urlsplit(self.path).path
+        if not self._la_xuong(d):
+            return
         lam = {"/api/tro-ly": self._tro_ly, "/api/tro-ly/viec": self._nhan_viec, "/api/ban-le/dien-ho": self._dien_ho, **BAN_LE}.get(d)
-        if lam is None:
+        if lam is None and d != "/api/xuong/vao":
             super().do_POST()
             return
         try:
-            self._gui_json(HTTPStatus.OK, lam(self._doc_json()))
+            if d == "/api/xuong/vao":
+                self._vao_xuong()
+                return
+            t = time.monotonic()
+            kq = lam(self._doc_json())
+            self._gui_json(HTTPStatus.OK, kq)
+            if d == "/api/ban-le/tinh-vai":
+                self.server.ghi(f"xếp thử {time.monotonic() - t:.1f} s, {kq['so_cai']} cái, {kq['met']} m, {kq['hieu_suat_pct']}%")
         except web_app.LoiYeuCau as e:
             self._gui_json(e.status, {"loi": e.thong_bao})
         except Exception as e:  # không đưa chi tiết lỗi ra trang
@@ -132,7 +166,8 @@ class XuLy(web_app.GiacRequestHandler):
         self._kiem_cau(d.get("cau"), d.get("cua_so"))
         self.server.lay_hoi_thoai(d["cua_so"])  # chỉ để giới hạn số câu mỗi phút
         t = time.monotonic()
-        kq = dien_ho.de_nghi(d["cau"].strip(), d.get("dang_co"), d.get("luot"), d.get("ket_qua"))
+        with self.server.xep_hang():
+            kq = dien_ho.de_nghi(d["cau"].strip(), d.get("dang_co"), d.get("luot"), d.get("ket_qua"))
         self.server.ghi(f"điền hộ {time.monotonic() - t:.1f} s | {d['cau'].strip()!r} => {kq!r}")
         return kq
 
@@ -144,7 +179,7 @@ class XuLy(web_app.GiacRequestHandler):
         ht, khoa = self.server.lay_hoi_thoai(cua_so)
         ds = [p for m in cac_ma[-5:] if (p := self.server.kho_phien.lay(m)) is not None]
         t = time.monotonic()
-        with khoa:  # một cửa sổ hỏi lần lượt để giữ đúng mạch
+        with self.server.xep_hang(), khoa:  # một cửa sổ hỏi lần lượt để giữ đúng mạch
             kq = khung.tra_loi(hoi.strip(), ds, ht, khung.goi_mo_hinh, mat_phien=bool(cac_ma) and not ds)
         kq["giay"] = round(time.monotonic() - t, 1)
         kq["so_lieu_goc"] = _so_goc(ds[-1]) if ds else []
@@ -161,8 +196,12 @@ def _so_goc(phien: Any) -> list[list[str]]:
 
 
 class MayChu(web_app.GiacHTTPServer):
-    def __init__(self, dia_chi: tuple[str, int], mat_khau: str = "", nhat_ky: bool = False) -> None:
+    request_queue_size = 64  # mặc định 5: nhiều người mở trang cùng lúc thì hệ điều hành từ chối bớt
+
+    def __init__(self, dia_chi: tuple[str, int], mat_khau: str = "", nhat_ky: bool = False, ma_xuong: str = "") -> None:
         self.mat_khau, self.nhat_ky, self.khach_luc = mat_khau, nhat_ky, float("-inf")
+        self.ma_xuong, self.ve_xuong = ma_xuong, hashlib.sha256(f"ve|{mat_khau}|{ma_xuong}".encode()).hexdigest()
+        self.dang_hoi, self._thu_ma = 0, []
         self._ht: OrderedDict[str, tuple[khung.HoiThoai, threading.Lock, list[float]]] = OrderedDict()
         self._khoa = threading.Lock()
         self.viec: OrderedDict[str, dict[str, Any]] = OrderedDict()
@@ -174,6 +213,27 @@ class MayChu(web_app.GiacHTTPServer):
             self.khach_luc = time.monotonic()
         if self.nhat_ky and (duong in ("/", "/ke-hoach", "/bao-gia", "/xuong", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
             print("KHACH", time.strftime("%T"), cach, duong, "" if vao_duoc else "CHƯA QUA MẬT KHẨU", flush=True)
+
+    @contextmanager
+    def xep_hang(self) -> Iterator[None]:
+        """Đếm số câu đang ở chỗ mô hình; đông quá thì báo bận ngay."""
+        with self._khoa:
+            if self.dang_hoi >= AI_CUNG_LUC + AI_CHO:
+                raise web_app.LoiYeuCau("Trợ lý đang có nhiều người hỏi. Bạn tự điền các bước bên dưới, hoặc hỏi lại sau ít phút", HTTPStatus.SERVICE_UNAVAILABLE)
+            self.dang_hoi += 1
+        try:
+            yield
+        finally:
+            with self._khoa:
+                self.dang_hoi -= 1
+
+    def dem_thu_ma(self) -> None:
+        """Chặn dò mã xưởng: cả trang được thử 10 lần mỗi phút."""
+        with self._khoa:
+            self._thu_ma = [x for x in self._thu_ma if time.monotonic() - x < 60]
+            if len(self._thu_ma) >= 10:
+                raise web_app.LoiYeuCau("Nhập sai nhiều lần quá, bạn chờ một phút rồi thử lại", HTTPStatus.TOO_MANY_REQUESTS)
+            self._thu_ma.append(time.monotonic())
 
     def chay_viec(self, duong: str, than: str) -> str:
         """Chạy một yêu cầu của web ở luồng riêng bằng cách tự gọi chính mình; giữ 50 việc gần nhất."""
@@ -229,7 +289,7 @@ class MayChu(web_app.GiacHTTPServer):
                 print("HOI" if i == 0 else "  +", dong[i:i + 160], flush=True)
 
 
-def lay_web_moi(kho: Path, nhanh: str = "ck/web-jawy2k7") -> bool:
+def lay_web_moi(kho: Path, nhanh: str = "ck/ghep-web-loi-ai") -> bool:
     """Bản demo trên máy thuê: lấy phần web mới nhất của đội. Trả về True nếu có đổi, khi đó phải khởi động lại để nạp mã mới."""
     git = lambda *a: subprocess.run(["git", "-C", str(kho), *a], capture_output=True, text=True, timeout=60)  # noqa: E731
     if git("fetch", "-q", "--depth", "1", "origin", nhanh).returncode:
@@ -292,7 +352,11 @@ def main() -> int:
         os.environ["DA_LAY_WEB"] = "1"
         if lay_web_moi(THU_MUC.parents[1]):
             os.execv(sys.executable, [sys.executable, "-u", "-m", "tro_ly.may_chu", *sys.argv[1:]])
-    s = MayChu((a.host, a.port), mk, a.nhat_ky)
+    bao_gia.giam_tai(min(8, os.cpu_count() or 8))
+    ma_xuong = os.environ.get("MA_XUONG") or (hashlib.sha256(f"xuong|{mk}".encode()).hexdigest()[:6] if mk else "")  # chạy trên máy mình thì không hỏi mã
+    s = MayChu((a.host, a.port), mk, a.nhat_ky, ma_xuong)
+    if ma_xuong:
+        print(f"Mã vào trang xưởng: {ma_xuong}", flush=True)
     print(f"Web kèm trợ lý: http://{a.host}:{s.server_address[1]}  (mô hình: {khung.DIA_CHI})", flush=True)
     phien_cu = THU_MUC.parents[2] / "phien.pkl"
     s.nap_phien(phien_cu)

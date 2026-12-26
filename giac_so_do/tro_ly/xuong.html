@@ -3,25 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yêu cầu may từ khách</title>
+  <title>Xưởng may</title>
   <link rel="stylesheet" href="/static/style.css" />
   <link rel="stylesheet" href="/tro-ly/ban_le.css" />
 </head>
 <body class="bl">
   <header class="bl-dau">
     <div class="bl-rong">
-      <strong>Yêu cầu may từ khách</strong>
+      <strong>Xưởng may</strong>
       <nav aria-label="Trang khác"><a href="/">Đổi vai trò</a></nav>
     </div>
   </header>
-  <main class="bl-rong">
-    <div class="bl-mo">
-      <h1>Khách đang cần xưởng may</h1>
-      <p>Số mét vải đã được phần mềm xếp thử. Bạn báo giá trọn gói mỗi cái; khách chọn xưởng nào thì xưởng đó mới thấy tên và liên hệ.</p>
+  <main class="bl-rong xuong">
+    <section class="the ma-xuong" id="vao" hidden aria-labelledby="vao-ten">
+      <h1 id="vao-ten">Nhập mã xưởng</h1>
+      <p>Trang này sửa giá và xem đơn của khách nên chỉ dành cho xưởng.</p>
+      <form id="vao-form">
+        <label>Mã xưởng <input name="ma" autocomplete="off" autocapitalize="off" required /></label>
+        <button class="nut chinh">Vào</button>
+        <p class="loi" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <div id="trong" hidden>
+      <div class="bl-mo">
+        <h1>Đơn khách đang chờ báo giá</h1>
+        <p>Số mét vải do phần mềm xếp thử. Bạn báo giá trọn gói mỗi cái; khách chọn xưởng nào thì xưởng đó mới thấy tên và liên hệ.</p>
+      </div>
+
+      <details class="the" id="bang-gia">
+        <summary><b>Bảng giá của xưởng</b> <span class="nho" id="bang-gia-ghi"></span></summary>
+        <form id="gia-vai-form">
+          <h3>Giá vải, khách nhìn thấy</h3>
+          <div class="cuon"><table class="bang"><thead><tr><th scope="col">Vải</th><th scope="col">Giá (đ/m)</th><th scope="col">Khổ (cm)</th></tr></thead><tbody id="gia-vai"></tbody></table></div>
+          <div class="hang"><button class="nut chinh">Lưu giá vải</button><span class="nho" id="gia-vai-xong" role="status"></span></div>
+          <p class="loi" role="alert" hidden></p>
+        </form>
+        <form id="gia-rieng-form">
+          <h3>Công, phụ liệu và lời, chỉ mình bạn thấy</h3>
+          <p class="nho">Dùng để gợi ý giá cho từng đơn. Chỉ lưu trên trình duyệt này, không gửi cho khách hay xưởng khác.</p>
+          <div class="hang" id="gia-rieng"></div>
+        </form>
+      </details>
+
+      <div class="hang loc">
+        <div class="goi-y" id="loc" role="group" aria-label="Lọc đơn"></div>
+        <button type="button" class="nut" id="lam-moi">Tải lại danh sách</button>
+      </div>
+      <p class="loi" id="loi" role="alert" hidden></p>
+      <div id="ds" class="ds" aria-live="polite"></div>
     </div>
-    <div class="hang"><button type="button" class="nut" id="lam-moi">Tải lại danh sách</button><span class="nho">Bản thử: chưa có tài khoản, ai vào trang cũng xem được danh sách này.</span></div>
-    <p class="loi" id="loi" role="alert" hidden></p>
-    <div id="ds" class="ds" aria-live="polite"></div>
   </main>
   <script src="/tro-ly/ban_le_chung.js"></script>
   <script src="/tro-ly/xuong.js"></script>

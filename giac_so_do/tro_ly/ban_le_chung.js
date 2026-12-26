@@ -2,6 +2,7 @@
 'use strict';
 const $ = (s, g = document) => g.querySelector(s);
 const vn = (x, le = 0) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: le }).format(x);
+const GOM = { vai: 'vải', phu_lieu: 'phụ liệu', giao_hang: 'giao hàng' }; // giá của xưởng đã gồm những gì
 const MAU_CO = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2', '#008a17', '#ec4647'];
 
 // Tạo phần tử. Chữ luôn đi qua textContent nên dữ liệu người khác nhập không thành mã.
@@ -48,7 +49,7 @@ async function goi(duong, than) {
     r = await fetch(duong, than === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(than) });
     d = await r.json();
   } catch { throw new Error('Mất kết nối tới máy chủ. Bạn kiểm tra mạng rồi thử lại.'); }
-  if (!r.ok) throw new Error(d.loi || 'Máy chủ gặp lỗi, bạn thử lại sau.');
+  if (!r.ok) throw Object.assign(new Error(d.loi || 'Máy chủ gặp lỗi, bạn thử lại sau.'), { canMa: Boolean(d.can_ma) });
   return d;
 }
 
