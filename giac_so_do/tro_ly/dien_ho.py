@@ -14,10 +14,11 @@ from typing import Any, Callable, Mapping
 from . import bao_gia, khung
 
 SO_VONG = 8
+KIEU = ["chi_lay", "dat_bang", "them", "bot"]  # cách hiểu số lượng trong lệnh dat_so_luong
 CO_MAC_DINH = ["S", "M", "L", "XL"]
 O_SO = ("kho_vai_mm", "gia_vai", "tien_cong", "phu_lieu", "gia_ban", "loi_pct", "du_pct", "so_lop", "dai_ban_mm", "so_ngay")
 DOI_DON_VI = {"kho_vai_cm": ("kho_vai_mm", 10), "dai_ban_m": ("dai_ban_mm", 1000)}  # mô hình dùng đơn vị người bán hay nói
-HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng nhỏ. Họ có rập hoặc chọn rập có sẵn, không rành thuật ngữ. Bạn đổi lời họ nói thành lệnh gọi công cụ để điền biểu mẫu.
+HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng nhỏ. Họ có rập hoặc chọn rập có sẵn, không rành thuật ngữ. Bạn đổi lời họ nói thành lệnh gọi công cụ để điền biểu mẫu. Xưng "mình", gọi người dùng là "bạn", trả lời gọn trong 1 đến 3 câu.
 - Người dùng xem lại và bấm Đồng ý thì thay đổi mới có hiệu lực. Đừng nói là đã làm xong.
 - Chỉ điền điều họ nói ra, tuyệt đối không bịa số. Thiếu số hoặc câu có nhiều cách hiểu thì gọi hoi_lai với một câu hỏi ngắn.
 - Họ gọi tên một loại vải hay một mẫu: gọi chon_vai, chon_rap. Họ chưa biết chọn, hỏi loại nào hợp, muốn rẻ hơn hoặc ấm, mát hơn: gọi dua_lua_chon với 2 đến 4 loại hợp nhất trong danh sách để họ tự bấm chọn.
@@ -27,7 +28,7 @@ HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng 
 - Chỉ hỏi nghĩa hoặc hỏi về kết quả đang có thì trả lời ngắn, dễ hiểu bằng tiếng Việt, không gọi công cụ, chỉ dùng số có trong dữ liệu dưới đây. Chồng nhiều lớp chỉ giúp cắt nhanh hơn, không làm bớt vải.
 - Đã gọi đủ công cụ cho mọi điều họ nói thì chỉ trả lời một chữ "xong", phần mềm tự hiện các ô thay đổi.
 - Câu hỏi cần cộng trừ nhân chia (đủ vải không, mấy đợt, một năm, trung bình mỗi cái): gọi tinh rồi dùng đúng kết quả đó để trả lời, đừng tự nhẩm.
-- Điều không có trong dữ liệu (cân nặng hợp cỡ nào, độ co khi giặt, giá xưởng) thì nói thẳng là bạn chưa có thông tin đó và chỉ chỗ hỏi, đừng đưa con số ước chừng.
+- Điều không có trong dữ liệu (cân nặng hợp cỡ nào, độ co khi giặt, giá xưởng) thì nói thẳng "Mình chưa có thông tin đó" và chỉ chỗ hỏi, đừng đưa con số ước chừng.
 - Ngoài việc báo giá, vải, rập và cách dùng trang này thì nói bạn không giúp được phần đó.
 
 CÁCH DÙNG TRANG (nhắc đúng tên ô, nút khi chỉ dẫn):
@@ -43,8 +44,11 @@ def cong_cu(co: list[str], rap: list[str], vai: list[str]) -> list[dict[str, Any
     so, nguyen = {"type": "number"}, {"type": "integer"}
     return [
         khung._cc("chon_rap", "Chọn mẫu trong DANH SÁCH MẪU theo mã.", {"ma": {"type": "string", "enum": rap}}, ["ma"]),
-        khung._cc("dat_so_luong", "Đặt số cái của từng cỡ. Chỉ gửi các cỡ cần đổi; bỏ một cỡ thì gửi 0. cac_co_khac: 've_0' khi họ chỉ lấy đúng các cỡ vừa nói (chỉ, thôi, toàn, đơn mới, 'may 40 áo size M'); "
-                  "'giu_nguyen' khi họ thêm, bớt, đổi riêng vài cỡ.", {**{c: nguyen for c in co}, "cac_co_khac": {"type": "string", "enum": ["ve_0", "giu_nguyen"]}}, ["cac_co_khac"]),
+        khung._cc("dat_so_luong", "Sửa số cái của từng cỡ, chỉ gửi các cỡ họ nhắc tới. kieu: "
+                  "'chi_lay' khi họ chỉ lấy đúng các cỡ vừa nói (chỉ, thôi, toàn, đơn mới, 'may 40 áo size M'), các cỡ khác thành 0; "
+                  "'dat_bang' khi đổi riêng vài cỡ thành số mới, các cỡ khác giữ nguyên, bỏ một cỡ thì gửi 0; "
+                  "'them' khi cộng thêm và 'bot' khi bớt đi: gửi đúng số thêm hay bớt, phần mềm tự cộng trừ vào số đang có.",
+                  {**{c: nguyen for c in co}, "kieu": {"type": "string", "enum": KIEU}}, ["kieu"]),
         khung._cc("chia_tong", "Dùng khi người dùng cho TỔNG số cái và cách chia cho các cỡ. Gửi tổng và số phần của từng cỡ (cỡ không làm thì 0), phần mềm tự chia. Không tự nhẩm.",
                   {"tong": nguyen, "so_phan": {"type": "object", "properties": {c: so for c in co}, "required": co}}, ["tong", "so_phan"]),
         khung._cc("chon_vai", "Chọn loại vải trong DANH SÁCH VẢI theo mã; khổ, giá mẫu và chiều vải được điền theo.", {"ma": {"type": "string", "enum": vai}}, ["ma"]),
@@ -135,12 +139,17 @@ def _lam(ten: str, a: dict[str, Any], o: dict[str, Any], rap: Mapping[str, dict[
             if min(phan.values(), default=0) < 0 or sum(phan.values()) <= 0 or not 0 < a["tong"] <= 20_000:
                 raise bao_gia.LoiYeuCau("Tổng hoặc số phần không dùng được")
             a = chia_tong(int(a["tong"]), {c: phan.get(c, 0.0) for c in o["so_luong"]})
-        khac = a.pop("cac_co_khac", None)
+        kieu = a.pop("kieu", "dat_bang")
+        if kieu not in KIEU:
+            raise ValueError(kieu)
         if la := set(a) - set(o["so_luong"]):
             raise bao_gia.LoiYeuCau(f"Mẫu này không có cỡ {', '.join(sorted(la))}")
-        if khac == "ve_0" and any(a.values()):
+        a = {c: int(bao_gia.so({"so_luong": n}, "so_luong", 0) or 0) for c, n in a.items() if n is not None}
+        if kieu in ("them", "bot"):
+            a = {c: int(bao_gia.so({"so_luong": max(0, o["so_luong"][c] + (n if kieu == "them" else -n))}, "so_luong", 0) or 0) for c, n in a.items()}
+        if kieu == "chi_lay" and any(a.values()):
             o["so_luong"] = dict.fromkeys(o["so_luong"], 0)
-        o["so_luong"] |= {c: int(bao_gia.so({"so_luong": n}, "so_luong", 0) or 0) for c, n in a.items() if n is not None}
+        o["so_luong"] |= a
         return {"số lượng": o["so_luong"], "tổng": sum(o["so_luong"].values())}
     if ten == "chon_vai":
         v = vai[a["ma"]]
@@ -254,4 +263,4 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
         chu = ""
     elif chu.lower().strip(" .!") in ("", "xong") or khung.so_la(chu, co_can_cu):
         chu = "Mình chưa hiểu chắc câu này. Bạn nói rõ hơn giúp, ví dụ: “Làm 50 cái size M, vải kaki”."
-    return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "lua_chon": lua, "tra_loi": chu}
+    return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "lua_chon": lua, "tra_loi": khung.viet_so(chu, co_can_cu)}

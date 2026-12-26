@@ -126,10 +126,13 @@ class BanLe(unittest.TestCase):
 
     def test_dien_ho_tinh_va_co_khac(self):
         """Cỡ không nhắc tới về 0 khi mô hình chọn vậy; lời theo đồng cộng vào vốn; số tính ra được dùng, số bịa phải viết lại."""
-        k = dien_ho.de_nghi("may 40 cái size M", DANG_CO, goi=gia(("dat_so_luong", {"M": 40, "cac_co_khac": "ve_0"}), "xong"))
+        k = dien_ho.de_nghi("may 40 cái size M", DANG_CO, goi=gia(("dat_so_luong", {"M": 40, "kieu": "chi_lay"}), "xong"))
         self.assertEqual({c: n for c, n in {**DANG_CO["so_luong"], **{x["khoa"][9:]: x["gia_tri"] for x in k["thay_doi"]}}.items() if n}, {"M": 40})
-        k = dien_ho.de_nghi("đổi M thành 55", DANG_CO, goi=gia(("dat_so_luong", {"M": 55, "cac_co_khac": "giu_nguyen"}), "xong"))
+        k = dien_ho.de_nghi("đổi M thành 55", DANG_CO, goi=gia(("dat_so_luong", {"M": 55, "kieu": "dat_bang"}), "xong"))
         self.assertEqual([x["khoa"] for x in k["thay_doi"]], ["so_luong.M"])
+        n = DANG_CO["so_luong"]
+        for kieu, mong in (("them", n["S"] + 10), ("bot", max(0, n["S"] - 10))):
+            self.assertEqual(doi(dien_ho.de_nghi("thêm bớt S", DANG_CO, goi=gia(("dat_so_luong", {"S": 10, "kieu": kieu}), "xong"))), {"so_luong.S": mong})
         von = {"vốn mỗi cái (đ)": 78933, "vải cần mua (m)": 118.4}
         k = dien_ho.de_nghi("lời 20 ngàn mỗi cái", DANG_CO, ket_qua=von, goi=gia(("dat_tien", {"loi_dong": 20000}), "xong"))
         self.assertEqual({x["khoa"]: x["gia_tri"] for x in k["thay_doi"]}, {"gia_ban": 99000})
