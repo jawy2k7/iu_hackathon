@@ -228,7 +228,7 @@ Cho lệch nhiều hơn 0,34 lần bề dài thì giới hạn của quy hoạch
 | `nhieu` | 290 giây | 19.672 | 84,88% | +0,315 ± 0,015 bộ/đề (315 đề hơn, 4 kém) |
 | `ho` (các thay đổi từ "Mỗi họ góp một bản" trở xuống), 500 đề đầu | 290 giây | 9.817 | 84,91% | +0,320 ± 0,022 bộ/đề (161 đề hơn, 2 kém) |
 
-Trên cùng 500 đề đó `nhieu` phủ 84,90%, nên `ho` **chưa có lợi**: +0,002 ± 0,010 bộ/đề (13 đề hơn, 12 kém). Nửa sau của lượt đo xong khoảng 13:50 ngày 26/12.
+Trên cùng 500 đề đó `nhieu` phủ 84,90%, nên `ho` **chưa có lợi**: +0,002 ± 0,010 bộ/đề (13 đề hơn, 12 kém). Lượt đo này bị hủy trưa 26/12, nên `ho` chỉ có số của 500 đề đầu.
 
 **Thử nhanh nhiều nghiệm quy hoạch hơn.** Làn so le tìm lâu mới ổn: cho 5 giây thay vì 1,2 giây thì bản làn ngắn thêm 0,78 ± 0,28%, cho 20 giây thì
 1,25 ± 0,31% (8 đề, 6 hạt, 1 luồng). Mà điểm xuất phát quyết định nhiều nhất, nên mỗi bản nay thử nhanh tới 16 nghiệm quy hoạch (0,025 giây trở lên mỗi
