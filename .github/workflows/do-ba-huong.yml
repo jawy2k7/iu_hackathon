@@ -1,5 +1,5 @@
-# Đo hướng đua loại dần nhiều sơ đồ dài cạnh bản gốc 0a29384, ba chế độ, 2 phút. Mọi bản của cùng đề, chế độ và seed chạy trên cùng một máy.
-name: Do dua so do
+# Đo việc tăng giờ giác nhanh sơ đồ ngắn (22% lên 34%) cạnh bản gốc 0a29384, ba chế độ, 5 phút. Mọi bản của cùng đề, chế độ và seed chạy trên cùng một máy.
+name: Do gio so do ngan
 
 on:
   push:
@@ -21,18 +21,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Dựng bản gốc và các bản thử, cùng cờ biên dịch
+      - name: Dựng bản gốc; bản thử chỉ khác tham số
         run: |
           mkdir ban
-          for b in goc dua; do
+          for b in goc; do
             mkdir ban/$b && git archive 0a29384 | tar x -C ban/$b
             v="$PWD/chung_ket/bench/ba_huong/$b.patch"
             [ ! -s "$v" ] || (cd ban/$b && patch -p1 --no-backup-if-mismatch < "$v")
           done
-          for b in goc dua; do (sh ban/$b/chung_ket/build.sh > $b.txt 2>&1 || echo "hỏng $b" >> hong.txt) & done
+          for b in goc; do (sh ban/$b/chung_ket/build.sh > $b.txt 2>&1 || echo "hỏng $b" >> hong.txt) & done
           wait
-          for b in goc dua; do echo "$b: $(tail -1 $b.txt), cảnh báo $(grep -c 'warning:' $b.txt || true)"; done
-          [ ! -f hong.txt ] || { cat hong.txt goc.txt dua.txt; exit 1; }
+          for b in goc; do echo "$b: $(tail -1 $b.txt), cảnh báo $(grep -c 'warning:' $b.txt || true)"; done
+          [ ! -f hong.txt ] || { cat hong.txt goc.txt; exit 1; }
           tar czf ban.tgz ban
       - uses: actions/upload-artifact@v4
         with:
@@ -49,7 +49,7 @@ jobs:
       matrix:
         mode: [free, set_way, one_way]
         file: ["228", V3207-BLUE, "9968", IN51, "44720", "232161", "282626", "54304", PPJ-QJM-002-100CT, Z80252]
-        seed: [1, 2]
+        seed: [3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -63,4 +63,4 @@ jobs:
           tar xzf ban.tgz
           pip install -q -r ban/goc/chung_ket/requirements.txt shapely numpy
           lscpu | grep "Model name"
-          python chung_ket/bench/ba_huong/do.py "${{ matrix.file }}" ${{ matrix.mode }} ${{ matrix.seed }} 118 ban
+          python chung_ket/bench/ba_huong/do.py "${{ matrix.file }}" ${{ matrix.mode }} ${{ matrix.seed }} 298 ban
