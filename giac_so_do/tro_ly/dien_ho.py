@@ -225,6 +225,15 @@ def _lua_chon(loai: str, x: Mapping[str, Any]) -> dict[str, Any]:
     return {"khoa": "vai", "gia_tri": x["ma"], "ten": x["ten"], "mo_ta": f"{x['mo_ta']}. {'Giá mẫu' if x['gia_mau'] else 'Giá'} {bao_gia.viet('gia_vai', x['gia_vai'])}"}
 
 
+def noi_da_lam(chu: str) -> bool:
+    """Câu trả lời có khoe là đã sửa biểu mẫu không.
+
+    >>> noi_da_lam("Mình đã tăng gấp đôi cỡ L lên 160 cái."), noi_da_lam("Mình chưa đổi được giá vải."), noi_da_lam("Bạn đã chọn vải kaki.")
+    (True, False, False)
+    """
+    return bool(re.search(r"(?:\bmình|^|[.!?]\s*)\s*(?:đã|vừa)\s+(?:tăng|giảm|đổi|chuyển|điền|chọn|thêm|bớt|đặt|ghi|cập nhật|bỏ|sửa|chia|nhân|gửi)\b", chu.strip().lower()))
+
+
 def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: Goi = khung.goi_mo_hinh) -> dict[str, Any]:
     """Một câu nói -> {"thay_doi": [...], "xem_gia": bool, "hoi": str|None, "lua_chon": [...], "don_sau": [câu cho mẫu khác], "tra_loi": str}. Không đổi gì trên trang."""
     o = sach_o(dang_co)
@@ -239,7 +248,7 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
     for h, d in [x for x in (luot if isinstance(luot, list) else [])[-3:] if isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)]:
         tin += [{"role": "user", "content": h[:500]}, {"role": "assistant", "content": d[:600]}]
     tin.append({"role": "user", "content": cau})
-    xem, hoi, chu, lua, sau, viet_lai = False, None, "", [], [], 1
+    xem, hoi, chu, lua, sau, viet_lai, nhac = False, None, "", [], [], 1, True
     co_can_cu = khung.so_trong(nen) | khung.so_trong(HE) | khung.so_trong(cau) | {100.0}
     for _ in range(SO_VONG):
         m = goi(tin, cong_cu(list(o["so_luong"]), list(rap), list(vai)))
@@ -250,6 +259,11 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
                 viet_lai -= 1
                 tin += [{"role": "assistant", "content": chu}, {"role": "user", "content": f"(Phần mềm kiểm: các số {', '.join(la[:5])} không có trong dữ liệu và chưa tính bằng công cụ tinh. "
                          "Cần tính thì gọi tinh; không có căn cứ thì trả lời lại mà không nêu số đó.)"}]
+                continue
+            if nhac and not (cu != o or xem or lua or sau) and noi_da_lam(chu):  # nói đã sửa mà chưa gọi công cụ nào: nhắc làm thật
+                nhac = False
+                tin += [{"role": "assistant", "content": chu}, {"role": "user", "content": "(Phần mềm kiểm: chưa có ô nào đổi vì bạn chưa gọi công cụ. "
+                         "Gọi công cụ cho đúng điều người dùng muốn; chưa rõ thì gọi hoi_lai. Đừng nói là đã làm.)"}]
                 continue
             break
         tin.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": tc})
@@ -284,6 +298,8 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
         hoi = "Bạn cho mình con số cụ thể hơn được không?"
     if doi or xem or hoi or lua or sau:  # đã có thẻ đề nghị do phần mềm viết, không cần lời của mô hình
         chu = ""
+    elif noi_da_lam(chu):
+        chu = "Mình chưa đổi ô nào cả. Bạn nói rõ muốn đổi gì giúp mình, ví dụ: “Cỡ L thành 160 cái”."
     elif (chu := bo_so_la(chu, co_can_cu)).lower().strip(" .!") in ("", "xong"):
         chu = "Mình chưa hiểu chắc câu này. Bạn nói rõ hơn giúp, ví dụ: “Làm 50 cái size M, vải kaki”."
     return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "lua_chon": lua, "don_sau": sau, "tra_loi": khung.viet_so(chu, co_can_cu)}

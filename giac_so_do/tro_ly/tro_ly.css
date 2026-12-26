@@ -1,8 +1,9 @@
 /* Khung chat của trợ lý AI; dùng lại biến màu của web */
-.tl-nut{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;background:var(--primary,#1d4ed8);color:#fff;font:600 15px/1 var(--font-sans,sans-serif);box-shadow:var(--shadow-md);cursor:pointer}
+/* 58: trên chế độ toàn màn hình của sơ đồ (55), dưới các hộp thoại của trang (60) */
+.tl-nut{position:fixed;right:20px;bottom:20px;z-index:58;display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;background:var(--primary,#1d4ed8);color:#fff;font:600 15px/1 var(--font-sans,sans-serif);box-shadow:var(--shadow-md);cursor:pointer}
 .tl-nut:hover{background:var(--primary-hover,#1e40af)}
 .tl-nut:focus-visible,.tl-khung button:focus-visible,.tl-khung textarea:focus-visible{outline:3px solid var(--primary-border,#bfdbfe);outline-offset:2px}
-.tl-khung{position:fixed;right:20px;bottom:20px;z-index:61;display:flex;flex-direction:column;width:400px;height:min(640px,calc(100dvh - 104px));background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border-strong,#cbd5e1);border-radius:14px;box-shadow:var(--shadow-md);font:15px/1.5 var(--font-sans,sans-serif);overflow:hidden}
+.tl-khung{position:fixed;right:20px;bottom:20px;z-index:58;display:flex;flex-direction:column;width:400px;height:min(640px,calc(100dvh - 104px));background:var(--surface,#fff);color:var(--text,#0f172a);border:1px solid var(--border-strong,#cbd5e1);border-radius:14px;box-shadow:var(--shadow-md);font:15px/1.5 var(--font-sans,sans-serif);overflow:hidden}
 .tl-khung[hidden],.tl-nut[hidden]{display:none}
 .tl-dau{display:flex;align-items:flex-start;gap:8px;padding:12px 14px;background:var(--topbar-bg,#0f172a);color:#f8fafc}
 .tl-dau h2{margin:0;font-size:16px;line-height:1.3;color:inherit}

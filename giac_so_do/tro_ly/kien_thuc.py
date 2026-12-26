@@ -238,7 +238,17 @@ Khung 8 chỉ tiêu ghi khe nhỏ nhất đo được trong các sơ đồ.""",
 - Muốn đỡ tốn vải thì chọn thẻ ghi Hiệu suất cao nhất. Muốn đỡ công trải và cắt thì xem thẻ ghi Ít bàn nhất, đổi lại có thể tốn thêm ít vải.
 Ngoài ra còn nút So 3 mục tiêu (Pareto) ở cuối cột trái: tính lại đơn theo ba mục tiêu rẻ nhất, ít vải nhất, ít bàn cắt nhất rồi đặt cạnh nhau trong một bảng.""",
 }
-if 'id="phuong-an-ds"' in (STATIC_DIR / "index.html").read_text(encoding="utf-8"):
+# Web từ 16:46 ngày 26/12: xoay mảnh ngay trên hình, thu phóng bằng chuột, toàn màn hình.
+SUA_TAY_MOI = """Cách chỉnh tay một chi tiết:
+1. Bấm chọn chi tiết trên hình sơ đồ.
+2. Kéo chuột để dời, hoặc dùng phím mũi tên để dời 1 mm, giữ Shift thì dời 10 mm.
+3. Xoay: phím R quay ngược 180°, phím Q và E xoay sang góc được phép kế tiếp; cũng có các nút xoay trên thanh công cụ. Ở chế độ Mỗi bộ 1 chiều thì phải xoay cả bộ: dùng nút Xoay bộ 180° hoặc phím R.
+Phần mềm kiểm lại chồng lấn sau mỗi lần sửa. Bấm Hoàn tác (Ctrl+Z) để lùi lại, tối đa 50 bước; bấm Đặt lại gốc để bỏ hết các chỗ đã sửa.
+Xem cho rõ: lăn chuột để phóng to hay thu nhỏ quanh con trỏ, kéo nền để di chuyển, nhấp đúp một chi tiết để soi gần, nhấp đúp nền để về vừa khung, phím F để bật hoặc tắt toàn màn hình."""
+_TRANG = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+if 'id="rot-control"' in _TRANG:
+    THAY_MOI["sua_tay"] = SUA_TAY_MOI
+if 'id="phuong-an-ds"' in _TRANG:
     for _k, _v in KIEN_THUC.items():
         for _cu, _moi in DOI_TEN:
             _v = _v.replace(_cu, _moi)

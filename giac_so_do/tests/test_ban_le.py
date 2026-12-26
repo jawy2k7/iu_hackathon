@@ -211,6 +211,14 @@ class BanLe(unittest.TestCase):
         doan = js[js.index("function hienGoiY"):js.index("async function hoiAi")]
         self.assertEqual(set(re.findall(r"'([A-ZĐ][^']{12,})'", doan)), {c for c, _ in thu_ra_lenh.CAU_NUT})
 
+    def test_dien_ho_khong_khoe_suong(self):
+        """Nói đã sửa mà chưa gọi công cụ: nhắc một lần để làm thật; vẫn không làm thì nói thật là chưa đổi."""
+        g = gia("Mình đã tăng gấp đôi cỡ L lên 160 cái.", ("dat_so_luong", {"L": 160, "kieu": "dat_bang"}), "xong")
+        k = dien_ho.de_nghi("nữa đi", DANG_CO, goi=g)
+        self.assertEqual({t["khoa"]: t["gia_tri"] for t in k["thay_doi"]}, {"so_luong.L": 160})
+        k = dien_ho.de_nghi("nữa đi", DANG_CO, goi=gia("Mình đã tăng cỡ L.", "Mình đã tăng cỡ L."))
+        self.assertEqual((k["thay_doi"], k["tra_loi"][:20]), ([], "Mình chưa đổi ô nào "))
+
     def test_dien_ho_mau_it_co(self):
         k = dien_ho.de_nghi("đổi qua cái túi", DANG_CO, goi=gia(("chon_rap", {"ma": "dev3-105-pcs"}), "ok"))
         self.assertEqual(doi(k), {"rap": "dev3-105-pcs", "so_luong.S": 0, "so_luong.L": 0, "so_luong.XL": 0})

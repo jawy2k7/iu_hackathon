@@ -75,6 +75,9 @@ class TroLy(unittest.TestCase):
         trang = (web_app.STATIC_DIR / "index.html").read_text(encoding="utf-8")
         ds = tinh_nang.danh_sach()
         self.assertGreaterEqual(len(ds), trang.count("data-chu-thich=") - 4)
+        self.assertTrue(all(re.search(r"\w", d["ten"]) for d in ds))  # nút chỉ có ký hiệu cũng phải có tên đọc được
+        if 'id="rot-control"' in trang:
+            self.assertIn("phím R", khung.KIEN_THUC["sua_tay"])
         self.assertEqual(tinh_nang.tim("điểm nối mảnh")["khớp"][0]["tên trên trang"], "Điểm nối vải")
         self.assertEqual(tinh_nang.tim("shadow mode")["khớp"][0]["chỉ hiện"], tinh_nang._DXF)
         self.assertIsInstance(tinh_nang.tim("qwerty")["khớp"], str)
