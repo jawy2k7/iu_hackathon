@@ -9,8 +9,10 @@ from __future__ import annotations
 import itertools
 import math
 import os
+import sys
 import threading
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -21,6 +23,9 @@ from .model import Problem
 from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can, tighter
 
 UNIT = 1000  # quy hoạch nguyên tính theo phần nghìn mm
+MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
+RETRY = 0.3  # giây cho lõi nester giác lại khi lõi so-do hỏng một sơ đồ
+MIN_LENGTH = 300  # mm vải; sơ đồ có diện tích rập ngắn hơn mức này thường không lấp đủ khổ
 DEFAULT_PLIES = 100  # số lớp dùng khi người dùng để trống; không ảnh hưởng tới lượng vải
 
 
@@ -65,6 +70,16 @@ def ratios(problem: Problem, kmax: int) -> list[tuple[int, ...]]:
         caps = [min(2, c) for c in caps]
     out = [r for r in itertools.product(*(range(c + 1) for c in caps)) if 0 < sum(r) <= kmax]
     return sorted(out, key=lambda r: (sum(r), [-x for x in r]))
+
+
+def balanced_ratios(problem: Problem, sets: int) -> list[tuple[int, ...]]:
+    """Sơ đồ khoảng `sets` bộ theo đúng tỷ lệ đơn hàng, kèm sơ đồ cắt nốt phần lẻ, và sơ đồ chỉ gồm một cỡ."""
+    need = [problem.order[s] for s in problem.sizes]
+    plies = max(1, math.ceil(problem.total / sets))
+    main = tuple(n // plies for n in need)
+    out = [main, tuple(n - plies * k for n, k in zip(need, main))]
+    out += [tuple(min(sets, n) if i == j else 0 for j in range(len(need))) for i, n in enumerate(need)]
+    return [r for r in out if 0 < sum(r) <= sets]
 
 
 class Infeasible(RuntimeError):
@@ -175,12 +190,24 @@ class Planner:
         self.cols: dict[tuple, Column] = {}
         self.focus: list[str] = []
         self.message = ""
-        W = problem.W - 2 * st.margin
-        self.area = {r: sum(problem.set_area[s] * k for s, k in zip(problem.sizes, r)) for r in ratios(problem, min(limits.max_sets or 6, 6))}
-        for r, a in self.area.items():
-            if limits.table_mm and a / W > limits.table_mm:
-                continue  # diện tích đã vượt bàn cắt, khỏi giác
-            self.cols[r] = Column(r)
+        self.crashed = False  # vòng lặp sơ đồ dài đã lỗi hoặc quá hạn, kết quả vẫn dùng được
+        self.short = self._short_ratios()  # các sơ đồ ngắn tự giác; sơ đồ dài do team.py đề xuất
+        self.area = {r: self._area(r) for r in self.short}
+        self.cols = {r: Column(r) for r in self.short}
+
+    def _area(self, ratio: tuple[int, ...]) -> float:
+        return sum(self.p.set_area[s] * n for s, n in zip(self.p.sizes, ratio))
+
+    def _short_ratios(self) -> list[tuple[int, ...]]:
+        """Mọi cách phối 1 đến 6 bộ. Bộ quá nhỏ so với khổ vải thì vài bộ không lấp đủ khổ, nên thêm các sơ đồ nhiều bộ hơn."""
+        W, most = self.p.W - 2 * self.st.margin, self.lim.max_sets or self.p.total
+        unit = math.ceil(MIN_LENGTH * W * self.p.total / self.p.order_area)
+        found = ratios(self.p, min(most, 6 if unit == 1 else 3))
+        if unit > 1:
+            sizes = {min(most, self.p.total, max(1, round(unit * k))) for k in (0.5, 1, 2, 3, 4)}
+            found += [r for n in sorted(sizes) for r in balanced_ratios(self.p, n)]
+        table = self.lim.table_mm or math.inf
+        return [r for r in dict.fromkeys(found) if self._area(r) / W <= table]  # diện tích đã vượt bàn cắt thì khỏi giác
 
     # ---- trạng thái -------------------------------------------------------------------------------------------------
     def elapsed(self) -> float:
@@ -221,9 +248,13 @@ class Planner:
 
     def short_pass(self, secs: float):
         """Giác nhanh mọi tỷ lệ 1 đến 3 bộ, mỗi luồng một sơ đồ, hai lõi thay nhau."""
-        todo = [r for r in self.cols if sum(r) <= 3]
-        each = secs * self.workers / sum(sum(r) for r in todo)
-        self._parallel([(self.cols[r], each * sum(r), "new") for r in todo], secs * 1.3)
+        todo = [r for r in self.short if self.is_short(r)]
+        rate = secs * self.workers / sum(self.area[r] for r in todo)
+        self._parallel([(self.cols[r], rate * self.area[r], "new") for r in todo], secs * 1.3)
+
+    def is_short(self, ratio: tuple[int, ...]) -> bool:
+        """Sơ đồ thuộc chặng ngắn: tối đa 3 bộ, hoặc dài không quá vài bộ thường khi bộ rập nhỏ."""
+        return sum(ratio) <= 3 or (ratio in self.short and self.area[ratio] <= 4 * MIN_LENGTH * self.p.W)
 
     def short_burst(self, secs: float):
         """Mỗi luồng giác tiếp một sơ đồ ngắn có triển vọng bớt vải nhất theo giá bóng."""
@@ -260,19 +291,35 @@ class Planner:
     def _harvest(self):
         for v, m in self.loop.markers().items():
             c = self.cols.setdefault(v, Column(v))
-            self.area.setdefault(v, sum(self.p.set_area[s] * k for s, k in zip(self.p.sizes, v)))
+            self.area.setdefault(v, self._area(v))
             if m is not c.marker:
                 c.offer(m)
 
     def _run_team(self) -> list[Plan]:
+        """Chạy vòng lặp của đội trong luồng riêng để luôn trả kết quả đúng hạn, kể cả khi vòng lặp kẹt hoặc gặp lỗi."""
         from .team import TeamLoop  # nạp khi cần, vì kéo theo cả gói ke_hoach
 
         self.loop = TeamLoop(self)
-        try:
-            self.loop.chay()
+
+        def work():
+            try:
+                self.loop.chay()
+            except Exception:  # lỗi ở phần sơ đồ dài không được làm mất các sơ đồ đã giác
+                self.crashed = True
+                traceback.print_exc()
+
+        thread = threading.Thread(target=work, daemon=True)
+        thread.start()
+        thread.join(self._left() + 2)
+        if thread.is_alive():
+            self.crashed = True
+            print("Vòng lặp sơ đồ dài quá hạn, dùng các sơ đồ đã có.", file=sys.stderr)
+            self.stop()
+        else:
             self._harvest()
-        finally:
             self.loop.close()
+        if self.crashed and self._left() > MIN_RESCUE:
+            return self._run_columns()
         return self.plans()
 
     def _run_columns(self) -> list[Plan]:
@@ -314,7 +361,7 @@ class Planner:
         with self.lock:
             for r, c in self.cols.items():
                 k = sum(r)
-                if c.busy or c.failed or k > 6:  # sơ đồ dài do vòng lặp của đội lo
+                if c.busy or c.failed or r not in self.short:  # sơ đồ dài do vòng lặp của đội lo
                     continue
                 worth = sum(p * n for p, n in zip(price, r))  # chiều dài mà sơ đồ này phải thắng
                 known = c.marker is not None and r in cols
@@ -373,6 +420,10 @@ class Planner:
             # Lõi so-do chỉ ghi kết quả khi xong; nó tự dừng đúng hạn nên chỉ cắt ngang khi người dùng bấm dừng.
             if self.stop_event.is_set() or self._left() < (-3 if old_core else 0.1):
                 job.stop()
+        if old_core and self._loose(c.ratio, job.marker):
+            retry = NestJob(self.p, ratio, self.st, RETRY, seed)
+            if retry.best() and (job.marker is None or retry.marker.length < job.marker.length):
+                job = retry
         if job.marker is None:
             if job.error:
                 raise NestError(job.error)
@@ -381,6 +432,11 @@ class Planner:
         m.seconds = c.seconds = c.seconds + time.monotonic() - job.t0
         with self.lock:
             c.offer(m)
+
+    def _loose(self, ratio: tuple[int, ...], m: Marker | None) -> bool:
+        """Lõi so-do đôi khi không gỡ được vài hình chữ nhật giống nhau và trả về sơ đồ dài vô lý."""
+        widest = max(p.width for p, n in ((p, ratio[self.p.sizes.index(p.size)]) for p in self.p.pieces) if n)
+        return m is None or m.length > max(1.02 * widest, 1.7 * self.area[ratio] / self.p.W)
 
     def _resolve(self):
         with self.lock:
@@ -435,15 +491,27 @@ class Planner:
     def _same_ratio_plans(self, out: list[Plan], best: dict[tuple, int], cap: int):
         """Giới hạn quá chặt (ví dụ tối đa 1 bộ) thì chỉ có một cách chia bộ. Khi đó đổi cách xếp để vẫn có đủ 3 phương án."""
         lim = (self.lim.table_mm + 0.005) if self.lim.table_mm else math.inf
-        spare = [r for r in best if self.cols[r].spare and self.cols[r].spare.length <= lim]
-        for r in sorted(spare, key=lambda r: (self.cols[r].spare.length - self.cols[r].marker.length) * best[r]):
+        used = [self.cols[r].marker.items for r in best]
+        for r, m in self._other_layouts(best):
             if len(out) >= 3:
                 return
+            if m is None or m.length > lim or m.items in used:
+                continue
+            used.append(m.items)
             plan = self._plan(f"other{len(out)}", "Cùng tỷ lệ cỡ, cách xếp khác", best, cap)
             for row in plan.rows:
                 if row.marker is self.cols[r].marker:
-                    row.marker = self.cols[r].spare
+                    row.marker = m
             out.append(plan)
+
+    def _other_layouts(self, best: dict[tuple, int]):
+        """Cách xếp khác của các sơ đồ trong kế hoạch: bản dự phòng đang có trước, thiếu thì giác nhanh thêm."""
+        cost = {r: (self.cols[r].spare.length - self.cols[r].marker.length) * n for r, n in best.items() if self.cols[r].spare}
+        for r in sorted(cost, key=cost.get):
+            yield r, self.cols[r].spare
+        for seed in range(1, 4):
+            for r in sorted(best, key=best.get):
+                yield r, NestJob(self.p, {s: k for s, k in zip(self.p.sizes, r) if k}, self.st, RETRY, seed).best()
 
     def tradeoff(self) -> dict:
         """Giải lại trên kho sơ đồ đã giác với từng mức bàn cắt và số bộ tối đa. Không giác thêm nên trả lời ngay."""

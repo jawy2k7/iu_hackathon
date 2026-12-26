@@ -1,7 +1,9 @@
 """Mô hình đoán chiều dài theo cách ghép cỡ (`ke_hoach/doan_dai.py`): không cần LightGBM hay bộ xếp."""
 from __future__ import annotations
 
+import itertools
 import random
+import time
 import unittest
 
 try:
@@ -80,6 +82,17 @@ class TestDoanDai(unittest.TestCase):
         kh = [((1, 2, 2, 0), 40), ((1, 1, 1, 1), 40)]
         for _, k in DD.tim(hc, kh, [80, 120, 120, 40], [80, 120, 120, 40], 9000.0, 40.0, 60, {}, {(1, 1, 1, 1): 9500.0}, 0.2)[:1]:
             self.assertNotIn((1, 1, 1, 1), [v for v, _ in k])
+
+    def test_cach_chia_khong_do_mu(self) -> None:
+        """Cắt đúng số đặt với toàn số lớp chẵn mà số đặt lẻ: không có cách nào, phải biết ngay chứ không dò hết cây."""
+        ps, bat_dau = [94, 42, 20, 14, 10, 8, 6, 4, 2, 2, 2, 2], time.monotonic()
+        self.assertEqual(DD.cach_chia(245, 245, ps, [16] * 12, random.Random(1)), [])
+        self.assertLess(time.monotonic() - bat_dau, 1.0)
+
+    def test_cach_chia_du_moi_cach(self) -> None:
+        for q, tren in ((7, 7), (7, 9), (0, 2)):
+            can = [n for n in itertools.product(range(4), range(3), range(6)) if q <= 5 * n[0] + 3 * n[1] + 2 * n[2] <= tren]
+            self.assertEqual(sorted(DD.cach_chia(q, tren, [5, 3, 2], [3, 2, 5], random.Random(1))), can)
 
 
 if __name__ == "__main__":

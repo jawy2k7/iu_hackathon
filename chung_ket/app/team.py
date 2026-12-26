@@ -26,7 +26,6 @@ TABLE = 10_000.0  # mm, mức dài nhất tự chọn khi người dùng không 
 ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
 BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
 MIN_RUN = 2.0
-SHORT = 3  # sơ đồ từ 4 bộ trở lên coi là dài
 
 
 class TeamLoop(old.Lap):
@@ -119,13 +118,13 @@ class TeamLoop(old.Lap):
             self._chon_cot()
             best = self.re_nhat()
             total = self.vai(best)
-            long_part = sum(n * self.dai(v) for v, n in best if sum(v) > SHORT) / total
+            long_part = sum(n * self.dai(v) for v, n in best if not self.pl.is_short(v)) / total
             debt["dai"] += long_part
             debt["ngan"] += 1 - long_part
             kind = max(debt, key=debt.get)
             debt[kind] -= 1
             if kind == "dai":
-                self._ep(gio, lan, [(v, n) for v, n in best if sum(v) > SHORT])
+                self._ep(gio, lan, [(v, n) for v, n in best if not self.pl.is_short(v)])
             else:
                 giay = max(MIN_RUN, 0.08 * self.quy)
                 self.pl.short_burst(self.con() if self.con() - giay < MIN_RUN else giay)

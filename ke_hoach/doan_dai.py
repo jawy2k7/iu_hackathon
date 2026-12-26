@@ -293,19 +293,29 @@ class HieuChinh:
 
 def cach_chia(q: int, tren: int, ps: Sequence[int], tran: Sequence[int], rd: random.Random, nhieu: int = 600) -> list[tuple[int, ...]]:
     """Mọi (n1..nJ) với q ≤ Σ n·p ≤ tren, n ≤ tran; nhiều quá thì lấy ngẫu nhiên khoảng `nhieu` cách."""
+    # toi[j]: bit t bằng 1 khi các sơ đồ từ j trở đi cắt được đúng t cái. Nhờ đó không đi vào nhánh cụt: khi phải cắt đúng số đặt
+    # (tren = q) mà số lớp lẻ, dò mù có thể mất hàng phút.
+    du = tren - q
+    toi = [1] * (len(ps) + 1)
+    for j in reversed(range(len(ps))):
+        toi[j] = 0
+        for n in range(min(tran[j], tren // ps[j]) + 1):
+            toi[j] |= toi[j + 1] << (n * ps[j])
     ra: list[tuple[int, ...]] = []
 
     def di(j: int, con: int, ns: tuple[int, ...]) -> None:
+        """con: còn phải cắt ít nhất chừng này, âm là đã cắt dư."""
         if len(ra) >= nhieu:
             return
-        if j == len(ps) - 1:
-            for n in range(max(0, -(-con // ps[j])), min(tran[j], (con + tren - q) // ps[j]) + 1):
-                ra.append(ns + (n,))
+        if j == len(ps):
+            ra.append(ns)
             return
-        ds = list(range(min(tran[j], (con + tren - q) // ps[j]) + 1))
+        ds = list(range(min(tran[j], (con + du) // ps[j]) + 1))
         rd.shuffle(ds)
         for n in ds:
-            di(j + 1, con - n * ps[j], ns + (n,))
+            sau = con - n * ps[j]
+            if toi[j + 1] >> max(0, sau) & ((1 << (sau + du - max(0, sau) + 1)) - 1):
+                di(j + 1, sau, ns + (n,))
 
     di(0, q, ())
     return ra

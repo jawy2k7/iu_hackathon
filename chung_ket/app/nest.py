@@ -146,6 +146,11 @@ class NestJob:
         if self.proc.poll() is None:
             self.proc.kill()
 
+    def best(self) -> Marker | None:
+        """Chờ xong rồi trả bản tốt nhất, hoặc None khi không xếp được."""
+        self.thread.join()
+        return self.marker
+
     def result(self) -> Marker:
         self.thread.join()
         if self.marker is None:
@@ -227,7 +232,7 @@ class SoDoJob:
         finally:
             self.dir.cleanup()
 
-    running, stop, result = NestJob.running, NestJob.stop, NestJob.result
+    running, stop, best, result = NestJob.running, NestJob.stop, NestJob.best, NestJob.result
 
 
 def nest(problem, ratio, st, seconds, seed=1, items=None, start=0.0) -> Marker:

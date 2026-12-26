@@ -1,5 +1,6 @@
 import copy
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -246,3 +247,32 @@ def test_cutting_plan_report():
     plan = Planner(p, Settings("set_way"), Limits(), 5).run()[0]
     page = report_html(p, plan, Settings("set_way"), Limits(max_plies=100), 5)
     assert all(f"{k}. " in page for k in range(1, 9)) and page.count("<svg") == len(plan.rows) and "người dùng nhập" in page
+
+
+# ---- đúng hạn và rập nhỏ ----
+@pytest.mark.parametrize("trouble", ["kẹt", "lỗi"])
+def test_long_marker_loop_cannot_break_the_result(monkeypatch, trouble):
+    """Vòng lặp sơ đồ dài kẹt hoặc văng lỗi thì vẫn có kết quả hợp lệ, trễ hạn không quá vài giây."""
+    from app import team
+
+    def broken(self):
+        if trouble == "lỗi":
+            raise ZeroDivisionError("thử")
+        self.pl.short_pass(2)
+        time.sleep(60)
+
+    monkeypatch.setattr(team.TeamLoop, "chay", broken)
+    p = parse(CASES["so_luong_le"])
+    start = time.monotonic()
+    planner = Planner(p, Settings("set_way"), Limits(), 6)
+    plans = planner.run()
+    assert planner.crashed and time.monotonic() - start < 16
+    assert check(p, export(p, plans[0]), "set_way")["ok"]
+
+
+def test_tiny_pieces_fill_the_width():
+    """Ví dụ 1 của đề có chi tiết 60×80 mm: phải xếp nhiều bộ cho đầy khổ, không dừng ở vài bộ một sơ đồ."""
+    p = parse(EXAMPLE)
+    assert metrics(p, Planner(p, Settings("set_way"), Limits(), 6).run()[0], 1)["efficiency"] > 80
+    plan = Planner(p, Settings("one_way"), Limits(max_sets=20, table_mm=70), 6).run()[0]
+    assert metrics(p, plan, 1)["efficiency"] > 80 and max(r.marker.sets for r in plan.rows) <= 20
