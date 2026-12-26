@@ -9,12 +9,13 @@ import re
 import tempfile
 import threading
 import time
+import types
 import unittest
 import urllib.error
 from pathlib import Path
 from unittest import mock
 
-from tro_ly import khung, may_chu, so_lieu, thu_nghiem, tinh_nang
+from tro_ly import khung, kien_thuc, may_chu, so_lieu, thu_nghiem, tinh_nang
 from tro_ly.may_chu import MayChu
 from web import app as web_app
 
@@ -44,6 +45,26 @@ class TroLy(unittest.TestCase):
         cls.phien = [web_app._xu_ly_chay_ke_hoach({"de": DE, "ten_file": "a.json", "huong": h, "giay_moi_so_do": 0.3, "so_lan_giac": 4})[0]
                      for h in ("mot_chieu", "tu_do")]
         cls.tt = so_lieu.tom_tat(cls.phien[-1])
+
+    def test_cac_phuong_an(self):
+        """Trợ lý đọc đủ các phương án, biết phương án nào đang mở; web cũ không có thì bỏ qua."""
+        p = self.phien[-1]
+        kh = {r: (2 * lop, 2 * ban) for r, (lop, ban) in p.ke_hoach.items()}
+        gia = types.SimpleNamespace(**{k: getattr(p, k) for k in ("lock", "da_giac", "rap_cat", "cfg_chay", "ke_hoach")}, cac_phuong_an=[kh, p.ke_hoach])
+        dang = {"tong_vai_m": self.tt["ket_qua"]["tong_vai_m"], "hieu_suat_trung_binh_pct": self.tt["ket_qua"]["hieu_suat_trung_binh_pct"]}
+        pa = so_lieu.cac_phuong_an(gia, dang)["cac_phuong_an"]
+        self.assertEqual((pa["dang_xem"], pa["it_vai_nhat"], pa["it_ban_nhat"]), ("PA 2", ["PA 2"], ["PA 2"]))
+        self.assertAlmostEqual(pa["ds"][0]["ton_them_so_voi_it_vai_nhat_m"], dang["tong_vai_m"], delta=0.02)
+        self.assertEqual(pa["ds"][0]["hieu_suat_pct"], dang["hieu_suat_trung_binh_pct"])
+        gia.cac_phuong_an = []
+        self.assertEqual(so_lieu.cac_phuong_an(gia, dang), {})
+
+    def test_ten_muc_co_tren_trang(self):
+        """Lời hướng dẫn chỉ nhắc các mục có thật trên trang đang chạy."""
+        trang = re.sub(r"<[^>]+>", " ", (web_app.STATIC_DIR / "index.html").read_text(encoding="utf-8"))
+        for ten in ("Đề và đơn hàng", "Giới hạn của xưởng", "Cách giác", "8 chỉ tiêu", "File đề", "Thời gian tính", "Chiều hướng giác"):
+            if any(f"ục {ten}" in v or f"hung {ten}" in v for v in kien_thuc.KIEN_THUC.values()):
+                self.assertIn(ten, trang)
 
     def test_doctest(self):
         for m in (khung, so_lieu, tinh_nang):
