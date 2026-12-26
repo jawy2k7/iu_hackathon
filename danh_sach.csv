@@ -1,969 +1,184 @@
-﻿file,tap,nguon,nhom,W_mm,S,M,L,XL,so_mieng_moi_bo,vai_net_m
-btc/228.json,btc,BTC,228,1500,245,245,190,130,22,599.6
-btc/232161.json,btc,BTC,232161,1500,485,385,265,195,18,599.0
-btc/282626.json,btc,BTC,282626,1500,190,190,150,105,22,601.3
-btc/44720.json,btc,BTC,44720,1500,160,160,125,85,19,602.7
-btc/54304.json,btc,BTC,54304,1500,340,300,215,150,21,597.8
-btc/9968.json,btc,BTC,9968,1390,190,240,240,190,20,653.5
-btc/IN51.json,btc,BTC,IN51,1500,170,170,135,95,23,604.2
-btc/PPJ-QJM-002-100CT.json,btc,BTC,PPJ-QJM-002-100CT,1500,240,290,240,195,14,598.5
-btc/V3207-BLUE.json,btc,BTC,V3207-BLUE,1500,200,280,320,280,18,600.5
-btc/Z80252.json,btc,BTC,Z80252,1500,370,370,290,200,23,601.8
-btc/dev3-105-pcs.json,btc,BTC,dev3-105-pcs,1500,0,105,0,0,4,37.5
-kho/cao_dung_bang_kho.json,kho,ca khó,cao_dung_bang_kho,1500,0,105,0,0,5,46.9
-kho/co_bang_0_va_vang_co.json,kho,ca khó,co_bang_0_va_vang_co,1500,0,60,0,25,23,42.9
-kho/dinh_nguoc_chieu.json,kho,ca khó,dinh_nguoc_chieu,1500,200,280,320,280,18,600.5
-kho/dinh_trung.json,kho,ca khó,dinh_trung,1500,370,370,290,200,23,601.8
-kho/don_mot_san_pham.json,kho,ca khó,don_mot_san_pham,1500,0,0,1,0,18,0.6
-kho/hinh_lom_moc_nhau.json,kho,ca khó,hinh_lom_moc_nhau,1000,12,0,7,0,5,7.0
-kho/kho_vai_le.json,kho,ca khó,kho_vai_le,1390.5,200,280,320,280,18,647.8
-kho/so_luong_le.json,kho,ca khó,so_luong_le,1500,37,41,53,29,18,88.1
-kho/toa_do_am.json,kho,ca khó,toa_do_am,1500,200,280,320,280,18,600.5
-kho/vi_du_de.json,kho,ca khó,vi_du_de,1500,60,30,0,0,1,0.3
-test/btc_54304_1.json,test,biến thể BTC,54304,1390,20,20,10,30,21,52.7
-test/btc_54304_2.json,test,biến thể BTC,54304,1500,0,73,136,193,21,254.7
-test/btc_54304_3.json,test,biến thể BTC,54304,1390,370,205,178,245,21,645.9
-test/btc_54304_4.json,test,biến thể BTC,54304,1520,450,750,430,635,21,1358.4
-test/btc_54304_5.json,test,biến thể BTC,54304,1520,100,190,170,75,21,318.0
-test/btc_54304_6.json,test,biến thể BTC,54304,1390,10,10,25,10,21,36.2
-test/btc_54304_7.json,test,biến thể BTC,54304,1520,560,0,765,405,21,1041.3
-test/btc_54304_8.json,test,biến thể BTC,54304,1450,110,90,120,90,21,256.6
-test/btc_PPJ-QJM-002-100CT_1.json,test,biến thể BTC,PPJ-QJM-002-100CT,1500,140,330,145,255,14,544.5
-test/btc_PPJ-QJM-002-100CT_2.json,test,biến thể BTC,PPJ-QJM-002-100CT,1520,42,51,42,73,14,129.1
-test/btc_PPJ-QJM-002-100CT_3.json,test,biến thể BTC,PPJ-QJM-002-100CT,1500,68,36,61,43,14,128.8
-test/btc_PPJ-QJM-002-100CT_4.json,test,biến thể BTC,PPJ-QJM-002-100CT,1520,350,480,550,640,14,1254.8
-test/btc_PPJ-QJM-002-100CT_5.json,test,biến thể BTC,PPJ-QJM-002-100CT,1500,15,25,15,20,14,46.8
-test/btc_PPJ-QJM-002-100CT_6.json,test,biến thể BTC,PPJ-QJM-002-100CT,1520,385,0,550,582,14,947.8
-test/btc_PPJ-QJM-002-100CT_7.json,test,biến thể BTC,PPJ-QJM-002-100CT,1600,145,325,0,255,14,423.9
-test/btc_PPJ-QJM-002-100CT_8.json,test,biến thể BTC,PPJ-QJM-002-100CT,1500,295,135,230,165,14,509.5
-test/btc_V3207-BLUE_1.json,test,biến thể BTC,V3207-BLUE,1520,105,147,116,165,18,292.6
-test/btc_V3207-BLUE_2.json,test,biến thể BTC,V3207-BLUE,1500,125,325,290,300,18,581.9
-test/btc_V3207-BLUE_3.json,test,biến thể BTC,V3207-BLUE,1450,50,60,40,50,18,113.9
-test/btc_V3207-BLUE_4.json,test,biến thể BTC,V3207-BLUE,1450,11,26,25,12,18,42.3
-test/btc_V3207-BLUE_5.json,test,biến thể BTC,V3207-BLUE,1500,20,20,20,10,18,38.2
-test/btc_V3207-BLUE_6.json,test,biến thể BTC,V3207-BLUE,1520,18,17,12,25,18,39.4
-test/btc_V3207-BLUE_7.json,test,biến thể BTC,V3207-BLUE,1500,105,140,95,180,18,289.8
-test/btc_V3207-BLUE_8.json,test,biến thể BTC,V3207-BLUE,1520,50,44,69,0,18,86.9
-test/don_000026.json,test,Train-v1.1,chinos,1480,2,70,2,2,16,66.4
-test/don_000033.json,test,Train-v1.1,somi,1500,31,1,31,31,15,99.9
-test/don_000047.json,test,Train-v1.1,jeans5,1480,10,15,5,5,12,12.4
-test/don_000052.json,test,Train-v1.1,hoodie,1650,30,116,140,90,10,306.3
-test/don_000053.json,test,Train-v1.1,ao_khoac,1480,5,5,20,15,4,4.3
-test/don_000059.json,test,Train-v1.1,thun_polo,1800,740,25,25,25,9,370.4
-test/don_000070.json,test,Train-v1.1,vay_dam,1440,1510,45,45,0,12,1533.8
-test/don_000072.json,test,Train-v1.1,somi,1520,41,261,266,33,15,210.3
-test/don_000078.json,test,Train-v1.1,shorts,1480,3,16,16,47,8,54.0
-test/don_000081.json,test,Train-v1.1,chinos,1500,15,180,140,20,2,22.1
-test/don_000083.json,test,Train-v1.1,jeans5,1500,445,6,6,30,19,176.4
-test/don_000098.json,test,Train-v1.1,thun_polo,1650,5,10,25,25,9,35.9
-test/don_000117.json,test,Train-v1.1,thun_polo,1800,6,186,680,496,9,801.9
-test/don_000119.json,test,Train-v1.1,chinos,1480,219,219,3,15,16,388.2
-test/don_000128.json,test,Train-v1.1,vay_dam,1520,88,44,44,2,12,149.3
-test/don_000132.json,test,Train-v1.1,shorts,1480,3,17,13,1,2,0.9
-test/don_000134.json,test,Train-v1.1,ao_khoac,1500,54,318,534,304,17,1450.4
-test/don_000135.json,test,Train-v1.1,jeans5,1500,12,12,12,12,19,49.8
-test/don_000137.json,test,Train-v1.1,hoodie,1750,8,114,322,376,1,25.1
-test/don_000146.json,test,Train-v1.1,somi,1500,3,13,26,11,15,51.4
-test/don_000149.json,test,Train-v1.1,thun_polo,1750,124,118,34,0,5,125.7
-test/don_000167.json,test,Train-v1.1,somi,1400,1,28,3,14,15,49.5
-test/don_000176.json,test,Train-v1.1,hoodie,1750,2,12,18,2,4,2.6
-test/don_000181.json,test,Train-v1.1,jeans5,1500,1,37,478,856,19,1398.9
-test/don_000186.json,test,Train-v1.1,somi,1480,5,5,5,5,9,19.7
-test/don_000190.json,test,Train-v1.1,ao_khoac,1520,3,202,3,135,17,402.9
-test/don_000199.json,test,Train-v1.1,thun_polo,1650,3,19,46,46,9,64.7
-test/don_000210.json,test,Train-v1.1,jeans5,1480,40,56,30,6,18,126.7
-test/don_000219.json,test,Train-v1.1,somi,1500,28,114,150,108,12,380.1
-test/don_000222.json,test,Train-v1.1,shorts,1520,28,270,542,128,10,636.3
-test/don_000226.json,test,Train-v1.1,ao_khoac,1520,13,1,39,39,4,3.7
-test/don_000233.json,test,Train-v1.1,chinos,1520,14,42,53,17,16,105.3
-test/don_000243.json,test,Train-v1.1,thun_polo,1650,1,19,160,322,5,26.0
-test/don_000245.json,test,Train-v1.1,jeans5,1500,5,25,30,15,2,4.7
-test/don_000247.json,test,Train-v1.1,ao_khoac,1480,8,60,24,0,6,6.2
-test/don_000250.json,test,Train-v1.1,hoodie,1800,4,18,17,4,10,34.8
-test/don_000258.json,test,Train-v1.1,vay_dam,1440,15,5,5,40,12,58.1
-test/don_000265.json,test,Train-v1.1,somi,1520,97,48,2,0,5,6.7
-test/don_000283.json,test,Train-v1.1,jeans5,1500,15,5,15,5,18,5.4
-test/don_000292.json,test,Train-v1.1,jeans5,1520,299,448,6,448,14,1160.7
-test/don_000294.json,test,Train-v1.1,somi,1520,36,2,2,2,5,3.5
-test/don_000295.json,test,Train-v1.1,thun_polo,1750,4,136,473,191,9,161.1
-test/don_000304.json,test,Train-v1.1,hoodie,1750,15,27,16,8,10,49.1
-test/don_000308.json,test,Train-v1.1,chinos,1480,436,218,44,218,2,57.6
-test/don_000311.json,test,Train-v1.1,ao_khoac,1480,80,5,5,5,4,9.3
-test/don_000320.json,test,Train-v1.1,vay_dam,1480,9,25,20,8,12,20.0
-test/don_000330.json,test,Train-v1.1,shorts,1480,3,21,19,2,2,2.7
-test/don_000338.json,test,Train-v1.1,chinos,1480,1,4,17,13,14,31.4
-test/don_000345.json,test,Train-v1.1,jeans5,1520,144,10,48,0,4,16.2
-test/don_000349.json,test,Train-v1.1,somi,1520,11,11,11,11,15,17.2
-test/don_000363.json,test,Train-v1.1,somi,1520,220,25,110,330,15,736.2
-test/don_000369.json,test,Train-v1.1,ao_khoac,1440,3,7,1,0,4,0.4
-test/don_000374.json,test,Train-v1.1,jeans5,1500,5,10,35,15,4,5.8
-test/don_000379.json,test,Train-v1.1,thun_polo,1750,2,40,70,18,9,65.3
-test/don_000385.json,test,Train-v1.1,somi,1520,78,269,211,60,5,50.9
-test/don_000389.json,test,Train-v1.1,hoodie,1650,4,24,14,1,4,3.0
-test/don_000390.json,test,Train-v1.1,vay_dam,1500,58,1943,58,58,12,1641.9
-test/don_000396.json,test,Train-v1.1,chinos,1520,4,2,4,36,16,16.0
-test/don_000405.json,test,Train-v1.1,shorts,1520,5,30,5,30,10,41.7
-test/don_000408.json,test,Train-v1.1,jeans5,1520,20,70,100,55,2,14.7
-test/don_000426.json,test,Train-v1.1,thun_polo,1750,4,25,11,1,9,24.7
-test/don_000435.json,test,Train-v1.1,ao_khoac,1500,8,113,75,113,4,30.2
-test/don_000439.json,test,Train-v1.1,jeans5,1500,88,210,174,22,4,42.2
-test/don_000440.json,test,Train-v1.1,chinos,1480,8,84,127,8,2,16.0
-test/don_000445.json,test,Train-v1.1,vay_dam,1750,150,516,486,46,12,1021.8
-test/don_000448.json,test,Train-v1.1,hoodie,1750,16,18,2,2,10,29.6
-test/don_000460.json,test,Train-v1.1,somi,1400,21,4,1,42,12,25.7
-test/don_000463.json,test,Train-v1.1,ao_khoac,1500,17,61,16,1,6,2.5
-test/don_000472.json,test,Train-v1.1,bien,1500,20,5,1,0,15,6.1
-test/don_000477.json,test,Train-v1.1,bien,1480,2,2,2,0,12,5.6
-test/don_000478.json,test,Train-v1.1,bien,1520,0,1,20,0,21,5.1
-test/don_000479.json,test,Train-v1.1,bien,1520,0,100,0,0,4,21.2
-test/don_000482.json,test,Train-v1.1,jeans5,1500,6,17,32,15,19,70.2
-test/don_000488.json,test,Train-v1.1,vay_dam,1520,7,64,176,104,12,295.8
-test/don_000493.json,test,Train-v1.1,somi,1500,5,5,125,5,15,148.7
-test/don_000500.json,test,Train-v1.1,hoodie,1650,8,24,21,5,8,53.3
-test/don_000502.json,test,Train-v1.1,ao_khoac,1480,168,368,397,182,6,78.0
-test/don_000506.json,test,Train-v1.1,bien,1480,1,1,1,0,3,3.0
-test/don_000512.json,test,Train-v1.1,bien,1480,5,5,5,0,16,0.5
-test/don_000519.json,test,Train-v1.1,jeans5,1500,6,6,178,6,19,193.2
-test/don_000521.json,test,Train-v1.1,thun_polo,1650,5,5,10,15,9,2.7
-test/don_000526.json,test,Train-v1.1,chinos,1500,130,755,260,10,2,76.8
-test/don_000533.json,test,Train-v1.1,somi,1520,5,25,45,15,15,84.2
-test/don_000539.json,test,Train-v1.1,hoodie,1650,55,15,15,805,10,781.2
-test/don_000551.json,test,Train-v1.1,ao_khoac,1500,136,318,216,51,17,797.7
-test/don_000556.json,test,Train-v1.1,jeans5,1500,8,18,16,8,19,51.9
-test/don_000557.json,test,Train-v1.1,shorts,1520,145,435,385,325,10,340.4
-test/don_000559.json,test,Train-v1.1,somi,1440,15,35,35,20,15,109.9
-test/don_000560.json,test,Train-v1.1,thun_polo,1650,127,292,104,5,5,94.5
-test/don_000580.json,test,Train-v1.1,vay_dam,1440,5,5,30,30,12,57.4
-test/don_000586.json,test,Train-v1.1,jeans5,1500,42,102,54,12,12,178.5
-test/don_000601.json,test,Train-v1.1,somi,1500,17,22,6,1,15,46.6
-test/don_000605.json,test,Train-v1.1,thun_polo,1800,4,4,180,0,9,43.0
-test/don_000616.json,test,Train-v1.1,chinos,1400,436,6,30,146,16,572.0
-test/don_000621.json,test,Train-v1.1,vay_dam,1520,5,260,26,389,12,667.3
-test/don_000624.json,test,Train-v1.1,jeans5,1500,8,20,4,2,2,1.9
-test/don_000625.json,test,Train-v1.1,somi,1480,1,1,42,0,5,2.6
-test/don_000637.json,test,Train-v1.1,ao_khoac,1480,356,12,12,0,4,36.5
-test/don_000642.json,test,Train-v1.1,jeans5,1520,20,5,35,0,2,1.2
-test/don_000644.json,test,Train-v1.1,thun_polo,1750,70,35,5,10,9,8.5
-test/don_000657.json,test,Train-v1.1,chinos,1500,16,392,1175,0,2,47.2
-test/don_000669.json,test,Train-v1.1,shorts,1500,235,443,275,45,2,76.5
-test/don_000673.json,test,Train-v1.1,thun_polo,1800,46,300,732,334,9,109.2
-test/don_000675.json,test,Train-v1.1,somi,1500,3,43,50,2,5,8.3
-test/don_000676.json,test,Train-v1.1,jeans5,1480,5,15,25,15,19,61.1
-test/don_000697.json,test,Train-v1.1,thun_polo,1650,2,39,105,26,9,34.1
-test/don_000702.json,test,Train-v1.1,hoodie,1800,19,67,47,15,8,100.8
-test/don_000708.json,test,Train-v1.1,somi,1480,12,89,93,25,5,16.9
-test/don_000714.json,test,Train-v1.1,vay_dam,1500,77,2,2,2,12,68.4
-test/don_000717.json,test,Train-v1.1,shorts,1480,2,170,838,474,2,90.3
-test/don_000721.json,test,Train-v1.1,ao_khoac,1500,97,310,144,7,17,227.3
-test/don_000723.json,test,Train-v1.1,jeans5,1480,314,941,13,627,19,1960.7
-test/don_000732.json,test,Train-v1.1,somi,1500,46,167,231,188,15,692.2
-test/don_000751.json,test,Train-v1.1,vay_dam,1500,2,50,101,151,12,330.3
-test/don_000753.json,test,Train-v1.1,jeans5,1480,7,10,4,1,14,22.4
-test/don_000756.json,test,Train-v1.1,thun_polo,1800,165,365,230,20,9,339.1
-test/don_000760.json,test,Train-v1.1,chinos,1520,1,1,12,8,2,1.5
-test/don_000761.json,test,Train-v1.1,ao_khoac,1520,30,164,244,234,4,68.0
-test/don_000768.json,test,Train-v1.1,somi,1500,6,16,12,6,5,2.2
-test/don_000784.json,test,Train-v1.1,hoodie,1800,622,12,310,62,10,815.0
-test/don_000789.json,test,Train-v1.1,vay_dam,1500,320,735,575,170,12,1463.6
-test/don_000797.json,test,Train-v1.1,somi,1440,4,18,40,30,5,5.5
-test/don_000806.json,test,Train-v1.1,thun_polo,1650,235,385,395,0,9,76.9
-test/don_000808.json,test,Train-v1.1,jeans5,1480,2,2,4,6,4,1.2
-test/don_000815.json,test,Train-v1.1,vay_dam,1750,53,453,259,12,12,84.2
-test/don_000816.json,test,Train-v1.1,ao_khoac,1440,25,550,110,110,4,30.9
-test/don_000829.json,test,Train-v1.1,chinos,1500,128,318,356,148,2,18.0
-test/don_000836.json,test,Train-v1.1,thun_polo,1750,73,289,404,108,9,466.1
-test/don_000842.json,test,Train-v1.1,jeans5,1500,10,105,5,10,4,10.6
-test/don_000846.json,test,Train-v1.1,shorts,1480,12,572,286,12,10,209.0
-test/don_000858.json,test,Train-v1.1,jeans5,1480,68,293,230,82,2,39.0
-test/don_000860.json,test,Train-v1.1,somi,1500,21,76,95,26,5,12.2
-test/don_000872.json,test,Train-v1.1,jeans5,1520,1,5,16,1,19,22.4
-test/don_000873.json,test,Train-v1.1,hoodie,1800,5,20,20,5,4,3.8
-test/don_000876.json,test,Train-v1.1,thun_polo,1800,95,65,65,65,9,139.8
-test/don_000884.json,test,Train-v1.1,somi,1480,210,986,1014,204,5,130.0
-test/don_000893.json,test,Train-v1.1,ao_khoac,1400,5,40,40,80,17,213.8
-test/don_000896.json,test,Train-v1.1,vay_dam,1480,1,4,21,31,12,7.2
-test/don_000897.json,test,Train-v1.1,bien,1500,100,100,5,5,20,47.8
-test/don_000900.json,test,Train-v1.1,bien,1500,0,1,0,0,30,1.2
-test/don_000902.json,test,Train-v1.1,bien,1750,0,100,5,0,10,60.9
-test/don_000907.json,test,Train-v1.1,bien,1750,0,5,20,0,21,5.3
-test/don_000911.json,test,Train-v1.1,bien,1750,0,20,0,0,1,9.2
-test/don_000912.json,test,Train-v1.1,jeans5,1500,205,10,40,40,2,15.6
-test/don_000922.json,test,Train-v1.1,chinos,1500,21,10,31,31,16,87.2
-test/don_000923.json,test,Train-v1.1,hoodie,1650,110,336,269,76,1,13.9
-test/don_000926.json,test,Train-v1.1,jeans5,1480,1,35,340,373,17,730.3
-test/don_000927.json,test,Train-v1.1,thun_polo,1750,28,254,816,537,7,116.1
-test/don_000931.json,test,Train-v1.1,somi,1400,4,4,94,4,12,103.4
-test/don_000932.json,test,Train-v1.1,shorts,1520,410,16,16,819,2,69.4
-test/don_000949.json,test,Train-v1.1,ao_khoac,1520,6,67,275,272,16,255.5
-test/don_000954.json,test,Train-v1.1,thun_polo,1650,4,70,196,157,9,228.4
-test/don_000961.json,test,Train-v1.1,jeans5,1480,4,28,54,16,19,107.5
-test/don_000966.json,test,Train-v1.1,bien,1520,5,5,5,0,3,12.5
-test/don_000971.json,test,Train-v1.1,vay_dam,1440,208,42,208,208,12,586.7
-test/don_000973.json,test,Train-v1.1,somi,1520,18,18,55,1,15,13.0
-test/don_000981.json,test,Train-v1.1,chinos,1400,8,8,80,2,2,9.3
-test/don_000983.json,test,Train-v1.1,shorts,1500,1,32,1,1,8,18.4
-test/don_000987.json,test,Train-v1.1,bien,1520,0,100,1,0,10,1.0
-test/don_000991.json,test,Train-v1.1,thun_polo,1750,6,1,6,29,5,1.9
-test/don_000993.json,test,Train-v1.1,bien,1750,0,100,2,0,12,50.8
-test/don_001004.json,test,Train-v1.1,jeans5,1320,36,36,358,358,19,886.9
-test/don_001009.json,test,Train-v1.1,chinos,1350,250,5,20,250,16,496.5
-test/don_001014.json,test,Train-v1.1,somi,1380,36,102,97,16,13,298.2
-test/don_001019.json,test,Train-v1.1,ao_khoac,1400,22,22,22,8,17,95.8
-test/don_001024.json,test,Train-v1.1,ao_khoac,1480,300,175,135,200,17,975.7
-test/don_001029.json,test,Train-v1.1,jeans5,1500,136,90,48,90,19,150.7
-test/don_001034.json,test,Train-v1.1,shorts,1500,8,4,4,6,10,14.4
-test/don_001039.json,test,Train-v1.1,ao_khoac,1500,44,13,31,30,17,143.5
-train/btc_228_1.json,train,biến thể BTC,228,1520,0,70,50,60,22,139.2
-train/btc_228_2.json,train,biến thể BTC,228,1520,370,570,300,680,22,1459.6
-train/btc_228_3.json,train,biến thể BTC,228,1500,114,107,195,0,22,304.8
-train/btc_228_4.json,train,biến thể BTC,228,1450,630,288,531,395,22,1433.7
-train/btc_228_5.json,train,biến thể BTC,228,1520,255,625,435,470,22,1345.7
-train/btc_228_6.json,train,biến thể BTC,228,1520,710,470,670,710,22,1926.1
-train/btc_228_7.json,train,biến thể BTC,228,1390,695,545,770,515,22,2053.8
-train/btc_228_8.json,train,biến thể BTC,228,1520,76,52,60,63,22,187.1
-train/btc_232161_1.json,train,biến thể BTC,232161,1600,349,153,309,302,18,487.8
-train/btc_232161_2.json,train,biến thể BTC,232161,1520,270,295,310,335,18,561.3
-train/btc_232161_3.json,train,biến thể BTC,232161,1600,60,80,180,190,18,232.8
-train/btc_232161_4.json,train,biến thể BTC,232161,1520,95,126,129,172,18,245.2
-train/btc_232161_5.json,train,biến thể BTC,232161,1600,15,25,10,20,18,30.6
-train/btc_232161_6.json,train,biến thể BTC,232161,1520,70,50,30,40,18,85.2
-train/btc_232161_7.json,train,biến thể BTC,232161,1600,30,70,30,50,18,79.0
-train/btc_232161_8.json,train,biến thể BTC,232161,1500,12,19,22,25,18,37.3
-train/btc_282626_1.json,train,biến thể BTC,282626,1520,610,750,0,530,22,1765.8
-train/btc_282626_2.json,train,biến thể BTC,282626,1600,285,600,745,665,22,2106.2
-train/btc_282626_3.json,train,biến thể BTC,282626,1390,340,260,170,120,22,898.5
-train/btc_282626_4.json,train,biến thể BTC,282626,1390,23,20,25,25,22,97.0
-train/btc_282626_5.json,train,biến thể BTC,282626,1600,120,185,125,125,22,498.9
-train/btc_282626_6.json,train,biến thể BTC,282626,1390,47,42,56,61,22,215.9
-train/btc_282626_7.json,train,biến thể BTC,282626,1390,20,11,20,25,22,79.8
-train/btc_282626_8.json,train,biến thể BTC,282626,1600,60,70,30,50,22,187.4
-train/btc_44720_1.json,train,biến thể BTC,44720,1390,60,34,39,53,19,232.0
-train/btc_44720_2.json,train,biến thể BTC,44720,1500,35,50,80,70,19,277.0
-train/btc_44720_3.json,train,biến thể BTC,44720,1390,120,130,130,100,19,596.4
-train/btc_44720_4.json,train,biến thể BTC,44720,1450,75,71,59,46,19,296.3
-train/btc_44720_5.json,train,biến thể BTC,44720,1600,107,153,167,89,19,557.1
-train/btc_44720_6.json,train,biến thể BTC,44720,1500,548,544,602,312,19,2292.2
-train/btc_44720_7.json,train,biến thể BTC,44720,1450,61,65,63,0,19,217.9
-train/btc_44720_8.json,train,biến thể BTC,44720,1500,15,25,15,15,19,80.6
-train/btc_9968_1.json,train,biến thể BTC,9968,1390,0,720,660,360,20,1349.3
-train/btc_9968_2.json,train,biến thể BTC,9968,1450,190,200,370,280,20,769.8
-train/btc_9968_3.json,train,biến thể BTC,9968,1390,425,520,640,270,20,1398.1
-train/btc_9968_4.json,train,biến thể BTC,9968,1520,30,40,50,30,20,104.4
-train/btc_9968_5.json,train,biến thể BTC,9968,1520,136,97,176,111,20,361.4
-train/btc_9968_6.json,train,biến thể BTC,9968,1520,720,600,410,330,20,1396.0
-train/btc_9968_7.json,train,biến thể BTC,9968,1500,0,170,150,70,20,279.1
-train/btc_9968_8.json,train,biến thể BTC,9968,1600,156,74,182,132,20,360.2
-train/btc_IN51_1.json,train,biến thể BTC,IN51,1450,10,30,20,20,23,90.3
-train/btc_IN51_2.json,train,biến thể BTC,IN51,1600,11,15,18,14,23,59.3
-train/btc_IN51_3.json,train,biến thể BTC,IN51,1520,73,40,39,31,23,189.7
-train/btc_IN51_4.json,train,biến thể BTC,IN51,1600,0,750,430,660,23,1932.0
-train/btc_IN51_5.json,train,biến thể BTC,IN51,1600,0,55,35,70,23,170.1
-train/btc_IN51_6.json,train,biến thể BTC,IN51,1450,10,15,20,20,23,74.3
-train/btc_IN51_7.json,train,biến thể BTC,IN51,1600,356,316,0,223,23,876.6
-train/btc_IN51_8.json,train,biến thể BTC,IN51,1500,15,15,20,10,23,64.4
-train/btc_Z80252_1.json,train,biến thể BTC,Z80252,1390,400,550,0,680,23,881.0
-train/btc_Z80252_2.json,train,biến thể BTC,Z80252,1600,770,575,700,765,23,1314.3
-train/btc_Z80252_3.json,train,biến thể BTC,Z80252,1500,110,70,135,170,23,246.4
-train/btc_Z80252_4.json,train,biến thể BTC,Z80252,1450,580,740,770,260,23,1196.1
-train/btc_Z80252_5.json,train,biến thể BTC,Z80252,1520,668,0,386,712,23,874.0
-train/btc_Z80252_6.json,train,biến thể BTC,Z80252,1600,130,160,0,90,23,172.1
-train/btc_Z80252_7.json,train,biến thể BTC,Z80252,1390,31,68,59,27,23,99.5
-train/btc_Z80252_8.json,train,biến thể BTC,Z80252,1450,79,190,154,77,23,258.1
-train/btc_dev3-105-pcs_1.json,train,biến thể BTC,dev3-105-pcs,1450,0,65,0,0,4,24.0
-train/btc_dev3-105-pcs_2.json,train,biến thể BTC,dev3-105-pcs,1390,0,370,0,0,4,142.6
-train/btc_dev3-105-pcs_3.json,train,biến thể BTC,dev3-105-pcs,1600,0,129,0,0,4,43.2
-train/btc_dev3-105-pcs_4.json,train,biến thể BTC,dev3-105-pcs,1520,0,20,0,0,4,7.0
-train/btc_dev3-105-pcs_5.json,train,biến thể BTC,dev3-105-pcs,1600,0,30,0,0,4,10.0
-train/btc_dev3-105-pcs_6.json,train,biến thể BTC,dev3-105-pcs,1390,0,10,0,0,4,3.9
-train/btc_dev3-105-pcs_7.json,train,biến thể BTC,dev3-105-pcs,1390,0,105,0,0,4,40.5
-train/btc_dev3-105-pcs_8.json,train,biến thể BTC,dev3-105-pcs,1390,0,71,0,0,4,27.4
-train/don_000001.json,train,Train-v1.1,bien,1480,100,2,5,0,17,25.0
-train/don_000002.json,train,Train-v1.1,vay_dam,1520,406,1127,778,0,12,2222.8
-train/don_000003.json,train,Train-v1.1,somi,1400,254,595,261,0,15,1258.8
-train/don_000004.json,train,Train-v1.1,chinos,1520,215,270,190,50,16,619.5
-train/don_000005.json,train,Train-v1.1,chinos,1480,31,31,153,765,16,899.9
-train/don_000006.json,train,Train-v1.1,thun_polo,1750,638,64,320,958,9,1030.0
-train/don_000007.json,train,Train-v1.1,chinos,1520,3,3,3,85,2,2.7
-train/don_000008.json,train,Train-v1.1,thun_polo,1800,1,3,25,38,9,40.2
-train/don_000009.json,train,Train-v1.1,hoodie,1650,5,10,20,15,4,3.9
-train/don_000011.json,train,Train-v1.1,ao_khoac,1440,4,4,125,0,4,13.8
-train/don_000012.json,train,Train-v1.1,hoodie,1800,9,17,5,0,4,2.1
-train/don_000013.json,train,Train-v1.1,hoodie,1750,705,705,705,9,10,1670.1
-train/don_000014.json,train,Train-v1.1,shorts,1500,1,15,70,153,10,150.8
-train/don_000015.json,train,Train-v1.1,chinos,1480,4,75,201,66,16,332.4
-train/don_000016.json,train,Train-v1.1,bien,1750,0,6,0,0,5,1.3
-train/don_000017.json,train,Train-v1.1,vay_dam,1800,2,12,2,12,12,22.9
-train/don_000018.json,train,Train-v1.1,bien,1480,2,100,100,0,21,53.3
-train/don_000019.json,train,Train-v1.1,shorts,1500,3,9,5,1,2,1.3
-train/don_000020.json,train,Train-v1.1,shorts,1520,65,100,55,10,10,134.9
-train/don_000025.json,train,Train-v1.1,jeans5,1520,171,358,292,91,14,873.8
-train/don_000027.json,train,Train-v1.1,somi,1520,71,214,3,0,5,25.1
-train/don_000028.json,train,Train-v1.1,jeans5,1520,60,12,60,294,19,59.5
-train/don_000030.json,train,Train-v1.1,ao_khoac,1480,16,32,10,2,17,72.2
-train/don_000031.json,train,Train-v1.1,somi,1500,110,40,75,75,5,6.6
-train/don_000032.json,train,Train-v1.1,somi,1520,2,4,6,4,15,16.0
-train/don_000034.json,train,Train-v1.1,bien,1500,5,2,100,100,4,134.5
-train/don_000035.json,train,Train-v1.1,somi,1500,166,526,162,2,15,816.3
-train/don_000036.json,train,Train-v1.1,chinos,1480,41,41,61,41,2,10.8
-train/don_000037.json,train,Train-v1.1,jeans5,1480,95,562,1077,641,4,81.6
-train/don_000038.json,train,Train-v1.1,hoodie,1750,112,112,112,112,10,356.4
-train/don_000039.json,train,Train-v1.1,ao_khoac,1520,83,8,8,2,17,92.8
-train/don_000041.json,train,Train-v1.1,thun_polo,1650,1218,81,406,16,9,858.4
-train/don_000042.json,train,Train-v1.1,jeans5,1480,2,15,33,15,18,25.8
-train/don_000043.json,train,Train-v1.1,somi,1440,30,30,30,905,5,57.8
-train/don_000044.json,train,Train-v1.1,chinos,1440,8,150,490,165,14,715.8
-train/don_000046.json,train,Train-v1.1,chinos,1480,72,72,72,24,2,15.7
-train/don_000048.json,train,Train-v1.1,vay_dam,1800,5,26,52,37,12,90.4
-train/don_000050.json,train,Train-v1.1,thun_polo,1750,14,434,14,14,7,278.2
-train/don_000051.json,train,Train-v1.1,ao_khoac,1480,1,12,124,257,6,10.3
-train/don_000054.json,train,Train-v1.1,somi,1520,15,5,5,155,15,205.0
-train/don_000055.json,train,Train-v1.1,shorts,1500,156,104,52,2,10,178.5
-train/don_000056.json,train,Train-v1.1,bien,1520,0,2,2,0,1,1.8
-train/don_000058.json,train,Train-v1.1,vay_dam,1480,39,39,39,1283,12,518.6
-train/don_000060.json,train,Train-v1.1,thun_polo,1800,308,6,6,308,9,123.0
-train/don_000061.json,train,Train-v1.1,jeans5,1500,205,410,410,410,19,1447.4
-train/don_000063.json,train,Train-v1.1,thun_polo,1650,6,32,44,14,9,57.9
-train/don_000067.json,train,Train-v1.1,somi,1480,782,521,521,0,5,90.7
-train/don_000068.json,train,Train-v1.1,chinos,1500,2,11,11,22,2,1.3
-train/don_000074.json,train,Train-v1.1,jeans5,1500,10,40,61,24,14,143.5
-train/don_000075.json,train,Train-v1.1,jeans5,1480,15,65,60,5,16,137.7
-train/don_000077.json,train,Train-v1.1,ao_khoac,1500,4,18,6,1,17,11.7
-train/don_000079.json,train,Train-v1.1,thun_polo,1750,1,50,354,405,9,411.7
-train/don_000080.json,train,Train-v1.1,hoodie,1800,25,250,801,751,10,1417.3
-train/don_000082.json,train,Train-v1.1,jeans5,1480,70,148,112,0,19,53.2
-train/don_000084.json,train,Train-v1.1,jeans5,1480,13,283,921,339,2,84.9
-train/don_000085.json,train,Train-v1.1,somi,1440,83,109,45,0,15,242.5
-train/don_000086.json,train,Train-v1.1,jeans5,1500,383,552,258,20,2,29.8
-train/don_000087.json,train,Train-v1.1,bien,1480,0,1,0,0,19,0.1
-train/don_000088.json,train,Train-v1.1,hoodie,1750,4,20,40,38,10,90.8
-train/don_000089.json,train,Train-v1.1,shorts,1520,7,27,46,28,2,2.2
-train/don_000090.json,train,Train-v1.1,vay_dam,1650,1,31,1,46,12,63.5
-train/don_000091.json,train,Train-v1.1,ao_khoac,1480,6,6,1,12,17,29.3
-train/don_000093.json,train,Train-v1.1,bien,1500,0,5,5,0,17,7.8
-train/don_000094.json,train,Train-v1.1,jeans5,1500,2,2,2,2,19,1.1
-train/don_000095.json,train,Train-v1.1,bien,1520,0,2,0,0,8,0.5
-train/don_000096.json,train,Train-v1.1,chinos,1480,1,3,65,127,2,5.2
-train/don_000097.json,train,Train-v1.1,thun_polo,1650,45,140,170,135,5,25.5
-train/don_000099.json,train,Train-v1.1,ao_khoac,1500,34,34,1094,34,4,120.0
-train/don_000100.json,train,Train-v1.1,vay_dam,1480,44,62,38,12,2,5.4
-train/don_000101.json,train,Train-v1.1,chinos,1480,26,85,101,74,16,248.8
-train/don_000103.json,train,Train-v1.1,vay_dam,1800,38,1278,38,38,1,40.4
-train/don_000104.json,train,Train-v1.1,chinos,1520,5,20,20,5,2,3.4
-train/don_000105.json,train,Train-v1.1,thun_polo,1800,5,15,35,20,5,3.5
-train/don_000106.json,train,Train-v1.1,hoodie,1650,14,18,8,2,8,34.1
-train/don_000107.json,train,Train-v1.1,thun_polo,1750,2,13,58,64,5,68.4
-train/don_000108.json,train,Train-v1.1,thun_polo,1800,108,299,406,212,9,544.9
-train/don_000109.json,train,Train-v1.1,vay_dam,1520,60,123,106,53,12,291.4
-train/don_000110.json,train,Train-v1.1,thun_polo,1800,20,230,220,25,9,235.4
-train/don_000112.json,train,Train-v1.1,jeans5,1500,10,244,244,486,2,53.1
-train/don_000114.json,train,Train-v1.1,bien,1500,0,2,2,0,9,1.4
-train/don_000115.json,train,Train-v1.1,hoodie,1750,8,98,125,28,8,220.1
-train/don_000116.json,train,Train-v1.1,chinos,1520,1,4,27,22,2,4.1
-train/don_000120.json,train,Train-v1.1,shorts,1440,6,56,44,5,2,2.9
-train/don_000122.json,train,Train-v1.1,somi,1440,10,48,28,1,5,5.4
-train/don_000123.json,train,Train-v1.1,thun_polo,1750,14,14,426,14,9,98.7
-train/don_000124.json,train,Train-v1.1,thun_polo,1650,50,203,86,4,7,199.1
-train/don_000126.json,train,Train-v1.1,shorts,1500,15,45,40,15,2,6.3
-train/don_000127.json,train,Train-v1.1,somi,1500,5,5,40,0,5,2.9
-train/don_000129.json,train,Train-v1.1,shorts,1520,2,8,12,10,2,1.7
-train/don_000130.json,train,Train-v1.1,ao_khoac,1500,4,24,30,10,4,2.8
-train/don_000131.json,train,Train-v1.1,chinos,1500,14,56,70,40,8,63.8
-train/don_000133.json,train,Train-v1.1,thun_polo,1800,15,275,1020,300,9,760.8
-train/don_000136.json,train,Train-v1.1,jeans5,1500,4,10,13,9,4,3.5
-train/don_000140.json,train,Train-v1.1,shorts,1500,48,72,48,72,2,17.8
-train/don_000141.json,train,Train-v1.1,somi,1440,24,312,829,369,12,1639.1
-train/don_000142.json,train,Train-v1.1,bien,1480,5,5,5,0,21,3.8
-train/don_000143.json,train,Train-v1.1,chinos,1520,245,1655,540,0,16,1989.0
-train/don_000144.json,train,Train-v1.1,thun_polo,1800,1,14,14,1,9,15.2
-train/don_000150.json,train,Train-v1.1,somi,1500,16,93,145,104,10,355.8
-train/don_000151.json,train,Train-v1.1,hoodie,1650,14,434,14,14,10,441.2
-train/don_000152.json,train,Train-v1.1,vay_dam,1480,15,136,178,91,2,14.9
-train/don_000153.json,train,Train-v1.1,ao_khoac,1500,489,1062,795,0,17,2858.3
-train/don_000154.json,train,Train-v1.1,ao_khoac,1480,6,302,6,6,17,376.5
-train/don_000155.json,train,Train-v1.1,ao_khoac,1520,22,108,4,324,15,539.1
-train/don_000156.json,train,Train-v1.1,ao_khoac,1520,4,4,4,118,4,11.8
-train/don_000157.json,train,Train-v1.1,somi,1480,48,145,145,2,15,323.2
-train/don_000158.json,train,Train-v1.1,somi,1500,39,201,411,277,14,1074.1
-train/don_000159.json,train,Train-v1.1,jeans5,1500,14,75,22,1,2,2.2
-train/don_000161.json,train,Train-v1.1,thun_polo,1650,4,15,15,2,9,18.7
-train/don_000162.json,train,Train-v1.1,thun_polo,1650,1276,38,38,38,5,616.0
-train/don_000163.json,train,Train-v1.1,thun_polo,1650,380,615,335,135,5,73.0
-train/don_000164.json,train,Train-v1.1,thun_polo,1750,24,82,123,73,9,169.1
-train/don_000165.json,train,Train-v1.1,hoodie,1650,25,80,5,25,10,40.9
-train/don_000166.json,train,Train-v1.1,somi,1480,13,4,4,4,15,24.4
-train/don_000168.json,train,Train-v1.1,shorts,1500,1,1,9,19,2,2.1
-train/don_000169.json,train,Train-v1.1,jeans5,1520,130,450,375,55,19,1163.9
-train/don_000170.json,train,Train-v1.1,chinos,1520,35,185,200,40,16,151.7
-train/don_000171.json,train,Train-v1.1,vay_dam,1520,374,7,37,7,12,317.3
-train/don_000172.json,train,Train-v1.1,somi,1400,34,72,31,2,15,145.8
-train/don_000173.json,train,Train-v1.1,hoodie,1800,685,70,70,15,8,223.9
-train/don_000174.json,train,Train-v1.1,hoodie,1800,28,28,6,1,10,6.7
-train/don_000177.json,train,Train-v1.1,somi,1480,1,10,9,2,5,1.1
-train/don_000178.json,train,Train-v1.1,jeans5,1520,6,24,30,16,2,1.5
-train/don_000179.json,train,Train-v1.1,somi,1480,66,227,189,67,15,611.7
-train/don_000180.json,train,Train-v1.1,bien,1520,2,1,5,0,3,7.1
-train/don_000182.json,train,Train-v1.1,shorts,1500,13,422,13,0,2,12.5
-train/don_000184.json,train,Train-v1.1,vay_dam,1800,2,12,78,128,12,148.4
-train/don_000185.json,train,Train-v1.1,somi,1440,8,22,16,1,15,18.1
-train/don_000187.json,train,Train-v1.1,hoodie,1800,2,8,22,10,10,36.0
-train/don_000188.json,train,Train-v1.1,somi,1520,5,10,45,95,15,62.3
-train/don_000189.json,train,Train-v1.1,somi,1480,4,14,26,30,15,77.7
-train/don_000191.json,train,Train-v1.1,shorts,1480,30,30,30,30,2,7.9
-train/don_000193.json,train,Train-v1.1,somi,1520,9,9,9,9,13,35.8
-train/don_000194.json,train,Train-v1.1,ao_khoac,1520,4,8,8,2,17,23.6
-train/don_000195.json,train,Train-v1.1,jeans5,1480,1,33,148,109,19,312.3
-train/don_000196.json,train,Train-v1.1,jeans5,1480,100,7,67,1,19,174.4
-train/don_000198.json,train,Train-v1.1,jeans5,1500,24,107,297,189,2,37.1
-train/don_000200.json,train,Train-v1.1,thun_polo,1650,11,11,22,2,9,10.1
-train/don_000202.json,train,Train-v1.1,jeans5,1480,5,27,14,1,2,3.0
-train/don_000203.json,train,Train-v1.1,bien,1750,1,1,1,1,3,3.7
-train/don_000204.json,train,Train-v1.1,thun_polo,1750,13,37,30,6,9,16.9
-train/don_000205.json,train,Train-v1.1,hoodie,1650,34,1112,34,34,8,952.9
-train/don_000207.json,train,Train-v1.1,hoodie,1800,3,41,3,27,8,22.7
-train/don_000208.json,train,Train-v1.1,bien,1480,0,100,20,0,17,3.2
-train/don_000211.json,train,Train-v1.1,chinos,1520,2,28,72,26,2,9.6
-train/don_000212.json,train,Train-v1.1,ao_khoac,1480,18,22,12,0,17,56.3
-train/don_000213.json,train,Train-v1.1,thun_polo,1750,19,19,635,19,7,339.5
-train/don_000214.json,train,Train-v1.1,somi,1440,10,10,10,10,5,3.3
-train/don_000215.json,train,Train-v1.1,ao_khoac,1500,204,409,8,409,17,1119.0
-train/don_000216.json,train,Train-v1.1,jeans5,1500,2209,66,66,66,4,219.4
-train/don_000217.json,train,Train-v1.1,ao_khoac,1520,1,1,20,27,17,22.9
-train/don_000220.json,train,Train-v1.1,jeans5,1480,50,122,206,128,11,183.5
-train/don_000221.json,train,Train-v1.1,somi,1500,1,16,20,2,5,2.3
-train/don_000227.json,train,Train-v1.1,jeans5,1500,7,19,8,0,4,1.2
-train/don_000228.json,train,Train-v1.1,jeans5,1500,3,64,378,269,19,287.3
-train/don_000230.json,train,Train-v1.1,shorts,1520,386,678,402,78,8,933.8
-train/don_000231.json,train,Train-v1.1,ao_khoac,1520,32,140,246,190,17,731.4
-train/don_000232.json,train,Train-v1.1,somi,1480,426,707,724,302,5,124.5
-train/don_000234.json,train,Train-v1.1,hoodie,1750,28,39,25,4,10,70.3
-train/don_000235.json,train,Train-v1.1,somi,1520,266,1012,928,183,15,2356.9
-train/don_000236.json,train,Train-v1.1,thun_polo,1750,1,10,27,2,9,23.1
-train/don_000237.json,train,Train-v1.1,shorts,1440,5,5,10,5,2,1.3
-train/don_000238.json,train,Train-v1.1,somi,1520,32,60,22,2,5,2.3
-train/don_000239.json,train,Train-v1.1,vay_dam,1440,5,30,45,25,12,94.2
-train/don_000240.json,train,Train-v1.1,ao_khoac,1520,82,282,313,172,4,77.4
-train/don_000241.json,train,Train-v1.1,ao_khoac,1500,2,34,23,2,13,65.4
-train/don_000246.json,train,Train-v1.1,ao_khoac,1520,25,25,25,730,16,917.9
-train/don_000248.json,train,Train-v1.1,jeans5,1480,1,18,12,1,2,1.8
-train/don_000249.json,train,Train-v1.1,jeans5,1500,37,1237,37,37,2,85.6
-train/don_000251.json,train,Train-v1.1,bien,1500,100,2,2,2,22,23.6
-train/don_000252.json,train,Train-v1.1,shorts,1500,2,7,12,11,10,21.6
-train/don_000255.json,train,Train-v1.1,hoodie,1650,65,65,65,65,10,235.7
-train/don_000256.json,train,Train-v1.1,thun_polo,1650,104,754,930,259,9,1048.0
-train/don_000259.json,train,Train-v1.1,vay_dam,1400,83,267,150,11,12,497.0
-train/don_000260.json,train,Train-v1.1,chinos,1480,380,945,715,0,16,1925.7
-train/don_000262.json,train,Train-v1.1,thun_polo,1650,2,2,48,0,5,11.8
-train/don_000264.json,train,Train-v1.1,jeans5,1520,17,1,17,6,4,3.4
-train/don_000266.json,train,Train-v1.1,chinos,1480,50,50,50,50,8,67.5
-train/don_000268.json,train,Train-v1.1,ao_khoac,1480,5,15,10,5,17,41.7
-train/don_000269.json,train,Train-v1.1,somi,1520,18,304,942,532,15,270.7
-train/don_000270.json,train,Train-v1.1,ao_khoac,1480,10,110,300,215,4,25.0
-train/don_000272.json,train,Train-v1.1,thun_polo,1800,1,9,18,9,9,18.9
-train/don_000273.json,train,Train-v1.1,hoodie,1800,5,10,5,0,10,14.1
-train/don_000274.json,train,Train-v1.1,jeans5,1480,225,10,445,665,4,109.5
-train/don_000275.json,train,Train-v1.1,bien,1750,2,100,100,0,8,69.4
-train/don_000276.json,train,Train-v1.1,ao_khoac,1500,10,40,80,80,17,257.3
-train/don_000277.json,train,Train-v1.1,bien,1500,0,5,0,0,21,1.2
-train/don_000278.json,train,Train-v1.1,somi,1480,150,821,623,76,15,1644.9
-train/don_000279.json,train,Train-v1.1,ao_khoac,1480,5,10,25,20,17,9.3
-train/don_000280.json,train,Train-v1.1,thun_polo,1650,8,326,488,326,9,662.5
-train/don_000282.json,train,Train-v1.1,bien,1480,1,1,1,0,3,1.4
-train/don_000284.json,train,Train-v1.1,somi,1500,175,253,67,6,15,540.8
-train/don_000285.json,train,Train-v1.1,jeans5,1520,2,2,26,2,4,2.8
-train/don_000286.json,train,Train-v1.1,hoodie,1650,22,179,646,742,10,200.8
-train/don_000287.json,train,Train-v1.1,hoodie,1750,2,40,120,80,10,203.8
-train/don_000288.json,train,Train-v1.1,jeans5,1520,4,173,1003,1039,19,301.9
-train/don_000289.json,train,Train-v1.1,somi,1500,64,64,64,64,5,12.9
-train/don_000290.json,train,Train-v1.1,jeans5,1520,634,862,98,0,19,1592.8
-train/don_000291.json,train,Train-v1.1,jeans5,1480,63,32,63,32,2,12.4
-train/don_000296.json,train,Train-v1.1,somi,1520,12,12,12,12,15,51.7
-train/don_000298.json,train,Train-v1.1,vay_dam,1480,32,831,1154,59,12,312.6
-train/don_000300.json,train,Train-v1.1,vay_dam,1800,5,5,15,10,12,26.5
-train/don_000302.json,train,Train-v1.1,shorts,1500,234,7,7,7,2,12.2
-train/don_000303.json,train,Train-v1.1,chinos,1500,204,505,341,119,2,32.5
-train/don_000305.json,train,Train-v1.1,somi,1520,10,20,30,10,15,27.1
-train/don_000306.json,train,Train-v1.1,chinos,1400,16,130,470,594,2,89.9
-train/don_000307.json,train,Train-v1.1,jeans5,1500,3,13,67,13,13,92.3
-train/don_000309.json,train,Train-v1.1,vay_dam,1650,20,185,235,50,12,441.0
-train/don_000310.json,train,Train-v1.1,jeans5,1520,6,39,65,39,19,57.2
-train/don_000312.json,train,Train-v1.1,ao_khoac,1480,446,90,890,890,4,264.5
-train/don_000315.json,train,Train-v1.1,chinos,1440,27,27,886,27,2,20.7
-train/don_000316.json,train,Train-v1.1,thun_polo,1800,15,145,75,75,7,165.5
-train/don_000317.json,train,Train-v1.1,jeans5,1500,7,35,50,26,2,3.1
-train/don_000319.json,train,Train-v1.1,somi,1520,891,594,297,12,15,1833.5
-train/don_000321.json,train,Train-v1.1,hoodie,1750,22,239,486,201,10,106.5
-train/don_000322.json,train,Train-v1.1,jeans5,1520,10,44,45,27,4,11.8
-train/don_000325.json,train,Train-v1.1,bien,1500,1,1,1,1,3,2.6
-train/don_000326.json,train,Train-v1.1,vay_dam,1480,450,450,150,300,12,478.4
-train/don_000331.json,train,Train-v1.1,chinos,1440,13,196,198,25,10,394.0
-train/don_000333.json,train,Train-v1.1,thun_polo,1750,37,1,1,1,7,18.2
-train/don_000334.json,train,Train-v1.1,hoodie,1800,5,25,80,45,8,120.4
-train/don_000335.json,train,Train-v1.1,hoodie,1650,2,2,2,69,4,7.1
-train/don_000336.json,train,Train-v1.1,chinos,1440,2,2,2,2,8,7.4
-train/don_000337.json,train,Train-v1.1,chinos,1520,5,55,150,180,2,9.0
-train/don_000339.json,train,Train-v1.1,ao_khoac,1520,10,10,10,10,4,4.0
-train/don_000343.json,train,Train-v1.1,hoodie,1800,395,370,205,0,10,282.8
-train/don_000344.json,train,Train-v1.1,bien,1500,0,2,20,0,14,0.9
-train/don_000346.json,train,Train-v1.1,somi,1480,29,199,428,289,14,391.1
-train/don_000350.json,train,Train-v1.1,shorts,1480,23,23,23,757,8,503.1
-train/don_000351.json,train,Train-v1.1,somi,1480,48,713,238,238,12,1181.5
-train/don_000353.json,train,Train-v1.1,bien,1750,1,20,20,1,19,8.7
-train/don_000354.json,train,Train-v1.1,somi,1520,15,15,835,0,15,876.3
-train/don_000355.json,train,Train-v1.1,ao_khoac,1500,2,4,34,20,4,2.1
-train/don_000356.json,train,Train-v1.1,bien,1480,0,5,0,0,31,5.2
-train/don_000357.json,train,Train-v1.1,thun_polo,1800,6,28,27,8,9,33.9
-train/don_000358.json,train,Train-v1.1,chinos,1500,5,10,10,5,14,3.4
-train/don_000359.json,train,Train-v1.1,somi,1480,23,30,15,3,15,76.9
-train/don_000360.json,train,Train-v1.1,jeans5,1520,33,33,1084,33,19,429.8
-train/don_000361.json,train,Train-v1.1,jeans5,1500,12,12,12,12,4,4.0
-train/don_000362.json,train,Train-v1.1,somi,1440,2,14,31,19,15,10.7
-train/don_000364.json,train,Train-v1.1,bien,1520,0,5,20,0,6,9.5
-train/don_000365.json,train,Train-v1.1,chinos,1400,1,8,143,136,2,9.7
-train/don_000366.json,train,Train-v1.1,ao_khoac,1480,94,336,178,0,17,684.7
-train/don_000367.json,train,Train-v1.1,chinos,1480,1,35,70,8,2,8.5
-train/don_000368.json,train,Train-v1.1,jeans5,1480,13,45,10,1,19,65.3
-train/don_000370.json,train,Train-v1.1,shorts,1500,5,130,190,5,2,20.3
-train/don_000371.json,train,Train-v1.1,vay_dam,1750,5,55,240,115,12,270.0
-train/don_000372.json,train,Train-v1.1,thun_polo,1750,5,15,20,10,9,27.3
-train/don_000373.json,train,Train-v1.1,jeans5,1500,2,36,34,1,4,6.5
-train/don_000375.json,train,Train-v1.1,somi,1500,8,164,522,92,15,309.0
-train/don_000376.json,train,Train-v1.1,shorts,1440,278,12,556,556,10,390.6
-train/don_000377.json,train,Train-v1.1,somi,1520,29,38,24,0,15,28.8
-train/don_000378.json,train,Train-v1.1,vay_dam,1520,16,86,141,65,12,259.6
-train/don_000380.json,train,Train-v1.1,jeans5,1500,2,12,15,2,4,2.7
-train/don_000381.json,train,Train-v1.1,ao_khoac,1500,5,20,15,5,4,4.3
-train/don_000382.json,train,Train-v1.1,somi,1400,96,4,4,4,5,2.5
-train/don_000383.json,train,Train-v1.1,vay_dam,1520,4,4,4,4,12,12.9
-train/don_000384.json,train,Train-v1.1,somi,1500,40,40,3,13,15,92.7
-train/don_000386.json,train,Train-v1.1,jeans5,1500,2,9,11,7,2,1.6
-train/don_000387.json,train,Train-v1.1,thun_polo,1650,15,28,22,3,9,4.7
-train/don_000388.json,train,Train-v1.1,thun_polo,1650,399,495,224,0,9,237.4
-train/don_000391.json,train,Train-v1.1,shorts,1480,362,490,244,0,10,674.4
-train/don_000392.json,train,Train-v1.1,chinos,1400,22,25,9,1,16,53.8
-train/don_000394.json,train,Train-v1.1,jeans5,1500,1,3,42,46,2,5.1
-train/don_000395.json,train,Train-v1.1,vay_dam,1500,250,375,5,5,12,444.9
-train/don_000397.json,train,Train-v1.1,ao_khoac,1520,2,2,2,2,17,8.3
-train/don_000398.json,train,Train-v1.1,chinos,1520,5,15,25,15,8,49.4
-train/don_000399.json,train,Train-v1.1,somi,1500,162,363,345,102,5,74.6
-train/don_000400.json,train,Train-v1.1,somi,1400,95,275,185,95,15,276.4
-train/don_000401.json,train,Train-v1.1,vay_dam,1480,210,300,130,15,12,584.0
-train/don_000403.json,train,Train-v1.1,ao_khoac,1500,114,640,597,153,6,103.3
-train/don_000404.json,train,Train-v1.1,jeans5,1520,146,4,4,4,18,20.3
-train/don_000406.json,train,Train-v1.1,bien,1750,0,5,0,0,21,1.1
-train/don_000407.json,train,Train-v1.1,bien,1480,0,100,1,0,3,16.9
-train/don_000409.json,train,Train-v1.1,jeans5,1500,110,330,4,110,19,554.2
-train/don_000411.json,train,Train-v1.1,shorts,1480,2,14,24,16,10,33.8
-train/don_000413.json,train,Train-v1.1,vay_dam,1800,2,22,12,2,12,24.1
-train/don_000415.json,train,Train-v1.1,ao_khoac,1500,3,21,64,53,4,4.8
-train/don_000417.json,train,Train-v1.1,somi,1480,55,210,275,175,10,245.0
-train/don_000418.json,train,Train-v1.1,hoodie,1650,15,165,265,35,10,56.0
-train/don_000419.json,train,Train-v1.1,thun_polo,1750,36,189,194,67,9,277.3
-train/don_000420.json,train,Train-v1.1,jeans5,1500,26,65,90,31,4,6.4
-train/don_000423.json,train,Train-v1.1,chinos,1500,3,39,22,1,16,19.5
-train/don_000424.json,train,Train-v1.1,thun_polo,1650,2,48,2,2,9,26.2
-train/don_000427.json,train,Train-v1.1,chinos,1500,5,5,5,5,8,17.9
-train/don_000429.json,train,Train-v1.1,hoodie,1650,155,290,140,0,8,543.3
-train/don_000431.json,train,Train-v1.1,chinos,1400,17,31,9,1,2,3.5
-train/don_000432.json,train,Train-v1.1,hoodie,1800,1,21,46,7,10,63.1
-train/don_000433.json,train,Train-v1.1,bien,1500,5,5,5,0,3,17.4
-train/don_000434.json,train,Train-v1.1,jeans5,1500,90,265,20,180,16,524.4
-train/don_000437.json,train,Train-v1.1,jeans5,1500,527,776,491,155,19,1884.2
-train/don_000438.json,train,Train-v1.1,somi,1480,210,300,235,65,5,50.6
-train/don_000441.json,train,Train-v1.1,hoodie,1650,402,852,757,0,8,595.5
-train/don_000442.json,train,Train-v1.1,vay_dam,1750,8,30,50,22,12,89.4
-train/don_000444.json,train,Train-v1.1,thun_polo,1800,8,123,82,0,5,3.6
-train/don_000449.json,train,Train-v1.1,jeans5,1480,90,170,65,0,4,28.8
-train/don_000450.json,train,Train-v1.1,ao_khoac,1500,118,227,30,1,4,34.0
-train/don_000451.json,train,Train-v1.1,chinos,1520,10,40,45,15,16,94.6
-train/don_000453.json,train,Train-v1.1,ao_khoac,1480,1,1,5,8,17,17.7
-train/don_000454.json,train,Train-v1.1,vay_dam,1520,58,112,110,62,12,271.1
-train/don_000455.json,train,Train-v1.1,jeans5,1500,4,14,20,14,19,48.4
-train/don_000458.json,train,Train-v1.1,bien,1500,100,5,1,0,21,6.3
-train/don_000459.json,train,Train-v1.1,ao_khoac,1520,10,15,15,10,16,59.0
-train/don_000461.json,train,Train-v1.1,shorts,1440,45,45,15,15,2,6.6
-train/don_000462.json,train,Train-v1.1,ao_khoac,1520,116,23,231,231,6,15.1
-train/don_000465.json,train,Train-v1.1,jeans5,1500,144,520,270,28,2,21.7
-train/don_000466.json,train,Train-v1.1,vay_dam,1440,1484,44,44,44,12,487.2
-train/don_000468.json,train,Train-v1.1,somi,1520,13,192,3,128,15,333.1
-train/don_000469.json,train,Train-v1.1,thun_polo,1800,5,5,5,5,9,1.5
-train/don_000470.json,train,Train-v1.1,hoodie,1750,4,4,4,148,10,145.3
-train/don_000471.json,train,Train-v1.1,somi,1400,62,94,1,1,5,14.5
-train/don_000475.json,train,Train-v1.1,somi,1400,861,17,1292,86,15,2628.5
-train/don_000476.json,train,Train-v1.1,vay_dam,1480,100,135,60,0,12,100.7
-train/don_000480.json,train,Train-v1.1,jeans5,1480,58,97,34,0,10,155.7
-train/don_000481.json,train,Train-v1.1,vay_dam,1500,3,72,209,283,12,512.2
-train/don_000483.json,train,Train-v1.1,shorts,1520,35,55,25,5,10,79.2
-train/don_000485.json,train,Train-v1.1,hoodie,1800,4,8,6,2,10,5.5
-train/don_000486.json,train,Train-v1.1,chinos,1440,65,225,180,0,14,448.1
-train/don_000487.json,train,Train-v1.1,ao_khoac,1520,2,36,36,12,6,5.8
-train/don_000489.json,train,Train-v1.1,thun_polo,1650,395,587,210,0,7,90.1
-train/don_000490.json,train,Train-v1.1,hoodie,1650,10,40,95,40,10,180.5
-train/don_000491.json,train,Train-v1.1,somi,1500,150,751,150,0,15,1167.6
-train/don_000492.json,train,Train-v1.1,ao_khoac,1440,21,114,54,0,17,255.3
-train/don_000494.json,train,Train-v1.1,jeans5,1500,7,104,691,758,4,46.2
-train/don_000495.json,train,Train-v1.1,jeans5,1500,2,35,107,34,2,9.6
-train/don_000496.json,train,Train-v1.1,hoodie,1750,37,74,36,9,10,52.7
-train/don_000498.json,train,Train-v1.1,ao_khoac,1480,55,1,1,83,6,9.6
-train/don_000499.json,train,Train-v1.1,ao_khoac,1440,12,42,41,26,17,127.5
-train/don_000501.json,train,Train-v1.1,somi,1520,4,88,150,23,15,252.9
-train/don_000503.json,train,Train-v1.1,jeans5,1480,1085,22,108,542,19,1669.3
-train/don_000504.json,train,Train-v1.1,jeans5,1480,3,13,15,8,19,39.8
-train/don_000507.json,train,Train-v1.1,thun_polo,1650,59,146,64,7,9,161.5
-train/don_000508.json,train,Train-v1.1,somi,1520,60,225,65,0,15,349.2
-train/don_000509.json,train,Train-v1.1,ao_khoac,1400,161,54,161,2,6,9.3
-train/don_000511.json,train,Train-v1.1,hoodie,1800,105,4,21,4,10,91.5
-train/don_000513.json,train,Train-v1.1,somi,1440,16,16,546,16,5,12.1
-train/don_000514.json,train,Train-v1.1,chinos,1480,24,78,42,4,16,124.6
-train/don_000515.json,train,Train-v1.1,hoodie,1750,9,16,9,3,1,1.5
-train/don_000517.json,train,Train-v1.1,shorts,1500,1,8,23,7,10,24.0
-train/don_000520.json,train,Train-v1.1,ao_khoac,1520,2,8,9,6,17,28.4
-train/don_000522.json,train,Train-v1.1,chinos,1500,386,39,386,193,2,23.1
-train/don_000523.json,train,Train-v1.1,somi,1520,7,66,141,82,15,288.6
-train/don_000524.json,train,Train-v1.1,hoodie,1650,60,189,145,13,10,349.9
-train/don_000527.json,train,Train-v1.1,bien,1750,5,2,2,0,12,1.8
-train/don_000528.json,train,Train-v1.1,chinos,1520,25,40,39,10,2,6.7
-train/don_000529.json,train,Train-v1.1,jeans5,1500,676,14,68,14,19,287.0
-train/don_000531.json,train,Train-v1.1,hoodie,1750,1,74,151,23,10,71.6
-train/don_000532.json,train,Train-v1.1,ao_khoac,1400,25,135,175,55,4,14.4
-train/don_000534.json,train,Train-v1.1,thun_polo,1750,5,10,25,20,9,30.6
-train/don_000535.json,train,Train-v1.1,somi,1480,6,6,1,12,5,0.5
-train/don_000537.json,train,Train-v1.1,somi,1480,5,10,50,30,15,103.5
-train/don_000538.json,train,Train-v1.1,thun_polo,1650,7,229,7,7,7,121.2
-train/don_000540.json,train,Train-v1.1,jeans5,1500,494,823,711,0,19,2109.9
-train/don_000541.json,train,Train-v1.1,vay_dam,1750,208,432,134,4,12,515.1
-train/don_000542.json,train,Train-v1.1,ao_khoac,1480,10,324,10,10,6,9.0
-train/don_000543.json,train,Train-v1.1,vay_dam,1650,18,168,215,54,12,51.7
-train/don_000544.json,train,Train-v1.1,somi,1400,12,88,287,416,5,48.6
-train/don_000545.json,train,Train-v1.1,jeans5,1500,28,131,72,4,19,210.1
-train/don_000546.json,train,Train-v1.1,thun_polo,1800,25,225,425,305,9,206.1
-train/don_000547.json,train,Train-v1.1,bien,1520,0,20,0,0,4,6.6
-train/don_000549.json,train,Train-v1.1,vay_dam,1440,68,200,238,99,12,518.6
-train/don_000550.json,train,Train-v1.1,bien,1520,0,2,6,0,21,1.8
-train/don_000552.json,train,Train-v1.1,ao_khoac,1500,7,112,129,27,4,11.9
-train/don_000554.json,train,Train-v1.1,jeans5,1480,1,4,21,9,4,3.3
-train/don_000555.json,train,Train-v1.1,thun_polo,1650,7,126,249,112,9,105.6
-train/don_000558.json,train,Train-v1.1,somi,1400,129,129,5,0,5,12.6
-train/don_000561.json,train,Train-v1.1,hoodie,1750,10,39,57,43,8,130.2
-train/don_000562.json,train,Train-v1.1,jeans5,1500,14,63,34,0,19,40.6
-train/don_000564.json,train,Train-v1.1,vay_dam,1650,26,57,25,2,12,12.5
-train/don_000565.json,train,Train-v1.1,bien,1520,0,5,0,0,2,0.5
-train/don_000567.json,train,Train-v1.1,bien,1500,0,5,5,0,1,3.0
-train/don_000568.json,train,Train-v1.1,ao_khoac,1520,10,29,9,1,6,3.2
-train/don_000570.json,train,Train-v1.1,somi,1500,764,51,764,509,15,2110.5
-train/don_000571.json,train,Train-v1.1,shorts,1500,4,143,4,4,2,9.7
-train/don_000572.json,train,Train-v1.1,chinos,1520,85,352,235,0,8,528.5
-train/don_000573.json,train,Train-v1.1,jeans5,1500,40,254,630,547,19,1556.1
-train/don_000574.json,train,Train-v1.1,thun_polo,1650,2,2,2,56,9,34.7
-train/don_000577.json,train,Train-v1.1,hoodie,1800,2,8,15,8,8,26.6
-train/don_000578.json,train,Train-v1.1,somi,1440,96,273,210,21,15,710.5
-train/don_000579.json,train,Train-v1.1,somi,1520,5,5,10,10,15,32.9
-train/don_000581.json,train,Train-v1.1,chinos,1480,20,40,30,10,2,2.5
-train/don_000582.json,train,Train-v1.1,somi,1520,3,22,85,55,5,8.9
-train/don_000583.json,train,Train-v1.1,jeans5,1500,87,262,87,87,2,11.1
-train/don_000584.json,train,Train-v1.1,jeans5,1520,5,20,25,10,4,2.0
-train/don_000585.json,train,Train-v1.1,vay_dam,1650,10,28,4,2,12,4.7
-train/don_000588.json,train,Train-v1.1,bien,1480,100,100,20,0,19,6.2
-train/don_000589.json,train,Train-v1.1,ao_khoac,1520,19,19,19,19,17,34.7
-train/don_000591.json,train,Train-v1.1,shorts,1480,9,35,49,29,10,85.7
-train/don_000592.json,train,Train-v1.1,vay_dam,1400,155,540,835,195,1,63.3
-train/don_000593.json,train,Train-v1.1,thun_polo,1800,234,542,438,172,9,791.0
-train/don_000595.json,train,Train-v1.1,thun_polo,1650,298,758,648,248,9,1036.3
-train/don_000596.json,train,Train-v1.1,thun_polo,1650,26,867,26,26,7,470.1
-train/don_000600.json,train,Train-v1.1,bien,1750,0,5,0,0,6,1.1
-train/don_000602.json,train,Train-v1.1,jeans5,1520,9,47,141,47,11,233.6
-train/don_000603.json,train,Train-v1.1,somi,1500,25,39,21,0,5,6.9
-train/don_000604.json,train,Train-v1.1,jeans5,1480,10,55,30,5,19,104.3
-train/don_000606.json,train,Train-v1.1,somi,1400,2,116,904,1142,15,939.9
-train/don_000607.json,train,Train-v1.1,thun_polo,1750,606,60,12,606,5,52.3
-train/don_000608.json,train,Train-v1.1,vay_dam,1650,12,84,208,218,2,16.3
-train/don_000609.json,train,Train-v1.1,chinos,1400,87,356,415,152,16,969.6
-train/don_000613.json,train,Train-v1.1,somi,1440,80,145,145,85,5,43.0
-train/don_000614.json,train,Train-v1.1,jeans5,1480,14,21,3,0,4,3.1
-train/don_000615.json,train,Train-v1.1,somi,1520,248,248,248,3,15,115.6
-train/don_000617.json,train,Train-v1.1,ao_khoac,1480,90,10,10,2,15,50.1
-train/don_000619.json,train,Train-v1.1,vay_dam,1520,14,56,10,1,12,64.9
-train/don_000620.json,train,Train-v1.1,thun_polo,1800,68,132,129,40,9,73.4
-train/don_000622.json,train,Train-v1.1,jeans5,1500,2,10,22,6,2,2.5
-train/don_000623.json,train,Train-v1.1,shorts,1440,90,125,115,40,2,28.8
-train/don_000626.json,train,Train-v1.1,vay_dam,1500,1228,37,37,37,12,1117.2
-train/don_000627.json,train,Train-v1.1,chinos,1500,60,300,300,60,16,657.3
-train/don_000628.json,train,Train-v1.1,jeans5,1500,115,214,152,32,2,30.2
-train/don_000629.json,train,Train-v1.1,bien,1480,0,5,2,0,11,5.1
-train/don_000630.json,train,Train-v1.1,jeans5,1500,340,785,400,60,19,1510.7
-train/don_000631.json,train,Train-v1.1,thun_polo,1800,18,46,30,12,5,1.8
-train/don_000632.json,train,Train-v1.1,chinos,1440,7,1,1,69,16,79.5
-train/don_000633.json,train,Train-v1.1,somi,1500,5,50,85,45,15,197.9
-train/don_000635.json,train,Train-v1.1,bien,1520,0,100,0,0,21,24.4
-train/don_000636.json,train,Train-v1.1,jeans5,1500,386,454,196,18,2,23.2
-train/don_000638.json,train,Train-v1.1,shorts,1520,102,690,574,100,10,991.3
-train/don_000639.json,train,Train-v1.1,bien,1480,0,1,5,0,2,2.1
-train/don_000640.json,train,Train-v1.1,thun_polo,1650,2,6,6,2,9,3.6
-train/don_000641.json,train,Train-v1.1,jeans5,1520,5,5,10,5,4,0.8
-train/don_000643.json,train,Train-v1.1,somi,1480,228,518,770,364,12,1815.2
-train/don_000645.json,train,Train-v1.1,vay_dam,1480,5,15,75,95,1,6.0
-train/don_000646.json,train,Train-v1.1,ao_khoac,1520,12,19,8,2,6,2.5
-train/don_000648.json,train,Train-v1.1,ao_khoac,1500,2,22,12,2,6,2.5
-train/don_000649.json,train,Train-v1.1,thun_polo,1800,5,10,10,5,5,1.3
-train/don_000650.json,train,Train-v1.1,chinos,1440,1,1,59,40,16,92.0
-train/don_000651.json,train,Train-v1.1,ao_khoac,1520,17,83,92,23,17,235.7
-train/don_000652.json,train,Train-v1.1,hoodie,1800,3,58,236,133,4,35.6
-train/don_000653.json,train,Train-v1.1,jeans5,1500,52,289,631,213,19,1215.5
-train/don_000654.json,train,Train-v1.1,chinos,1440,2,18,22,2,16,45.3
-train/don_000655.json,train,Train-v1.1,hoodie,1650,289,683,795,406,10,773.4
-train/don_000656.json,train,Train-v1.1,somi,1400,15,15,440,15,15,579.4
-train/don_000658.json,train,Train-v1.1,jeans5,1520,15,5,15,30,19,65.0
-train/don_000659.json,train,Train-v1.1,chinos,1500,375,860,415,90,2,116.1
-train/don_000660.json,train,Train-v1.1,thun_polo,1800,238,5,238,0,9,249.8
-train/don_000661.json,train,Train-v1.1,thun_polo,1800,129,216,197,103,7,108.3
-train/don_000662.json,train,Train-v1.1,jeans5,1500,21,60,43,13,4,13.2
-train/don_000663.json,train,Train-v1.1,thun_polo,1650,1,1,1,1,9,2.0
-train/don_000666.json,train,Train-v1.1,vay_dam,1800,11,70,263,299,12,544.0
-train/don_000667.json,train,Train-v1.1,jeans5,1480,26,44,6,1,18,31.5
-train/don_000671.json,train,Train-v1.1,somi,1400,60,60,1980,60,15,366.3
-train/don_000674.json,train,Train-v1.1,bien,1750,2,2,2,2,3,6.4
-train/don_000677.json,train,Train-v1.1,chinos,1400,1,8,21,6,16,37.5
-train/don_000679.json,train,Train-v1.1,bien,1500,20,2,2,0,18,0.9
-train/don_000680.json,train,Train-v1.1,thun_polo,1750,1,3,21,10,9,19.4
-train/don_000681.json,train,Train-v1.1,jeans5,1500,21,59,50,15,19,139.6
-train/don_000682.json,train,Train-v1.1,jeans5,1480,403,1326,678,0,19,1001.7
-train/don_000683.json,train,Train-v1.1,somi,1400,280,338,296,0,5,51.6
-train/don_000684.json,train,Train-v1.1,somi,1500,173,3,3,173,15,373.8
-train/don_000687.json,train,Train-v1.1,somi,1500,112,253,240,113,5,39.7
-train/don_000688.json,train,Train-v1.1,thun_polo,1750,15,530,790,265,5,110.3
-train/don_000689.json,train,Train-v1.1,thun_polo,1800,5,10,15,5,9,16.1
-train/don_000690.json,train,Train-v1.1,bien,1750,0,2,0,0,13,0.4
-train/don_000691.json,train,Train-v1.1,somi,1500,6,46,191,282,5,29.1
-train/don_000694.json,train,Train-v1.1,thun_polo,1650,30,82,101,39,9,22.2
-train/don_000695.json,train,Train-v1.1,shorts,1500,5,104,400,290,8,506.2
-train/don_000696.json,train,Train-v1.1,shorts,1500,150,559,375,52,2,25.0
-train/don_000698.json,train,Train-v1.1,shorts,1500,24,220,405,90,2,15.8
-train/don_000699.json,train,Train-v1.1,jeans5,1480,10,2,10,10,2,1.8
-train/don_000700.json,train,Train-v1.1,chinos,1500,137,436,399,181,2,27.9
-train/don_000701.json,train,Train-v1.1,shorts,1520,5,14,5,9,10,19.6
-train/don_000703.json,train,Train-v1.1,thun_polo,1750,351,703,1054,14,9,165.1
-train/don_000704.json,train,Train-v1.1,bien,1520,0,20,100,0,11,74.2
-train/don_000705.json,train,Train-v1.1,jeans5,1520,322,554,186,16,19,376.3
-train/don_000707.json,train,Train-v1.1,vay_dam,1650,4,16,14,6,12,27.1
-train/don_000709.json,train,Train-v1.1,hoodie,1750,5,10,20,20,8,41.8
-train/don_000710.json,train,Train-v1.1,somi,1520,230,705,930,270,15,327.9
-train/don_000711.json,train,Train-v1.1,ao_khoac,1500,267,951,832,51,17,369.7
-train/don_000712.json,train,Train-v1.1,somi,1480,44,1476,44,0,15,1620.1
-train/don_000715.json,train,Train-v1.1,bien,1500,0,20,5,0,21,5.7
-train/don_000716.json,train,Train-v1.1,bien,1500,100,2,20,6,4,110.4
-train/don_000718.json,train,Train-v1.1,somi,1500,10,2,100,50,5,8.6
-train/don_000719.json,train,Train-v1.1,vay_dam,1520,16,30,25,8,12,25.7
-train/don_000720.json,train,Train-v1.1,hoodie,1800,386,606,426,110,4,113.2
-train/don_000725.json,train,Train-v1.1,vay_dam,1650,145,397,446,162,1,35.4
-train/don_000727.json,train,Train-v1.1,thun_polo,1650,15,180,920,835,9,1047.1
-train/don_000728.json,train,Train-v1.1,vay_dam,1800,1,67,1,1,12,17.9
-train/don_000729.json,train,Train-v1.1,bien,1480,0,20,0,0,9,7.2
-train/don_000730.json,train,Train-v1.1,somi,1480,5,5,5,45,15,65.9
-train/don_000733.json,train,Train-v1.1,thun_polo,1800,4,176,589,284,9,207.2
-train/don_000734.json,train,Train-v1.1,jeans5,1500,2,9,17,7,14,35.3
-train/don_000736.json,train,Train-v1.1,ao_khoac,1400,2,10,82,56,15,177.8
-train/don_000737.json,train,Train-v1.1,jeans5,1480,7,532,35,177,18,744.5
-train/don_000738.json,train,Train-v1.1,ao_khoac,1440,4,44,50,4,17,113.2
-train/don_000739.json,train,Train-v1.1,somi,1500,762,650,325,28,15,1735.9
-train/don_000741.json,train,Train-v1.1,somi,1520,9,59,155,183,5,20.2
-train/don_000742.json,train,Train-v1.1,ao_khoac,1400,1,1,37,1,17,48.6
-train/don_000743.json,train,Train-v1.1,somi,1400,208,280,191,68,13,784.5
-train/don_000745.json,train,Train-v1.1,jeans5,1500,1,1,88,29,2,7.1
-train/don_000746.json,train,Train-v1.1,jeans5,1500,431,13,13,0,19,486.4
-train/don_000749.json,train,Train-v1.1,ao_khoac,1500,5,25,20,10,6,3.9
-train/don_000750.json,train,Train-v1.1,vay_dam,1800,15,105,110,15,12,168.6
-train/don_000752.json,train,Train-v1.1,vay_dam,1500,108,198,236,86,12,561.5
-train/don_000754.json,train,Train-v1.1,jeans5,1480,30,1,10,0,2,2.3
-train/don_000755.json,train,Train-v1.1,thun_polo,1750,8,19,17,10,9,11.9
-train/don_000757.json,train,Train-v1.1,vay_dam,1500,1,7,113,181,12,282.5
-train/don_000758.json,train,Train-v1.1,chinos,1520,8,222,8,8,8,192.2
-train/don_000759.json,train,Train-v1.1,jeans5,1500,5,5,35,35,4,7.0
-train/don_000762.json,train,Train-v1.1,ao_khoac,1480,4,4,4,4,14,17.8
-train/don_000763.json,train,Train-v1.1,thun_polo,1650,42,2,2,2,7,23.1
-train/don_000764.json,train,Train-v1.1,vay_dam,1500,8,8,8,8,12,9.6
-train/don_000765.json,train,Train-v1.1,thun_polo,1650,2,13,16,2,9,20.2
-train/don_000767.json,train,Train-v1.1,somi,1480,1,9,27,25,15,10.7
-train/don_000770.json,train,Train-v1.1,vay_dam,1750,56,212,184,38,2,13.7
-train/don_000771.json,train,Train-v1.1,somi,1520,121,305,322,148,5,71.3
-train/don_000772.json,train,Train-v1.1,hoodie,1650,4,140,4,0,10,137.0
-train/don_000773.json,train,Train-v1.1,shorts,1440,10,20,20,10,10,37.4
-train/don_000777.json,train,Train-v1.1,jeans5,1480,10,26,14,1,19,48.4
-train/don_000778.json,train,Train-v1.1,somi,1520,5,25,70,25,15,124.2
-train/don_000779.json,train,Train-v1.1,thun_polo,1650,3,26,53,21,5,8.3
-train/don_000780.json,train,Train-v1.1,jeans5,1500,455,725,310,95,19,580.4
-train/don_000781.json,train,Train-v1.1,somi,1500,1,25,64,10,5,7.8
-train/don_000782.json,train,Train-v1.1,hoodie,1800,14,20,12,0,10,5.1
-train/don_000783.json,train,Train-v1.1,ao_khoac,1400,14,32,16,0,4,7.2
-train/don_000785.json,train,Train-v1.1,bien,1500,20,100,20,100,33,10.8
-train/don_000786.json,train,Train-v1.1,somi,1500,10,250,555,125,15,1030.3
-train/don_000787.json,train,Train-v1.1,thun_polo,1650,303,9,9,9,9,161.2
-train/don_000788.json,train,Train-v1.1,chinos,1520,1,14,40,6,2,4.2
-train/don_000790.json,train,Train-v1.1,ao_khoac,1500,6,14,12,6,17,37.5
-train/don_000792.json,train,Train-v1.1,vay_dam,1650,24,83,48,5,12,49.1
-train/don_000793.json,train,Train-v1.1,vay_dam,1800,140,175,84,20,12,285.4
-train/don_000794.json,train,Train-v1.1,vay_dam,1480,45,65,35,0,1,5.7
-train/don_000795.json,train,Train-v1.1,hoodie,1800,32,162,242,181,10,468.4
-train/don_000796.json,train,Train-v1.1,vay_dam,1520,26,26,862,26,12,816.7
-train/don_000798.json,train,Train-v1.1,chinos,1520,1,4,20,10,8,30.5
-train/don_000799.json,train,Train-v1.1,hoodie,1800,1,13,21,6,4,1.4
-train/don_000800.json,train,Train-v1.1,bien,1750,0,100,20,0,19,22.9
-train/don_000801.json,train,Train-v1.1,somi,1500,31,75,83,15,5,11.2
-train/don_000803.json,train,Train-v1.1,shorts,1520,1,27,135,64,10,57.7
-train/don_000804.json,train,Train-v1.1,hoodie,1800,2,2,68,2,10,22.8
-train/don_000805.json,train,Train-v1.1,somi,1400,5,30,90,15,15,61.1
-train/don_000807.json,train,Train-v1.1,somi,1520,15,15,15,385,15,477.3
-train/don_000809.json,train,Train-v1.1,chinos,1440,1,38,38,19,2,5.9
-train/don_000810.json,train,Train-v1.1,ao_khoac,1500,92,18,92,184,4,37.1
-train/don_000811.json,train,Train-v1.1,jeans5,1500,38,136,214,192,4,58.3
-train/don_000813.json,train,Train-v1.1,bien,1480,5,5,1,0,12,7.9
-train/don_000814.json,train,Train-v1.1,jeans5,1500,72,98,54,0,4,19.2
-train/don_000817.json,train,Train-v1.1,shorts,1500,6,17,16,13,10,28.6
-train/don_000819.json,train,Train-v1.1,hoodie,1750,94,4,19,19,10,107.0
-train/don_000820.json,train,Train-v1.1,bien,1750,1,1,5,0,21,1.6
-train/don_000821.json,train,Train-v1.1,jeans5,1520,48,389,708,444,4,136.7
-train/don_000822.json,train,Train-v1.1,bien,1480,5,5,1,1,4,8.1
-train/don_000824.json,train,Train-v1.1,chinos,1440,20,4,306,4,16,115.1
-train/don_000825.json,train,Train-v1.1,thun_polo,1650,15,35,35,35,9,75.9
-train/don_000826.json,train,Train-v1.1,thun_polo,1750,185,965,305,5,9,782.9
-train/don_000827.json,train,Train-v1.1,ao_khoac,1520,6,32,41,11,17,105.6
-train/don_000828.json,train,Train-v1.1,thun_polo,1750,360,675,453,88,9,945.7
-train/don_000831.json,train,Train-v1.1,shorts,1500,80,107,22,0,8,15.9
-train/don_000832.json,train,Train-v1.1,ao_khoac,1520,205,240,175,50,4,70.5
-train/don_000833.json,train,Train-v1.1,thun_polo,1800,8,6,8,8,7,14.9
-train/don_000834.json,train,Train-v1.1,jeans5,1500,62,396,560,194,19,479.9
-train/don_000839.json,train,Train-v1.1,thun_polo,1800,70,70,2328,0,9,1188.6
-train/don_000840.json,train,Train-v1.1,somi,1440,3,3,3,86,5,5.4
-train/don_000841.json,train,Train-v1.1,vay_dam,1500,78,2,2,2,12,58.3
-train/don_000843.json,train,Train-v1.1,thun_polo,1650,5,20,15,10,9,25.5
-train/don_000845.json,train,Train-v1.1,bien,1500,0,5,0,0,22,0.3
-train/don_000847.json,train,Train-v1.1,jeans5,1500,260,8,8,0,19,261.9
-train/don_000848.json,train,Train-v1.1,chinos,1480,5,160,340,35,2,17.1
-train/don_000850.json,train,Train-v1.1,thun_polo,1750,6,142,424,142,9,164.6
-train/don_000851.json,train,Train-v1.1,jeans5,1480,36,190,270,52,4,50.5
-train/don_000852.json,train,Train-v1.1,shorts,1500,5,10,30,25,2,1.5
-train/don_000853.json,train,Train-v1.1,jeans5,1500,175,375,335,110,13,367.0
-train/don_000854.json,train,Train-v1.1,jeans5,1500,12,6,18,6,4,1.3
-train/don_000856.json,train,Train-v1.1,chinos,1440,84,4,84,4,8,170.1
-train/don_000859.json,train,Train-v1.1,thun_polo,1750,2,98,278,46,5,85.4
-train/don_000861.json,train,Train-v1.1,jeans5,1500,141,317,35,0,2,28.2
-train/don_000862.json,train,Train-v1.1,shorts,1480,22,60,98,62,2,14.4
-train/don_000863.json,train,Train-v1.1,vay_dam,1500,1,26,183,62,12,227.8
-train/don_000864.json,train,Train-v1.1,jeans5,1480,21,217,552,201,16,382.1
-train/don_000865.json,train,Train-v1.1,jeans5,1500,3,92,3,0,4,7.4
-train/don_000866.json,train,Train-v1.1,somi,1400,17,9,26,9,15,9.5
-train/don_000868.json,train,Train-v1.1,jeans5,1500,20,62,24,0,12,15.0
-train/don_000869.json,train,Train-v1.1,shorts,1500,50,10,10,10,2,1.7
-train/don_000870.json,train,Train-v1.1,vay_dam,1400,14,22,12,4,12,17.6
-train/don_000874.json,train,Train-v1.1,somi,1500,1,4,6,2,13,13.5
-train/don_000880.json,train,Train-v1.1,somi,1520,35,10,10,0,5,4.5
-train/don_000882.json,train,Train-v1.1,ao_khoac,1440,2,9,9,89,17,144.5
-train/don_000883.json,train,Train-v1.1,somi,1520,15,80,230,210,15,570.7
-train/don_000885.json,train,Train-v1.1,somi,1520,14,14,7,7,15,16.2
-train/don_000886.json,train,Train-v1.1,thun_polo,1800,79,53,5,5,5,5.9
-train/don_000887.json,train,Train-v1.1,jeans5,1480,30,30,895,0,2,55.3
-train/don_000888.json,train,Train-v1.1,shorts,1500,12,407,12,12,10,289.3
-train/don_000889.json,train,Train-v1.1,ao_khoac,1500,1,8,154,358,17,242.0
-train/don_000890.json,train,Train-v1.1,hoodie,1800,5,40,90,50,10,150.5
-train/don_000891.json,train,Train-v1.1,vay_dam,1800,6,10,12,4,1,0.9
-train/don_000892.json,train,Train-v1.1,jeans5,1500,5,11,11,3,19,31.7
-train/don_000894.json,train,Train-v1.1,thun_polo,1650,27,92,70,12,9,114.9
-train/don_000895.json,train,Train-v1.1,ao_khoac,1520,7,103,493,435,6,67.5
-train/don_000898.json,train,Train-v1.1,chinos,1520,52,284,604,577,2,94.3
-train/don_000899.json,train,Train-v1.1,somi,1400,44,82,56,14,5,10.9
-train/don_000901.json,train,Train-v1.1,vay_dam,1650,40,40,40,40,2,5.1
-train/don_000903.json,train,Train-v1.1,ao_khoac,1500,94,452,441,149,17,1275.9
-train/don_000904.json,train,Train-v1.1,jeans5,1500,11,1,11,33,2,3.2
-train/don_000905.json,train,Train-v1.1,thun_polo,1800,15,183,121,3,5,12.5
-train/don_000906.json,train,Train-v1.1,thun_polo,1750,4,62,152,70,7,149.5
-train/don_000908.json,train,Train-v1.1,jeans5,1480,46,302,294,38,19,690.6
-train/don_000909.json,train,Train-v1.1,somi,1520,276,4,4,276,15,83.9
-train/don_000910.json,train,Train-v1.1,somi,1440,5,5,30,45,5,5.1
-train/don_000913.json,train,Train-v1.1,jeans5,1500,4,54,140,126,4,31.1
-train/don_000914.json,train,Train-v1.1,hoodie,1800,50,162,392,294,10,104.4
-train/don_000915.json,train,Train-v1.1,hoodie,1800,5,5,10,5,1,0.8
-train/don_000917.json,train,Train-v1.1,ao_khoac,1500,68,23,45,23,6,10.1
-train/don_000918.json,train,Train-v1.1,hoodie,1650,5,10,20,20,8,51.5
-train/don_000919.json,train,Train-v1.1,chinos,1480,105,405,865,360,2,43.5
-train/don_000920.json,train,Train-v1.1,jeans5,1500,5,15,20,5,19,6.9
-train/don_000924.json,train,Train-v1.1,jeans5,1520,2,2,2,74,2,1.8
-train/don_000925.json,train,Train-v1.1,jeans5,1480,24,114,168,92,19,471.4
-train/don_000928.json,train,Train-v1.1,jeans5,1500,62,116,142,50,2,7.6
-train/don_000933.json,train,Train-v1.1,somi,1480,4,68,100,20,5,15.1
-train/don_000934.json,train,Train-v1.1,chinos,1400,66,66,99,33,8,261.7
-train/don_000935.json,train,Train-v1.1,vay_dam,1480,18,18,6,1,12,39.5
-train/don_000936.json,train,Train-v1.1,thun_polo,1800,10,10,40,200,5,132.2
-train/don_000937.json,train,Train-v1.1,somi,1480,35,1160,35,35,5,109.5
-train/don_000938.json,train,Train-v1.1,chinos,1400,1,43,498,816,16,1375.5
-train/don_000939.json,train,Train-v1.1,ao_khoac,1480,75,40,40,75,17,103.8
-train/don_000940.json,train,Train-v1.1,shorts,1480,2,8,14,8,2,2.0
-train/don_000941.json,train,Train-v1.1,jeans5,1500,14,71,709,14,16,114.6
-train/don_000943.json,train,Train-v1.1,thun_polo,1800,189,657,1102,454,9,1302.6
-train/don_000944.json,train,Train-v1.1,vay_dam,1650,794,266,530,54,12,511.5
-train/don_000945.json,train,Train-v1.1,chinos,1480,5,10,65,50,8,122.0
-train/don_000946.json,train,Train-v1.1,thun_polo,1800,70,230,240,30,5,256.0
-train/don_000947.json,train,Train-v1.1,jeans5,1480,5,65,995,1195,19,2486.0
-train/don_000950.json,train,Train-v1.1,hoodie,1750,3,3,3,114,4,9.2
-train/don_000951.json,train,Train-v1.1,chinos,1500,15,45,35,20,8,96.1
-train/don_000952.json,train,Train-v1.1,thun_polo,1750,19,23,11,1,5,27.8
-train/don_000953.json,train,Train-v1.1,vay_dam,1750,3,12,10,6,12,25.8
-train/don_000956.json,train,Train-v1.1,jeans5,1520,2,8,14,10,2,2.1
-train/don_000957.json,train,Train-v1.1,thun_polo,1750,4,33,70,41,9,32.1
-train/don_000959.json,train,Train-v1.1,somi,1520,56,300,748,652,15,1894.8
-train/don_000962.json,train,Train-v1.1,ao_khoac,1480,576,958,787,0,4,89.9
-train/don_000963.json,train,Train-v1.1,ao_khoac,1480,1,7,34,28,17,32.7
-train/don_000964.json,train,Train-v1.1,somi,1520,1,13,22,4,15,15.4
-train/don_000967.json,train,Train-v1.1,shorts,1500,112,277,73,4,10,265.1
-train/don_000968.json,train,Train-v1.1,jeans5,1500,90,105,35,10,19,247.0
-train/don_000969.json,train,Train-v1.1,shorts,1440,14,32,22,8,2,5.2
-train/don_000970.json,train,Train-v1.1,ao_khoac,1500,5,70,5,5,15,96.6
-train/don_000974.json,train,Train-v1.1,jeans5,1480,218,302,204,40,19,769.4
-train/don_000975.json,train,Train-v1.1,somi,1440,8,1,1,1,15,11.7
-train/don_000976.json,train,Train-v1.1,shorts,1480,8,50,99,81,2,15.5
-train/don_000977.json,train,Train-v1.1,thun_polo,1650,86,144,69,14,9,180.7
-train/don_000978.json,train,Train-v1.1,thun_polo,1750,10,44,88,46,5,38.0
-train/don_000979.json,train,Train-v1.1,vay_dam,1800,5,5,175,175,12,256.7
-train/don_000980.json,train,Train-v1.1,vay_dam,1520,5,20,25,15,2,2.0
-train/don_000982.json,train,Train-v1.1,somi,1500,6,20,14,0,15,39.7
-train/don_000984.json,train,Train-v1.1,chinos,1480,25,85,85,25,2,14.0
-train/don_000986.json,train,Train-v1.1,somi,1500,17,3,253,253,5,48.1
-train/don_000988.json,train,Train-v1.1,shorts,1500,13,20,13,3,2,1.1
-train/don_000989.json,train,Train-v1.1,thun_polo,1750,12,28,28,8,9,15.2
-train/don_000990.json,train,Train-v1.1,jeans5,1480,99,3,3,3,19,108.8
-train/don_000992.json,train,Train-v1.1,ao_khoac,1500,6,132,684,604,6,39.4
-train/don_000994.json,train,Train-v1.1,chinos,1480,1,8,73,55,2,9.8
-train/don_000995.json,train,Train-v1.1,thun_polo,1800,19,321,288,17,5,329.0
-train/don_000996.json,train,Train-v1.1,hoodie,1800,50,735,10,245,4,27.1
-train/don_000997.json,train,Train-v1.1,jeans5,1480,24,78,36,0,19,18.1
-train/don_000998.json,train,Train-v1.1,vay_dam,1750,4,29,9,1,12,30.0
-train/don_000999.json,train,Train-v1.1,chinos,1520,30,92,86,12,16,190.2
-train/don_001000.json,train,Train-v1.1,jeans5,1300,47,213,239,43,19,651.9
-train/don_001001.json,train,Train-v1.1,chinos,1300,10,60,65,35,16,167.6
-train/don_001002.json,train,Train-v1.1,somi,1300,275,800,955,340,15,2928.5
-train/don_001003.json,train,Train-v1.1,ao_khoac,1300,2,23,123,186,17,451.4
-train/don_001005.json,train,Train-v1.1,chinos,1320,9,9,9,298,16,331.2
-train/don_001006.json,train,Train-v1.1,somi,1320,15,70,700,70,15,941.1
-train/don_001007.json,train,Train-v1.1,ao_khoac,1320,5,5,20,10,17,49.2
-train/don_001008.json,train,Train-v1.1,jeans5,1350,95,95,95,10,19,345.2
-train/don_001010.json,train,Train-v1.1,somi,1350,2,22,33,10,15,71.9
-train/don_001011.json,train,Train-v1.1,ao_khoac,1350,15,33,35,15,17,130.5
-train/don_001012.json,train,Train-v1.1,jeans5,1380,10,10,10,334,19,422.5
-train/don_001013.json,train,Train-v1.1,chinos,1380,51,235,338,151,16,766.4
-train/don_001015.json,train,Train-v1.1,ao_khoac,1380,56,208,103,0,17,424.6
-train/don_001016.json,train,Train-v1.1,jeans5,1400,117,78,78,0,19,265.5
-train/don_001017.json,train,Train-v1.1,chinos,1400,64,320,639,959,16,1867.1
-train/don_001018.json,train,Train-v1.1,somi,1400,1,31,141,146,15,354.9
-train/don_001020.json,train,Train-v1.1,jeans5,1520,45,5,85,30,12,163.4
-train/don_001021.json,train,Train-v1.1,ao_khoac,1480,308,208,96,204,17,134.9
-train/don_001022.json,train,Train-v1.1,shorts,1500,511,355,204,341,10,975.5
-train/don_001023.json,train,Train-v1.1,jeans5,1500,778,78,52,518,19,1536.0
-train/don_001025.json,train,Train-v1.1,shorts,1480,7,4,1,4,10,8.7
-train/don_001026.json,train,Train-v1.1,jeans5,1480,19,1,100,13,19,129.5
-train/don_001027.json,train,Train-v1.1,ao_khoac,1500,72,26,82,48,17,286.1
-train/don_001028.json,train,Train-v1.1,shorts,1480,17,52,34,12,8,73.5
-train/don_001030.json,train,Train-v1.1,ao_khoac,1500,564,56,8,376,17,1232.7
-train/don_001031.json,train,Train-v1.1,shorts,1520,13,11,4,9,8,22.2
-train/don_001032.json,train,Train-v1.1,jeans5,1500,10,5,5,10,19,32.1
-train/don_001033.json,train,Train-v1.1,ao_khoac,1500,245,60,160,165,17,272.7
-train/don_001035.json,train,Train-v1.1,jeans5,1500,1020,35,20,680,19,1557.3
-train/don_001036.json,train,Train-v1.1,ao_khoac,1480,5,5,5,5,17,22.5
-train/don_001037.json,train,Train-v1.1,shorts,1480,670,240,235,450,10,1020.8
-train/don_001038.json,train,Train-v1.1,jeans5,1520,2,8,88,2,19,13.7
+﻿file,tap,cach_tao,ma_goc,W_mm,S,M,L,XL,tong_sp,so_muc_rap,so_mieng_moi_bo,dien_tich_rap_m2,vai_toi_thieu_m
+btc/228.json,btc,goc,228,1500,245,245,190,130,810,16,22,899.5,599.6
+btc/232161.json,btc,goc,232161,1500,485,385,265,195,1330,12,18,898.6,599.0
+btc/282626.json,btc,goc,282626,1500,190,190,150,105,635,17,22,902.0,601.3
+btc/44720.json,btc,goc,44720,1500,160,160,125,85,530,18,19,904.0,602.7
+btc/54304.json,btc,goc,54304,1500,340,300,215,150,1005,18,21,896.8,597.8
+btc/9968.json,btc,goc,9968,1390,190,240,240,190,860,19,20,908.4,653.5
+btc/IN51.json,btc,goc,IN51,1500,170,170,135,95,570,23,23,906.3,604.2
+btc/PPJ-QJM-002-100CT.json,btc,goc,PPJ-QJM-002-100CT,1500,240,290,240,195,965,13,14,897.7,598.5
+btc/V3207-BLUE.json,btc,goc,V3207-BLUE,1500,200,280,320,280,1080,18,18,900.7,600.5
+btc/Z80252.json,btc,goc,Z80252,1500,370,370,290,200,1230,21,23,902.6,601.8
+btc/dev3-105-pcs.json,btc,goc,dev3-105-pcs,1500,0,105,0,0,105,4,4,56.2,37.5
+train/don_228_1.json,train,don,228,1500,200,240,195,165,800,16,22,900.6,600.4
+train/don_228_2.json,train,don,228,1500,240,240,195,135,810,16,22,901.5,601.0
+train/don_228_3.json,train,don,228,1500,235,245,190,135,805,16,22,895.9,597.3
+train/don_228_4.json,train,don,228,1500,175,225,225,170,795,16,22,901.3,600.9
+train/don_228_5.json,train,don,228,1500,275,245,175,120,815,16,22,898.9,599.3
+train/bien_228_1.json,train,bien,228 + phụ kiện 282626,1500,240,245,195,135,815,16,21,903.9,602.6
+train/bien_228_2.json,train,bien,228,1500,255,245,200,130,830,16,22,904.0,602.7
+train/bien_228_3.json,train,bien,228,1500,155,220,255,220,850,16,22,897.5,598.3
+train/bien_228_4.json,train,bien,228,1500,155,215,245,225,840,16,22,905.8,603.8
+train/bien_228_5.json,train,bien,228 + phụ kiện 44720,1500,225,225,170,120,740,18,19,907.5,605.0
+train/bien_228_6.json,train,bien,228 + phụ kiện 282626,1390,300,255,185,130,870,16,21,900.0,647.5
+train/bien_228_7.json,train,bien,228 + phụ kiện 282626,1500,245,250,195,135,825,16,21,897.2,598.1
+train/bien_228_8.json,train,bien,228,1500,245,250,200,140,835,16,22,906.0,604.0
+train/bien_228_9.json,train,bien,228,1500,265,260,200,145,870,16,22,899.6,599.8
+train/bien_228_10.json,train,bien,228,1500,240,230,190,135,795,16,22,897.5,598.3
+train/bien_228_11.json,train,bien,228,1500,290,225,160,115,790,16,22,900.5,600.3
+train/bien_228_12.json,train,bien,228,1500,235,285,230,190,940,16,22,903.6,602.4
+train/bien_228_13.json,train,bien,228,1500,215,220,170,120,725,16,22,905.1,603.4
+train/don_232161_1.json,train,don,232161,1500,400,395,310,210,1315,12,18,897.9,598.6
+train/don_232161_2.json,train,don,232161,1500,485,380,265,200,1330,12,18,899.3,599.5
+train/don_232161_3.json,train,don,232161,1390,270,370,365,285,1290,12,18,902.2,649.1
+train/don_232161_4.json,train,don,232161,1500,405,400,310,205,1320,12,18,900.3,600.2
+train/don_232161_5.json,train,don,232161,1500,290,355,355,285,1285,12,18,897.3,598.2
+train/bien_232161_1.json,train,bien,232161 + phụ kiện 9968,1450,285,350,295,235,1165,22,23,895.6,617.7
+train/bien_232161_2.json,train,bien,232161,1500,350,355,300,205,1210,12,18,898.0,598.7
+train/bien_232161_3.json,train,bien,232161,1500,360,360,300,205,1225,12,18,902.1,601.4
+train/bien_232161_4.json,train,bien,232161,1500,305,370,370,310,1355,12,18,897.5,598.3
+train/bien_232161_5.json,train,bien,232161 + phụ kiện 9968,1390,350,350,265,190,1155,22,23,896.6,645.1
+train/bien_232161_6.json,train,bien,232161,1500,435,435,340,245,1455,12,18,902.0,601.3
+train/bien_232161_7.json,train,bien,232161 + phụ kiện 9968,1450,210,300,335,285,1130,22,23,899.7,620.5
+train/bien_232161_8.json,train,bien,232161,1500,395,410,320,225,1350,12,18,900.2,600.2
+train/bien_232161_9.json,train,bien,232161,1500,360,415,350,285,1410,12,18,898.4,598.9
+train/bien_232161_10.json,train,bien,232161,1500,375,370,295,210,1250,12,18,897.0,598.0
+train/bien_232161_11.json,train,bien,232161,1500,255,340,325,265,1185,12,18,898.9,599.3
+train/bien_232161_12.json,train,bien,232161,1500,370,370,290,205,1235,12,18,902.9,601.9
+train/bien_232161_13.json,train,bien,232161,1500,270,360,340,285,1255,12,18,896.8,597.9
+train/don_282626_1.json,train,don,282626,1500,195,190,145,105,635,17,22,901.1,600.7
+train/don_282626_2.json,train,don,282626,1500,185,190,150,110,635,17,22,903.4,602.3
+train/don_282626_3.json,train,don,282626,1500,115,165,185,155,620,17,22,900.8,600.5
+train/don_282626_4.json,train,don,282626,1500,220,185,135,95,635,17,22,896.1,597.4
+train/don_282626_5.json,train,don,282626,1500,240,185,125,90,640,17,22,899.5,599.7
+train/bien_282626_1.json,train,bien,282626,1500,120,150,160,120,550,17,22,900.9,600.6
+train/bien_282626_2.json,train,bien,282626,1500,230,200,145,105,680,17,22,904.4,603.0
+train/bien_282626_3.json,train,bien,282626,1450,130,160,170,135,595,17,22,903.6,623.2
+train/bien_282626_4.json,train,bien,282626 + phụ kiện 44720,1500,115,160,180,150,605,19,20,900.9,600.6
+train/bien_282626_5.json,train,bien,282626 + phụ kiện 228,1500,180,185,150,100,615,17,23,901.5,601.0
+train/bien_282626_6.json,train,bien,282626,1500,215,215,175,110,715,17,22,903.6,602.4
+train/bien_282626_7.json,train,bien,282626,1500,195,200,155,115,665,17,22,900.0,600.0
+train/bien_282626_8.json,train,bien,282626 + phụ kiện 228,1500,130,180,200,175,685,17,23,907.2,604.8
+train/bien_282626_9.json,train,bien,282626,1500,195,200,155,110,660,17,22,898.5,599.0
+train/bien_282626_10.json,train,bien,282626 + phụ kiện 9968,1390,160,200,170,130,660,20,21,903.1,649.7
+train/bien_282626_11.json,train,bien,282626 + phụ kiện 228,1450,140,185,180,145,650,17,23,905.7,624.6
+train/bien_282626_12.json,train,bien,282626,1500,180,180,140,95,595,17,22,900.1,600.1
+train/bien_282626_13.json,train,bien,282626,1500,205,165,120,85,575,17,22,902.2,601.5
+train/don_44720_1.json,train,don,44720,1500,95,135,155,130,515,18,19,900.4,600.2
+train/don_44720_2.json,train,don,44720,1500,160,155,125,90,530,18,19,905.3,603.5
+train/don_44720_3.json,train,don,44720,1500,115,145,145,115,520,18,19,901.7,601.2
+train/don_44720_4.json,train,don,44720,1500,115,145,150,110,520,18,19,900.9,600.6
+train/don_44720_5.json,train,don,44720,1500,130,155,130,110,525,18,19,905.7,603.8
+train/bien_44720_1.json,train,bien,44720 + phụ kiện 9968,1500,175,175,130,100,580,19,20,898.1,598.7
+train/bien_44720_2.json,train,bien,44720,1500,165,160,130,90,545,18,19,902.7,601.8
+train/bien_44720_3.json,train,bien,44720,1500,125,165,160,130,580,18,19,906.6,604.4
+train/bien_44720_4.json,train,bien,44720,1500,120,145,150,115,530,18,19,901.2,600.8
+train/bien_44720_5.json,train,bien,44720 + phụ kiện 9968,1500,160,160,120,85,525,19,20,901.5,601.0
+train/bien_44720_6.json,train,bien,44720,1500,160,165,125,90,540,18,19,895.9,597.3
+train/bien_44720_7.json,train,bien,44720,1500,165,165,125,85,540,18,19,906.3,604.2
+train/bien_44720_8.json,train,bien,44720,1500,205,160,110,85,560,18,19,906.5,604.3
+train/bien_44720_9.json,train,bien,44720,1500,160,160,130,85,535,18,19,903.6,602.4
+train/bien_44720_10.json,train,bien,44720 + phụ kiện 228,1500,170,155,115,75,515,16,22,900.7,600.5
+train/bien_44720_11.json,train,bien,44720 + phụ kiện 9968,1500,155,175,140,125,595,19,20,899.3,599.5
+train/bien_44720_12.json,train,bien,44720 + phụ kiện 9968,1390,170,165,130,90,555,19,20,903.5,650.0
+train/bien_44720_13.json,train,bien,44720,1500,175,150,110,80,515,18,19,897.2,598.1
+test/don_54304_1.json,test,don,54304,1390,180,250,290,260,980,18,21,898.1,646.1
+test/don_54304_2.json,test,don,54304,1500,295,305,245,165,1010,18,21,906.4,604.3
+test/don_54304_3.json,test,don,54304,1500,360,295,210,150,1015,18,21,904.4,602.9
+test/don_54304_4.json,test,don,54304,1500,310,295,240,160,1005,18,21,900.6,600.4
+test/bien_54304_1.json,test,bien,54304,1500,310,295,225,160,990,18,21,906.5,604.4
+test/bien_54304_2.json,test,bien,54304,1500,320,320,260,180,1080,18,21,900.1,600.0
+test/bien_54304_3.json,test,bien,54304,1500,220,290,290,215,1015,18,21,898.9,599.3
+test/bien_54304_4.json,test,bien,54304,1500,290,290,225,155,960,18,21,896.3,597.5
+test/bien_54304_5.json,test,bien,54304,1500,165,240,265,235,905,18,21,900.5,600.3
+test/bien_54304_6.json,test,bien,54304,1390,340,295,210,155,1000,18,21,900.0,647.5
+test/bien_54304_7.json,test,bien,54304,1500,295,300,235,170,1000,18,21,904.2,602.8
+test/bien_54304_8.json,test,bien,54304,1500,220,280,280,230,1010,18,21,902.4,601.6
+train/don_9968_1.json,train,don,9968,1500,210,265,220,170,865,19,20,906.9,604.6
+train/don_9968_2.json,train,don,9968,1500,270,260,200,140,870,19,20,900.8,600.5
+train/don_9968_3.json,train,don,9968,1500,275,255,200,140,870,19,20,900.4,600.3
+train/don_9968_4.json,train,don,9968,1500,255,255,210,145,865,19,20,898.5,599.0
+train/don_9968_5.json,train,don,9968,1500,265,265,195,140,865,19,20,895.7,597.2
+train/bien_9968_1.json,train,bien,9968 + phụ kiện 44720,1500,230,240,195,135,800,18,19,905.2,603.4
+train/bien_9968_2.json,train,bien,9968,1500,150,220,255,220,845,19,20,895.7,597.2
+train/bien_9968_3.json,train,bien,9968,1500,220,275,265,215,975,19,20,902.1,601.4
+train/bien_9968_4.json,train,bien,9968 + phụ kiện 44720,1500,250,235,195,130,810,18,19,901.5,601.0
+train/bien_9968_5.json,train,bien,9968,1500,165,230,255,230,880,19,20,897.7,598.5
+train/bien_9968_6.json,train,bien,9968 + phụ kiện 282626,1500,265,265,200,135,865,16,21,903.0,602.0
+train/bien_9968_7.json,train,bien,9968,1500,165,240,275,240,920,19,20,898.7,599.1
+train/bien_9968_8.json,train,bien,9968 + phụ kiện 228,1390,250,245,205,145,845,16,22,900.3,647.7
+train/bien_9968_9.json,train,bien,9968,1500,315,275,200,140,930,19,20,899.7,599.8
+train/bien_9968_10.json,train,bien,9968,1500,330,305,210,150,995,19,20,901.3,600.9
+train/bien_9968_11.json,train,bien,9968 + phụ kiện 228,1500,325,265,180,135,905,16,22,900.9,600.6
+train/bien_9968_12.json,train,bien,9968,1500,280,280,215,150,925,19,20,900.3,600.2
+train/bien_9968_13.json,train,bien,9968 + phụ kiện 44720,1500,145,210,240,200,795,18,19,905.4,603.6
+train/don_IN51_1.json,train,don,IN51,1500,175,170,130,95,570,23,23,905.0,603.3
+train/don_IN51_2.json,train,don,IN51,1500,170,170,135,95,570,23,23,906.3,604.2
+train/don_IN51_3.json,train,don,IN51,1500,170,170,135,90,565,23,23,897.1,598.1
+train/don_IN51_4.json,train,don,IN51,1500,170,170,140,90,570,23,23,905.6,603.7
+train/don_IN51_5.json,train,don,IN51,1500,170,165,140,95,570,23,23,907.0,604.7
+train/bien_IN51_1.json,train,bien,IN51,1500,125,160,170,130,585,23,23,896.6,597.8
+train/bien_IN51_2.json,train,bien,IN51,1500,205,165,120,85,575,23,23,900.0,600.0
+train/bien_IN51_3.json,train,bien,IN51,1500,175,170,140,95,580,23,23,901.5,601.0
+train/bien_IN51_4.json,train,bien,IN51,1500,175,170,140,90,575,23,23,903.3,602.2
+train/bien_IN51_5.json,train,bien,IN51,1500,160,150,120,90,520,23,23,898.1,598.8
+train/bien_IN51_6.json,train,bien,IN51,1500,100,145,160,140,545,23,23,896.9,597.9
+train/bien_IN51_7.json,train,bien,IN51,1390,130,170,170,135,605,23,23,904.5,650.7
+train/bien_IN51_8.json,train,bien,IN51,1390,135,160,135,110,540,23,23,903.6,650.1
+train/bien_IN51_9.json,train,bien,IN51,1500,100,140,155,135,530,23,23,899.2,599.4
+train/bien_IN51_10.json,train,bien,IN51,1500,155,155,125,80,515,23,23,898.6,599.1
+train/bien_IN51_11.json,train,bien,IN51,1500,180,180,140,95,595,23,23,899.4,599.6
+train/bien_IN51_12.json,train,bien,IN51,1450,170,165,130,95,560,23,23,906.3,625.1
+train/bien_IN51_13.json,train,bien,IN51,1500,195,170,125,85,575,23,23,901.1,600.8
+test/don_PPJ-QJM-002-100CT_1.json,test,don,PPJ-QJM-002-100CT,1500,295,290,230,160,975,13,14,901.0,600.7
+test/don_PPJ-QJM-002-100CT_2.json,test,don,PPJ-QJM-002-100CT,1500,210,270,265,215,960,13,14,897.1,598.1
+test/don_PPJ-QJM-002-100CT_3.json,test,don,PPJ-QJM-002-100CT,1390,325,290,215,150,980,13,14,902.8,649.5
+test/don_PPJ-QJM-002-100CT_4.json,test,don,PPJ-QJM-002-100CT,1500,290,295,235,155,975,13,14,901.0,600.7
+test/bien_PPJ-QJM-002-100CT_1.json,test,bien,PPJ-QJM-002-100CT,1500,235,280,240,200,955,13,14,901.0,600.7
+test/bien_PPJ-QJM-002-100CT_2.json,test,bien,PPJ-QJM-002-100CT,1500,265,275,215,155,910,13,14,898.2,598.8
+test/bien_PPJ-QJM-002-100CT_3.json,test,bien,PPJ-QJM-002-100CT,1500,300,300,230,160,990,13,14,901.8,601.2
+test/bien_PPJ-QJM-002-100CT_4.json,test,bien,PPJ-QJM-002-100CT,1500,230,305,285,225,1045,13,14,902.5,601.7
+test/bien_PPJ-QJM-002-100CT_5.json,test,bien,PPJ-QJM-002-100CT,1500,200,265,265,200,930,13,14,896.2,597.5
+test/bien_PPJ-QJM-002-100CT_6.json,test,bien,PPJ-QJM-002-100CT,1500,285,280,240,165,970,13,14,901.6,601.1
+test/bien_PPJ-QJM-002-100CT_7.json,test,bien,PPJ-QJM-002-100CT,1500,175,255,285,260,975,13,14,903.7,602.5
+test/bien_PPJ-QJM-002-100CT_8.json,test,bien,PPJ-QJM-002-100CT,1390,210,265,260,205,940,13,14,896.4,644.9
+test/don_V3207-BLUE_1.json,test,don,V3207-BLUE,1500,195,290,305,285,1075,18,18,896.7,597.8
+test/don_V3207-BLUE_2.json,test,don,V3207-BLUE,1500,240,290,310,245,1085,18,18,899.1,599.4
+test/don_V3207-BLUE_3.json,test,don,V3207-BLUE,1500,280,320,270,225,1095,18,18,901.6,601.0
+test/don_V3207-BLUE_4.json,test,don,V3207-BLUE,1500,380,335,230,165,1110,18,18,901.3,600.9
+test/bien_V3207-BLUE_1.json,test,bien,V3207-BLUE + phụ kiện PPJ-QJM-002-100CT,1500,335,340,265,175,1115,18,19,902.5,601.7
+test/bien_V3207-BLUE_2.json,test,bien,V3207-BLUE,1500,315,320,240,180,1055,18,18,900.2,600.1
+test/bien_V3207-BLUE_3.json,test,bien,V3207-BLUE,1500,315,305,245,165,1030,18,18,897.1,598.1
+test/bien_V3207-BLUE_4.json,test,bien,V3207-BLUE + phụ kiện PPJ-QJM-002-100CT,1500,235,300,290,235,1060,18,19,900.2,600.1
+test/bien_V3207-BLUE_5.json,test,bien,V3207-BLUE,1500,400,330,220,160,1110,18,18,898.6,599.0
+test/bien_V3207-BLUE_6.json,test,bien,V3207-BLUE + phụ kiện PPJ-QJM-002-100CT,1500,275,325,270,230,1100,18,19,896.8,597.9
+test/bien_V3207-BLUE_7.json,test,bien,V3207-BLUE,1500,440,340,245,175,1200,18,18,898.5,599.0
+test/bien_V3207-BLUE_8.json,test,bien,V3207-BLUE + phụ kiện PPJ-QJM-002-100CT,1500,370,315,230,165,1080,18,19,899.4,599.6
+train/don_Z80252_1.json,train,don,Z80252,1500,275,325,345,260,1205,21,23,901.5,601.0
+train/don_Z80252_2.json,train,don,Z80252,1500,215,305,355,315,1190,21,23,901.8,601.2
+train/don_Z80252_3.json,train,don,Z80252,1500,370,370,295,195,1230,21,23,902.4,601.6
+train/don_Z80252_4.json,train,don,Z80252,1390,310,360,300,245,1215,21,23,901.8,648.8
+train/don_Z80252_5.json,train,don,Z80252,1390,305,360,300,245,1210,21,23,898.6,646.4
+train/bien_Z80252_1.json,train,bien,Z80252,1500,265,325,315,265,1170,21,23,903.5,602.3
+train/bien_Z80252_2.json,train,bien,Z80252,1500,275,340,290,230,1135,21,23,903.0,602.0
+train/bien_Z80252_3.json,train,bien,Z80252,1500,375,375,290,195,1235,21,23,901.0,600.6
+train/bien_Z80252_4.json,train,bien,Z80252,1500,390,375,315,205,1285,21,23,898.7,599.1
+train/bien_Z80252_5.json,train,bien,Z80252,1500,415,320,225,165,1125,21,23,901.6,601.1
+train/bien_Z80252_6.json,train,bien,Z80252,1390,360,350,280,185,1175,21,23,899.5,647.1
+train/bien_Z80252_7.json,train,bien,Z80252,1500,380,370,295,205,1250,21,23,903.8,602.6
+train/bien_Z80252_8.json,train,bien,Z80252,1500,245,300,300,240,1085,21,23,901.8,601.2
+train/bien_Z80252_9.json,train,bien,Z80252,1390,360,365,300,195,1220,21,23,897.8,645.9
+train/bien_Z80252_10.json,train,bien,Z80252,1500,400,380,315,210,1305,21,23,897.8,598.5
+train/bien_Z80252_11.json,train,bien,Z80252,1500,365,365,270,195,1195,21,23,898.6,599.1
+train/bien_Z80252_12.json,train,bien,Z80252,1500,325,395,310,265,1295,21,23,897.8,598.5
+train/bien_Z80252_13.json,train,bien,Z80252,1500,240,315,295,235,1085,21,23,904.5,603.0
+kho/vi_du_trong_de.json,kho,kho,,1500,60,30,0,0,90,1,1,0.4,0.3
+kho/chi_dat_mot_co.json,kho,kho,,1500,0,0,340,0,340,16,22,399.5,266.3
+kho/vang_co_M_trong_don.json,kho,kho,,1500,300,0,340,310,950,13,14,894.8,596.5
+kho/co_S_dat_0.json,kho,kho,,1500,0,520,400,330,1250,12,18,897.8,598.5
+kho/so_luong_nguyen_to.json,kho,kho,,1500,337,293,211,149,990,18,21,883.4,588.9
+kho/don_7_san_pham.json,kho,kho,,1500,1,2,3,1,7,18,18,5.8,3.9
+kho/don_gap_5.json,kho,kho,,1500,800,800,625,425,2650,18,19,4519.9,3013.3
+kho/kho_vai_1120.json,kho,kho,,1120,190,190,150,105,635,17,22,902.0,805.3
+kho/nguoc_chieu_toa_do_am.json,kho,kho,,1500,370,370,290,200,1230,21,23,902.6,601.8
+kho/dinh_trung.json,kho,kho,,1390,190,240,240,190,860,19,20,908.4,653.5
