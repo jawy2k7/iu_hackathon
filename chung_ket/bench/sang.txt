@@ -1,14 +1,9 @@
-free cu 9182c2d -
-free ghep - -
+free nen - -
 free xoay_rieng - - --loose-build
-free tap4 - TAP=4
-free xoay_tap4 - TAP=4 --loose-build
-free xoay_tap2_lau - TAP=2,TAP_PHAN=0.1 --loose-build
-set_way cu 9182c2d -
-set_way ghep - -
-set_way tap4 - TAP=4
-set_way tap2_lau - TAP=2,TAP_PHAN=0.1
-one_way cu 9182c2d -
-one_way ghep - -
-one_way tap4 - TAP=4
-one_way tap2_lau - TAP=2,TAP_PHAN=0.1
+free lap_du - ROWS_THEM=--lap-du+0
+set_way nen - -
+set_way lap_du - ROWS_THEM=--lap-du+0
+set_way lap_du_hang_du - ROWS_THEM=--lap-du+0+--hang-du+0.05
+one_way nen - -
+one_way lap_du - ROWS_THEM=--lap-du+0
+one_way lap_du_hang_du - ROWS_THEM=--lap-du+0+--hang-du+0.05

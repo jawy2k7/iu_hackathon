@@ -8,6 +8,7 @@ giác thật, đo lại rồi chọn lại, sau đó dồn giờ cho các sơ đ
 from __future__ import annotations
 
 import math
+import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +25,7 @@ from ke_hoach import chon as old_chon  # noqa: E402
 from ke_hoach import doan_dai  # noqa: E402
 
 JOIN = 0.001  # mm chừa giữa hai khối nối đuôi, để sai số làm tròn không thành chồng
-ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
+ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5", *os.environ.get("ROWS_THEM", "").replace("+", " ").split())  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
 BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
 MIN_RUN = 2.0
 BREED_GAIN = 0.0005  # đoán bớt được ít hơn chừng này phần vải thì khỏi đổi cỡ

@@ -992,6 +992,8 @@ struct Opts {
   int few = 0;            // đơn có không quá chừng này mảnh: nửa số luồng xếp thẳng cả đơn, không lặp khối
   int root = -1;          // 1: phạt chồng bằng căn bậc hai nhân cỡ mảnh; 0: bằng độ chồng (< 0: tự chọn)
   int hang = -1;          // dựng theo hàng: 1 mọi luồng, 2 ba phần tư, 3 một nửa, 0 không luồng nào; < 0: tự chọn theo hình dạng mảnh
+  double lap_rest = 1;  // lặp khối chỉ khi phần dư không quá chừng này phần diện tích đơn; hơn thì luyện cả đơn một lần (0: phải chia hết)
+  double lap_flat = 0.5;  // luật lap_rest chỉ dùng khi mảnh lớn nằm dài chiếm ít nhất chừng này phần diện tích
   double hang_len = 7000; // đơn dài hơn mức này (mm) và đủ nhiều mảnh lớn (>=34 ở ro.big=0.12) thì xếp hàng theo khối lặp
   double hang_part = -1;  // phần thời gian dựng dành cho luyện kim hàng (< 0: tự chọn)
   double hang_small = 0.08;  // tu_do: mảnh nhỏ chiếm hơn chừng này phần diện tích thì chỉ nửa số luồng dựng theo hàng
@@ -1196,6 +1198,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   // Cả 3 chế độ chung kết đều là {0°, 180°}: bật đầy đủ xếp hàng, phạt căn, ép đoạn.
   const bool lock = true;
   const PieceMix mix = piece_mix(inst, full_pool, ro.big, false);
+  // Phần dư xếp riêng thành khúc thưa ở đuôi, ép sau không gỡ lại được: đơn không chia hết thì luyện cả đơn cho phần dư nằm chung hàng.
+  // Chỉ khi mảnh lớn chủ yếu nằm dài: mảnh gần vuông thì hàng ngắn nhiều mảnh, luyện cả đơn không kịp hội tụ.
+  if (mix.flat >= a.lap_flat && !row_plans.empty() && area_of(o, row_plans[0].rest) > a.lap_rest * total + 1e-6) row_plans.clear();
   bool hang = a.hang != 0;
   int auto_row_threads = 1;
   if (a.hang < 0 && (ppr < 5.5 || n_big < 10) && threads >= 2) auto_row_threads = 3;  // 50% hàng + 50% khối
@@ -1495,6 +1500,8 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--chi-cot") a.only_columns = true;
     else if (k == "--gom") a.gather = std::atof(val());
     else if (k == "--hang") a.hang = std::atoi(val());
+    else if (k == "--lap-du") a.lap_rest = std::atof(val());
+    else if (k == "--lap-dai") a.lap_flat = std::atof(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
     else if (k == "--hang-nho") a.hang_small = std::atof(val());
     else if (k == "--hang-phan") a.hang_part = std::atof(val());
