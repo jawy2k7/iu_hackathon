@@ -13,11 +13,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT.parent)]
-from app.check import check
-from app.model import parse
-
 import ke_hoach.chay as chay
 from ke_hoach import chon
+
+from app.check import check
+from app.model import parse
 
 MODE = {"one_way": "mot_chieu", "set_way": "moi_bo", "free": "manh_180"}
 

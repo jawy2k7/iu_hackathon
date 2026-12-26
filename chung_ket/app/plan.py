@@ -11,13 +11,14 @@ import math
 import os
 import threading
 import time
-from dataclasses import dataclass, field
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 
 from ortools.linear_solver import pywraplp
 from ortools.sat.python import cp_model
 
 from .model import Problem
-from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can
+from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can, tighter
 
 UNIT = 1000  # quy hoạch nguyên tính theo phần nghìn mm
 DEFAULT_PLIES = 100  # số lớp dùng khi người dùng để trống; không ảnh hưởng tới lượng vải
@@ -93,7 +94,8 @@ class Master:
         return [c.dual_value() for c in rows], {r: v.solution_value() for r, v in var.items()}
 
     def choose(self, cols: dict[tuple, float], goal: str = "fabric", cap: int = DEFAULT_PLIES, seconds: float = 5,
-               hint: dict[tuple, int] | None = None, ban: list[set] | None = None) -> dict[tuple, int] | None:
+               hint: dict[tuple, int] | None = None, ban: list[set] | None = None, most: float = math.inf) -> dict[tuple, int] | None:
+        """most: tổng mm vải không được vượt mức này."""
         m = cp_model.CpModel()
         ub = {r: min(n // k for n, k in zip(self.need, r) if k) for r in cols}
         x = {r: m.NewIntVar(0, ub[r], "") for r in cols}
@@ -102,6 +104,8 @@ class Master:
         length = {r: round(cols[r] * UNIT) for r in cols}
         fabric = sum(length[r] * x[r] for r in cols)
         big = sum(self.need) * max(length.values()) + 1
+        if most < math.inf:
+            m.Add(fabric <= round(most * UNIT))
         used = {}
         if goal != "fabric" or ban:
             for r in cols:
@@ -136,17 +140,28 @@ class Master:
 class Column:
     ratio: tuple[int, ...]
     marker: Marker | None = None
+    spare: Marker | None = None  # cách xếp khác của cùng tỷ lệ, kém bản tốt nhất; dùng khi cần thêm phương án
     seconds: float = 0.0
     runs: int = 0
     failed: str | None = None
     busy: bool = False
 
+    def offer(self, m: Marker):
+        """Nhận một sơ đồ vừa giác; giữ bản ngắn nhất và một bản dự phòng."""
+        if self.marker is None or m.length < self.marker.length:
+            m, self.marker = self.marker, m
+        if m and m.items != self.marker.items and (self.spare is None or m.length < self.spare.length):
+            self.spare = m
+
 
 class Planner:
     def __init__(self, problem: Problem, st: Settings, limits: Limits, seconds: float, workers: int | None = None, on_change=None,
-                 cores: str = "both", seed: int = 0):
-        """cores: both (mặc định), so_do hoặc nester. Hai giá trị sau chỉ dùng để đo từng lõi riêng."""
+                 cores: str = "team", seed: int = 0):
+        """cores: team (mặc định, thử cả sơ đồ ngắn lẫn dài), both (chỉ sơ đồ ngắn, hai lõi), so_do hoặc nester (đo từng lõi riêng)."""
         self.cores, self.seed = cores, seed
+        self.ml = True
+        self.share = (0.22, 0.25)  # phần thời gian cho chặng sơ đồ ngắn và chặng thử sơ đồ dài
+        self.cycle = ("rows", "press")  # thứ tự các kiểu giác kỹ trong vòng lặp của đội
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
         self.workers = workers or os.cpu_count() or 2
         self.on_change = on_change
@@ -184,10 +199,83 @@ class Planner:
 
     # ---- chạy -------------------------------------------------------------------------------------------------------
     def run(self) -> list[Plan]:
-        singles = [r for r in self.cols if sum(r) == 1]
-        if len(singles) < len(self.p.sizes):
-            miss = [s for i, s in enumerate(self.p.sizes) if tuple(int(j == i) for j in range(len(self.p.sizes))) not in self.cols]
+        miss = [s for i, s in enumerate(self.p.sizes) if tuple(int(j == i) for j in range(len(self.p.sizes))) not in self.cols]
+        if miss:
             raise Infeasible(f"Bàn cắt {self.lim.table_mm:g} mm ngắn hơn diện tích một bộ cỡ {', '.join(miss)}, không thể xếp vừa.")
+        return self._run_team() if self.cores == "team" else self._run_columns()
+
+    def team_better(self):
+        """Vòng lặp của đội vừa có kế hoạch tốt hơn: ghi lại để vẽ biểu đồ và báo cho giao diện."""
+        with self.lock:
+            self._harvest()
+            fabric = self.loop.vai(self.loop.re_nhat())
+            if fabric < self.fabric - 1e-6:
+                self.current, self.fabric = dict(self.loop.re_nhat()), fabric
+                self.history.append((self.elapsed(), fabric))
+                if self.on_change:
+                    self.on_change(self)
+
+    def usable_markers(self) -> dict[tuple, Marker]:
+        with self.lock:
+            return {r: self.cols[r].marker for r in self.usable()}
+
+    def short_pass(self, secs: float):
+        """Giác nhanh mọi tỷ lệ 1 đến 3 bộ, mỗi luồng một sơ đồ, hai lõi thay nhau."""
+        todo = [r for r in self.cols if sum(r) <= 3]
+        each = secs * self.workers / sum(sum(r) for r in todo)
+        self._parallel([(self.cols[r], each * sum(r), "new") for r in todo], secs * 1.3)
+
+    def short_burst(self, secs: float):
+        """Mỗi luồng giác tiếp một sơ đồ ngắn có triển vọng bớt vải nhất theo giá bóng."""
+        jobs = []
+        for _ in range(self.workers):
+            pick = self._pick()
+            if pick is None:
+                break
+            self.cols[pick[0]].busy = True
+            jobs.append((self.cols[pick[0]], secs, pick[2]))
+        self._parallel(jobs, secs * 1.3)
+
+    def _parallel(self, jobs, limit: float):
+        end = self.elapsed() + limit
+
+        def one(job):
+            c, secs, how = job
+            secs = min(secs, end - self.elapsed(), self._left() - 0.4)
+            c.busy = True
+            try:
+                if secs > 0.2 and not self.stop_event.is_set():
+                    c.runs += 1
+                    self._nest(c, secs, how, 1 + self.seed * 104_729 + c.runs * 7919 + sum(k * 31**i for i, k in enumerate(c.ratio)))
+            except NestError as e:
+                c.failed = str(e)
+                if sum(c.ratio) == 1:
+                    self.message = str(e)
+            finally:
+                c.busy = False
+
+        with ThreadPoolExecutor(self.workers) as ex:
+            list(ex.map(one, jobs))
+
+    def _harvest(self):
+        for v, m in self.loop.markers().items():
+            c = self.cols.setdefault(v, Column(v))
+            self.area.setdefault(v, sum(self.p.set_area[s] * k for s, k in zip(self.p.sizes, v)))
+            if m is not c.marker:
+                c.offer(m)
+
+    def _run_team(self) -> list[Plan]:
+        from .team import TeamLoop  # nạp khi cần, vì kéo theo cả gói ke_hoach
+
+        self.loop = TeamLoop(self)
+        try:
+            self.loop.chay()
+            self._harvest()
+        finally:
+            self.loop.close()
+        return self.plans()
+
+    def _run_columns(self) -> list[Plan]:
         slots = [threading.Thread(target=self._worker, daemon=True) for _ in range(self.workers)]
         self.queue = self._schedule()
         for t in slots:
@@ -225,9 +313,9 @@ class Planner:
         best, best_score = None, -1.0
         with self.lock:
             for r, c in self.cols.items():
-                if c.busy or c.failed:
-                    continue
                 k = sum(r)
+                if c.busy or c.failed or k > 6:  # sơ đồ dài do vòng lặp của đội lo
+                    continue
                 worth = sum(p * n for p, n in zip(price, r))  # chiều dài mà sơ đồ này phải thắng
                 known = c.marker is not None and r in cols
                 length = cols[r] if known else self.area[r] / (W * (pooled + eff) / 2)
@@ -272,12 +360,12 @@ class Planner:
         ratio = {s: k for s, k in zip(self.p.sizes, c.ratio) if k}
         warm = how == "warm" and c.marker
         # Lõi so-do (kế thừa) mở đầu mọi cột; lõi nester chen vào lượt thứ ba để đổi cách tìm, và ép tiếp bản đang có.
-        old_core = not warm and so_do_can(self.st, None) and c.runs % 3 != 0
-        if self.cores != "both":
+        old_core = not warm and so_do_can(self.p, self.st, ratio) and c.runs % 3 != 0
+        if self.cores in ("so_do", "nester"):
             old_core = self.cores == "so_do"
             warm = warm and not old_core
         if old_core:
-            job = SoDoJob(self.p, ratio, self.st, secs, seed)
+            job = SoDoJob(self.p, ratio, self.st, secs, seed, mode=tighter(self.st) if c.runs % 2 else self.st.mode)
         else:
             job = NestJob(self.p, ratio, self.st, secs, seed, c.marker.items if warm else None, c.marker.length if warm else 0.0)
         while job.running():
@@ -292,8 +380,7 @@ class Planner:
         m = job.marker
         m.seconds = c.seconds = c.seconds + time.monotonic() - job.t0
         with self.lock:
-            if c.marker is None or m.length < c.marker.length:
-                c.marker = m
+            c.offer(m)
 
     def _resolve(self):
         with self.lock:
@@ -324,15 +411,39 @@ class Planner:
                 raise Infeasible(self.message)
             raise Infeasible(self._why())
         out, seen = [self._plan("fabric", "Ít vải nhất", best, cap)], [best]
-        for goal, key, title in (("spreads", "spreads", "Ít bàn trải nhất"), ("markers", "markers", "Ít sơ đồ khác nhau nhất"),
-                                 ("fabric", "other", "Ít vải thứ hai"), ("fabric", "other2", "Ít vải thứ ba")):
+        least = sum(cols[r] * n for r, n in best.items())
+        for goal in ("spreads", "markers", "fabric", "fabric"):
             if len(out) >= 3:
                 break
-            sol = self.master.choose(cols, goal, cap, 3, ban=[set(s) for s in seen])
+            sol = None
+            for slack in (1.02, 1.05, math.inf):  # phương án ít bàn, ít sơ đồ vẫn phải tốn vải gần bằng phương án tốt nhất, nếu được
+                sol = sol or self.master.choose(cols, goal, cap, 2, ban=[set(s) for s in seen], most=slack * least)
             if sol and sol not in seen:
-                out.append(self._plan(key, title, sol, cap))
+                plan = self._plan(goal, "", sol, cap)
+                # Chỉ gọi là "ít bàn nhất", "ít sơ đồ nhất" khi đúng là ít hơn mọi phương án đứng trước.
+                if goal == "spreads" and plan.spreads < min(x.spreads for x in out):
+                    plan.title = "Ít bàn trải nhất"
+                elif goal == "markers" and len(sol) < min(len(x.rows) for x in out):
+                    plan.title = "Ít sơ đồ khác nhau nhất"
+                else:
+                    plan.key, plan.title = f"other{len(out)}", "Tổ hợp sơ đồ khác"
+                out.append(plan)
                 seen.append(sol)
+        self._same_ratio_plans(out, best, cap)
         return out
+
+    def _same_ratio_plans(self, out: list[Plan], best: dict[tuple, int], cap: int):
+        """Giới hạn quá chặt (ví dụ tối đa 1 bộ) thì chỉ có một cách chia bộ. Khi đó đổi cách xếp để vẫn có đủ 3 phương án."""
+        lim = (self.lim.table_mm + 0.005) if self.lim.table_mm else math.inf
+        spare = [r for r in best if self.cols[r].spare and self.cols[r].spare.length <= lim]
+        for r in sorted(spare, key=lambda r: (self.cols[r].spare.length - self.cols[r].marker.length) * best[r]):
+            if len(out) >= 3:
+                return
+            plan = self._plan(f"other{len(out)}", "Cùng tỷ lệ cỡ, cách xếp khác", best, cap)
+            for row in plan.rows:
+                if row.marker is self.cols[r].marker:
+                    row.marker = self.cols[r].spare
+            out.append(plan)
 
     def tradeoff(self) -> dict:
         """Giải lại trên kho sơ đồ đã giác với từng mức bàn cắt và số bộ tối đa. Không giác thêm nên trả lời ngay."""

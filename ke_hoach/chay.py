@@ -32,9 +32,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from ke_hoach import chon as C
+from ke_hoach import doan_dai as DD
 from ke_hoach import kho_cuon as K
 from ke_hoach import tron_co as T
 from ke_hoach.don import LoiDon, dien_tich_bo, doc_don, tran_cat
@@ -44,6 +45,7 @@ from src.so_do import giai, kiem_tra
 Vec = tuple[int, ...]
 CHIA = "4"
 CO_LOI = "--hang 1 --hang-lon 0.12 --hang-phan 0.5"  # lõi luôn thử dựng theo hàng; đo trên benchmarks/don_xuong ngày 23/12/2026
+ML_LAC = 0.5  # sơ đồ chưa đo được đoán ngắn hơn chừng này lần độ lệch của mô hình, để vòng lặp chịu thử cái mới
 Xep = Callable[..., dict[str, Any] | None]  # (số bộ từng cỡ, giây, phần luồng, seed[, tiep=True: ép tiếp bản đang có])
 TOI_THIEU = 3.0      # giây ít nhất cho một lần xếp
 KHOI_DAI = 2600.0    # khối một cỡ dài hơn mức này thì để bước xếp liền lo
@@ -72,7 +74,7 @@ class Lap:
     def __init__(self, xep: Xep, Q: list[int], A: list[float], cd: dict[str, Any], quy: float,
                  bao: Callable[[str], None] = lambda s: None, tam: Callable[["Lap"], None] = lambda s: None,
                  dong_ho: Callable[[], float] = time.monotonic, luong: int = 0, tron: bool | None = None,
-                 nest: str | None = None) -> None:
+                 nest: str | None = None, ml: tuple[DD.Don, DD.Cay] | None = None) -> None:
         self.xep, self.Q, self.A, self.cd, self.quy = xep, Q, A, cd, quy
         self.bao, self.tam, self.dong_ho = bao, tam, dong_ho
         self.t0 = dong_ho()
@@ -94,6 +96,10 @@ class Lap:
         self.cam: dict[Vec, float] = {}      # sơ đồ đã xếp mà dài quá bàn
         self.han = max(0.3, min(2.0, 0.012 * quy)) * (1 if self.S <= 5 else 2)
         self.cot = os.environ.get("KH_COT") != "0" and T.co_san()  # bài chủ tuyến tính trên các sơ đồ đã xếp
+        self.ml = ml if T.co_san() else None  # mô hình đoán chiều dài theo cách ghép cỡ (`doan_dai.py`, tắt bằng KH_ML=0)
+        self.ml_nho: dict[Vec, float] = {}
+        # sơ đồ dài quá bàn chừng này trở xuống thì ép thêm một lượt trước khi bỏ; đoán được chiều dài thì ít phải xếp thử nên dám nới
+        self.nong = 1.03 if self.ml else 1.012
 
     # ------------------------------------------------------------ tiện ích
     def con(self) -> float:
@@ -319,12 +325,16 @@ class Lap:
         tru = 0.5 * bo.gia_cat if self.chia != "1" else 0.0
         return min((k for k in ra if k), key=lambda k: tien(k) + (tru if k is ra[0] and dung_chia else 0.0), default=None)
 
+    def _nang(self, v: Vec) -> float:
+        """Sơ đồ dài thì lượt xếp nhanh được lâu hơn: 0,6 tới 2,5 lần."""
+        return min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"])))
+
     def _xep_moi(self, viec: list[Vec], giay: float) -> None:
         """Xếp nhanh các sơ đồ chưa có, hai sơ đồ một lúc. Dài quá bàn chút ít thì ép tiếp một lần rồi mới bỏ."""
         def lam(v: Vec) -> dict[str, Any] | None:
-            nang = min(2.5, max(0.6, self._A(v) / (4000 * self.cd["kho_mm"])))
+            nang = self._nang(v)
             k = self.xep(v, giay * nang, 0.5, 1)
-            if k and self.D < k["length"] <= 1.012 * self.D:
+            if k and self.D < k["length"] <= self.nong * self.D:
                 k2 = self.xep(v, 2 * giay * nang, 0.5, 2, tiep=True)
                 k = k2 if k2 and k2["length"] < k["length"] else k
             return k
@@ -341,7 +351,7 @@ class Lap:
         bo = T.BoChon(self.Q, self.tren, self.cd, self.gia_cat, self.luong)
         giay_xep, giay_chon = max(1.2, 0.018 * self.quy), max(0.6, min(2.5, 0.009 * self.quy))
         dung, yen = [], 0
-        he_so, dung_im, tot = 1.0, 0, math.inf
+        dung_im, tot = 0, math.inf
         for vong in range(200):
             if self.con() <= den or dung_im >= 3:
                 break
@@ -369,6 +379,10 @@ class Lap:
             if kh:
                 dung = [v for v, _ in kh if v in self.so_do] + [v for v in dung if v not in dict(kh)]
                 self._them(kh)
+        self._ket_vong(bo, den, dung, giay_xep, giay_chon)
+
+    def _ket_vong(self, bo: T.BoChon, den: float, dung: list[Vec], giay_xep: float, giay_chon: float) -> None:
+        """Sau vòng chọn: tìm phương án hơn kém một lần cắt, rồi chốt kế hoạch trên các sơ đồ đã xếp."""
         self._phuong_an_khac(bo, den - 0.06 * self.quy, giay_xep, giay_chon)
         # chốt: chỉ chọn trong các sơ đồ đã có, mỗi số lần cắt một kế hoạch
         mh = T.MoHinhDai({v: k["length"] for v, k in self.so_do.items()}, self.A, self.cd["kho_mm"])
@@ -379,6 +393,84 @@ class Lap:
                                         goi_y=re if K == self.so_lan(re) else None)
                 if kh:
                     self._them(kh)
+
+    def _hieu_chinh(self) -> DD.HieuChinh:
+        """Mô hình học sẵn, chỉnh theo các sơ đồ dài đã đo của đơn này.
+
+        Bỏ các khối ngắn đo ở bước đầu: khối ngắn thưa vì mép chứ không vì rập, chỉnh theo chúng thì sơ đồ dài đoán lệch 4..6% (11 đơn train).
+        """
+        return DD.HieuChinh(*self.ml, self._mau_dai(), self.ml_nho)
+
+    def _mau_dai(self) -> dict[Vec, float]:
+        """Chiều dài đo được của các sơ đồ dài từ nửa bàn, kể cả sơ đồ quá bàn."""
+        mau = {**{v: k["length"] for v, k in self.so_do.items()}, **self.cam}
+        return {v: d for v, d in mau.items() if 0.5 * self.D <= d < math.inf}
+
+    def _chia_lai(self, bo: T.BoChon, hc: DD.HieuChinh, goc: Sequence[C.KeHoach | None], giay: float, hat: int,
+                  lac_quan: float, K: int | None = None) -> list[tuple[float, C.KeHoach]]:
+        """Giữ số lớp của từng kế hoạch trong `goc`, để mô hình học sẵn đổi cách ghép cỡ. Trả về các kế hoạch đoán rẻ nhất, kèm giá đoán."""
+        that = {v: k["length"] for v, k in self.so_do.items()}
+        dai = lambda v: that[v] if v in that else 10 * self.D if v in self.cam else hc(v) * (1 - lac_quan)  # noqa: E731
+        ung: dict[tuple[int, ...], tuple[float, C.KeHoach]] = {}
+        for k in goc:
+            if k:
+                khoa = tuple(sorted(p for _, p in k))
+                c = bo.chi_phi(k, dai)
+                if khoa not in ung or c < ung[khoa][0]:
+                    ung[khoa] = c, k
+        nhat = sorted(ung.values(), key=lambda x: x[0])[:4]
+        ra: list[tuple[float, C.KeHoach]] = []
+        for i, (_, k) in enumerate(nhat):
+            for vai, k2 in DD.tim(hc, k, self.Q, self.tren, self.D, self.cd["dau_ban_mm"], self.cd["max_bo"], that, self.cam,
+                                  giay / len(nhat), lac_quan, 100 * hat + i):
+                so = bo.so_lan(k2)
+                if so is not None and so <= (K or self.K):
+                    ra.append((vai + self.gia_cat * so, k2))
+        return sorted(ra, key=lambda x: x[0])
+
+    def _vong_ml(self, den: float) -> None:
+        """Như `_vong_tron`, nhưng mô hình học sẵn lọc hàng trăm cách ghép cỡ, chỉ những cách đoán tốt nhất mới được xếp thật."""
+        bo = T.BoChon(self.Q, self.tren, self.cd, self.gia_cat, self.luong)
+        giay_xep, giay_chon = max(1.2, 0.018 * self.quy), max(0.6, min(2.5, 0.009 * self.quy))
+        lac = ML_LAC / 100 * self.ml[1].sai
+        self.ml[0].log_tg = lambda v: math.log2(giay_xep * self._nang(v) * max(1, self.luong // 2))
+        dung: list[Vec] = []
+        het_y = 0
+        for vong in range(200):
+            if self.con() <= den or het_y >= 4:
+                break
+            that = {v: k["length"] for v, k in self.so_do.items()}
+            hc = self._hieu_chinh()
+            mh = T.MoHinhDai({**that, **{v: d for v, d in self.cam.items() if d < math.inf}}, self.A, self.cd["kho_mm"])
+            re = self.re_nhat()
+            hc.thanh_thang(mh, [v for k in [*self.kho[-4:], re or []] for v, _ in k], self.D)
+            goc = self._chon_mo_hinh(bo, mh, giay_chon * (1 if vong else 2), lac_quan=0.002, goi_y=re, uu_tien=dung, moc="" if vong else "dau")
+            cau = [goc, re, *sorted(self.kho, key=self.chi_phi)[:4]]
+            if self.nest:  # các mức số lớp khác, để không kẹt ở một kiểu chia lớp
+                cau += [k for _, k in bo.cac_cach_chia(self.nest, mh, that, set(self.cam), 0.3, lac_quan=0.002)]
+            ds = self._chia_lai(bo, hc, cau, giay_chon, vong, lac)
+            gia = self.chi_phi(re) if re else math.inf
+            moi: list[Vec] = []
+            chon: list[C.KeHoach] = []
+            for c, k in ds:  # đủ việc cho hai lượt xếp song song thì thôi
+                if c >= gia or len(moi) >= 2:
+                    break
+                them = [v for v, _ in k if v not in that and v not in moi]
+                if them and len(moi) + len(them) <= max(4, len(them)):
+                    moi += them
+                    chon.append(k)
+            if not moi:  # mô hình không thấy cách nào rẻ hơn: thử kế hoạch của bộ chọn cũ, không có gì mới thì nghỉ
+                moi = [v for v, _ in goc or [] if v not in that]
+                het_y += 1 if moi else 4
+            if moi:
+                self.bao(f"Đang thử {len(moi)} sơ đồ mô hình đoán là khít nhất: " + " + ".join(self.ten(v) for v in moi)[:80])
+                self._xep_moi(moi, giay_xep)
+            for k in [*chon, *([goc] if goc else [])]:
+                self._them(k)
+            moi_re = self.re_nhat()
+            het_y = 0 if moi_re and self.chi_phi(moi_re) < gia * (1 - 5e-4) else het_y + 1
+            dung = [v for k in chon for v, _ in k if v in self.so_do] + [v for v in dung if v in self.so_do]
+        self._ket_vong(bo, den, dung, giay_xep, giay_chon)
 
     def _lan_can(self, kh: C.KeHoach, mh: T.MoHinhDai, nhieu: int = 4) -> list[Vec]:
         """Các sơ đồ chưa đo, hơn kém một bộ (hoặc đổi một bộ sang cỡ khác) so với sơ đồ đang phí vải nhất của kế hoạch.
@@ -417,6 +509,11 @@ class Lap:
                 mau = {**{v: k["length"] for v, k in self.so_do.items()}, **{v: d for v, d in self.cam.items() if d < math.inf}}
                 mh = T.MoHinhDai(mau, self.A, self.cd["kho_mm"])
                 kh = self._chon_mo_hinh(bo, mh, giay_chon, K=K, lac_quan=0.5 * mh.lech, gia_cat=gia, moc="bot" if K < n else "")
+                if self.ml and kh:  # cùng số lần cắt, để mô hình học sẵn đổi cách ghép cỡ cho vừa bàn
+                    that = {v: k["length"] for v, k in self.so_do.items()}
+                    cau = [kh] + ([k for _, k in bo.cac_cach_chia(self.nest, mh, that, set(self.cam), 0.3, K, 0.002, gia)] if self.nest else [])
+                    ds = self._chia_lai(bo, self._hieu_chinh(), cau, giay_chon, 1000 + K, 0.0, K)
+                    kh = ds[0][1] if ds else kh
                 if not kh:
                     break
                 moi = [v for v, _ in kh if v not in self.so_do]
@@ -478,7 +575,8 @@ class Lap:
         self._xep_nhieu(viec, 0.10 * self.quy, "Đang tìm nhanh một phương án đầu tiên", 1)
         self.da_thu = set(viec)
         self._chon_va_ghi()
-        self._vong_tron(float(os.environ.get("KH_DEN", 0.55)) * self.quy)  # KH_DEN: chỉ dùng khi đo thử
+        den = float(os.environ.get("KH_DEN", 0.7 if self.ml else 0.55)) * self.quy  # KH_DEN: chỉ dùng khi đo thử
+        self._vong_ml(den) if self.ml else self._vong_tron(den)
         if not self.phuong_an():
             return False
         gio: dict[Vec, float] = {}
@@ -735,6 +833,17 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
             print(f"khối {v} hỏng: {e}", file=sys.stderr, flush=True)
             return None
 
+    def mo_hinh(W: float) -> tuple[DD.Don, DD.Cay] | None:
+        """Mô hình đoán chiều dài. KH_ML: 1 là cây đã học, 2 là công thức ba số, 0 là tắt."""
+        kieu = os.environ.get("KH_ML") or "1"
+        if kieu == "0":
+            return None
+        try:
+            return DD.Don(don["sizes"], W, cd["huong"]), DD.CongThuc() if kieu == "2" else DD.doc_mo_hinh(Path(os.environ.get("KH_ML_FILE", DD.FILE)))
+        except (OSError, ValueError) as e:  # thiếu mô hình thì chạy như cũ
+            print(f"không dùng được mô hình đoán chiều dài: {e}", file=sys.stderr, flush=True)
+            return None
+
     xuat = Xuat(don, ra)
     quy = 0.96 * cd["giay"] - 2 - (time.monotonic() - t0)
     cuon = don["cuon"]
@@ -743,7 +852,7 @@ def lap_ke_hoach(vao: Any, ra: Path, luong: int = 0) -> dict[str, Any]:
     def tao_lap(W: float, giay: float) -> Lap:
         return Lap(partial(xep_kho, W), Q, A, {**cd, "kho_mm": W, "ten_co": xuat.ten}, giay,
                    bao=lambda s: ghi_json(ra / "tien_do.json", {**bat_dau, "buoc": s}),
-                   tam=lambda x: xuat.ghi(x, True) if W == cd["kho_mm"] else None, luong=luong, nest=nest)
+                   tam=lambda x: xuat.ghi(x, True) if W == cd["kho_mm"] else None, luong=luong, nest=nest, ml=mo_hinh(W))
 
     chot = min(0.3 * quy, 8 + 0.08 * len(cuon)) if cuon else 0.0   # giờ chọn sơ đồ theo cuộn, chia cuộn và ghi file
     noi = min(0.15 * quy, 8 * GIAY_NOI * (len(muc) - 1))           # giờ xếp các sơ đồ được chọn ở khổ rộng hơn

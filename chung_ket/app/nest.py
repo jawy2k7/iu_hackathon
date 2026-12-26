@@ -84,9 +84,8 @@ def _encode(problem: Problem, items: list[Placed], st: Settings, seconds: float,
     set_dir: dict[int, int] = {}
     if st.mode == "set_way":  # một chi tiết bị khóa thì cả bộ phải theo chiều của nó
         for it in items:
-            if it.locked:
-                if set_dir.setdefault(it.set_id, it.rot) != it.rot:
-                    raise NestError("Một bộ có hai chi tiết đã khóa ngược chiều nhau, trái với chế độ “Mỗi bộ 1 chiều”.")
+            if it.locked and set_dir.setdefault(it.set_id, it.rot) != it.rot:
+                raise NestError("Một bộ có hai chi tiết đã khóa ngược chiều nhau, trái với chế độ “Mỗi bộ 1 chiều”.")
     out = [f"{problem.W!r} {st.margin!r} {st.gap!r} {MODES[st.mode]} {seconds!r} {seed} {start!r}", str(len(types))]
     for k in types:
         v = problem.pieces[k].vertices
@@ -166,24 +165,43 @@ SO_DO = Path(os.environ.get("SO_DO") or _old_core())
 SO_DO_MODE = {"one_way": "mot_chieu", "set_way": "moi_bo", "free": "manh_180"}
 
 
-def so_do_can(st: Settings, items: list[Placed] | None) -> bool:
-    """Lõi so-do (kế thừa từ vòng trước) không biết khóa vị trí và ghim góc, nên các việc đó để lõi nester làm."""
-    return SO_DO.exists() and not st.pins and not any(it.locked or it.pin is not None for it in items or [])
+def fixed_angles(problem: Problem, st: Settings, sizes) -> dict[int, int] | None:
+    """Góc của từng chi tiết khi người dùng đã đặt góc cho MỌI chi tiết của các cỡ này; còn chi tiết để tự chọn thì trả None."""
+    got = {k: pin_of(problem, st, k) for k, p in enumerate(problem.pieces) if p.size in sizes}
+    return got if None not in got.values() else None
+
+
+def so_do_can(problem: Problem, st: Settings, sizes, items: list[Placed] | None = None) -> bool:
+    """Lõi so-do (kế thừa từ vòng trước) không biết khóa vị trí, và chỉ theo được góc ghim khi mọi chi tiết đều đã ghim."""
+    if not SO_DO.exists() or any(it.locked or it.pin is not None for it in items or []):
+        return False
+    return st.mode != "free" or not st.pins or fixed_angles(problem, st, sizes) is not None
+
+
+def tighter(st: Settings) -> str:
+    """Chế độ hẹp hơn nằm trong chế độ đã chọn. Mọi cách xếp "Mỗi bộ 1 chiều" đều hợp lệ ở "Tự do", mà lõi so-do tìm nó dễ hơn."""
+    return "set_way" if st.mode == "free" and not st.pins else st.mode
 
 
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
-    def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ("--hang", "0")):
-        self.problem, self.ratio, self.marker, self.error, self.t0 = problem, ratio, None, None, time.monotonic()
+    def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ("--hang", "0"),
+                 threads: int = 1, load: Path | None = None, save: Path | None = None, mode: str | None = None):
+        """load, save: file bản xếp thô của lõi, để lượt sau ép tiếp từ bản đang có.
+        mode: giác theo chế độ chặt hơn chế độ đã chọn (ví dụ "set_way" khi đang ở "free"), kết quả vẫn hợp lệ."""
+        self.problem, self.st, self.ratio, self.marker, self.error, self.t0 = problem, st, ratio, None, None, time.monotonic()
         self.dir = tempfile.TemporaryDirectory(prefix="sodo")
-        don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE[st.mode], "khe": st.gap, "sizes": [
-            {"size": s, "sets": n, "pieces": [{"id": str(k), "quantity": p.quantity, "vertices": p.vertices}
+        # Đã ghim góc mọi chi tiết: xoay rập trước rồi giác một chiều, góc thật được suy lại từ vị trí các đỉnh.
+        fixed = (fixed_angles(problem, st, ratio) if st.mode == "free" and st.pins else None) or {}
+        shape = {k: [(-x, -y) for x, y in p.vertices] if fixed.get(k) == 180 else p.vertices for k, p in enumerate(problem.pieces)}
+        don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE["one_way" if fixed else mode or st.mode], "khe": st.gap, "sizes": [
+            {"size": s, "sets": n, "pieces": [{"id": str(k), "quantity": p.quantity, "vertices": shape[k]}
                                                for k, p in enumerate(problem.pieces) if p.size == s]} for s, n in ratio.items()]}
         src, self.out = Path(self.dir.name) / "don.json", Path(self.dir.name) / "ra.json"
         src.write_text(json.dumps(don))
-        self.margin = st.margin
-        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", "1", "--seed", str(seed), "--quiet", *extra],
+        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet", *extra,
+                                      *(["--load-start", str(load)] if load else []), *(["--save-best", str(save)] if save else [])],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         self.thread = threading.Thread(target=self._wait, daemon=True)
         self.thread.start()
@@ -199,8 +217,8 @@ class SoDoJob:
                 p, v = self.problem.pieces[k].vertices, r["vertices"]
                 far = max(range(len(p)), key=lambda i: math.dist(p[i], p[0]))
                 s = 1 if (v[far][0] - v[0][0]) * (p[far][0] - p[0][0]) + (v[far][1] - v[0][1]) * (p[far][1] - p[0][1]) > 0 else -1
-                items.append(Placed(k, sets.setdefault((r["size"], r["set_id"]), len(sets) + 1), v[0][0] - s * p[0][0], v[0][1] - s * p[0][1] + self.margin,
-                                    0 if s > 0 else 180, placed=True))
+                items.append(Placed(k, sets.setdefault((r["size"], r["set_id"]), len(sets) + 1), v[0][0] - s * p[0][0], v[0][1] - s * p[0][1] + self.st.margin,
+                                    0 if s > 0 else 180, pin=pin_of(self.problem, self.st, k), placed=True))
             if items:
                 length = max(q[0] for it in items for q in it.vertices(self.problem))
                 self.marker = Marker(dict(self.ratio), items, length, time.monotonic() - self.t0)

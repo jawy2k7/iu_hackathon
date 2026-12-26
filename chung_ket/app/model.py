@@ -78,7 +78,9 @@ def parse(data, name: str = "") -> Problem:
     order = dict(sorted(order.items(), key=lambda kv: (SIZES.index(kv[0]) if kv[0] in SIZES else 99, kv[0])))
     if sum(order.values()) == 0:
         raise InputError("Đơn hàng không có sản phẩm nào.")
-    pieces, warnings, seen = [], [], set()
+    pieces, seen = [], set()
+    warnings = [f"File có thêm mục “{k}” = {str(data[k])[:40]}, phần mềm chưa dùng. Nếu đó là giới hạn (bàn cắt, số lớp, số bộ) thì hãy nhập vào ô giới hạn."
+                for k in data if k not in ("W", "order", "pieces")]
     for k, p in enumerate(data["pieces"], 1):
         try:
             pid, size, vs = str(p["id"]), str(p["size"]), p["vertices"]

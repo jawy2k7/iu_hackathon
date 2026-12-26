@@ -1,0 +1,6 @@
+line-length = 180
+extend-exclude = ["data", "ket_qua"]
+
+[lint]
+select = ["E", "F", "W", "B", "I", "UP", "SIM"]
+ignore = ["E402", "E702", "E731", "B905"]  # E402: tools/ và tests/ thêm đường dẫn trước khi nạp app

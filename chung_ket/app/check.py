@@ -143,8 +143,8 @@ def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=No
                 if p.size == size and have[id(p)] != need[id(p)]:
                     word = "thiếu" if have[id(p)] < need[id(p)] else "thừa"
                     bad("sets", f"Sơ đồ {mid}: bộ {sid} cỡ {size} {word} {abs(need[id(p)] - have[id(p)])} chi tiết {p.id}.", mid, [k for *_, k in got])
-            # Chi tiết đối xứng tâm nhìn hai góc như nhau, không dùng để xét chiều.
-            dirs = {r for p, r, _ in got if not _symmetric(p)}
+            # Góc suy từ thứ tự đỉnh, kể cả chi tiết đối xứng tâm: máy chấm có thể không miễn cho chúng.
+            dirs = {r for _, r, _ in got}
             rots |= dirs
             if mode == "set_way" and len(dirs) > 1:
                 bad("direction", f"Sơ đồ {mid}: bộ {sid} có chi tiết ngược chiều nhau.", mid, [k for *_, k in got])
@@ -170,10 +170,3 @@ def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=No
         "efficiency": 100 * area_all / (fabric * problem.W) if fabric else 0.0,
     }
 
-
-def _symmetric(p) -> bool:
-    """Xoay 180° ra đúng hình cũ (kể cả khi thứ tự đỉnh bắt đầu ở chỗ khác)."""
-    xs, ys = [v[0] for v in p.vertices], [v[1] for v in p.vertices]
-    cx, cy = min(xs) + max(xs), min(ys) + max(ys)
-    pts = list(p.vertices)
-    return all(min(math.hypot(cx - x - u, cy - y - w) for u, w in pts) < 1e-4 for x, y in pts)

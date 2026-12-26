@@ -4,11 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from app.check import check
+from app.check import check, polygon
+from app.drawing import report_html
 from app.edit import check_marker, missing_pieces, nest_marker, suggest_ratio
 from app.model import InputError, parse
 from app.nest import Settings, SoDoJob, nest
-from app.plan import Infeasible, Limits, Planner
+from app.plan import Infeasible, Limits, Plan, Planner, Row
 from app.report import export, metrics
 from tests.make_cases import BROKEN, build
 
@@ -89,7 +90,6 @@ def test_broken_input(name):
 @pytest.mark.parametrize("mode", ["one_way", "set_way", "free"])
 @pytest.mark.parametrize("gap,margin", [(0, 0), (1, 10)])
 def test_nest_modes_gap_margin(mode, gap, margin):
-    from app.check import polygon
     p = parse(json.loads((ROOT / "data" / "V3207-BLUE.json").read_text()))
     m = nest(p, {"S": 1, "M": 1}, Settings(mode, margin, gap), 2)
     doc = {"markers": [{"marker_id": 1, "spreads": [1]}], "placements": export_rows(p, m)}
@@ -101,7 +101,6 @@ def test_nest_modes_gap_margin(mode, gap, margin):
 
 
 def export_rows(p, m):
-    from app.plan import Plan, Row
     return export(p, Plan("x", "x", [Row(m, 1, [1])]))["placements"]
 
 
@@ -191,3 +190,59 @@ def test_old_core_agrees_with_checker(mode):
     m = SoDoJob(p, {"S": 1, "XL": 1}, Settings(mode, margin=5), 2).result()
     assert not check_marker(p, m.items, Settings(mode))
     assert min(v[1] for it in m.items for v in it.vertices(p)) >= 5 - 0.001
+
+
+# ---- bám sát lời đề: chế độ hướng, góc riêng, ba phương án, báo cáo ----
+EXAMPLE = {"W": 1500, "order": {"S": 60, "M": 30}, "pieces": [
+    {"id": "R1", "size": "S", "quantity": 1, "vertices": [[0, 0], [60, 0], [60, 80], [0, 80]]},
+    {"id": "R1", "size": "M", "quantity": 1, "vertices": [[0, 0], [64, 0], [64, 84], [0, 84]]}]}
+EXAMPLE_OUT = {"markers": [{"marker_id": 1, "spreads": [30]}], "placements": [
+    {"marker_id": 1, "set_id": 1, "size": "S", "piece_id": "R1", "vertices": [[0, 0], [60, 0], [60, 80], [0, 80]]},
+    {"marker_id": 1, "set_id": 2, "size": "S", "piece_id": "R1", "vertices": [[120, 80], [60, 80], [60, 0], [120, 0]]},
+    {"marker_id": 1, "set_id": 3, "size": "M", "piece_id": "R1", "vertices": [[120, 0], [184, 0], [184, 84], [120, 84]]}]}
+
+
+def test_example_in_the_statement():
+    """Ví dụ 1 mục 3.3: hợp lệ ở "mỗi bộ 1 chiều" và "tự do", sai ở "tất cả 1 chiều" vì bộ 2 xoay 180°, dù hình chữ nhật đối xứng."""
+    p = parse(EXAMPLE)
+    for mode in ("set_way", "free"):
+        r = check(p, EXAMPLE_OUT, mode)
+        assert r["ok"] and r["markers"][0]["length_mm"] == 184
+    assert {e["code"] for e in check(p, EXAMPLE_OUT, "one_way")["errors"]} == {"direction"}
+
+
+@pytest.mark.parametrize("mode", ["one_way", "set_way", "free"])
+@pytest.mark.parametrize("lim", [Limits(), Limits(max_sets=1), Limits(max_plies=20, max_sets=3, table_mm=6000)])
+def test_three_plans_in_every_mode(mode, lim):
+    p = parse(json.loads((ROOT / "data" / "V3207-BLUE.json").read_text()))
+    plans = Planner(p, Settings(mode), lim, 8).run()
+    assert len(plans) >= 3
+    for plan in plans:
+        r = check(p, json.loads(json.dumps(export(p, plan))), mode, lim.max_plies, lim.max_sets, lim.table_mm)
+        assert r["ok"], r["errors"][:3]
+    docs = [json.dumps(export(p, plan)) for plan in plans]
+    assert len(set(docs)) == len(docs)
+
+
+@pytest.mark.parametrize("every", [True, False])
+def test_user_angles_in_free_mode(every):
+    """Mục 1.2: ở "Tự do" người dùng đặt 0° hoặc 180° riêng cho từng chi tiết, cả kế hoạch phải theo."""
+    p = parse(json.loads((ROOT / "data" / "228.json").read_text()))
+    want = {f"{x.id}|{x.size}": 180 * (k % 2) for k, x in enumerate(p.pieces) if every or k % 5 == 0}
+    for plan in Planner(p, Settings("free", pins=want), Limits(max_sets=2), 8).run():
+        for row in plan.rows:
+            for it in row.marker.items:
+                x = p.pieces[it.piece]
+                assert want.get(f"{x.id}|{x.size}", it.rot) == it.rot
+        assert check(p, export(p, plan), "free")["ok"]
+
+
+def test_unknown_input_field_is_reported():
+    assert any("table" in w for w in parse(EXAMPLE | {"table": 8000}).warnings)
+
+
+def test_cutting_plan_report():
+    p = parse(EXAMPLE | {"order": {"S": 6, "M": 3}})
+    plan = Planner(p, Settings("set_way"), Limits(), 5).run()[0]
+    page = report_html(p, plan, Settings("set_way"), Limits(max_plies=100), 5)
+    assert all(f"{k}. " in page for k in range(1, 9)) and page.count("<svg") == len(plan.rows) and "người dùng nhập" in page
