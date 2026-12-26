@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from tro_ly.so_lieu import TEN_HUONG  # noqa: E402
-from tro_ly.thu_nghiem import LAU, MAC_DINH, _dat, doc  # noqa: E402
+from tro_ly.thu_nghiem import IT_NHAT, LAU, MAC_DINH, _dat, doc  # noqa: E402
 
 MAU = {"mot_chieu": "#257de0", "moi_bo": "#f47230", "tu_do": "#00b894"}
 CHU, PHU, NEN = "#1f1f1e", "#6b6a66", "#fcfcfb"
@@ -22,7 +22,9 @@ def main() -> None:
     bang = {(d["de"], d["huong"], (d["giay_moi_so_do"], d["so_lan"]), d["seed"]): float(d["hieu_suat_pct"]) for d in doc() if _dat(d)}
     de = sorted({k[0] for k in bang}, key=lambda t: max(v for k, v in bang.items() if k[0] == t))
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": CHU, "axes.labelcolor": PHU, "xtick.color": PHU, "ytick.color": CHU, "font.size": 9})
-    fig, (a, b) = plt.subplots(1, 2, figsize=(11, 5.4), sharey=True, facecolor=NEN, gridspec_kw={"width_ratios": [3, 2], "wspace": 0.06})
+    du = all(sum((t, h, LAU, "1") in bang for t in de) >= IT_NHAT for h in TEN_HUONG)  # lượt tính lâu chưa đo đủ thì chỉ vẽ khung trái
+    fig, o = plt.subplots(1, 1 + du, figsize=(11 if du else 8, 5.4), sharey=True, squeeze=False, facecolor=NEN, gridspec_kw={"width_ratios": [3, 2][:1 + du], "wspace": 0.06})
+    a, b = o[0][0], o[0][-1]
     for i, t in enumerate(de):
         for j, h in enumerate(TEN_HUONG):
             y = i + (j - 1) * 0.24
@@ -30,15 +32,16 @@ def main() -> None:
             if x:
                 a.plot([min(x), max(x)], [y, y], color=MAU[h], lw=2, solid_capstyle="round")
                 a.scatter(x, [y] * len(x), s=34, color=MAU[h], edgecolor=NEN, lw=1, zorder=3, label=TEN_HUONG[h] if i == len(de) - 1 else None)
-            if (n := bang.get((t, h, MAC_DINH, "1"))) and (l := bang.get((t, h, LAU, "1"))):
+            if du and (n := bang.get((t, h, MAC_DINH, "1"))) and (l := bang.get((t, h, LAU, "1"))):
                 b.barh(y, l - n, height=0.2, color=MAU[h])
     a.set_yticks(range(len(de)), de)
     a.set_xlabel("Hiệu suất cả đơn (%), mỗi chấm là một lần chạy")
     a.set_title("Mức điền sẵn: 6 giây mỗi sơ đồ, thử 8 sơ đồ", loc="left", fontsize=10)
-    b.set_xlabel("Điểm phần trăm tăng thêm")
-    b.set_title("Tính lâu hơn: 15 giây, thử 16 sơ đồ", loc="left", fontsize=10)
-    b.axvline(0, color=PHU, lw=0.8)
-    for t in (a, b):
+    if du:
+        b.set_xlabel("Điểm phần trăm tăng thêm")
+        b.set_title("Tính lâu hơn: 15 giây, thử 16 sơ đồ", loc="left", fontsize=10)
+        b.axvline(0, color=PHU, lw=0.8)
+    for t in o[0]:
         t.set_facecolor(NEN)
         t.grid(axis="x", color="#e6e5e1", lw=0.8)
         t.set_axisbelow(True)

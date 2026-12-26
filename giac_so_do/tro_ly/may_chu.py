@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import base64
 import dataclasses
+import hashlib
 import hmac
 import http.client
 import os
@@ -237,7 +238,11 @@ def main() -> int:
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # để chạy phần cất phiên bên dưới
     if DUONG_TAM.exists():
         threading.Thread(target=kiem_duong_dan, args=(DUONG_TAM,), daemon=True).start()
-        subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
+        # Tự hỏi chiếm mô hình vài phút, nên chỉ chạy khi phần trả lời đã đổi, không chạy khi chỉ thêm số đo hay đổi giao diện
+        ma, da_hoi = hashlib.sha256(b"".join((THU_MUC / t).read_bytes() for t in ("khung.py", "kien_thuc.py", "so_lieu.py", "tinh_nang.py", "tu_hoi.py"))).hexdigest(), DUONG_TAM.with_name("da_tu_hoi.txt")
+        if not da_hoi.exists() or da_hoi.read_text() != ma:
+            da_hoi.write_text(ma)
+            subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
         if not (do := DUONG_TAM.with_name("do_web.csv")).exists():  # máy thuê nhiều nhân: đo luôn chất lượng xếp, chừa nhân cho người dùng
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.do_web", "--ra", str(do), "--song-song", "3"])
     try:
