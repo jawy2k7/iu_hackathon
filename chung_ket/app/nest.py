@@ -174,7 +174,7 @@ def so_do_can(st: Settings, items: list[Placed] | None) -> bool:
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
-    def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ()):
+    def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ("--hang", "0")):
         self.problem, self.ratio, self.marker, self.error, self.t0 = problem, ratio, None, None, time.monotonic()
         self.dir = tempfile.TemporaryDirectory(prefix="sodo")
         don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE[st.mode], "khe": st.gap, "sizes": [
