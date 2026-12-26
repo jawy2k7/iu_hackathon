@@ -226,7 +226,9 @@ Cho lệch nhiều hơn 0,34 lần bề dài thì giới hạn của quy hoạch
 | `--ca-tam 0.5` | 110 giây | 19.357 | 83,62% | 0 |
 | `lp80` | 290 giây | 19.563 | 84,46% | +0,206 ± 0,013 bộ/đề (209 đề hơn, 5 kém) |
 | `nhieu` | 290 giây | 19.672 | 84,88% | +0,315 ± 0,015 bộ/đề (315 đề hơn, 4 kém) |
-| `ho` (các thay đổi từ "Mỗi họ góp một bản" trở xuống) | 290 giây | đang đo | | |
+| `ho` (các thay đổi từ "Mỗi họ góp một bản" trở xuống), 500 đề đầu | 290 giây | 9.817 | 84,91% | +0,320 ± 0,022 bộ/đề (161 đề hơn, 2 kém) |
+
+Trên cùng 500 đề đó `nhieu` phủ 84,90%, nên `ho` **chưa có lợi**: +0,002 ± 0,010 bộ/đề (13 đề hơn, 12 kém). Nửa sau của lượt đo xong khoảng 13:50 ngày 26/12.
 
 **Thử nhanh nhiều nghiệm quy hoạch hơn.** Làn so le tìm lâu mới ổn: cho 5 giây thay vì 1,2 giây thì bản làn ngắn thêm 0,78 ± 0,28%, cho 20 giây thì
 1,25 ± 0,31% (8 đề, 6 hạt, 1 luồng). Mà điểm xuất phát quyết định nhiều nhất, nên mỗi bản nay thử nhanh tới 16 nghiệm quy hoạch (0,025 giây trở lên mỗi
@@ -245,11 +247,16 @@ chỉ dời. Cùng 3 bộ bài đã ghi (đề 339, 123, 911): 24,5 giây còn 1
 còn dừng sớm hơn (`kCoarse`), bản sát bản ngắn nhất mới nén kỹ.
 
 Cả ba thay đổi, 12 đề **chưa từng dùng để chỉnh**, 120 giây, 3 luồng: ngắn hơn 0,185 ± 0,083% so với bản trước (9/12 đề), vừa tấm 7 đề thay vì 5.
-Số bộ trên 1.000 đề đang đo (biến thể `ho` trong `do-de.yml`).
+Nhưng 500 đề đầu trên GitHub không thấy phần lợi này (biến thể `ho` trong bảng "Hạn 5 phút").
 
 **Hướng tiếp theo.** Đo 383 bản làn ở 6 đề: chiều dài sau khi nén LP bản làn gần như đã là chiều dài cuối (tương quan 0,96 trở lên ở 4 đề), luyện kim sau đó
 chỉ rút thêm 0 tới 0,1%. Vậy có thể tìm thẳng trên cách chia làn và chấm bằng nén LP. Hiện mỗi lần chấm mất khoảng 0,15 giây nên bản thử đầu tiên còn thua
 (+0,54 ± 0,26%, 2 đề, 60 giây); muốn có lợi thì phép chấm phải nhanh hơn nhiều lần.
+
+Còn thiếu bao nhiêu: tính trên 500 đề đầu của `ho`, bản vẽ ngắn thêm 0,2% thì 15 đề nữa vừa n+1 bộ (+0,13 điểm độ phủ), ngắn thêm 0,5% thì 49 đề (+0,43 điểm).
+
+Chưa kết luận: bảng độ cao dùng để dựng làn (`bang_cao.hpp`) cộng dư 1 mm ngang mỗi phía ở mọi chỗ chạm, dù trong một bó làn độ lệch luôn nằm đúng ô lưới.
+Thử bỏ phần dư này, hai lượt thử nhanh trái ngược nhau: 6 đề thì bản làn tốt nhất ngắn hơn 0,56 ± 0,27%, chạy lại 3 trong 6 đề lúc máy bận thì dài hơn 0,91 ± 0,48%.
 
 Đã thử mà không có lợi: tháo một cụm mảnh lớn rồi xếp lại, cho cả mảnh nhỏ hơn vào luyện kim, đẩy mảnh nhỏ đang làm nêm theo lực của bài LP,
 chấm bản vẽ theo diện tích lỗ trống, chia lại giờ giữa các việc (−0,03 ± 0,08%), xếp hạng bản theo chiều dài sau khi xoay (−0,04 ± 0,16%),
