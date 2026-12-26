@@ -1,4 +1,4 @@
-"""Chia viec.txt cho nhiều máy. Mỗi dòng: <số nhân> <phép đo của mot.py>; mọi bản trong ban.json chạy dòng đó liền nhau trên cùng nhân.
+"""Chia viec.txt cho nhiều máy. Mỗi dòng: <số nhân> [KH_TÊN=giá trị ...] <phép đo của mot.py>; mọi bản trong ban.json chạy dòng đó liền nhau trên cùng nhân.
 
 python do_lo.py liet_ke                              in danh sách mã phải dựng và danh sách phần việc cho workflow
 python do_lo.py <phần> <thư mục chứa các bản> [phút]  chạy một phần, hết giờ thì thôi nhận dòng mới
@@ -20,9 +20,11 @@ phan, goc, het = int(sys.argv[1]), Path(sys.argv[2]).resolve(), time.time() + 60
 
 
 def chay(i, dong, nhan):
+    rieng = dict(x.split("=", 1) for x in dong if x.startswith("KH_"))  # biến môi trường riêng của dòng này
+    dong = [x for x in dong if not x.startswith("KH_")]
     ten = list(ban)[: 1 if dong[0] == "mau" else None]  # phép đo "mau" chỉ khảo sát bản gốc
     for b in ten[i % len(ten):] + ten[: i % len(ten)]:
-        env = {**os.environ, **ban[b].get("env", {}), "BAN": b, "PYTHON_CPU_COUNT": str(len(nhan.split(",")))}
+        env = {**os.environ, **ban[b].get("env", {}), **rieng, "BAN": "|".join([b, *([rieng["KH_C"]] if "KH_C" in rieng else [])]), "PYTHON_CPU_COUNT": str(len(nhan.split(",")))}
         r = sp.run(["taskset", "-c", nhan, sys.executable, str(O / "mot.py"), *dong, *(ban[b].get("ke", []) if dong[0] == "ke" else [])],
                    cwd=goc / ban[b]["ma"] / "chung_ket", env=env, capture_output=True, text=True)
         print(next((x for x in r.stdout.splitlines() if x.startswith("KQ")), f"LOI {b} {dong} {r.stderr[-400:]!r}"), flush=True)

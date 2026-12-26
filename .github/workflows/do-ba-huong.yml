@@ -66,6 +66,6 @@ jobs:
       - name: Chạy
         run: |
           for t in ban-*/ban.tgz; do tar xzf "$t"; done
-          pip install -q -r ban/goc/chung_ket/requirements.txt shapely numpy
+          pip install -q -r "$(ls -d ban/*/chung_ket | head -1)/requirements.txt" shapely numpy
           lscpu | grep "Model name"
           python chung_ket/bench/ba_huong/do_lo.py ${{ matrix.phan }} ban
