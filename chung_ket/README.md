@@ -40,6 +40,7 @@ Tùy chọn của `tools/solve.py`:
 | `tools/solve.py` | Chạy từ dòng lệnh |
 | `tools/old_plan.py` | Chạy nguyên bộ lập kế hoạch cũ (`../ke_hoach`) theo luật chung kết, để làm mốc |
 | `tools/duel.py` | So hai lõi trên cùng một sơ đồ, cùng thời gian |
+| `bench/` | Đo nhiều cách chạy trên bộ train bằng 20 máy GitHub Actions; sửa `bench/jobs.json` rồi push là chạy |
 
 ## Gọi từ code khác
 

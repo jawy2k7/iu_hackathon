@@ -20,7 +20,7 @@ from ortools.linear_solver import pywraplp
 from ortools.sat.python import cp_model
 
 from .model import Problem
-from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can, tighter
+from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can
 
 UNIT = 1000  # quy hoạch nguyên tính theo phần nghìn mm
 MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
@@ -187,13 +187,11 @@ class Planner:
         self.history: list[tuple[float, float]] = []  # (giây, tổng mm vải)
         self.current: dict[tuple, int] = {}
         self.fabric = math.inf
-        self.cols: dict[tuple, Column] = {}
-        self.focus: list[str] = []
         self.message = ""
         self.crashed = False  # vòng lặp sơ đồ dài đã lỗi hoặc quá hạn, kết quả vẫn dùng được
         self.short = self._short_ratios()  # các sơ đồ ngắn tự giác; sơ đồ dài do team.py đề xuất
         self.area = {r: self._area(r) for r in self.short}
-        self.cols = {r: Column(r) for r in self.short}
+        self.cols: dict[tuple, Column] = {r: Column(r) for r in self.short}
 
     def _area(self, ratio: tuple[int, ...]) -> float:
         return sum(self.p.set_area[s] * n for s, n in zip(self.p.sizes, ratio))
@@ -273,20 +271,26 @@ class Planner:
         def one(job):
             c, secs, how = job
             secs = min(secs, end - self.elapsed(), self._left() - 0.4)
-            c.busy = True
-            try:
-                if secs > 0.2 and not self.stop_event.is_set():
-                    c.runs += 1
-                    self._nest(c, secs, how, 1 + self.seed * 104_729 + c.runs * 7919 + sum(k * 31**i for i, k in enumerate(c.ratio)))
-            except NestError as e:
-                c.failed = str(e)
-                if sum(c.ratio) == 1:
-                    self.message = str(e)
-            finally:
-                c.busy = False
+            if secs > 0.2 and not self.stop_event.is_set():
+                self._attempt(c, secs, how)
+            c.busy = False
 
         with ThreadPoolExecutor(self.workers) as ex:
             list(ex.map(one, jobs))
+
+    def _attempt(self, c: Column, secs: float, how: str):
+        """Một lượt giác cho một cột. Lỗi của lõi được ghi lại ở cột, không văng ra ngoài."""
+        c.busy = True
+        c.runs += 1
+        seed = 1 + self.seed * 104_729 + c.runs * 7919 + sum(k * 31**i for i, k in enumerate(c.ratio))
+        try:
+            self._nest(c, secs, how, seed)
+        except NestError as e:
+            c.failed = str(e)
+            if sum(c.ratio) == 1:
+                self.message = str(e)
+        finally:
+            c.busy = False
 
     def _harvest(self):
         for v, m in self.loop.markers().items():
@@ -384,35 +388,24 @@ class Planner:
         while not self.stop_event.is_set() and self._left() > 0.8:
             with self.lock:
                 job = next(self.queue)
-                if job is None:
-                    time.sleep(0.1)
-                    continue
-                r, secs, how = job
-                c = self.cols[r]
-                c.busy = True
-                c.runs += 1
-                seed = 1 + self.seed * 104_729 + c.runs * 7919 + sum(k * 31**i for i, k in enumerate(r))
-            secs = min(secs, self._left() - 0.3)
-            try:
-                self._nest(c, max(0.5, secs), how, seed)
-            except NestError as e:
-                c.failed = str(e)
-                if sum(r) == 1:
-                    self.message = str(e)
-            finally:
-                c.busy = False
+                if job:
+                    ratio, secs, how = job
+                    self.cols[ratio].busy = True
+            if job is None:  # mọi cột đang bận hoặc đã lỗi
+                time.sleep(0.1)
+                continue
+            self._attempt(self.cols[ratio], max(0.5, min(secs, self._left() - 0.3)), how)
             self._resolve()
 
     def _nest(self, c: Column, secs: float, how: str, seed: int):
         ratio = {s: k for s, k in zip(self.p.sizes, c.ratio) if k}
         warm = how == "warm" and c.marker
-        # Lõi so-do (kế thừa) mở đầu mọi cột; lõi nester chen vào lượt thứ ba để đổi cách tìm, và ép tiếp bản đang có.
-        old_core = not warm and so_do_can(self.p, self.st, ratio) and c.runs % 3 != 0
+        old_core = not warm and so_do_can(self.p, self.st, ratio) and self._old_core_turn(c.runs)
         if self.cores in ("so_do", "nester"):
             old_core = self.cores == "so_do"
             warm = warm and not old_core
         if old_core:
-            job = SoDoJob(self.p, ratio, self.st, secs, seed, mode=tighter(self.st) if c.runs % 2 else self.st.mode)
+            job = SoDoJob(self.p, ratio, self.st, secs, seed)
         else:
             job = NestJob(self.p, ratio, self.st, secs, seed, c.marker.items if warm else None, c.marker.length if warm else 0.0)
         while job.running():
@@ -432,6 +425,10 @@ class Planner:
         m.seconds = c.seconds = c.seconds + time.monotonic() - job.t0
         with self.lock:
             c.offer(m)
+
+    def _old_core_turn(self, run: int) -> bool:
+        """Hai lõi thay nhau để đổi cách tìm. Lõi so-do mở đầu, riêng chế độ tự do thì lõi nester: đo 8 sơ đồ ngắn hơn 0,4 điểm."""
+        return run % 3 == 2 if self.st.mode == "free" else run % 3 != 0
 
     def _loose(self, ratio: tuple[int, ...], m: Marker | None) -> bool:
         """Lõi so-do đôi khi không gỡ được vài hình chữ nhật giống nhau và trả về sơ đồ dài vô lý."""

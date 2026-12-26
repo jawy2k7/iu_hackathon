@@ -6,7 +6,7 @@ from collections import Counter
 
 from .check import check
 from .model import InputError, Problem
-from .nest import Marker, NestError, NestJob, Placed, Settings, SoDoJob, so_do_can, tighter
+from .nest import Marker, NestError, NestJob, Placed, Settings, SoDoJob, so_do_can
 
 
 def suggest_ratio(problem: Problem, max_sets: int | None = None) -> dict:
@@ -70,10 +70,10 @@ def nest_marker(problem: Problem, st: Settings, seconds: float, ratio: dict[str,
             old = Marker(ratio, items, max(v[0] for it in items for v in it.vertices(problem)))
     if not ratio:
         raise InputError("Cần nhập số bộ cho ít nhất một cỡ.")
-    jobs = []
+    jobs, old_turns = [], (1,) if st.mode == "free" else (0, 1, 2)  # lõi nester xoay tự do tốt hơn lõi so-do
     for k in range(workers):
-        if so_do_can(problem, st, ratio, items) and k % 4 != 3:
-            jobs.append(SoDoJob(problem, ratio, st, seconds, 1 + k, mode=st.mode if k % 4 == 1 else tighter(st)))
+        if so_do_can(problem, st, ratio, items) and k % 4 in old_turns:
+            jobs.append(SoDoJob(problem, ratio, st, seconds, 1 + k))
         elif old and k % 2 == 1:
             jobs.append(NestJob(problem, ratio, st, seconds, 1 + k, items, old.length))
         else:

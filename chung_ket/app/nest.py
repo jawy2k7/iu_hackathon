@@ -183,24 +183,20 @@ def so_do_can(problem: Problem, st: Settings, sizes, items: list[Placed] | None 
     return st.mode != "free" or not st.pins or fixed_angles(problem, st, sizes) is not None
 
 
-def tighter(st: Settings) -> str:
-    """Chế độ hẹp hơn nằm trong chế độ đã chọn. Mọi cách xếp "Mỗi bộ 1 chiều" đều hợp lệ ở "Tự do", mà lõi so-do tìm nó dễ hơn."""
-    return "set_way" if st.mode == "free" and not st.pins else st.mode
-
-
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
     def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ("--hang", "0"),
-                 threads: int = 1, load: Path | None = None, save: Path | None = None, mode: str | None = None):
-        """load, save: file bản xếp thô của lõi, để lượt sau ép tiếp từ bản đang có.
-        mode: giác theo chế độ chặt hơn chế độ đã chọn (ví dụ "set_way" khi đang ở "free"), kết quả vẫn hợp lệ."""
+                 threads: int = 1, load: Path | None = None, save: Path | None = None):
+        """load, save: file bản xếp thô của lõi, để lượt sau ép tiếp từ bản đang có."""
         self.problem, self.st, self.ratio, self.marker, self.error, self.t0 = problem, st, ratio, None, None, time.monotonic()
         self.dir = tempfile.TemporaryDirectory(prefix="sodo")
         # Đã ghim góc mọi chi tiết: xoay rập trước rồi giác một chiều, góc thật được suy lại từ vị trí các đỉnh.
         fixed = (fixed_angles(problem, st, ratio) if st.mode == "free" and st.pins else None) or {}
         shape = {k: [(-x, -y) for x, y in p.vertices] if fixed.get(k) == 180 else p.vertices for k, p in enumerate(problem.pieces)}
-        don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE["one_way" if fixed else mode or st.mode], "khe": st.gap, "sizes": [
+        # Còn lại ở chế độ tự do thì giác theo "mỗi bộ 1 chiều": vẫn hợp lệ, và lõi này xoay tự do kém hơn 0,6 điểm (đo 8 sơ đồ ngắn).
+        way = "one_way" if fixed or st.mode == "one_way" else "set_way"
+        don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE[way], "khe": st.gap, "sizes": [
             {"size": s, "sets": n, "pieces": [{"id": str(k), "quantity": p.quantity, "vertices": shape[k]}
                                                for k, p in enumerate(problem.pieces) if p.size == s]} for s, n in ratio.items()]}
         src, self.out = Path(self.dir.name) / "don.json", Path(self.dir.name) / "ra.json"

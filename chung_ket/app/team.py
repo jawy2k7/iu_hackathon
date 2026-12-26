@@ -14,7 +14,7 @@ import threading
 from dataclasses import replace
 from pathlib import Path
 
-from .nest import SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can, tighter
+from .nest import SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from ke_hoach import chay as old  # noqa: E402
@@ -40,8 +40,6 @@ class TeamLoop(old.Lap):
               "ten_co": list(p.sizes)}
         self.tmp = tempfile.TemporaryDirectory(prefix="ck")
         self.saved: dict[tuple, float] = {}
-        self.saved_mode: dict[tuple, str] = {}
-        self.runs: dict[tuple, int] = {}
         self.jobs: set = set()
         self.guard = threading.Lock()
         old_chon.KHE = planner.st.gap + JOIN
@@ -61,21 +59,19 @@ class TeamLoop(old.Lap):
         ratio = {s: n for s, n in zip(p.sizes, v) if n}
         if not so_do_can(p, st, ratio):  # mới ghim góc vài chi tiết: chỉ lõi nester theo được
             return self.nest_new(v, max(0.4, min(giay, self.con())), seed, max(1, int(self.luong * phan)))
-        n = self.runs[v] = self.runs.get(v, 0) + 1
-        mode = self.saved_mode.get(v, st.mode) if tiep else tighter(st) if n % 3 else st.mode
         keep = Path(self.tmp.name) / ("_".join(map(str, v)) + ".txt")
         fresh = keep.with_suffix(f".{seed}.{int(tiep)}")
         if flags is None:
             flags = ROWS if sum(v) > 2 else BLOCKS
         giay = max(0.4, min(giay, self.con()))
         job = SoDoJob(p, ratio, st, giay, seed + 1000 * self.pl.seed, flags, max(1, int(self.luong * phan)),
-                      keep if tiep and v in self.saved else None, fresh, mode)
+                      keep if tiep and v in self.saved else None, fresh)
         self.wait(job, giay + 3)
         m = job.marker
         if m is None:
             return None
         if fresh.exists() and m.length < self.saved.get(v, math.inf):
-            self.saved[v], self.saved_mode[v] = m.length, mode
+            self.saved[v] = m.length
             fresh.replace(keep)
         return {"length": m.length, "marker": m}
 

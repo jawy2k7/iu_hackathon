@@ -1,0 +1,38 @@
+# Đo lõi chung kết trên bộ dữ liệu train bằng 20 máy song song. Chạy khi sửa danh sách phép đo chung_ket/bench/jobs.json.
+# Lấy số: tải log của các máy rồi chạy python chung_ket/bench/run.py report <các file log>
+name: Do chung ket
+
+on:
+  push:
+    branches: [chung-ket-nang-cap]
+    paths: [chung_ket/bench/jobs.json, .github/workflows/do-chung-ket.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: do-chung-ket
+  cancel-in-progress: true
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        may: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Cài thư viện, biên dịch lõi, tải bộ dữ liệu
+        run: |
+          pip install -q -r chung_ket/requirements.txt
+          sh chung_ket/build.sh
+          git clone -q --depth 1 --single-branch --branch dataset-chung-ket "https://github.com/$GITHUB_REPOSITORY" "$RUNNER_TEMP/du_lieu"
+      - name: Đo
+        run: python chung_ket/bench/run.py run ${{ matrix.may }}/20 --data "$RUNNER_TEMP/du_lieu"
