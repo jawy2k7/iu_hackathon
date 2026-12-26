@@ -5,12 +5,14 @@ Giá trong `loai_vai.csv` là giá mẫu để thử cho tới khi xưởng sử
 """
 from __future__ import annotations
 
+import base64
 import csv
 import hashlib
 import json
 import math
 import os
 import re
+import secrets
 import tempfile
 import threading
 from collections import OrderedDict
@@ -30,6 +32,7 @@ LoiYeuCau = web_app.LoiYeuCau
 KHO_GIA = Path(os.environ.get("BAN_LE_GIA") or Path(tempfile.gettempdir()) / "bang_gia_ban_le.json")  # giá vải xưởng đã sửa
 # Khoảng nhận của từng ô: (thấp nhất, cao nhất). Ngoài khoảng này gần như chắc chắn là gõ nhầm đơn vị.
 KHOANG = {"so_luong": (0, 5000), "kho_vai_mm": (500, 3200), "gia_vai": (1000, 5_000_000), "so_ngay": (1, 365)}
+ANH_TOI_DA, VAI_TOI_DA = 400_000, 40  # byte mỗi ảnh vải, số loại vải trong bảng
 DU_PCT = 3  # mua dư 3% để bù đầu cây và chỗ lỗi
 GIAY_DUNG = 1.5  # lúc báo giá, bộ giải không tìm ra cách rẻ hơn trong chừng này giây thì thôi
 _khoa = threading.Lock()
@@ -40,31 +43,103 @@ _dang: dict[str, threading.Event] = {}  # lượt đang tính, để người h�
 _rap_rieng: OrderedDict[str, dict[str, Any]] = OrderedDict()  # rập khách tải lên, chỉ giữ trong bộ nhớ
 
 
-def loai_vai() -> list[dict[str, Any]]:
-    """Các loại vải kèm giá: giá xưởng đã đặt, loại nào chưa đặt thì giá mẫu."""
+def _da_sua() -> dict[str, dict[str, Any]]:
+    return json.loads(KHO_GIA.read_text(encoding="utf-8")) if KHO_GIA.exists() else {}
+
+
+def loai_vai(tat_ca: bool = False) -> list[dict[str, Any]]:
+    """Các loại vải xưởng đang bán, kèm giá xưởng đặt (chưa đặt thì giá mẫu). `tat_ca`: gồm cả loại xưởng đã tắt, cho trang xưởng."""
     with open(THU_MUC / "loai_vai.csv", encoding="utf-8") as f:
-        ds = [{**d, "kho_vai_mm": int(d["kho_vai_mm"]), "gia_vai": int(d["gia_vai"]), "co_chieu": d["co_chieu"] == "1", "hop_voi": d["hop_voi"].split("|"), "gia_mau": True} for d in csv.DictReader(f)]
-    sua = json.loads(KHO_GIA.read_text(encoding="utf-8")) if KHO_GIA.exists() else {}
-    return [{**v, **({**sua[v["ma"]], "gia_mau": False} if v["ma"] in sua else {})} for v in ds]
+        goc = {d["ma"]: {**d, "kho_vai_mm": int(d["kho_vai_mm"]), "gia_vai": int(d["gia_vai"]), "co_chieu": d["co_chieu"] == "1", "hop_voi": d["hop_voi"].split("|"), "kieu": d["ma"], "rieng": False} for d in csv.DictReader(f)}
+    sua, ra = _da_sua(), []
+    for ma in [*goc, *(m for m in sua if m not in goc)]:
+        x = sua.get(ma, {})
+        # Vải xưởng tự thêm thì lấy hình minh họa, mẫu hợp và chiều xếp theo loại gần giống nhất
+        nen = goc.get(ma) or {**goc[x["kieu"]], "ma": ma, "rieng": True, "do_day": "", "co_gian": "", "chat": ""}
+        v = {**nen, "ban": True, **x, "gia_mau": "gia_vai" not in x, "anh": f"/api/ban-le/anh-vai/{ma}?v={x['anh']}" if x.get("anh") else None}
+        if v["ban"] or tat_ca:
+            ra.append(v)
+    return ra
+
+
+def _chu_vai(x: Mapping[str, Any], khoa: str, nhan: str, dai: int, can: bool) -> str:
+    v = " ".join(str(x.get(khoa) or "").split())
+    if can and not v:
+        raise LoiYeuCau(f"Loại vải mới còn thiếu {nhan}")
+    if len(v) > dai:
+        raise LoiYeuCau(f"{nhan[:1].upper()}{nhan[1:]} dài quá {dai} ký tự")
+    return v
+
+
+def _anh_jpeg(x: Any) -> bytes:
+    """Ảnh vải trang xưởng gửi lên, đã được trình duyệt thu nhỏ và đổi sang JPEG."""
+    try:
+        b = base64.b64decode(str(x), validate=True)
+    except ValueError:
+        b = b""
+    if not b.startswith(b"\xff\xd8\xff") or len(b) > ANH_TOI_DA:
+        raise LoiYeuCau("Không đọc được ảnh vải này, bạn chọn ảnh khác")
+    return b
 
 
 def doi_gia_vai(d: Mapping[str, Any]) -> dict[str, Any]:
-    """Xưởng sửa giá và khổ của các loại vải: {"vai": {mã: {"gia_vai", "kho_vai_mm"}}}. Sai một ô thì không đổi gì."""
-    cu = {v["ma"]: v for v in loai_vai()}
-    if not isinstance(d.get("vai"), dict) or not d["vai"] or not all(m in cu and isinstance(x, dict) for m, x in d["vai"].items()):
+    """Xưởng sửa bảng vải: {"vai": {mã: {ô đổi: giá trị}}}. Sai một ô thì không đổi gì.
+
+    Ô nhận: gia_vai, kho_vai_mm, ban (có bán không), anh (JPEG base64, None là bỏ ảnh). Mã "moi..." là thêm loại mới, cần thêm ten và kieu
+    (mã loại có sẵn gần giống nhất), mo_ta tùy ý. Giá trị None thay cho cả nhóm ô là xóa loại xưởng tự thêm.
+    """
+    if not isinstance(d.get("vai"), dict) or not d["vai"]:
         raise LoiYeuCau("Bảng giá không đúng dạng")
-    moi = {}
-    for m, x in d["vai"].items():
-        gia, kho = so(x, "gia_vai"), so(x, "kho_vai_mm")
-        if gia is None or kho is None:
-            raise LoiYeuCau(f"{cu[m]['ten']} còn thiếu giá hoặc khổ vải")
-        moi[m] = {"gia_vai": round(gia), "kho_vai_mm": round(kho)}
     with _khoa:
-        sua = json.loads(KHO_GIA.read_text(encoding="utf-8")) if KHO_GIA.exists() else {}
+        cu, sua, anh = {v["ma"]: v for v in loai_vai(tat_ca=True)}, _da_sua(), {}
+        for ma, x in d["vai"].items():
+            if x is None and cu.get(ma, {}).get("rieng"):
+                del sua[ma]
+                _tep_anh(ma).unlink(missing_ok=True)
+                continue
+            them = ma.startswith("moi") and ma not in cu
+            if not isinstance(x, dict) or not (them or ma in cu):
+                raise LoiYeuCau("Bảng giá không đúng dạng")
+            o: dict[str, Any] = {}
+            if them:
+                ma = "x" + secrets.token_hex(4)
+                if x.get("kieu") not in cu or cu[x["kieu"]]["rieng"]:
+                    raise LoiYeuCau("Bạn chọn loại vải gần giống nhất")
+                o = {"ten": _chu_vai(x, "ten", "tên vải", 40, True), "mo_ta": _chu_vai(x, "mo_ta", "mô tả", 80, False), "kieu": x["kieu"]}
+            for k in ("gia_vai", "kho_vai_mm"):
+                if k in x or them:
+                    if (n := so(x, k)) is None:
+                        raise LoiYeuCau(f"{o.get('ten') or cu[ma]['ten']} còn thiếu giá hoặc khổ vải")
+                    o[k] = round(n)
+            if "ban" in x:
+                if not isinstance(x["ban"], bool):
+                    raise LoiYeuCau("Bảng giá không đúng dạng")
+                o["ban"] = x["ban"]
+            if "anh" in x:
+                anh[ma] = _anh_jpeg(x["anh"]) if x["anh"] else None
+                o["anh"] = hashlib.sha256(anh[ma]).hexdigest()[:8] if anh[ma] else None
+            sua[ma] = {**sua.get(ma, {}), **o}
+        if len(sua) > VAI_TOI_DA:
+            raise LoiYeuCau(f"Bảng vải nhận nhiều nhất {VAI_TOI_DA} loại")
+        if not any(sua.get(m, {}).get("ban", True) for m in {**{m: 0 for m, v in cu.items() if not v["rieng"]}, **sua}):
+            raise LoiYeuCau("Cần bật ít nhất một loại vải để khách chọn được")
+        for ma, b in anh.items():
+            if b:
+                _tep_anh(ma).parent.mkdir(exist_ok=True)
+                _tep_anh(ma).write_bytes(b)
         tam = KHO_GIA.with_suffix(".tam")
-        tam.write_text(json.dumps({**sua, **moi}, ensure_ascii=False), encoding="utf-8")
+        tam.write_text(json.dumps(sua, ensure_ascii=False), encoding="utf-8")
         tam.replace(KHO_GIA)
-    return {"vai": loai_vai()}
+    return {"vai": loai_vai(tat_ca=True)}
+
+
+def _tep_anh(ma: str) -> Path:
+    return KHO_GIA.with_suffix(".anh") / f"{ma}.jpg"
+
+
+def anh_vai(ma: str) -> bytes | None:
+    """Ảnh thật xưởng chụp của một loại vải; None nếu chưa có."""
+    return _tep_anh(ma).read_bytes() if any(v["ma"] == ma and v["anh"] for v in loai_vai(tat_ca=True)) else None
 
 
 def _duong(diem: list[list[float]], dx: float = 0, dy: float = 0) -> str:

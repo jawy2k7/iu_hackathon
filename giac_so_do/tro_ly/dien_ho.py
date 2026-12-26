@@ -242,7 +242,7 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
     o["so_luong"] = o["so_luong"] or {c: 0 for c in CO_MAC_DINH}
     cu = copy.deepcopy(o)
     nen = {"DANH SÁCH MẪU": [{"ma": r["ma"], "tên": r["ten"], "cỡ": r["co"]} for r in rap.values()],
-           "DANH SÁCH VẢI": [{"ma": v["ma"], "tên": v["ten"], "khổ (cm)": v["kho_vai_mm"] / 10, "giá mẫu (đ/m)" if v["gia_mau"] else "giá (đ/m)": v["gia_vai"], "mô tả": v["mo_ta"], "hợp với": v["hop_voi"]} for v in vai.values()],
+           "DANH SÁCH VẢI": [{"ma": v["ma"], "tên": v["ten"], "khổ (cm)": v["kho_vai_mm"] / 10, "giá mẫu (đ/m)" if v["gia_mau"] else "giá (đ/m)": v["gia_vai"], "mô tả": v["mo_ta"], **({"chất liệu": f"{v['do_day']}, {v['co_gian'].lower()}. {v['chat']}"} if v["chat"] else {}), "hợp với": v["hop_voi"]} for v in vai.values()],
            "BIỂU MẪU ĐANG CÓ": _doc_cho_may(o, rap, vai), "KẾT QUẢ ĐANG HIỆN": ket_qua if isinstance(ket_qua, dict) and len(json.dumps(ket_qua)) < 1500 else "chưa có"}  # phần hay đổi để cuối, máy chủ mô hình khỏi đọc lại phần đầu
     tin: list[dict[str, Any]] = [{"role": "system", "content": HE + "\n\n" + json.dumps(nen, ensure_ascii=False)}]
     for h, d in [x for x in (luot if isinstance(luot, list) else [])[-3:] if isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)]:

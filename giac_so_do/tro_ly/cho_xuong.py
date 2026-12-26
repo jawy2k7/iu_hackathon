@@ -47,7 +47,7 @@ def _chu(d: Mapping[str, Any], khoa: str, nhan: str, dai: int, can: bool = True)
     return v
 
 
-def gui(d: Mapping[str, Any]) -> dict[str, str]:
+def gui(d: Mapping[str, Any], mau: bool = False) -> dict[str, str]:
     """Khách gửi yêu cầu. Trả lời ngay; số mét và tiền vải do máy chủ xếp nền rồi điền sau, không lấy số trang gửi lên."""
     if d.get("dong_y") is not True:
         raise Loi("Bạn cần đồng ý cho xưởng được chọn xem liên hệ")
@@ -57,9 +57,9 @@ def gui(d: Mapping[str, Any]) -> dict[str, str]:
     rap = next((r for r in bao_gia.rap_co_san() if r["ma"] == don.get("rap")), None)
     ma, khoa = secrets.token_hex(3).upper(), secrets.token_urlsafe(16)
     yc = {"ma": ma, "khoa": khoa, "luc": time.time(), "ten": ten, "lien_he": lien_he, "ghi_chu": _chu(don, "ghi_chu", "ghi chú", 300, can=False),
-          "ten_rap": rap["ten"] if rap else _chu(don, "ten_rap", "tên mẫu", 80), "loai": rap["loai"] if rap else "rieng", "ten_vai": v["ten"], "kho_vai_mm": v["kho_vai_mm"], "gia_vai": v["gia_vai"],
+          "ten_rap": rap["ten"] if rap else _chu(don, "ten_rap", "tên mẫu", 80), "loai": rap["loai"] if rap else "rieng", "vai": v["ma"], "ten_vai": v["ten"], "kho_vai_mm": v["kho_vai_mm"], "gia_vai": v["gia_vai"],
           "can_trong_ngay": bao_gia.so(don, "so_ngay"), "co_chieu": v["co_chieu"], "so_cai": sum(de["order"].values()), "met": None, "met_mua": None, "tien_vai": None, "vai_moi_cai": None,
-          "de": de, "tra_loi": [], "chon": None, "tien_do": None}
+          "de": de, "tra_loi": [], "chon": None, "tien_do": None, "mau": mau}
     with _khoa:
         tat = _doc()
         if len(tat) >= TOI_DA:
@@ -68,6 +68,49 @@ def gui(d: Mapping[str, Any]) -> dict[str, str]:
         _ghi(tat)
     xep_nen(yc)
     return {"ma": ma, "khoa": khoa}
+
+
+DON_MAU = (("quan", "kaki", 120, 21, "Thêu logo nhỏ ở túi sau"), ("ao_khoac", "ni", 60, None, "Cần thêm túi trong"), ("tui", "du", 100, 7, "Gấp, giao trong tuần"))  # loại mẫu, vải, số cái, cần trong mấy ngày, lời dặn
+
+
+def don_mau(_d: Mapping[str, Any] | None = None) -> dict[str, int]:
+    """Thêm vài đơn mẫu để xưởng tập báo giá khi chưa có khách. Đã có đơn mẫu thì không thêm nữa."""
+    with _khoa:
+        if any(y.get("mau") for y in _doc().values()):
+            return {"them": 0}
+        vai, n = bao_gia.loai_vai(), 0
+        for loai, ma_vai, tong, ngay, dan in DON_MAU:
+            rap = next((r for r in bao_gia.rap_co_san() if r["loai"] == loai), None)
+            if rap is None:
+                continue
+            v, co = min(vai, key=lambda v: (v["ma"] != ma_vai, loai not in v["hop_voi"])), rap["co"]  # xưởng tắt loại đó thì lấy loại khác hợp mẫu
+            sl = {c: tong // len(co) + (i < tong % len(co)) for i, c in enumerate(co)}
+            n += 1
+            gui({"ten": f"Khách mẫu {n}", "lien_he": "số giả để thử, không gọi được", "dong_y": True, "don": {"rap": rap["ma"], "so_luong": sl, "vai": v["ma"], "so_ngay": ngay, "ghi_chu": dan}}, mau=True)
+    return {"them": n}
+
+
+def xoa_mau(_d: Mapping[str, Any] | None = None) -> dict[str, bool]:
+    """Xóa mọi đơn mẫu, không đụng đơn của khách."""
+    with _khoa:
+        _ghi({m: y for m, y in _doc().items() if not y.get("mau")})
+    return {"da_xoa": True}
+
+
+def khach_mau(d: Mapping[str, Any]) -> dict[str, Any]:
+    """Xưởng đóng vai khách trên đơn mẫu để xem bước sau: khách chọn mình, hoặc chọn một xưởng khác. Đơn thật thì từ chối."""
+    with _khoa:
+        tat = _doc()
+        yc = _lay(tat, d.get("ma"))
+        i = _cua_xuong(yc, d.get("khoa_xuong"))
+        if not yc.get("mau") or i is None or yc["chon"] is not None:
+            raise Loi("Chỉ thử được trên đơn mẫu bạn đã báo giá")
+        if d.get("chon_ban") is not True:
+            yc["tra_loi"].append({**yc["tra_loi"][i], "khoa": secrets.token_urlsafe(16), "ten_xuong": "Xưởng khác (mẫu)"})
+            i = len(yc["tra_loi"]) - 1
+        yc["chon"], yc["tien_do"] = i, TIEN_DO[0]
+        _ghi(tat)
+    return lien_he(d)
 
 
 def xep_nen(yc: Mapping[str, Any]) -> None:

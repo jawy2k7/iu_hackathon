@@ -36,11 +36,12 @@ from . import bao_gia, cho_xuong, dien_ho, khung, so_lieu
 
 THU_MUC = Path(__file__).resolve().parent
 _JS, _CSS, _HTML = "application/javascript; charset=utf-8", "text/css; charset=utf-8", "text/html; charset=utf-8"
-TINH = {"/tro-ly/tro_ly.js": _JS, "/tro-ly/tro_ly.css": _CSS, "/tro-ly/ban_le_chung.js": _JS, "/tro-ly/ban_le.js": _JS, "/tro-ly/xuong.js": _JS, "/tro-ly/ban_le.css": _CSS}
+TINH = {"/tro-ly/tro_ly.js": _JS, "/tro-ly/tro_ly.css": _CSS, "/tro-ly/ban_le_chung.js": _JS, "/tro-ly/hinh_vai.js": _JS, "/tro-ly/ban_le.js": _JS, "/tro-ly/xuong.js": _JS, "/tro-ly/ban_le.css": _CSS}
 TRANG = {"/": "bat_dau.html", "/bao-gia": "ban_le.html", "/xuong": "xuong.html"}  # trang hỏi vai trò, trang cho người bán hàng nhỏ và cho xưởng
 BAN_LE = {"/api/ban-le/nhan-rap": bao_gia.nhan_rap, "/api/ban-le/tinh-vai": bao_gia.tinh_vai,
           "/api/ban-le/gui": cho_xuong.gui, "/api/ban-le/cua-toi": cho_xuong.cua_toi, "/api/ban-le/chon": cho_xuong.chon, "/api/ban-le/xoa": cho_xuong.xoa,
-          "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he, "/api/xuong/tien-do": cho_xuong.bao_tien_do, "/api/xuong/bang-gia": bao_gia.doi_gia_vai}
+          "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he, "/api/xuong/tien-do": cho_xuong.bao_tien_do, "/api/xuong/bang-gia": bao_gia.doi_gia_vai,
+          "/api/xuong/don-mau": cho_xuong.don_mau, "/api/xuong/xoa-mau": cho_xuong.xoa_mau, "/api/xuong/khach-mau": cho_xuong.khach_mau}
 CHEN = b'<link rel="stylesheet" href="/tro-ly/tro_ly.css" />\n<script src="/tro-ly/tro_ly.js" defer%s></script>\n</body>'
 # Các lượt tính lâu của web. Đường dẫn tạm ngắt mọi yêu cầu quá 100 giây, nên ở bản demo trang gửi việc rồi hỏi lại định kỳ
 VIEC_LAU = {"/api/plan", "/api/pareto", "/api/precosting", "/api/pin-renest", "/api/optimize-marker", "/api/plan/multi-roll", "/api/plan/multi-fabric", "/api/shadow-compare"}
@@ -110,6 +111,11 @@ class XuLy(web_app.GiacRequestHandler):
             self._gui_bytes(HTTPStatus.OK, (THU_MUC / TRANG[d]).read_bytes(), _HTML)
         elif d == "/api/ban-le/danh-muc":
             self._gui_json(HTTPStatus.OK, {"rap": bao_gia.rap_co_san(), "vai": bao_gia.loai_vai(), "du_pct": bao_gia.DU_PCT, "ai": khung.dang_chay()})
+        elif d.startswith("/api/ban-le/anh-vai/"):
+            anh = bao_gia.anh_vai(d.rsplit("/", 1)[1])
+            self._gui_bytes(HTTPStatus.OK if anh else HTTPStatus.NOT_FOUND, anh or b"", "image/jpeg", {"X-Content-Type-Options": "nosniff"})
+        elif d == "/api/xuong/bang-gia":
+            self._gui_json(HTTPStatus.OK, {"rap": bao_gia.rap_co_san(), "vai": bao_gia.loai_vai(tat_ca=True), "du_pct": bao_gia.DU_PCT})
         elif d == "/api/xuong/danh-sach":
             self._gui_json(HTTPStatus.OK, {"yeu_cau": cho_xuong.danh_sach()})
         elif d.startswith("/api/xuong/de/"):

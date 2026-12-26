@@ -43,6 +43,9 @@ function doanVan(chu) {
   return ra;
 }
 
+// "Dày vừa", "Ít co giãn" -> "Dày vừa, ít co giãn"
+const noiChu = (...x) => x.filter(Boolean).map((c, i) => (i ? c[0].toLowerCase() + c.slice(1) : c)).join(', ');
+
 async function goi(duong, than) {
   let r, d;
   try {
