@@ -1,6 +1,4 @@
 {
   "goc": {"ma": "goc"},
-  "A": {"ma": "A", "loi": ["--pha-hoc", "2"]},
-  "B": {"ma": "B", "ke": ["--condense", "ep"]},
-  "C": {"ma": "C", "loi": ["--khung", "1"]}
+  "A": {"ma": "A", "loi": ["--pha-hoc", "2"]}
 }

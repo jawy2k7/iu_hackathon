@@ -1,4 +1,4 @@
-# Đo ghép cặp ba bản thử của lõi cạnh bản gốc 9c3ab93. Mọi bản của cùng đề, chế độ và seed chạy trên cùng một máy.
+# Đo xác nhận hướng A cạnh bản gốc 9c3ab93: tự do 5 phút, hai chế độ còn lại 2 phút. Mọi bản của cùng đề, chế độ và seed chạy trên cùng một máy.
 name: Do ba huong
 
 on:
@@ -24,15 +24,15 @@ jobs:
       - name: Dựng bản gốc và các bản thử, cùng cờ biên dịch
         run: |
           mkdir ban
-          for b in goc A B C; do
+          for b in goc A; do
             mkdir ban/$b && git archive 9c3ab93 | tar x -C ban/$b
             v="$PWD/chung_ket/bench/ba_huong/$b.patch"
             [ ! -s "$v" ] || (cd ban/$b && patch -p1 --no-backup-if-mismatch < "$v")
           done
-          for b in goc A B C; do (sh ban/$b/chung_ket/build.sh > $b.txt 2>&1 || echo "hỏng $b" >> hong.txt) & done
+          for b in goc A; do (sh ban/$b/chung_ket/build.sh > $b.txt 2>&1 || echo "hỏng $b" >> hong.txt) & done
           wait
-          for b in goc A B C; do echo "$b: $(tail -1 $b.txt), cảnh báo $(grep -c 'warning:' $b.txt || true)"; done
-          [ ! -f hong.txt ] || { cat hong.txt [A-Cg]*.txt; exit 1; }
+          for b in goc A; do echo "$b: $(tail -1 $b.txt), cảnh báo $(grep -c 'warning:' $b.txt || true)"; done
+          [ ! -f hong.txt ] || { cat hong.txt goc.txt A.txt; exit 1; }
           tar czf ban.tgz ban
       - uses: actions/upload-artifact@v4
         with:
@@ -47,9 +47,9 @@ jobs:
       fail-fast: false
       max-parallel: 16
       matrix:
-        mode: [free, set_way, one_way]
+        mode: [free, free_lb, set_way, one_way]
         file: ["228", V3207-BLUE, "9968", IN51, "44720", "232161", "282626", "54304", PPJ-QJM-002-100CT, Z80252]
-        seed: [1, 2]
+        seed: [3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -63,4 +63,4 @@ jobs:
           tar xzf ban.tgz
           pip install -q -r ban/goc/chung_ket/requirements.txt shapely numpy
           lscpu | grep "Model name"
-          python chung_ket/bench/ba_huong/do.py "${{ matrix.file }}" ${{ matrix.mode }} ${{ matrix.seed }} "$(cat chung_ket/bench/ba_huong/giay.txt)" ban
+          python chung_ket/bench/ba_huong/do.py "${{ matrix.file }}" ${{ matrix.mode }} ${{ matrix.seed }} ${{ startsWith(matrix.mode, 'free') && 298 || 118 }} ban
