@@ -30,6 +30,18 @@ function ve(khung, duong, ten, vien = 0) {
   return s;
 }
 
+// Chữ của trợ lý: hiểu đoạn, gạch đầu dòng, đánh số và **in đậm**, còn lại giữ nguyên là chữ.
+function doanVan(chu) {
+  const dam = (e, s) => { s.split(/\*\*(.+?)\*\*/).forEach((x, i) => x && e.append(i % 2 ? tao('b', {}, x) : x)); return e; }, ra = [];
+  for (const d of chu.split('\n').filter((x) => x.trim())) {
+    const m = d.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+    if (!m) { ra.push(dam(tao('p'), d.replace(/^#+\s*/, ''))); continue; }
+    if (ra.at(-1)?.tagName !== 'UL') ra.push(tao('ul', { class: 'gach' }));
+    ra.at(-1).append(dam(tao('li'), m[1]));
+  }
+  return ra;
+}
+
 async function goi(duong, than) {
   let r, d;
   try {

@@ -52,7 +52,7 @@ def gui(d: Mapping[str, Any]) -> dict[str, str]:
     tien = bao_gia.tinh_tien({**don, "met": vai["met"], "so_cai": vai["so_cai"]})
     ma, khoa = secrets.token_hex(3).upper(), secrets.token_urlsafe(16)
     yc = {"ma": ma, "khoa": khoa, "luc": time.time(), "ten": ten, "lien_he": lien_he, "ghi_chu": _chu(d, "ghi_chu", "ghi chú", 300, can=False),
-          "ten_rap": _chu(don, "ten_rap", "tên mẫu", 80), "ten_vai": _chu(don, "ten_vai", "loại vải", 60), "kho_vai_mm": bao_gia.so(don, "kho_vai_mm"), "gia_vai": bao_gia.so(don, "gia_vai"), "co_chieu": don.get("co_chieu") is True,
+          "ten_rap": _chu(don, "ten_rap", "tên mẫu", 80), "ten_vai": _chu(don, "ten_vai", "loại vải", 60), "kho_vai_mm": bao_gia.so(don, "kho_vai_mm"), "gia_vai": bao_gia.so(don, "gia_vai"), "can_trong_ngay": bao_gia.so(don, "so_ngay"), "co_chieu": don.get("co_chieu") is True,
           "met": vai["met"], "met_mua": tien["met_mua"], "so_cai": vai["so_cai"], "gia_von": tien["gia_von"], "de": bao_gia.de_theo_don(don), "tra_loi": [], "chon": None}
     with _khoa:
         tat = _doc()

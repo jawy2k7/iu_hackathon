@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 from . import dien_ho, tu_hoi
 
-DANG_CO: dict[str, Any] = {"rap": "228", "so_luong": {"S": 20, "M": 40, "L": 40, "XL": 20}, "vai": None, "kho_vai_mm": 1500, "gia_vai": None, "co_chieu": False, "loi_pct": 20}
+DANG_CO: dict[str, Any] = {"rap": "228", "so_luong": {"S": 20, "M": 40, "L": 40, "XL": 20}, "vai": None, "kho_vai_mm": 1500, "gia_vai": 80000, "co_chieu": False, "loi_pct": 20}
 KET_QUA = {"vải cần mua (m)": 118.4, "tiền vải (đ)": 9472000, "vốn mỗi cái (đ)": 78933, "giá bán gợi ý (đ)": 95000, "số cái": 120}
 Kiem = Callable[[dict[str, Any]], bool]
 
@@ -24,7 +24,8 @@ def _o(k: dict[str, Any]) -> dict[str, Any]:
 
 def _dien(xem: bool | None = False, **mong: Any) -> Kiem:
     """Đúng khi các ô đổi khớp hẳn. `xem`: có đề nghị tính giá không, None là sao cũng được."""
-    mong = {f"so_luong.{a}" if a in DANG_CO["so_luong"] else a: b for a, b in mong.items()}
+    cu = {**DANG_CO, **{f"so_luong.{c}": n for c, n in DANG_CO["so_luong"].items()}}
+    mong = {a: b for a, b in ((f"so_luong.{a}" if a in DANG_CO["so_luong"] else a, b) for a, b in mong.items()) if cu.get(a) != b}  # ô vốn đã đúng thì không đổi
     return lambda k: _o(k) == mong and not k["hoi"] and xem in (None, k["xem_gia"])
 
 
@@ -38,8 +39,8 @@ def _giai_thich(k: dict[str, Any]) -> bool:
 
 
 def _vai(*ma: str) -> Kiem:
-    """Đúng khi chọn một trong các loại vải này và không đụng ô nào ngoài phần vải."""
-    return lambda k: _o(k).get("vai") in ma and set(_o(k)) <= {"vai", "gia_vai", "kho_vai_mm", "co_chieu"}
+    """Đúng khi chọn hoặc đưa ra để chọn một trong các loại vải này, và không đụng ô nào ngoài phần vải."""
+    return lambda k: (_o(k).get("vai") in ma and set(_o(k)) <= {"vai", "gia_vai", "kho_vai_mm", "co_chieu"}) or (not k["thay_doi"] and bool({x["gia_tri"] for x in k["lua_chon"]} & set(ma)))
 
 
 CAU: list[tuple[str, Kiem]] = [  # các câu đã dùng để sửa công cụ, chỉ để canh không hỏng lại
@@ -100,6 +101,8 @@ CAU_KHO: list[tuple[str | tuple[str, ...], Kiem]] = [
     ("tiền công trả thợ 1 triệu 2 cho 120 cái", _dien(tien_cong=10000)),
     ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and _o(k).get("rap") in ("54304", "IN51") and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
      and _o(k).get("so_luong.L") == 50 and _o(k).get("so_luong.S") == 0),
+    ("100 M , 200L , 30XL , trong 30 ngày", _dien(None, S=0, M=100, L=200, XL=30, so_ngay=30)),
+    ("hai tuần nữa phải có hàng rồi", _dien(so_ngay=14)),
     ("mình tính bán 150 ngàn một cái thì lời nhiêu", lambda k: _o(k) == {"gia_ban": 150000}),
     (("làm cho mình một ít size nhỏ thôi", "chừng 15 cái"), lambda k: _o(k).get("so_luong.S") == 15 or bool(k["hoi"])),
     (("vải mắc quá, đổi loại rẻ hơn đi", "dưới 60 ngàn một mét"), _vai("kate", "du")),
@@ -120,7 +123,7 @@ def noi(cau: str | tuple[str, ...]) -> dict[str, Any]:
                 dang["so_luong"][t["khoa"][9:]] = t["gia_tri"]
             else:
                 dang[t["khoa"]] = t["gia_tri"]
-        luot.append([c, k["hoi"] or k["tra_loi"] or "Đề nghị: " + (", ".join(f"{t['nhan']}: {t['moi']}" for t in k["thay_doi"]) or "tính báo giá")])
+        luot.append([c, k["hoi"] or k["tra_loi"] or ("Đưa các lựa chọn: " + ", ".join(x["ten"] for x in k["lua_chon"]) if k["lua_chon"] else "Đề nghị: ") + (", ".join(f"{t['nhan']}: {t['moi']}" for t in k["thay_doi"]) or "tính báo giá")])
     return k
 
 

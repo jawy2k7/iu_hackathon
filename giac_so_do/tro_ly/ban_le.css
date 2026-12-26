@@ -65,6 +65,8 @@
 .ai form { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
 .ai.tat form { display: none; }
 .de-nghi { border-top: 1px solid var(--warn-border); padding-top: 14px; display: grid; gap: 10px; }
+.lua { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.bl .gach { list-style: disc; padding-left: 22px; }
 .doi li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .doi .cu-moi { text-align: right; }
 .doi s { color: var(--muted); margin-right: 10px; }

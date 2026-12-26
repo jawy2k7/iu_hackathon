@@ -1,6 +1,6 @@
 // Trang báo giá cho người bán hàng nhỏ. Mọi con số đều do máy chủ tính; trang chỉ nhập và hiện.
 'use strict';
-const HE_SO = { gia_vai: 1, tien_cong: 1, phu_lieu: 1, gia_ban: 1, loi_pct: 1, du_pct: 1, so_lop: 1, kho_vai_mm: 10, dai_ban_mm: 1000 }; // ô trên trang -> đơn vị của máy chủ
+const HE_SO = { gia_vai: 1, tien_cong: 1, phu_lieu: 1, gia_ban: 1, loi_pct: 1, du_pct: 1, so_lop: 1, so_ngay: 1, kho_vai_mm: 10, dai_ban_mm: 1000 }; // ô trên trang -> đơn vị của máy chủ
 const O_XEP = ['kho_vai_mm', 'so_lop', 'dai_ban_mm']; // đổi các ô này thì phải xếp lại
 let D = { rap: [], vai: [], ai: false };
 let S = { rap: null, so_luong: {}, vai: null, co_chieu: false, loi_pct: 30, du_pct: 3 };
@@ -41,11 +41,12 @@ function hienCo() {
   $('#co-tong').textContent = tongCai() ? `Tổng ${vn(tongCai())} cái` : '';
 }
 
+const chonVai = (v) => doi({ vai: v.ma, gia_vai: v.gia_vai, kho_vai_mm: v.kho_vai_mm, co_chieu: v.co_chieu });
 function hienVai() {
   const loai = rap()?.loai, hop = (v) => v.hop_voi.includes(loai);
   const ds = [...D.vai].sort((a, b) => hop(b) - hop(a));
   $('#vai').replaceChildren(...ds.map((v) => tao('button', { type: 'button', class: 'o-vai', role: 'radio', 'aria-checked': String(v.ma === S.vai),
-    onclick: () => doi({ vai: v.ma, gia_vai: v.gia_vai, kho_vai_mm: v.kho_vai_mm, co_chieu: v.co_chieu }) },
+    onclick: () => chonVai(v) },
   tao('b', {}, v.ten), hop(v) ? tao('span', { class: 'hop' }, 'Hợp mẫu này') : null, tao('span', { class: 'nho' }, v.mo_ta), tao('span', {}, `khoảng ${vn(v.gia_vai)} đ/m`), tao('span', { class: 'nho' }, `khổ ${vn(v.kho_vai_mm / 10)} cm`))));
 }
 
@@ -159,11 +160,12 @@ async function hoiAi(e) {
   e.preventDefault();
   const o = $('#ai-cau'), cau = o.value.trim(), ra = $('#ai-ra');
   if (!cau) { o.focus(); return; }
+  ra.replaceChildren(tao('p', { class: 'nho' }, 'Đang đọc câu của bạn, thường mất dưới 10 giây.'));
   try {
     const tt = kq && tien && kq.khoa === khoaXep() ? { 'vải cần mua (m)': tien.met_mua, 'tiền vải (đ)': tien.tien_vai, 'vốn mỗi cái (đ)': tien.gia_von, [S.gia_ban ? 'giá người bán định (đ)' : 'giá bán gợi ý (đ)']: tien.gia_ban, 'lời (%)': tien.loi_pct, 'lời cả đợt (đ)': tien.loi_ca_don, 'số cái': kq.so_cai, 'rập che mặt vải (%)': Math.round(kq.hieu_suat_pct) } : null;
     const truoc = JSON.stringify(S), k = await cho($('#ai-gui'), 'Đang đọc…', () => goi('/api/ban-le/dien-ho', { cau, dang_co: don(), luot, ket_qua: tt, cua_so: cuaSo }));
     const tomTat = k.thay_doi.map((t) => `${t.nhan}: ${t.moi}`).join(', ');
-    luot = [...luot, [cau, k.hoi || k.tra_loi || `Đề nghị: ${tomTat || 'tính báo giá'}`]].slice(-3);
+    luot = [...luot, [cau, k.hoi || k.tra_loi || (k.lua_chon.length ? `Đưa các lựa chọn: ${k.lua_chon.map((l) => l.ten).join(', ')}` : `Đề nghị: ${tomTat || 'tính báo giá'}`)]].slice(-3);
     o.value = '';
     const the = tao('div', { class: 'de-nghi' }, tao('p', { class: 'nho' }, `Bạn nói: “${cau}”`));
     const xong = (chu) => the.replaceChildren(tao('p', {}, chu));
@@ -175,7 +177,14 @@ async function hoiAi(e) {
         tao('button', { type: 'button', class: 'nut', onclick: () => xong('Đã bỏ qua, các ô giữ nguyên.') }, 'Bỏ qua')));
     } else if (k.xem_gia) { the.append(tao('p', {}, 'Mình tính báo giá với các ô đang điền nhé?'), tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut chinh', onclick: () => { xong('Đang tính, xem ở phần Báo giá.'); tinh(); } }, 'Tính giá'))); }
     if (k.hoi) the.append(tao('p', {}, tao('b', {}, k.hoi)));
-    if (k.tra_loi) the.append(tao('p', {}, k.tra_loi));
+    if (k.lua_chon.length) {
+      the.append(tao('p', {}, tao('b', {}, 'Bạn bấm chọn một loại:')), tao('div', { class: 'lua' }, ...k.lua_chon.map((l) => tao('button', { type: 'button', class: 'o-vai', onclick: () => {
+        const v = D.vai.find((x) => x.ma === l.gia_tri);
+        if (l.khoa === 'rap') doi({ rap: l.gia_tri }); else if (v) chonVai(v);
+        xong(`Đã chọn ${l.ten}.`);
+      } }, tao('b', {}, l.ten), tao('span', { class: 'nho' }, l.mo_ta)))));
+    }
+    if (k.tra_loi) the.append(...doanVan(k.tra_loi));
     ra.replaceChildren(the);
     if (k.hoi) o.focus();
   } catch (x) { ra.replaceChildren(tao('p', { class: 'loi' }, x.message)); }

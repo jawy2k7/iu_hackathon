@@ -97,6 +97,16 @@ class BanLe(unittest.TestCase):
         self.assertEqual(k["tra_loi"], "")
         self.assertIn({"khoa": "gia_vai", "nhan": "Giá vải", "cu": "chưa có", "moi": "75.000 đ/m", "gia_tri": 75000}, k["thay_doi"])
 
+    def test_dien_ho_don_vi_va_lua_chon(self):
+        """Mô hình nói bằng cm, mét, ngày; mã lạ trong lựa chọn bị bỏ."""
+        k = dien_ho.de_nghi("khổ 1m55, bàn 4m5, 2 tuần", DANG_CO, goi=gia(("dat_vai", {"kho_vai_cm": 155}), ("dat_xuong", {"dai_ban_m": 4.5}), ("dat_han_giao", {"so_ngay": 14}), "xong"))
+        self.assertEqual({t["khoa"]: t["moi"] for t in k["thay_doi"]}, {"kho_vai_mm": "155 cm", "dai_ban_mm": "4,5 m", "so_ngay": "14 ngày"})
+        g = gia(("dua_lua_chon", {"loai": "vai", "ma": ["ni", "khong-co", "nhung", "ni"]}), "xong")
+        k = dien_ho.de_nghi("vải nào ấm", DANG_CO, goi=g)
+        self.assertEqual([x["ten"] for x in k["lua_chon"]], ["Nỉ", "Nhung tăm"])
+        self.assertEqual((k["thay_doi"], k["tra_loi"]), ([], ""))
+        self.assertIn('"khổ vải": "150 cm"', g.tin[0]["content"])
+
     def test_dien_ho_gia_ban(self):
         """Đổi sang phần trăm lời thì bỏ giá bán đã định, để số mới có tác dụng."""
         self.assertEqual(doi(dien_ho.de_nghi("bán 150k", DANG_CO, goi=gia(("dat_tien", {"gia_ban": 150000}), "ok"))), {"gia_ban": 150000})

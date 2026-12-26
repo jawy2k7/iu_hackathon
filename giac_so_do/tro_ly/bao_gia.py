@@ -22,7 +22,7 @@ THU_MUC = Path(__file__).resolve().parent
 LoiYeuCau = web_app.LoiYeuCau
 # Khoảng nhận của từng ô: (thấp nhất, cao nhất). Ngoài khoảng này gần như chắc chắn là gõ nhầm đơn vị.
 KHOANG = {"so_luong": (0, 5000), "kho_vai_mm": (500, 3200), "gia_vai": (1000, 5_000_000), "tien_cong": (0, 5_000_000), "phu_lieu": (0, 5_000_000), "gia_ban": (1000, 50_000_000),
-          "loi_pct": (0, 500), "du_pct": (0, 30), "so_lop": (1, 200), "dai_ban_mm": (1000, 30_000)}
+          "loi_pct": (0, 500), "du_pct": (0, 30), "so_lop": (1, 200), "so_ngay": (1, 365), "dai_ban_mm": (1000, 30_000)}
 _khoa, _cho = threading.Lock(), threading.Semaphore(2)  # tối đa hai lượt xếp cùng lúc
 _nho: OrderedDict[str, dict[str, Any]] = OrderedDict()  # kết quả đã tính, theo dữ liệu đầu vào
 _rap_rieng: OrderedDict[str, dict[str, Any]] = OrderedDict()  # rập khách tải lên, chỉ giữ trong bộ nhớ
@@ -137,7 +137,7 @@ def so(d: Mapping[str, Any], khoa: str, mac_dinh: float | None = None) -> float 
 
 # Tên ô, đơn vị hiện cho người dùng, và số đơn vị máy trong một đơn vị hiện
 NHAN = {"so_luong": ("Số lượng", " cái", 1), "kho_vai_mm": ("Khổ vải", " cm", 10), "gia_vai": ("Giá vải", " đ/m", 1), "tien_cong": ("Công may mỗi cái", " đ", 1), "phu_lieu": ("Phụ liệu mỗi cái", " đ", 1), "gia_ban": ("Giá bán bạn định", " đ", 1),
-        "loi_pct": ("Tiền lời", "%", 1), "du_pct": ("Mua dư vải", "%", 1), "so_lop": ("Số lớp vải tối đa", " lớp", 1), "dai_ban_mm": ("Bàn cắt dài", " m", 1000)}
+        "loi_pct": ("Tiền lời", "%", 1), "du_pct": ("Mua dư vải", "%", 1), "so_lop": ("Số lớp vải tối đa", " lớp", 1), "so_ngay": ("Cần xong trong", " ngày", 1), "dai_ban_mm": ("Bàn cắt dài", " m", 1000)}
 
 
 def viet(khoa: str, x: float) -> str:
