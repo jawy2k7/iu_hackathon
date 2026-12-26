@@ -82,8 +82,8 @@ Bước dựng cũng dừng sớm: mảnh lớn đã đủ ngắn để chèn n�
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 | `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |
 | `--ca-tam-lp 1` | Nén cả bản vẽ bằng quy hoạch tuyến tính (mục dưới) | 38 đề, 14 giây, 2 luồng: ngắn hơn 0,23 ± 0,07% |
-| `--ca-tam-nhieu 1` | Dựng nhiều bản ngắn cùng dự thi, dồn giờ cho các bản đứng đầu, có thêm làn so le (mục cuối). Cần `--ca-tam-lan` và `--ca-tam-lp` | 12 đề, 120 giây, 4 luồng: ngắn hơn 0,83 ± 0,20% so với cùng bộ cờ mà không có cờ này, vừa tấm 6 đề thay vì 2. Đang đo số bộ (biến thể `nhieu` trong `do-de.yml`) |
-| `--ca-tam-phu X` | Chỉ thử bước cả tấm khi n+1 bộ cần phủ không quá X (mặc định 0,885) | Biến thể `lp80` thêm được bộ ở 3% số đề cần phủ 89 tới 89,5% và 1 trong 26 đề cần 90 tới 90,5%, nên lượt đo mới đặt 0,91 |
+| `--ca-tam-nhieu 1` | Dựng nhiều bản ngắn cùng dự thi, dồn giờ cho các bản đứng đầu, có thêm làn so le (mục cuối). Cần `--ca-tam-lan` và `--ca-tam-lp` | 12 đề, 120 giây, 4 luồng: ngắn hơn 0,83 ± 0,20% so với cùng bộ cờ mà không có cờ này, vừa tấm 6 đề thay vì 2. Trên 1.000 đề, 290 giây (biến thể `nhieu`): +0,109 ± 0,011 bộ/đề so với `lp80`, 0 lỗi |
+| `--ca-tam-phu X` | Chỉ thử bước cả tấm khi n+1 bộ cần phủ không quá X (mặc định 0,885) | Biến thể `lp80` thêm được bộ ở 3% số đề cần phủ 89 tới 89,5% và 1 trong 26 đề cần 90 tới 90,5%, nên từ lượt `nhieu` đặt 0,91: thêm được bộ ở 12% số đề cần phủ 89 tới 90% và 5% số đề cần 90 tới 91% |
 | `--ca-tam-lan K` | K trong mỗi 4 luồng dựng bản đầu theo làn (mục dưới) | K = 3 cùng `--ca-tam-khoi 1200` trên 32 trong 62 đề đó: ngắn hơn 1,17 ± 0,19% so với không có cả hai |
 
 Chạy không có `--quiet` thì dòng `moc:` ngay trước dòng cuối ghi các mốc dạng `tên@giây:số bộ nhắm tới:% dài hơn tấm`.
@@ -217,7 +217,7 @@ Cho lệch nhiều hơn 0,34 lần bề dài thì giới hạn của quy hoạch
 | Nhiều bản cùng dự thi, chèn bằng quét, chỉ làn thẳng | −0,25 ± 0,16% | 3 |
 | Thêm làn so le và bản hàng mới (`--ca-tam-nhieu 1`) | −0,83 ± 0,20% | 6 |
 
-**Hạn 5 phút.** Mỗi đề chạy 290 giây, 4 luồng trên máy GitHub, đủ 1.000 đề, mọi nghiệm qua `src/verifier.py`, 0 lỗi, lâu nhất 287,3 giây
+**Hạn 5 phút.** Mỗi đề chạy 290 giây, 4 luồng trên máy GitHub, đủ 1.000 đề, mọi nghiệm qua `src/verifier.py`, 0 lỗi, lâu nhất 289,1 giây
 (`results/xep_ca_tam/ca_1000_de_290s.csv`):
 
 | Bản | Hạn mỗi đề | Tổng số bộ | Độ phủ trung bình | So với `--ca-tam 0.5` |
@@ -225,7 +225,8 @@ Cho lệch nhiều hơn 0,34 lần bề dài thì giới hạn của quy hoạch
 | Mặc định hiện tại (`moi`) | 110 giây | 19.318 | 83,41% | |
 | `--ca-tam 0.5` | 110 giây | 19.357 | 83,62% | 0 |
 | `lp80` | 290 giây | 19.563 | 84,46% | +0,206 ± 0,013 bộ/đề (209 đề hơn, 5 kém) |
-| `nhieu` | 290 giây | đang đo | | |
+| `nhieu` | 290 giây | 19.672 | 84,88% | +0,315 ± 0,015 bộ/đề (315 đề hơn, 4 kém) |
+| `ho` (các thay đổi từ "Mỗi họ góp một bản" trở xuống) | 290 giây | đang đo | | |
 
 **Thử nhanh nhiều nghiệm quy hoạch hơn.** Làn so le tìm lâu mới ổn: cho 5 giây thay vì 1,2 giây thì bản làn ngắn thêm 0,78 ± 0,28%, cho 20 giây thì
 1,25 ± 0,31% (8 đề, 6 hạt, 1 luồng). Mà điểm xuất phát quyết định nhiều nhất, nên mỗi bản nay thử nhanh tới 16 nghiệm quy hoạch (0,025 giây trở lên mỗi
