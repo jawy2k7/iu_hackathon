@@ -223,7 +223,7 @@ class TeamLoop(old.Lap):
                 break
         for v in todo[:k]:
             self.da_thu.add(v)
-            self.nhan(v, self.nest_one(v, 0.03 * self.quy, 1.0, 5))
+            self.nhan(v, self.nest_one(v, float(os.environ.get("TAP_PHAN", 0.03)) * self.quy, 1.0, 5))
         self.tinh_noi()
         self._chon_cot()
         self.tam(self)
