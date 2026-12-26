@@ -27,7 +27,9 @@ def read_args() -> argparse.Namespace:
     a.add_argument("--margin", type=float, default=0, help="chừa biên mỗi bên khổ vải (mm)")
     a.add_argument("--out", type=Path, help="thư mục ghi file kết quả và báo cáo")
     a.add_argument("--cores", default="team", choices=["team", "both", "so_do", "nester"], help="team: thử cả sơ đồ ngắn lẫn dài; còn lại để đo riêng")
-    a.add_argument("--cycle", help="để đo: thứ tự các kiểu giác kỹ sơ đồ dài, chọn trong rows,blocks,press,nester")
+    a.add_argument("--cycle", help="để đo: thứ tự các kiểu giác kỹ sơ đồ dài, chọn trong rows,blocks,press,loose,nester")
+    a.add_argument("--share", help="để đo: phần thời gian giác nhanh sơ đồ ngắn và thử sơ đồ dài, ví dụ 0.1,0.4")
+    a.add_argument("--loose-build", action="store_true", help="để đo: chế độ tự do, lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng")
     a.add_argument("--no-ml", action="store_true", help="để đo: tắt mô hình học máy đoán chiều dài sơ đồ")
     a.add_argument("--seed", type=int, default=0)
     a.add_argument("-v", "--verbose", action="store_true", help="in từng sơ đồ và ba giá trị đề xuất")
@@ -44,8 +46,11 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
     settings = Settings(o.mode, o.margin, o.gap, {key: int(angle) for key, angle in (x.rsplit("=", 1) for x in o.pin)})
     planner = Planner(problem, settings, limits, o.time, cores=o.cores, seed=o.seed)
     planner.ml = not o.no_ml
+    planner.loose_build = o.loose_build and planner.can_loosen
     if o.cycle:
         planner.cycle = o.cycle.split(",")
+    if o.share:
+        planner.share = tuple(map(float, o.share.split(",")))
     plans = planner.run()
     seconds = time.monotonic() - start
 

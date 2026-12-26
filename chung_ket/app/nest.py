@@ -167,6 +167,7 @@ def _old_core() -> Path:
 
 
 SO_DO = Path(os.environ.get("SO_DO") or _old_core())
+LOOSE = ("--quet", "3", "--phat-can", "1")  # xoay riêng từng chi tiết: bật quét NFP và phạt căn như hai chế độ kia
 SO_DO_MODE = {"one_way": "mot_chieu", "set_way": "moi_bo", "free": "manh_180"}
 
 
@@ -183,26 +184,53 @@ def so_do_can(problem: Problem, st: Settings, sizes, items: list[Placed] | None 
     return st.mode != "free" or not st.pins or fixed_angles(problem, st, sizes) is not None
 
 
+def _centroid(v: list[tuple[float, float]]) -> tuple[float, float]:
+    cross = [a[0] * b[1] - b[0] * a[1] for a, b in zip(v, v[1:] + v[:1])]
+    total = 3 * sum(cross)
+    return tuple(sum((a[i] + b[i]) * c for a, b, c in zip(v, v[1:] + v[:1], cross)) / total for i in (0, 1))
+
+
+def _raw_layout(problem: Problem, st: Settings, start: Marker, kinds: dict[int, int], way: str) -> str:
+    """Bản xếp thô để lõi so-do ép tiếp: dòng đầu là "1 chiều_dài", mỗi chi tiết một dòng "loại góc x y" với x, y là trọng tâm.
+
+    Theo "mỗi bộ 1 chiều" thì chi tiết thứ k có hai loại: 2k để xuôi và 2k+1 quay ngược; các chế độ khác chỉ có loại k.
+    """
+    rows = [f"1 {start.length!r}"]
+    for it in start.items:
+        cx, cy = _centroid(problem.pieces[it.piece].vertices)
+        k, turned, sign = kinds[it.piece], it.rot == 180, -1 if it.rot == 180 else 1
+        kind = 2 * k + turned if way == "set_way" else k
+        angle = math.pi if turned and way == "free" else 0.0
+        rows.append(f"{kind} {angle!r} {it.x + sign * cx!r} {it.y - st.margin + sign * cy!r}")
+    return "\n".join(rows) + "\n"
+
+
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
     def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ("--hang", "0"),
-                 threads: int = 1, load: Path | None = None, save: Path | None = None):
-        """load, save: file bản xếp thô của lõi, để lượt sau ép tiếp từ bản đang có."""
+                 threads: int = 1, start: Marker | None = None, loose: bool = False):
+        """start: ép tiếp từ bản đang có, của lõi nào cũng được. loose: chế độ tự do, cho từng chi tiết xoay riêng."""
         self.problem, self.st, self.ratio, self.marker, self.error, self.t0 = problem, st, ratio, None, None, time.monotonic()
         self.dir = tempfile.TemporaryDirectory(prefix="sodo")
         # Đã ghim góc mọi chi tiết: xoay rập trước rồi giác một chiều, góc thật được suy lại từ vị trí các đỉnh.
         fixed = (fixed_angles(problem, st, ratio) if st.mode == "free" and st.pins else None) or {}
         shape = {k: [(-x, -y) for x, y in p.vertices] if fixed.get(k) == 180 else p.vertices for k, p in enumerate(problem.pieces)}
-        # Còn lại ở chế độ tự do thì giác theo "mỗi bộ 1 chiều": vẫn hợp lệ, và lõi này xoay tự do kém hơn 0,6 điểm (đo 8 sơ đồ ngắn).
-        way = "one_way" if fixed or st.mode == "one_way" else "set_way"
+        # Chế độ tự do vẫn dựng theo "mỗi bộ 1 chiều": hợp lệ, và lõi này dựng tự do từ đầu kém hơn 0,6 điểm (đo 8 sơ đồ ngắn).
+        way = "one_way" if fixed or st.mode == "one_way" else "free" if loose else "set_way"
         don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE[way], "khe": st.gap, "sizes": [
             {"size": s, "sets": n, "pieces": [{"id": str(k), "quantity": p.quantity, "vertices": shape[k]}
                                                for k, p in enumerate(problem.pieces) if p.size == s]} for s, n in ratio.items()]}
         src, self.out = Path(self.dir.name) / "don.json", Path(self.dir.name) / "ra.json"
         src.write_text(json.dumps(don))
-        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet", *extra,
-                                      *(["--load-start", str(load)] if load else []), *(["--save-best", str(save)] if save else [])],
+        if way == "free":
+            extra = (*LOOSE, *extra)
+        if start:
+            kinds = [int(p["id"]) for size in don["sizes"] for p in size["pieces"]]
+            raw = src.with_name("tho.txt")
+            raw.write_text(_raw_layout(problem, st, start, {k: i for i, k in enumerate(kinds)}, way))
+            extra = (*extra, "--load-start", str(raw))
+        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet", *extra],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         self.thread = threading.Thread(target=self._wait, daemon=True)
         self.thread.start()

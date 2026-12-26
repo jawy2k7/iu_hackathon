@@ -7,14 +7,13 @@ giác thật, đo lại rồi chọn lại, sau đó dồn giờ cho các sơ đ
 """
 from __future__ import annotations
 
-import math
 import sys
-import tempfile
 import threading
 from dataclasses import replace
 from pathlib import Path
 
 from .nest import SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can
+from .plan import TABLE
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from ke_hoach import chay as old  # noqa: E402
@@ -22,10 +21,14 @@ from ke_hoach import chon as old_chon  # noqa: E402
 from ke_hoach import doan_dai  # noqa: E402
 
 JOIN = 0.001  # mm chừa giữa hai khối nối đuôi, để sai số làm tròn không thành chồng
-TABLE = 10_000.0  # mm, mức dài nhất tự chọn khi người dùng không nhập bàn cắt
 ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
 BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
 MIN_RUN = 2.0
+
+
+def mixed(m: Marker) -> bool:
+    """Có bộ nào gồm chi tiết khác chiều nhau không."""
+    return len({(it.set_id, it.rot) for it in m.items}) > len({it.set_id for it in m.items})
 
 
 class TeamLoop(old.Lap):
@@ -38,8 +41,7 @@ class TeamLoop(old.Lap):
         cd = {"kho_mm": self.margin_w, "dai_ban_mm": table + (0.005 if lim.table_mm else 0), "dau_ban_mm": 0, "max_bo": lim.max_sets or 60,
               "max_lop": max(p.order.values()), "min_lop": 1, "lop_chan": False, "cat_du": 0, "max_lan_cat": 12, "gia_cat_m": 0,
               "ten_co": list(p.sizes)}
-        self.tmp = tempfile.TemporaryDirectory(prefix="ck")
-        self.saved: dict[tuple, float] = {}
+        self.drafts: dict[tuple, Marker] = {}  # bản ngắn nhất của từng sơ đồ, kể cả bản còn dài hơn bàn cắt
         self.jobs: set = set()
         self.guard = threading.Lock()
         old_chon.KHE = planner.st.gap + JOIN
@@ -54,37 +56,39 @@ class TeamLoop(old.Lap):
         return 0.0 if self.pl.stop_event.is_set() else super().con()
 
     # ---- gọi lõi ----------------------------------------------------------------------------------------------------
-    def nest_one(self, v, giay, phan, seed, tiep=False, flags=None):
+    def nest_one(self, v, giay, phan, seed, tiep=False, flags=None, loose=False):
         p, st = self.pl.p, self.pl.st
         ratio = {s: n for s, n in zip(p.sizes, v) if n}
         if not so_do_can(p, st, ratio):  # mới ghim góc vài chi tiết: chỉ lõi nester theo được
             return self.nest_new(v, max(0.4, min(giay, self.con())), seed, max(1, int(self.luong * phan)))
-        keep = Path(self.tmp.name) / ("_".join(map(str, v)) + ".txt")
-        fresh = keep.with_suffix(f".{seed}.{int(tiep)}")
+        cur = self.drafts.get(v) if tiep else None
+        # Bản đang có đã xoay riêng từng chi tiết thì phải ép tiếp ở dạng đó.
+        loose = self.pl.can_loosen and (loose or self.pl.loose_build or bool(cur and mixed(cur)))
         if flags is None:
             flags = ROWS if sum(v) > 2 else BLOCKS
         giay = max(0.4, min(giay, self.con()))
-        job = SoDoJob(p, ratio, st, giay, seed + 1000 * self.pl.seed, flags, max(1, int(self.luong * phan)),
-                      keep if tiep and v in self.saved else None, fresh)
+        job = SoDoJob(p, ratio, st, giay, seed + 1000 * self.pl.seed, flags, max(1, int(self.luong * phan)), cur, loose)
         self.wait(job, giay + 3)
-        m = job.marker
-        if m is None:
-            return None
-        if fresh.exists() and m.length < self.saved.get(v, math.inf):
-            self.saved[v] = m.length
-            fresh.replace(keep)
-        return {"length": m.length, "marker": m}
+        return self.keep(v, job.marker)
 
     def nest_new(self, v, giay, seed, luong=None):
         """Lõi nester: mỗi luồng một lượt với seed riêng, một nửa đi tiếp từ bản đang có."""
         p, st = self.pl.p, self.pl.st
         ratio = {s: n for s, n in zip(p.sizes, v) if n}
-        cur = self.so_do[v]["marker"] if v in self.so_do else None
+        cur = self.drafts.get(v)
         jobs = [NestJob(p, ratio, st, giay, seed * 101 + k, *((cur.items, cur.length) if cur and k % 2 == 0 else ())) for k in range(luong or self.luong)]
         for j in jobs:
             self.wait(j, giay + 1)
         best = min((j.marker for j in jobs if j.marker), key=lambda m: m.length, default=None)
-        return {"length": best.length, "marker": best} if best else None
+        return self.keep(v, best)
+
+    def keep(self, v, m: Marker | None):
+        """Nhớ bản ngắn nhất để lượt sau ép tiếp, trả về đúng dạng mà vòng lặp của bản cũ cần."""
+        if m is None:
+            return None
+        if v not in self.drafts or m.length < self.drafts[v].length:
+            self.drafts[v] = m
+        return {"length": m.length, "marker": m}
 
     def wait(self, job, limit):
         while job.running() and job.thread.join(0.1) is None and job.running():
@@ -130,7 +134,7 @@ class TeamLoop(old.Lap):
 
     def _take_short(self):
         for v, m in self.pl.usable_markers().items():
-            self.nhan(v, {"length": m.length, "marker": m})
+            self.nhan(v, self.keep(v, m))
 
     def _ep(self, gio, lan, rows):
         """Một lượt giác kỹ, dùng mọi luồng, cho sơ đồ dài đang ăn nhiều vải nhất."""
@@ -149,7 +153,7 @@ class TeamLoop(old.Lap):
             k = self.nest_new(v, giay, 10 + n)
         else:
             flags = {"rows": ROWS, "blocks": BLOCKS}.get(kind)
-            k = self.nest_one(v, giay, 1.0, 10 + n, tiep=kind == "press", flags=flags)
+            k = self.nest_one(v, giay, 1.0, 10 + n, tiep=kind in ("press", "loose"), flags=flags, loose=kind == "loose")
         if self.nhan(v, k):
             self.tam(self)
 
@@ -171,6 +175,3 @@ class TeamLoop(old.Lap):
                 ratio = {s: n for s, n in zip(self.pl.p.sizes, v) if n}
                 out[v] = Marker(ratio, items, x - old_chon.KHE)
         return {v: m for v, m in out.items() if m.length <= self.D}
-
-    def close(self):
-        self.tmp.cleanup()

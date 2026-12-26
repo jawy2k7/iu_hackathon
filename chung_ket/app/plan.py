@@ -22,7 +22,9 @@ from ortools.sat.python import cp_model
 from .model import Problem
 from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can
 
+TABLE = 10_000.0  # mm, mức dài nhất tự chọn khi người dùng không nhập bàn cắt
 UNIT = 1000  # quy hoạch nguyên tính theo phần nghìn mm
+FEW = 60  # đơn ít cỡ: tổng số cách phối vừa bàn cắt không quá chừng này thì giác thử hết
 MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
 RETRY = 0.3  # giây cho lõi nester giác lại khi lõi so-do hỏng một sơ đồ
 MIN_LENGTH = 300  # mm vải; sơ đồ có diện tích rập ngắn hơn mức này thường không lấp đủ khổ
@@ -176,7 +178,10 @@ class Planner:
         self.cores, self.seed = cores, seed
         self.ml = True
         self.share = (0.22, 0.25)  # phần thời gian cho chặng sơ đồ ngắn và chặng thử sơ đồ dài
-        self.cycle = ("rows", "press")  # thứ tự các kiểu giác kỹ trong vòng lặp của đội
+        # Thứ tự các kiểu giác kỹ sơ đồ dài: dựng mới theo hàng, ép tiếp, ép tiếp và cho từng chi tiết xoay riêng.
+        self.can_loosen = st.mode == "free" and not st.pins
+        self.loose_build = False  # để đo: chế độ tự do cho lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng
+        self.cycle = ("rows", "press", "loose") if self.can_loosen else ("rows", "press")
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
         self.workers = workers or os.cpu_count() or 2
         self.on_change = on_change
@@ -199,6 +204,11 @@ class Planner:
     def _short_ratios(self) -> list[tuple[int, ...]]:
         """Mọi cách phối 1 đến 6 bộ. Bộ quá nhỏ so với khổ vải thì vài bộ không lấp đủ khổ, nên thêm các sơ đồ nhiều bộ hơn."""
         W, most = self.p.W - 2 * self.st.margin, self.lim.max_sets or self.p.total
+        table = self.lim.table_mm or TABLE
+        fit = min(most, int(table * W / min(self.p.set_area[s] for s in self.p.sizes)))
+        self.scan_all = math.comb(fit + len(self.p.sizes), fit) <= FEW
+        if self.scan_all:  # chiều dài thật lên xuống theo bậc, với đơn một cỡ có khi 15 bộ khít hơn 25 bộ tới 2 điểm
+            return [r for r in ratios(self.p, fit) if self._area(r) / W <= table]
         unit = math.ceil(MIN_LENGTH * W * self.p.total / self.p.order_area)
         found = ratios(self.p, min(most, 6 if unit == 1 else 3))
         if unit > 1:
@@ -252,7 +262,7 @@ class Planner:
 
     def is_short(self, ratio: tuple[int, ...]) -> bool:
         """Sơ đồ thuộc chặng ngắn: tối đa 3 bộ, hoặc dài không quá vài bộ thường khi bộ rập nhỏ."""
-        return sum(ratio) <= 3 or (ratio in self.short and self.area[ratio] <= 4 * MIN_LENGTH * self.p.W)
+        return sum(ratio) <= 3 or self.scan_all or (ratio in self.short and self.area[ratio] <= 4 * MIN_LENGTH * self.p.W)
 
     def short_burst(self, secs: float):
         """Mỗi luồng giác tiếp một sơ đồ ngắn có triển vọng bớt vải nhất theo giá bóng."""
@@ -321,7 +331,6 @@ class Planner:
             self.stop()
         else:
             self._harvest()
-            self.loop.close()
         if self.crashed and self._left() > MIN_RESCUE:
             return self._run_columns()
         return self.plans()
@@ -405,7 +414,7 @@ class Planner:
             old_core = self.cores == "so_do"
             warm = warm and not old_core
         if old_core:
-            job = SoDoJob(self.p, ratio, self.st, secs, seed)
+            job = SoDoJob(self.p, ratio, self.st, secs, seed, loose=self.loose_build)
         else:
             job = NestJob(self.p, ratio, self.st, secs, seed, c.marker.items if warm else None, c.marker.length if warm else 0.0)
         while job.running():
@@ -428,7 +437,7 @@ class Planner:
 
     def _old_core_turn(self, run: int) -> bool:
         """Hai lõi thay nhau để đổi cách tìm. Lõi so-do mở đầu, riêng chế độ tự do thì lõi nester: đo 8 sơ đồ ngắn hơn 0,4 điểm."""
-        return run % 3 == 2 if self.st.mode == "free" else run % 3 != 0
+        return run % 3 == 2 if self.st.mode == "free" and not self.loose_build else run % 3 != 0
 
     def _loose(self, ratio: tuple[int, ...], m: Marker | None) -> bool:
         """Lõi so-do đôi khi không gỡ được vài hình chữ nhật giống nhau và trả về sơ đồ dài vô lý."""
