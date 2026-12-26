@@ -82,7 +82,7 @@ def _doc(tep: Path) -> list[dict[str, Any]]:
         k = d["khung"]
         while k and "ten" not in k:
             k = k["tren"]
-        ten = re.sub(r"^\d+ |\s*[:(—]*$", "", d["ten"])[:80]
+        ten = re.sub(r"^\d+ |\s*[:(—]*$", "", d["ten"])[:80] or re.split(r"[.,;(]", d["ghi_chu"])[0].strip()[:80]  # nút chỉ có ký hiệu thì gọi theo ghi chú
         if ten:
             ra.append({"ten": ten, "ghi_chu": d["ghi_chu"], "muc": k.get("ten") or "đầu trang hoặc cuối cột trái", "pham_vi": d["pham_vi"], "chon": d["chon"]})
     return ra

@@ -187,7 +187,13 @@
   const mo = (co) => { khung.hidden = !co; nut.hidden = co; document.body.classList.toggle("tl-mo", co); (co ? o : nut).focus(); };
   nut.onclick = () => mo(true);
   dong.onclick = () => mo(false);
-  khung.addEventListener("keydown", (e) => { if (e.key === "Escape") mo(false); });
+  khung.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); mo(false); } }); // chỉ đóng khung chat, không thoát toàn màn hình
+  // Nút "Hỏi trợ lý" của trang phát sự kiện này. Đang mở bảng giới thiệu thì đóng nó trước, vì nó che khung chat.
+  window.addEventListener("giac:open-chat", (e) => {
+    e.preventDefault();
+    if (e.detail?.source === "intro") document.getElementById("btn-close-intro")?.click();
+    mo(true);
+  });
   nhap.onsubmit = (e) => { e.preventDefault(); const c = o.value; if (!dangHoi) { o.value = ""; hoi(c); } };
   o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); nhap.requestSubmit(); } });
   tin.append(the("div", "tl-dap", "Chào bạn, mình là trợ lý AI. Mình giải thích kết quả đang mở và cách dùng trang này."));
