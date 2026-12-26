@@ -1,0 +1,161 @@
+diff --git a/chung_ket/app/plan.py b/chung_ket/app/plan.py
+index 0d98ac3..b2c480d 100644
+--- a/chung_ket/app/plan.py
++++ b/chung_ket/app/plan.py
+@@ -186,6 +186,7 @@ class Planner:
+         self.press = True  # sơ đồ ngắn: ép tiếp bằng lõi so-do
+         self.focus = True  # thử kế hoạch chỉ gồm một hoặc hai sơ đồ dài (team.py, _tap_trung)
+         self.fill = True  # giác tiếp sơ đồ ngắn trong lúc bộ chọn kế hoạch đang tính
++        self.condense: set[str] = set()  # để đo: dồn giờ từ khám phá sang ép kỹ kế hoạch tốt nhất, gồm ep, ngan, thua, lap (team.py)
+         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
+         self.workers = workers or os.cpu_count() or 2
+         self.on_change = on_change
+diff --git a/chung_ket/app/team.py b/chung_ket/app/team.py
+index f3507eb..9231901 100644
+--- a/chung_ket/app/team.py
++++ b/chung_ket/app/team.py
+@@ -29,6 +29,8 @@ BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
+ MIN_RUN = 2.0
+ BREED_GAIN = 0.0005  # đoán bớt được ít hơn chừng này phần vải thì khỏi đổi cỡ
+ FOCUS = 4  # số sơ đồ dài giác thử cho kế hoạch tập trung
++BULK = 0.08  # dồn giờ: sơ đồ ngắn chiếm hơn chừng này phần vải thì giác kỹ như sơ đồ dài
++DRY = 0.0002  # dồn giờ: một lượt đổi cỡ bớt được ít hơn chừng này phần vải thì coi như không bớt
+ FILL = 1.5  # giây mỗi lượt giác chen vào lúc bộ chọn kế hoạch đang tính
+ 
+ 
+@@ -53,6 +55,7 @@ class TeamLoop(old.Lap):
+         self.twin = twins(p)
+         self.bred: set = set()  # (sơ đồ mới, sơ đồ gốc, chiều dài gốc) đã thử
+         self.active = 0  # số lượt giác sơ đồ dài đang chạy
++        self.used = 0  # số luồng các lượt đó đang dùng
+         old_chon.KHE = planner.st.gap + JOIN
+         ml = None
+         if planner.ml:  # mô hình cây học sẵn của đội (nhánh ml-ke-hoach) đoán sơ đồ nào sẽ khít trước khi giác thật
+@@ -76,8 +79,9 @@ class TeamLoop(old.Lap):
+         if flags is None:
+             flags = ROWS if sum(v) > 2 else BLOCKS
+         giay = max(0.4, min(giay, self.con()))
+-        job = SoDoJob(p, ratio, st, giay, seed + 1000 * self.pl.seed, flags, max(1, int(self.luong * phan)), cur, loose)
+-        self.wait(job, giay + 3)
++        luong = max(1, int(self.luong * phan))
++        job = SoDoJob(p, ratio, st, giay, seed + 1000 * self.pl.seed, flags, luong, cur, loose)
++        self.wait(job, giay + 3, luong)
+         return self.keep(v, job.marker)
+ 
+     def nest_new(self, v, giay, seed, luong=None):
+@@ -99,9 +103,10 @@ class TeamLoop(old.Lap):
+             self.drafts[v] = m
+         return {"length": m.length, "marker": m}
+ 
+-    def wait(self, job, limit):
++    def wait(self, job, limit, threads=1):
+         with self.guard:
+             self.active += 1
++            self.used += threads
+         try:
+             while job.running() and job.thread.join(0.1) is None and job.running():
+                 limit -= 0.1
+@@ -110,6 +115,7 @@ class TeamLoop(old.Lap):
+         finally:
+             with self.guard:
+                 self.active -= 1
++                self.used -= threads
+ 
+     def _fill(self, off: threading.Event):
+         """Bộ chọn kế hoạch tính một mình thì gần 4 nhân ngồi chơi: dùng chúng ép tiếp sơ đồ ngắn, chừa một nhân cho bộ chọn.
+@@ -117,10 +123,12 @@ class TeamLoop(old.Lap):
+         Chỉ ghi vào các cột của Planner; vòng lặp chính tự lấy về bằng `_take_short` ở chỗ an toàn.
+         """
+         while not off.is_set() and self.con() > FILL + 1:
+-            if self.active or not self.pl.usable_markers():
++            # "lap": chỉ một sơ đồ dài đang giác (nửa số luồng) thì vẫn lấp phần luồng còn trống.
++            free = self.luong - self.used if self.active and "lap" in self.pl.condense else 0 if self.active else max(1, self.luong - 1)
++            if free < 1 or not self.pl.usable_markers():
+                 off.wait(0.05)
+             else:
+-                self.pl.short_burst(FILL, max(1, self.luong - 1))
++                self.pl.short_burst(FILL, free)
+                 off.wait(0.01)  # không còn sơ đồ nào để giác thì cũng không quay vòng chiếm CPU
+ 
+     def _xep_moi(self, viec, giay):
+@@ -133,7 +141,7 @@ class TeamLoop(old.Lap):
+ 
+         Có mã hợp sơ đồ ngắn, có mã hợp sơ đồ dài (đo ngày 26/12), nên thử cả hai rồi để quy hoạch nguyên quyết định.
+         """
+-        self.pl.short_pass(self.pl.share[0] * self.quy)
++        self.pl.short_pass(self.pl.share[0] * self.quy * (0.5 if "ngan" in self.pl.condense else 1))
+         self._take_short()
+         self.tinh_noi()
+         self.da_thu = set(self.so_do)
+@@ -158,20 +166,28 @@ class TeamLoop(old.Lap):
+             return False
+         gio, lan, debt = {}, {}, {"dai": 0.0, "ngan": 0.0}
+         rest = False
++        idle = skip = 0  # "thua": số lần đổi cỡ liền nhau không bớt vải, và số lượt sắp tới khỏi đổi cỡ
+         while self.con() >= MIN_RUN:
+             self._chon_cot()
+-            rest = not rest and self.pl.breed and self._breed(lan)
++            before = self.vai(self.re_nhat())
++            rest = not rest and self.pl.breed and skip < 1 and self._breed(lan)
+             if rest:
++                if "thua" in self.pl.condense:
++                    idle = 0 if self.vai(self.re_nhat()) < before * (1 - DRY) else idle + 1
++                    skip = 2 ** idle - 1
+                 continue
++            skip -= 1
+             best = self.re_nhat()
+             total = self.vai(best)
+-            long_part = sum(n * self.dai(v) for v, n in best if not self.pl.is_short(v)) / total
++            # "ep": sơ đồ ngắn ăn nhiều vải của kế hoạch cũng được giác kỹ bằng mọi luồng như sơ đồ dài.
++            deep = [(v, n) for v, n in best if not self.pl.is_short(v) or "ep" in self.pl.condense and n * self.dai(v) > BULK * total]
++            long_part = sum(n * self.dai(v) for v, n in deep) / total
+             debt["dai"] += long_part
+             debt["ngan"] += 1 - long_part
+             kind = max(debt, key=debt.get)
+             debt[kind] -= 1
+             if kind == "dai":
+-                self._ep(gio, lan, [(v, n) for v, n in best if not self.pl.is_short(v)])
++                self._ep(gio, lan, deep)
+             else:
+                 giay = max(MIN_RUN, 0.08 * self.quy)
+                 self.pl.short_burst(self.con() if self.con() - giay < MIN_RUN else giay)
+@@ -245,6 +261,8 @@ class TeamLoop(old.Lap):
+         lan[v], gio[v] = n + 1, gio.get(v, 0.0) + giay
+         self.da_thu.add(v)
+         kind = self.pl.cycle[n % len(self.pl.cycle)]
++        if kind == "rows" and self.pl.is_short(v) and n // len(self.pl.cycle) % 2:
++            kind = "blocks"  # sơ đồ ngắn: xen kẽ dựng theo hàng và theo khối
+         if kind == "nester":
+             k = self.nest_new(v, giay, 10 + n)
+         else:
+@@ -285,7 +303,7 @@ class TeamLoop(old.Lap):
+             giay = max(MIN_RUN, min(8.0, 0.6 * sum(u)) * scale / threads)
+             job = SoDoJob(p, m.ratio, self.pl.st, min(giay, self.con()), 1 + len(self.bred) + 1000 * self.pl.seed, ROWS, threads, m,
+                           self.pl.can_loosen and mixed(m))
+-            self.wait(job, giay + 3)
++            self.wait(job, giay + 3, threads)
+             return self.keep(u, job.marker)
+ 
+         with ThreadPoolExecutor(len(todo)) as ex:
+diff --git a/chung_ket/tools/solve.py b/chung_ket/tools/solve.py
+index 4d29f71..606d2de 100644
+--- a/chung_ket/tools/solve.py
++++ b/chung_ket/tools/solve.py
+@@ -31,6 +31,8 @@ def read_args() -> argparse.Namespace:
+     a.add_argument("--share", help="để đo: phần thời gian giác nhanh sơ đồ ngắn và thử sơ đồ dài, ví dụ 0.1,0.4")
+     a.add_argument("--loose-build", action="store_true", help="để đo: chế độ tự do, lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng")
+     a.add_argument("--off", default="", help="để đo: tắt vài cách, chọn trong breed,press,fill,focus")
++    a.add_argument("--condense", default="", help="để đo: dồn giờ cho kế hoạch tốt nhất, chọn trong ep (giác kỹ cả sơ đồ ngắn bằng mọi luồng), "
++                   "ngan (nửa giờ cho chặng sơ đồ ngắn), thua (đổi cỡ thưa dần khi không bớt vải), lap (lấp luồng trống)")
+     a.add_argument("--no-ml", action="store_true", help="để đo: tắt mô hình học máy đoán chiều dài sơ đồ")
+     a.add_argument("--seed", type=int, default=0)
+     a.add_argument("-v", "--verbose", action="store_true", help="in từng sơ đồ và ba giá trị đề xuất")
+@@ -47,6 +49,8 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
+     settings = Settings(o.mode, o.margin, o.gap, {key: int(angle) for key, angle in (x.rsplit("=", 1) for x in o.pin)})
+     planner = Planner(problem, settings, limits, o.time, cores=o.cores, seed=o.seed)
+     planner.ml = not o.no_ml
++    planner.condense = set(filter(None, o.condense.split(",")))
++    assert planner.condense <= {"ep", "ngan", "thua", "lap"}
+     planner.loose_build = o.loose_build and planner.can_loosen
+     for name in filter(None, o.off.split(",")):
+         assert name in ("breed", "press", "fill", "focus")
