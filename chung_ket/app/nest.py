@@ -1,0 +1,216 @@
+"""Gọi lõi giác C++ (engine/nester) và chuyển qua lại giữa rập và vị trí đặt."""
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+import tempfile
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .model import MODES, Problem
+
+ROOT = Path(__file__).resolve().parent.parent
+ENGINE = Path(os.environ.get("NESTER", ROOT / "engine" / ("nester.exe" if os.name == "nt" else "nester")))
+
+
+class NestError(RuntimeError):
+    pass
+
+
+@dataclass
+class Placed:
+    """Một chi tiết trên sơ đồ. (x, y) là vectơ dời T trong công thức Q = T + Rot(θ)·P của đề."""
+
+    piece: int  # chỉ số trong Problem.pieces
+    set_id: int
+    x: float = 0.0
+    y: float = 0.0
+    rot: int = 0  # 0 hoặc 180
+    locked: bool = False
+    pin: int | None = None  # góc người dùng ghim ở chế độ tự do
+    placed: bool = False
+
+    def vertices(self, problem: Problem) -> list[list[float]]:
+        s = -1.0 if self.rot == 180 else 1.0
+        return [[self.x + s * x, self.y + s * y] for x, y in problem.pieces[self.piece].vertices]
+
+
+@dataclass
+class Marker:
+    ratio: dict[str, int]
+    items: list[Placed]
+    length: float = float("inf")
+    seconds: float = 0.0  # tổng thời gian máy đã dùng cho sơ đồ này
+
+    @property
+    def sets(self) -> int:
+        return sum(self.ratio.values())
+
+
+@dataclass
+class Settings:
+    mode: str = "set_way"
+    margin: float = 0.0  # chừa biên mỗi bên khổ vải (mm)
+    gap: float = 0.0  # khe tối thiểu giữa hai chi tiết (mm)
+    pins: dict[str, int] = field(default_factory=dict)  # "id|size" hoặc "id" -> 0/180, chỉ dùng ở chế độ tự do
+
+
+def pin_of(problem: Problem, st: Settings, piece: int) -> int | None:
+    if st.mode != "free":
+        return None
+    p = problem.pieces[piece]
+    return st.pins.get(f"{p.id}|{p.size}", st.pins.get(p.id))
+
+
+def new_items(problem: Problem, ratio: dict[str, int], st: Settings) -> list[Placed]:
+    items, sid = [], 0
+    for size, n in ratio.items():
+        for _ in range(n):
+            sid += 1
+            for k, p in enumerate(problem.pieces):
+                if p.size == size:
+                    items += [Placed(k, sid, pin=pin_of(problem, st, k)) for _ in range(p.quantity)]
+    return items
+
+
+def _encode(problem: Problem, items: list[Placed], st: Settings, seconds: float, seed: int, start: float) -> str:
+    types = sorted({it.piece for it in items})
+    tid = {p: k for k, p in enumerate(types)}
+    sets = {s: k for k, s in enumerate(dict.fromkeys(it.set_id for it in items))}
+    set_dir: dict[int, int] = {}
+    if st.mode == "set_way":  # một chi tiết bị khóa thì cả bộ phải theo chiều của nó
+        for it in items:
+            if it.locked:
+                if set_dir.setdefault(it.set_id, it.rot) != it.rot:
+                    raise NestError("Một bộ có hai chi tiết đã khóa ngược chiều nhau, trái với chế độ “Mỗi bộ 1 chiều”.")
+    out = [f"{problem.W!r} {st.margin!r} {st.gap!r} {MODES[st.mode]} {seconds!r} {seed} {start!r}", str(len(types))]
+    for k in types:
+        v = problem.pieces[k].vertices
+        out.append(f"{len(v)} " + " ".join(f"{x!r} {y!r}" for x, y in v))
+    sizes = {s: k for k, s in enumerate(problem.sizes)}
+    out.append(str(len(items)))
+    for it in items:
+        pin = set_dir.get(it.set_id) if st.mode == "set_way" else it.pin
+        out.append(
+            f"{tid[it.piece]} {sets[it.set_id]} {sizes[problem.pieces[it.piece].size]} {int(it.locked)} "
+            f"{-1 if pin is None else pin // 180} {int(it.placed)} {it.x!r} {it.y!r} {it.rot // 180}"
+        )
+    return "\n".join(out) + "\n"
+
+
+class NestJob:
+    """Một lượt giác chạy trong tiến trình riêng. Đọc `marker` bất cứ lúc nào để lấy bản tốt nhất đang có."""
+
+    def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1,
+                 items: list[Placed] | None = None, start: float = 0.0, on_better=None):
+        self.ratio, self.items, self.on_better = ratio, items or new_items(problem, ratio, st), on_better
+        self.marker: Marker | None = None
+        self.error: str | None = None
+        self.t0 = time.monotonic()
+        text = _encode(problem, self.items, st, seconds, seed, start)
+        self.proc = subprocess.Popen([str(ENGINE), "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.thread = threading.Thread(target=self._read, args=(text,), daemon=True)
+        self.thread.start()
+
+    def _read(self, text: str):
+        try:
+            self.proc.stdin.write(text)
+            self.proc.stdin.close()
+        except OSError:
+            pass
+        for line in self.proc.stdout:
+            tag, _, rest = line.partition(" ")
+            if tag == "B":
+                v = rest.split()
+                if len(v) != 1 + 3 * len(self.items):
+                    continue  # dòng bị cắt khi dừng giữa chừng
+                items = [
+                    Placed(it.piece, it.set_id, *((it.x, it.y) if it.locked else (float(v[3 * k + 1]), float(v[3 * k + 2]))),
+                           180 * int(v[3 * k + 3]), it.locked, it.pin, True)
+                    for k, it in enumerate(self.items)
+                ]
+                self.marker = Marker(dict(self.ratio), items, float(v[0]), time.monotonic() - self.t0)
+                if self.on_better:
+                    self.on_better(self.marker)
+            elif tag == "E":
+                self.error = rest.strip()
+        self.proc.wait()
+
+    def running(self) -> bool:
+        return self.thread.is_alive()
+
+    def stop(self):
+        if self.proc.poll() is None:
+            self.proc.kill()
+
+    def result(self) -> Marker:
+        self.thread.join()
+        if self.marker is None:
+            raise NestError(self.error or "Lõi giác dừng mà chưa có kết quả.")
+        self.marker.seconds = time.monotonic() - self.t0
+        return self.marker
+
+
+def _old_core() -> Path:
+    """Bản biên dịch PGO nhanh hơn, nên dùng khi có; không thì dùng bản thường."""
+    base, ext = ROOT.parent / "solver_cpp" / "bin", ".exe" if os.name == "nt" else ""
+    fast = base / f"nest_pgo{ext}"
+    return fast if fast.exists() else base / f"nest{ext}"
+
+
+SO_DO = Path(os.environ.get("SO_DO") or _old_core())
+SO_DO_MODE = {"one_way": "mot_chieu", "set_way": "moi_bo", "free": "manh_180"}
+
+
+def so_do_can(st: Settings, items: list[Placed] | None) -> bool:
+    """Lõi so-do (kế thừa từ vòng trước) không biết khóa vị trí và ghim góc, nên các việc đó để lõi nester làm."""
+    return SO_DO.exists() and not st.pins and not any(it.locked or it.pin is not None for it in items or [])
+
+
+class SoDoJob:
+    """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
+
+    def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1, extra: tuple = ()):
+        self.problem, self.ratio, self.marker, self.error, self.t0 = problem, ratio, None, None, time.monotonic()
+        self.dir = tempfile.TemporaryDirectory(prefix="sodo")
+        don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE[st.mode], "khe": st.gap, "sizes": [
+            {"size": s, "sets": n, "pieces": [{"id": str(k), "quantity": p.quantity, "vertices": p.vertices}
+                                               for k, p in enumerate(problem.pieces) if p.size == s]} for s, n in ratio.items()]}
+        src, self.out = Path(self.dir.name) / "don.json", Path(self.dir.name) / "ra.json"
+        src.write_text(json.dumps(don))
+        self.margin = st.margin
+        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", "1", "--seed", str(seed), "--quiet", *extra],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        self.thread = threading.Thread(target=self._wait, daemon=True)
+        self.thread.start()
+
+    def _wait(self):
+        err = self.proc.stderr.read()
+        self.proc.wait()
+        try:
+            rows = json.loads(self.out.read_text())["placements"]
+            items, sets = [], {}
+            for r in rows:
+                k = int(r["piece_id"])
+                p, v = self.problem.pieces[k].vertices, r["vertices"]
+                far = max(range(len(p)), key=lambda i: math.dist(p[i], p[0]))
+                s = 1 if (v[far][0] - v[0][0]) * (p[far][0] - p[0][0]) + (v[far][1] - v[0][1]) * (p[far][1] - p[0][1]) > 0 else -1
+                items.append(Placed(k, sets.setdefault((r["size"], r["set_id"]), len(sets) + 1), v[0][0] - s * p[0][0], v[0][1] - s * p[0][1] + self.margin,
+                                    0 if s > 0 else 180, placed=True))
+            if items:
+                length = max(q[0] for it in items for q in it.vertices(self.problem))
+                self.marker = Marker(dict(self.ratio), items, length, time.monotonic() - self.t0)
+        except (OSError, ValueError, KeyError):
+            self.error = err.strip()[-300:] or None
+        finally:
+            self.dir.cleanup()
+
+    running, stop, result = NestJob.running, NestJob.stop, NestJob.result
+
+
+def nest(problem, ratio, st, seconds, seed=1, items=None, start=0.0) -> Marker:
+    return NestJob(problem, ratio, st, seconds, seed, items, start).result()
