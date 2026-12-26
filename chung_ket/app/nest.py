@@ -247,7 +247,7 @@ class SoDoJob:
             raw.write_text(_raw_layout(problem, st, start, {k: i for i, k in enumerate(kinds)}, way))
             extra = (*extra, "--load-start", str(raw))
         self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet",
-                                      *shared_tables(problem), *extra],
+                                      *(shared_tables(problem) if os.environ.get("BANG") != "0" else ()), *extra, *os.environ.get("CO_THEM", "").replace("+", " ").split()],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         self.thread = threading.Thread(target=self._wait, daemon=True)
         self.thread.start()

@@ -83,6 +83,7 @@ struct SearchParams {
   int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
   int nen_pairs = 12;          // chỉ gỡ chồng khi còn tối đa bấy nhiêu cặp
   double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)
+  int void_ops = 0;            // phá quanh hốc trống lớn (void_move): 1 xếp lại cụm mảnh, 2 kéo mảnh khác vào, 4 đổi mảnh kề lấy mảnh lớn hơn, 8 cắt dải ở hốc
   bool compaction = true;      // left-bottom gravity pass after every successful separation
 };
 
@@ -150,6 +151,8 @@ class Searcher {
   bool swap_large(Layout& T);
   bool disrupt_hotspot(Layout& T);
   bool ruin_band(Layout& T);
+  bool find_void(const Layout& T, double out[3]);
+  bool void_move(Layout& T);
   bool persist(Layout& T);
   bool nen(Layout& T, Deadline dl, double limit = 0);
   void move_item(Layout& L, int i);

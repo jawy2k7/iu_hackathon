@@ -1,6 +1,11 @@
-free cu e326a56 -
-free bang_chung - -
-set_way cu e326a56 -
-set_way bang_chung - -
-one_way cu e326a56 -
-one_way bang_chung - -
+free cu - BANG=0
+free hoc - BANG=0,CO_THEM=--pha-hoc+2
+free xoay - BANG=0 --loose-build
+free hoc_xoay - BANG=0,CO_THEM=--pha-hoc+2 --loose-build
+free hoc_xoay_bang - CO_THEM=--pha-hoc+2 --loose-build
+one_way cu - BANG=0
+one_way hoc - BANG=0,CO_THEM=--pha-hoc+2
+one_way bang - -
+one_way hoc_bang - CO_THEM=--pha-hoc+2
+set_way cu - BANG=0
+set_way hoc_bang - CO_THEM=--pha-hoc+2
