@@ -221,6 +221,8 @@ def main() -> int:
     if DUONG_TAM.exists():
         threading.Thread(target=kiem_duong_dan, args=(DUONG_TAM,), daemon=True).start()
         subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
+        if not (do := DUONG_TAM.with_name("do_web.csv")).exists():  # máy thuê nhiều nhân: đo luôn chất lượng xếp, chừa nhân cho người dùng
+            subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.do_web", "--ra", str(do), "--song-song", "3"])
     try:
         s.serve_forever()
     except KeyboardInterrupt:
