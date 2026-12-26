@@ -1,0 +1,1699 @@
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/chung_ket/app/drawing.py b/chung_ket/app/drawing.py
+--- a/chung_ket/app/drawing.py	2026-12-26 13:51:01.000000000 +0000
++++ b/chung_ket/app/drawing.py	2026-12-26 22:14:48.000000000 +0000
+@@ -1,6 +1,7 @@
+ """Hình vẽ sơ đồ (SVG) và báo cáo Cutting Plan (HTML một file, in ra PDF được) theo mục 1.2 và 3.2 của đề."""
+ from __future__ import annotations
+ 
++from colorsys import hls_to_rgb
+ from html import escape
+ 
+ from .check import MODE_NAMES
+@@ -12,8 +13,15 @@
+ COLORS = {"S": "#8ecae6", "M": "#ffd166", "L": "#95d5b2", "XL": "#f4a3a8"}
+ 
+ 
+-def _color(size: str) -> str:
+-    return COLORS.get(size, "#cdb4db")
++def palette(problem: Problem) -> dict[str, str]:
++    """Màu theo cỡ. Đơn S đến XL giữ 4 màu cũ; đơn khác sinh màu nhạt (chữ đen đọc được) theo thứ tự cỡ."""
++    if set(problem.sizes) <= set(COLORS):
++        return {s: COLORS[s] for s in problem.sizes}
++    out = {}
++    for i, s in enumerate(problem.sizes):  # bước tỷ lệ vàng để hai cỡ liền nhau khác hẳn màu
++        rgb = hls_to_rgb(i * 0.618034 % 1, (0.80, 0.74, 0.86)[i % 3], 0.65)
++        out[s] = "#" + "".join(f"{round(c * 255):02x}" for c in rgb)
++    return out
+ 
+ 
+ def _path(points, closed: bool = True) -> str:
+@@ -23,6 +31,7 @@
+ def marker_svg(problem: Problem, m: Marker, px_width: int = 1100) -> str:
+     """Vị trí và chiều của mọi chi tiết. Mũi tên chỉ hướng gốc của rập: sang phải là 0°, sang trái là 180°."""
+     L, W = m.length, problem.W
++    colors = palette(problem)
+     k = L / px_width  # mm trên một điểm ảnh, để chữ và nét không đổi cỡ theo độ dài sơ đồ
+     out = [
+         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-4 * k:.2f} {-4 * k:.2f} {L + 8 * k:.2f} {W + 8 * k:.2f}"',
+@@ -37,10 +46,11 @@
+         tip = min(wide, 60 * k) * 0.3 * (-1 if it.rot == 180 else 1)
+         head = [(cx + 0.65 * tip, cy - 0.25 * abs(tip)), (cx + tip, cy), (cx + 0.65 * tip, cy + 0.25 * abs(tip))]
+         hint = f"{escape(p.id)} cỡ {escape(p.size)}, bộ {it.set_id}, {it.rot}°"
+-        out.append(f'<path d="{_path(v)}" fill="{_color(p.size)}"><title>{hint}</title></path>')
++        out.append(f'<path d="{_path(v)}" fill="{colors[p.size]}"><title>{hint}</title></path>')
+         out.append(f'<path d="{_path([(cx - tip, cy), (cx + tip, cy)], False)}{_path(head, False)}" fill="none"/>')
+         if wide > 40 * k and high > 26 * k:
+-            out.append(f'<text x="{cx:.2f}" y="{cy - 5 * k:.2f}" text-anchor="middle" stroke="none">{escape(p.id)} {escape(p.size)}{it.set_id}</text>')
++            dot = "·" if p.size[-1:].isdigit() else ""  # cỡ số: 34·1, không viết dính thành 341
++            out.append(f'<text x="{cx:.2f}" y="{cy - 5 * k:.2f}" text-anchor="middle" stroke="none">{escape(p.id)} {escape(p.size)}{dot}{it.set_id}</text>')
+     return "".join(out) + "</svg>"
+ 
+ 
+@@ -60,6 +70,8 @@
+ table{border-collapse:collapse;width:100%;margin:8px 0 20px} th,td{border:1px solid #bbb;padding:5px 8px;text-align:right}
+ th{background:#f1f3f5} .info td,.info th{text-align:left} h1{font-size:22px;margin:0} h2{font-size:17px;margin:22px 0 4px}
+ h3{font-size:14px;margin:14px 0 4px} section{break-inside:avoid} @page{size:A4 landscape;margin:12mm}
++.scroll{overflow-x:auto} .scroll table{font-size:12px} .scroll th,.scroll td{padding:3px 4px}
++@media print{.scroll{overflow:visible} .scroll table{font-size:8px} .scroll th,.scroll td{padding:1px 2px}}
+ """
+ 
+ 
+@@ -88,13 +100,16 @@
+         ["7. Lượng vải thừa", f"{_num(m['waste_m'], 3)} m"],
+         ["8. Thời gian xử lý", f"{_num(m['minutes'])} phút"],
+     ], kind="info")
++    if len(sizes) > 6:  # nhiều cột cỡ: cuộn ngang trên màn hình, chữ nhỏ lại khi in
++        plan_table = f'<div class="scroll">{plan_table}</div>'
++    times = "×" if any(s[:1].isdigit() for s in problem.sizes) else ""  # 2×34, không viết dính thành 234
+     limit_table = _table([
+         ["Số lớp tối đa trên một bàn trải", limit("max_plies", "lớp")],
+         ["Số bộ tối đa trên một sơ đồ", limit("max_sets", "bộ")],
+         ["Chiều dài bàn cắt", limit("table_mm", "mm")],
+     ], kind="info")
+     figures = "".join(
+-        f"<section><h3>Sơ đồ {r['marker_id']}: {' + '.join(f'{n}{escape(s)}' for s, n in r['ratio'].items())}, dài {_num(r['length_m'], 3)} m, "
++        f"<section><h3>Sơ đồ {r['marker_id']}: {' + '.join(f'{n}{times}{escape(s)}' for s, n in r['ratio'].items())}, dài {_num(r['length_m'], 3)} m, "
+         f"hiệu suất {_num(r['efficiency'])}%, trải {' + '.join(map(str, r['spreads']))} lớp</h3>{marker_svg(problem, row.marker)}</section>"
+         for r, row in zip(markers, plan.rows))
+     return f"""<!DOCTYPE html>
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/chung_ket/app/model.py b/chung_ket/app/model.py
+--- a/chung_ket/app/model.py	2026-12-26 13:51:01.000000000 +0000
++++ b/chung_ket/app/model.py	2026-12-26 22:14:48.000000000 +0000
+@@ -2,9 +2,10 @@
+ from __future__ import annotations
+ 
+ import math
++import re
+ from dataclasses import dataclass, field
+ 
+-SIZES = ("S", "M", "L", "XL")
++SIZES = ("S", "M", "L", "XL")  # bộ cỡ của đề; đơn khác bộ này vẫn chạy, xem size_rank
+ MODES = {"one_way": 0, "set_way": 1, "free": 2}  # tất cả 1 chiều, mỗi bộ 1 chiều, tự do 0°/180°
+ 
+ 
+@@ -12,6 +13,92 @@
+     """Dữ liệu vào sai; nội dung lỗi hiển thị thẳng cho người dùng."""
+ 
+ 
++def _chuan(label) -> str:
++    """Bỏ khoảng trắng, không phân biệt hoa thường, 34,5 = 34.5, 34.0 = 34. Chỉ để so sánh, nhãn gốc giữ nguyên."""
++    s = "".join(str(label).split()).upper().replace("×", "X")
++    return re.sub(r"(\d)\.0+(?!\d)", r"\1", re.sub(r"(?<=\d),(?=\d)", ".", s))
++
++
++def _letter(s: str) -> tuple | None:
++    """XXXS..10XL và cỡ tall (MT, XLT, 2XLT) thành (nấc tính từ M, tall)."""
++    m = re.fullmatch(r"(?:(\d{1,2})X|(X*))([SL])(T?)|M(T?)", s)
++    if not m:
++        return None
++    if not m[3]:
++        return 0, bool(m[5])
++    step = 1 + (int(m[1]) if m[1] else len(m[2]))
++    return step if m[3] == "L" else -step, bool(m[4])
++
++
++def size_rank(label) -> tuple[str, tuple] | None:
++    """(hệ cỡ, khóa xếp từ nhỏ tới lớn) của một nhãn, None nếu không nhận ra. Chỉ so khóa trong cùng một hệ."""
++    s = _chuan(label)
++    if s in ("OS", "F", "FREE", "FREESIZE", "ONESIZE", "ONE-SIZE"):
++        return "chu", (2, 0, False)
++    if one := _letter(s):
++        return "chu", (0, *one)
++    if m := re.fullmatch(r"([1-6])X", s):  # cỡ plus
++        return "chu", (1, int(m[1]), False)
++    parts = [_letter(x) for x in s.split("/")]
++    if len(parts) == 2 and all(parts):  # cỡ gộp S/M, L/XL
++        return "chu", (0, (parts[0][0] + parts[1][0]) / 2, False)
++    if m := re.fullmatch(r"(\d{1,2})(?:-(\d{1,2}))?([MTY])", s):  # trẻ em: tính theo tháng
++        k = 1 if m[3] == "M" else 12
++        return "tuoi", (int(m[1]) * k, int(m[2] or m[1]) * k, "MTY".index(m[3]))
++    if (m := re.fullmatch(r"(\d{1,2})[/-](\d{1,2})", s)) and int(m[1]) < int(m[2]) <= 18:  # khoảng tuổi 7/8; số lớn hơn là eo/dài
++        return "tuoi", (int(m[1]) * 12, int(m[2]) * 12, 2)
++    if m := re.fullmatch(r"W(\d+)L(\d+)|(\d+)[X/](\d+)", s):
++        return "eo_dai", (int(m[1] or m[3]), int(m[2] or m[4]))
++    if m := re.fullmatch(r"(\d+(?:\.\d+)?)CM", s):
++        return "cm", (float(m[1]),)
++    if s in ("00", "000"):
++        return "so", (1 - len(s), 0)
++    if m := re.fullmatch(r"(\d+(?:\.\d+)?)([PSRLW]?)", s):  # 4P petite, 32S/32R/32L ngắn/thường/dài, 14W
++        return "so", (float(m[1]), {"P": -2, "S": -1, "": 0, "R": 0, "L": 1, "W": 2}[m[2]])
++    return None
++
++
++def sort_sizes(order: dict[str, int], area: dict[str, float]) -> tuple[list[str], str | None]:
++    """Các cỡ từ nhỏ tới lớn. Cùng một hệ thì theo hệ, không thì theo diện tích một bộ rập, kèm cảnh báo."""
++    ranks = {s: size_rank(s) for s in order}
++    live = [s for s in order if order[s]]
++    systems = {ranks[s] and ranks[s][0] for s in live}
++    if len(systems) == 1 and None not in systems:
++        (system,) = systems
++        return sorted(order, key=lambda s: (0, ranks[s][1], s) if ranks[s] and ranks[s][0] == system else (1, (), s)), None
++    out = sorted(order, key=lambda s: (area.get(s, math.inf), s))
++    note = "Tên cỡ không cùng một hệ quen thuộc nên các cỡ được xếp theo diện tích một bộ rập, từ nhỏ tới lớn."
++    return out, note if len(live) > 1 else None
++
++
++def _match_labels(order: dict[str, int], pieces: list) -> tuple[dict[str, str], list[str]]:
++    """Nhãn cỡ trong bộ rập -> nhãn trong đơn. Khớp nguyên văn trước, rồi khác cách viết, rồi cùng nghĩa (2XL = XXL)."""
++    ids: dict[str, set] = {}
++    for p in pieces:
++        ids.setdefault(p.size, set()).add(p.id)
++    out = {s: s for s in ids if s in order}
++    taken = {s: set(ids[s]) for s in out}
++    notes, dropped = [], set()
++    for key in (_chuan, size_rank):
++        for raw in ids:
++            if raw in out or raw in dropped or key(raw) is None:
++                continue
++            same = [s for s in order if key(s) == key(raw)]
++            if len(same) != 1:
++                continue
++            target = same[0]
++            if ids[raw] & taken.setdefault(target, set()):  # hai bộ rập cho một cỡ: không được nhân đôi chi tiết
++                dropped.add(raw)
++                if order[target]:
++                    notes.append(f"Rập cỡ “{raw}” trùng tên chi tiết với cỡ “{target}” đã có nên không dùng.")
++                continue
++            out[raw] = target
++            taken[target] |= ids[raw]
++            if order[target]:
++                notes.append(f"Rập ghi cỡ “{raw}” được hiểu là cỡ “{target}” trong đơn.")
++    return out, notes
++
++
+ @dataclass(frozen=True)
+ class Piece:
+     id: str
+@@ -75,10 +162,9 @@
+     if not isinstance(data["order"], dict) or not isinstance(data["pieces"], list):
+         raise InputError("“order” phải là bảng cỡ: số lượng, “pieces” phải là danh sách.")
+     order = {str(s): _whole(n, f"Số lượng cỡ {s}") for s, n in data["order"].items()}
+-    order = dict(sorted(order.items(), key=lambda kv: (SIZES.index(kv[0]) if kv[0] in SIZES else 99, kv[0])))
+     if sum(order.values()) == 0:
+         raise InputError("Đơn hàng không có sản phẩm nào.")
+-    pieces, seen = [], set()
++    given, pieces, seen = [], [], set()
+     warnings = [f"File có thêm mục “{k}” = {str(data[k])[:40]}, phần mềm chưa dùng. Nếu đó là giới hạn (bàn cắt, số lớp, số bộ) thì hãy nhập vào ô giới hạn."
+                 for k in data if k not in ("W", "order", "pieces")]
+     for k, p in enumerate(data["pieces"], 1):
+@@ -93,6 +179,13 @@
+         piece = Piece(pid, size, q, verts)
+         if piece.area < 1e-6:
+             raise InputError(f"Chi tiết {pid} cỡ {size} có diện tích bằng 0.")
++        given.append(piece)
++    labels, notes = _match_labels(order, given)
++    warnings += notes
++    for piece in given:
++        pid, size, q = piece.id, labels.get(piece.size, piece.size), piece.quantity
++        if size != piece.size:
++            piece = Piece(pid, size, q, piece.vertices)
+         if order.get(size, 0) == 0:
+             continue
+         if q == 0:
+@@ -107,4 +200,10 @@
+     for s, n in order.items():
+         if n and not any(p.size == s for p in pieces):
+             raise InputError(f"Đơn hàng có {n} sản phẩm cỡ {s} nhưng bộ rập không có chi tiết nào của cỡ này.")
+-    return Problem(float(W), order, pieces, name, warnings)
++    area: dict[str, float] = {}
++    for p in pieces:
++        area[p.size] = area.get(p.size, 0.0) + p.area * p.quantity
++    ranked, note = sort_sizes(order, area)
++    if note:
++        warnings.append(note)
++    return Problem(float(W), {s: order[s] for s in ranked}, pieces, name, warnings)
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/chung_ket/app/nest.py b/chung_ket/app/nest.py
+--- a/chung_ket/app/nest.py	2026-12-26 13:51:01.000000000 +0000
++++ b/chung_ket/app/nest.py	2026-12-26 22:14:48.000000000 +0000
+@@ -227,6 +227,10 @@
+         return ()
+ 
+ 
++ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # lõi so-do dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
++BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
++
++
+ class SoDoJob:
+     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
+ 
+@@ -240,8 +244,9 @@
+         shape = {k: [(-x, -y) for x, y in p.vertices] if fixed.get(k) == 180 else p.vertices for k, p in enumerate(problem.pieces)}
+         # Chế độ tự do vẫn dựng theo "mỗi bộ 1 chiều": hợp lệ, và lõi này dựng tự do từ đầu kém hơn 0,6 điểm (đo 8 sơ đồ ngắn).
+         way = "one_way" if fixed or st.mode == "one_way" else "free" if loose else "set_way"
++        nhom = {pid: g for g, pid in enumerate(dict.fromkeys(p.id for p in problem.pieces))}  # cùng số: một chi tiết ở các cỡ
+         don = {"W": problem.W - 2 * st.margin, "huong": SO_DO_MODE[way], "khe": st.gap, "sizes": [
+-            {"size": s, "sets": n, "pieces": [{"id": str(k), "quantity": p.quantity, "vertices": shape[k]}
++            {"size": s, "sets": n, "pieces": [{"id": str(k), "nhom": nhom[p.id], "quantity": p.quantity, "vertices": shape[k]}
+                                                for k, p in enumerate(problem.pieces) if p.size == s]} for s, n in ratio.items()]}
+         src, self.out = Path(self.dir.name) / "don.json", Path(self.dir.name) / "ra.json"
+         src.write_text(json.dumps(don))
+@@ -254,6 +259,8 @@
+             raw = src.with_name("tho.txt")
+             raw.write_text(_raw_layout(problem, st, start, {k: i for i, k in enumerate(kinds)}, way))
+             extra = (*extra, "--load-start", str(raw))
++        if start:
++            extra = (*extra, "--luyen", os.environ.get("KH_LUYEN", "1"))
+         self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet",
+                                       *shared_tables(problem), *extra],
+                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/chung_ket/app/plan.py b/chung_ket/app/plan.py
+--- a/chung_ket/app/plan.py	2026-12-26 13:51:01.000000000 +0000
++++ b/chung_ket/app/plan.py	2026-12-26 22:14:48.000000000 +0000
+@@ -20,14 +20,18 @@
+ from ortools.sat.python import cp_model
+ 
+ from .model import Problem
+-from .nest import Marker, NestError, NestJob, Settings, SoDoJob, so_do_can
++from .nest import BLOCKS, ROWS, Marker, NestError, NestJob, Settings, SoDoJob, so_do_can
+ 
+ TABLE = 10_000.0  # mm, mức dài nhất tự chọn khi người dùng không nhập bàn cắt
+ UNIT = 1000  # quy hoạch nguyên tính theo phần nghìn mm
+ FEW = 60  # đơn ít cỡ: tổng số cách phối vừa bàn cắt không quá chừng này thì giác thử hết
+ MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
+ RETRY = 0.3  # giây cho lõi nester giác lại khi lõi so-do hỏng một sơ đồ
++MANY = 6  # quá chừng này cỡ thì đổi cách sinh và chọn sơ đồ; đơn S đến XL không bị ảnh hưởng
++SHORT_MIN = 0.45  # nhiều cỡ: giây trung bình ít nhất cho một sơ đồ ngắn, dùng để giới hạn số sơ đồ giác ở chặng đầu
+ MIN_LENGTH = 300  # mm vải; sơ đồ có diện tích rập ngắn hơn mức này thường không lấp đủ khổ
++SURE = 0.4  # điểm độ khít; hai kiểu dựng chênh nhau ít hơn mức này thì coi như ngang nhau (sai số của phép so khoảng 0,2)
++PROBE = 2.0  # giây; lượt giác ngắn hơn mức này chưa đủ để so hai kiểu dựng, nên giờ ít thì giữ cách cũ
+ DEFAULT_PLIES = 100  # số lớp dùng khi người dùng để trống; không ảnh hưởng tới lượng vải
+ 
+ 
+@@ -74,6 +78,17 @@
+     return sorted(out, key=lambda r: (sum(r), [-x for x in r]))
+ 
+ 
++def few_ratios(problem: Problem, sets: int) -> list[tuple[int, ...]]:
++    """Đơn nhiều cỡ: các cách phối `sets` bộ (không duyệt tích mọi cỡ), nhiều hàng và cỡ gần nhau đứng trước."""
++    need = [problem.order[s] for s in problem.sizes]
++    out = []
++    for pick in itertools.combinations_with_replacement(range(len(need)), sets):
++        r = tuple(pick.count(i) for i in range(len(need)))
++        if all(k <= n for k, n in zip(r, need)):
++            out.append((min(need[i] // r[i] for i in set(pick)), pick[-1] - pick[0], r))
++    return [r for *_, r in sorted(out, key=lambda x: (-x[0], x[1]))]
++
++
+ def balanced_ratios(problem: Problem, sets: int) -> list[tuple[int, ...]]:
+     """Sơ đồ khoảng `sets` bộ theo đúng tỷ lệ đơn hàng, kèm sơ đồ cắt nốt phần lẻ, và sơ đồ chỉ gồm một cỡ."""
+     need = [problem.order[s] for s in problem.sizes]
+@@ -186,6 +201,9 @@
+         self.press = True  # sơ đồ ngắn: ép tiếp bằng lõi so-do
+         self.focus = True  # thử kế hoạch chỉ gồm một hoặc hai sơ đồ dài (team.py, _tap_trung)
+         self.fill = True  # giác tiếp sơ đồ ngắn trong lúc bộ chọn kế hoạch đang tính
++        self.learn = os.environ.get("KH_HOC", "1") == "1"  # sơ đồ ngắn: học xem đơn này hợp dựng theo hàng hay theo khối
++        self.lean = 0.0  # dựng theo hàng khít hơn dựng theo khối bao nhiêu điểm ở đơn này
++        self.trial: dict[tuple, dict[str, float]] = {}  # sơ đồ -> kiểu dựng -> độ khít (%)
+         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
+         self.workers = workers or os.cpu_count() or 2
+         self.on_change = on_change
+@@ -211,10 +229,14 @@
+         table = self.lim.table_mm or TABLE
+         fit = min(most, int(table * W / min(self.p.set_area[s] for s in self.p.sizes)))
+         self.scan_all = math.comb(fit + len(self.p.sizes), fit) <= FEW
++        many = len(self.p.sizes) > MANY
+         if self.scan_all:  # chiều dài thật lên xuống theo bậc, với đơn một cỡ có khi 15 bộ khít hơn 25 bộ tới 2 điểm
+-            return [r for r in ratios(self.p, fit) if self._area(r) / W <= table]
++            every = [r for k in range(1, fit + 1) for r in few_ratios(self.p, k)] if many else ratios(self.p, fit)
++            return [r for r in every if self._area(r) / W <= table]
+         unit = math.ceil(MIN_LENGTH * W * self.p.total / self.p.order_area)
+-        found = ratios(self.p, min(most, 6 if unit == 1 else 3))
++        # Nhiều cỡ: một bộ từng cỡ đứng đầu để luôn được giác, rồi tới các cặp.
++        found = ([r for k in range(1, min(most, 2) + 1) for r in few_ratios(self.p, k)] if many
++                 else ratios(self.p, min(most, 6 if unit == 1 else 3)))
+         if unit > 1:
+             sizes = {min(most, self.p.total, max(1, round(unit * k))) for k in (0.5, 1, 2, 3, 4)}
+             found += [r for n in sorted(sizes) for r in balanced_ratios(self.p, n)]
+@@ -247,7 +269,10 @@
+         """Vòng lặp của đội vừa có kế hoạch tốt hơn: ghi lại để vẽ biểu đồ và báo cho giao diện."""
+         with self.lock:
+             self._harvest()
+-            fabric = self.loop.vai(self.loop.re_nhat())
++            best = self.loop.re_nhat()
++            if best is None:  # có sơ đồ rồi nhưng chưa ghép được thành kế hoạch đúng đơn
++                return
++            fabric = self.loop.vai(best)
+             if fabric < self.fabric - 1e-6:
+                 self.current, self.fabric = dict(self.loop.re_nhat()), fabric
+                 self.history.append((self.elapsed(), fabric))
+@@ -259,10 +284,38 @@
+             return {r: self.cols[r].marker for r in self.usable()}
+ 
+     def short_pass(self, secs: float):
+-        """Giác nhanh mọi tỷ lệ 1 đến 3 bộ, mỗi luồng một sơ đồ, hai lõi thay nhau."""
++        """Giác nhanh mọi tỷ lệ 1 đến 3 bộ, mỗi luồng một sơ đồ, hai lõi thay nhau.
++
++        Có đơn hợp dựng theo hàng, có đơn hợp dựng theo khối, chênh tới 3 điểm. Nên khi đủ giờ, mỗi sơ đồ từ 2 bộ giác hai lượt nửa giờ, mỗi lượt một kiểu:
++        bản tốt hơn được giữ, còn chênh lệch trung bình cho biết kiểu nào hợp với đơn này để dùng cho các lượt dựng sau.
++        """
+         todo = [r for r in self.short if self.is_short(r)]
++        floor = 0.0
++        if len(self.p.sizes) > MANY:  # chia đều thì mỗi lượt dưới 0,2 giây và bị bỏ: chỉ giác phần đầu danh sách cho đủ giờ
++            todo, floor = todo[: max(len(self.p.sizes), int(secs * self.workers / SHORT_MIN))], 0.25
++            one = [r for r in todo if sum(r) == 1]  # mỗi cỡ một sơ đồ 1 bộ là phần bắt buộc, được lấn giờ của các chặng sau
++            self._parallel([(self.cols[r], floor, "new") for r in one], 0.6 * self._left())
++            todo = [r for r in todo if sum(r) > 1]
++            secs = max(0.0, secs - self.elapsed())
++            if not todo or not secs:
++                return
+         rate = secs * self.workers / sum(self.area[r] for r in todo)
+-        self._parallel([(self.cols[r], rate * self.area[r], "new") for r in todo], secs * 1.3)
++        both = {r for r in todo if self.learn and sum(r) > 1 and rate * self.area[r] >= 2 * PROBE
++                and so_do_can(self.p, self.st, {s: k for s, k in zip(self.p.sizes, r) if k})}
++        jobs = [(self.cols[r], max(floor, rate * self.area[r] / (2 if r in both else 1)), how)
++                for r in todo for how in (("rows", "blocks") if r in both else ("new",))]
++        self._parallel(jobs, secs * 1.3)
++        for r in both:
++            self.cols[r].runs = 1
++        done = {r: t["rows"] - t["blocks"] for r, t in self.trial.items() if len(t) == 2}
++        most = min(3, max(map(sum, done), default=0))
++        gap = sorted(d for r, d in done.items() if sum(r) >= most)
++        if len(gap) > 2:  # bỏ cặp chênh nhất ở mỗi đầu rồi lấy trung bình
++            self.lean = sum(gap[1:-1]) / (len(gap) - 2)
++
++    def builder(self, turn: int) -> tuple:
++        """Cờ của lượt dựng mới: kiểu hợp với đơn này; hai kiểu ngang nhau thì thay phiên."""
++        return ROWS if (self.lean > 0 if abs(self.lean) > SURE else turn % 2) else BLOCKS
+ 
+     def is_short(self, ratio: tuple[int, ...]) -> bool:
+         """Sơ đồ thuộc chặng ngắn: tối đa 3 bộ, hoặc dài không quá vài bộ thường khi bộ rập nhỏ."""
+@@ -285,6 +338,8 @@
+         def one(job):
+             c, secs, how = job
+             secs = min(secs, end - self.elapsed(), self._left() - 0.4)
++            if sum(c.ratio) == 1 and c.marker is None and secs <= 0.2 and self._left() > 0.6:
++                secs = min(0.35, self._left() - 0.4)
+             if secs > 0.2 and not self.stop_event.is_set():
+                 self._attempt(c, secs, how)
+             c.busy = False
+@@ -321,7 +376,8 @@
+ 
+         def work():
+             try:
+-                self.loop.chay()
++                if not self.loop.chay() and len(self.p.sizes) > MANY:
++                    self.crashed = True
+             except Exception:  # lỗi ở phần sơ đồ dài không được làm mất các sơ đồ đã giác
+                 self.crashed = True
+                 traceback.print_exc()
+@@ -352,6 +408,9 @@
+         """Sinh việc cho các luồng: (cột, số giây, kiểu chạy)."""
+         T, P = self.T, self.workers
+         singles = [r for r in self.cols if sum(r) == 1]
++        if len(self.p.sizes) > MANY:  # vào đây khi còn cỡ chưa có sơ đồ dùng được: giác các cỡ đó trước
++            done = self.usable()
++            singles = [r for r in singles if r not in done] or singles
+         for r in singles:
+             yield r, max(1.0, 0.03 * T), "new"
+         rest = [r for r in self.cols if sum(r) in (2, 3)]
+@@ -423,14 +482,15 @@
+         # Ép tiếp bằng lõi so-do: từ cùng một bản, cùng số giây thì bớt vải hơn hẳn nester ép tiếp hoặc dựng lại từ đầu.
+         press = (warm and self.cores == "team" and self.press and so_do_can(self.p, self.st, ratio)
+                  and not (self.can_loosen and c.runs % 4 == 3))  # tự do: thỉnh thoảng để nester ép, vì có bản so-do không gỡ được chỗ chạm khít
+-        old_core = press or not warm and so_do_can(self.p, self.st, ratio) and self._old_core_turn(c.runs)
++        old_core = press or how in ("rows", "blocks") or not warm and so_do_can(self.p, self.st, ratio) and self._old_core_turn(c.runs)
+         if self.cores in ("so_do", "nester"):
+             old_core = self.cores == "so_do"
+             warm = warm and not old_core
+         if press:
+             job = SoDoJob(self.p, ratio, self.st, secs, seed, start=c.marker, loose=self.can_loosen)
+         elif old_core:
+-            job = SoDoJob(self.p, ratio, self.st, secs, seed, loose=self.loose_build)
++            kind = {"rows": ROWS, "blocks": BLOCKS}.get(how) or (self.builder(c.runs) if self.trial and sum(c.ratio) > 1 else ())
++            job = SoDoJob(self.p, ratio, self.st, secs, seed, kind, loose=self.loose_build)
+         else:
+             job = NestJob(self.p, ratio, self.st, secs, seed, c.marker.items if warm else None, c.marker.length if warm else 0.0)
+         while job.running():
+@@ -450,6 +510,8 @@
+         m.seconds = c.seconds = c.seconds + time.monotonic() - job.t0
+         with self.lock:
+             c.offer(m)
++            if how in ("rows", "blocks"):
++                self.trial.setdefault(c.ratio, {})[how] = 100 * self.area[c.ratio] / (self.p.W * m.length)
+ 
+     def _old_core_turn(self, run: int) -> bool:
+         """Hai lõi thay nhau để đổi cách tìm. Lõi so-do mở đầu, riêng chế độ tự do thì lõi nester: đo 8 sơ đồ ngắn hơn 0,4 điểm."""
+@@ -483,7 +545,8 @@
+     def plans(self) -> list[Plan]:
+         cols = self.usable()
+         cap = self.lim.max_plies or DEFAULT_PLIES
+-        best = self.master.choose(cols, seconds=8, hint=self.current) if cols else None
++        many = len(self.p.sizes) > MANY  # nhiều cỡ thì CP-SAT ít khi chứng minh xong, dùng hết giờ được cấp
++        best = self.master.choose(cols, seconds=1.5 if many else 8, hint=self.current) if cols else None
+         if best is None:
+             if self.message:
+                 raise Infeasible(self.message)
+@@ -495,7 +558,7 @@
+                 break
+             sol = None
+             for slack in (1.02, 1.05, math.inf):  # phương án ít bàn, ít sơ đồ vẫn phải tốn vải gần bằng phương án tốt nhất, nếu được
+-                sol = sol or self.master.choose(cols, goal, cap, 2, ban=[set(s) for s in seen], most=slack * least)
++                sol = sol or self.master.choose(cols, goal, cap, 0.3 if many else 2, ban=[set(s) for s in seen], most=slack * least)
+             if sol and sol not in seen:
+                 plan = self._plan(goal, "", sol, cap)
+                 # Chỉ gọi là "ít bàn nhất", "ít sơ đồ nhất" khi đúng là ít hơn mọi phương án đứng trước.
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/chung_ket/app/team.py b/chung_ket/app/team.py
+--- a/chung_ket/app/team.py	2026-12-26 13:51:01.000000000 +0000
++++ b/chung_ket/app/team.py	2026-12-26 22:14:48.000000000 +0000
+@@ -15,8 +15,8 @@
+ from pathlib import Path
+ 
+ from .breed import PENALTY, moves, resize, twins
+-from .nest import SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can
+-from .plan import TABLE
++from .nest import BLOCKS, ROWS, SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can
++from .plan import MANY, TABLE
+ 
+ sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
+ from ke_hoach import chay as old  # noqa: E402
+@@ -24,8 +24,6 @@
+ from ke_hoach import doan_dai  # noqa: E402
+ 
+ JOIN = 0.001  # mm chừa giữa hai khối nối đuôi, để sai số làm tròn không thành chồng
+-ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
+-BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
+ MIN_RUN = 2.0
+ BREED_GAIN = 0.0005  # đoán bớt được ít hơn chừng này phần vải thì khỏi đổi cỡ
+ FOCUS = 4  # số sơ đồ dài giác thử cho kế hoạch tập trung
+@@ -45,7 +43,7 @@
+         self.margin_w = p.W - 2 * planner.st.margin
+         table = lim.table_mm or TABLE
+         cd = {"kho_mm": self.margin_w, "dai_ban_mm": table + (0.005 if lim.table_mm else 0), "dau_ban_mm": 0, "max_bo": lim.max_sets or 60,
+-              "max_lop": max(p.order.values()), "min_lop": 1, "lop_chan": False, "cat_du": 0, "max_lan_cat": 12, "gia_cat_m": 0,
++              "max_lop": max(p.order.values()), "min_lop": 1, "lop_chan": False, "cat_du": 0, "max_lan_cat": max(12, 2 * len(p.sizes)), "gia_cat_m": 0,
+               "ten_co": list(p.sizes)}
+         self.drafts: dict[tuple, Marker] = {}  # bản ngắn nhất của từng sơ đồ, kể cả bản còn dài hơn bàn cắt
+         self.jobs: set = set()
+@@ -127,6 +125,30 @@
+         self._take_short()
+         super()._xep_moi(viec, giay)
+ 
++    def chon_lai(self):
++        """Nhiều cỡ: chon.py duyệt 3^S nhóm cỡ, không kịp giờ. Chọn thẳng trên các cột đã giác."""
++        if self.S <= MANY:
++            return super().chon_lai()
++        cols = {v: k["length"] for v, k in self.so_do.items()}
++        sol = self.pl.master.choose(cols, seconds=max(0.5, min(3.0, 0.03 * self.quy)), hint=dict(self.re_nhat() or []))
++        if sol:
++            self._them(sorted(sol.items(), key=lambda x: (-x[1], x[0])))
++
++    def chay(self) -> bool:
++        """Nhiều cỡ mà chưa ghép được kế hoạch thì để Planner giác tiếp theo cột; đường dự phòng cũ duyệt 2^S nhóm cỡ, hết bộ nhớ."""
++        return super().chay() if self.S <= MANY else self._chay_tron()
++
++    def _ket_vong(self, *a):
++        if self.S <= MANY:  # nhiều cỡ: `_chon_cot` chốt chính xác trên cùng các sơ đồ đó, nhanh hơn
++            super()._ket_vong(*a)
++
++    def _chon_va_ghi(self):
++        if self.S <= MANY:
++            return super()._chon_va_ghi()
++        self.chon_lai()  # không cần đủ bảng nối đuôi của từng cỡ
++        if self.phuong_an():
++            self.tam(self)
++
+     # ---- chia giờ ---------------------------------------------------------------------------------------------------
+     def _chay_tron(self) -> bool:
+         """Ba chặng: giác nhanh mọi sơ đồ ngắn; thử các sơ đồ dài do mô hình đề xuất; dồn giờ cho kế hoạch tốt nhất trên cả hai loại.
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/build.sh b/solver_cpp/build.sh
+--- a/solver_cpp/build.sh	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/build.sh	2026-12-26 22:14:48.000000000 +0000
+@@ -43,12 +43,13 @@
+   pgo_build "-fprofile-generate" "$T/tap"
+   for d in r01 r02 r03; do
+     for h in moi_bo mot_chieu tu_do; do
+-      sed "s/\"moi_bo\"/\"$h\"/" "pgo/$d.json" > "$T/de.json"
+-      if [ "$h" = "tu_do" ]; then c="--td-nfp 1"; else c=""; fi
++      sed -e "s/\"moi_bo\"/\"$h\"/" -e "s/\"khe\": 1/\"khe\": 0/" "pgo/$d.json" > "$T/de.json"
++      if [ "$h" = "tu_do" ]; then c="--quet 3 --phat-can 1 --pha-hoc 2"; else c=""; fi
+       "$T/tap" so-do "$T/de.json" "$T/ra.json" --time 9 --threads 1 --quiet $c
+     done
+   done
+-  pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile" "$OUT_BIN"
++  pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile -flto=auto" "$OUT_BIN" 2>/dev/null \
++    || pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile" "$OUT_BIN"
+   rm -rf "$T"
+ elif [ "${STATIC+x}" = "x" ]; then
+   $CXX_BIN $BASE_FLAGS $STATIC -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ"
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/hang.cpp b/solver_cpp/src/hang.cpp
+--- a/solver_cpp/src/hang.cpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/hang.cpp	2026-12-26 22:14:48.000000000 +0000
+@@ -290,6 +290,7 @@
+   };
+   for (int i = 0; ro.flip && i < base; ++i) {
+     const PieceType& p = inst.types[T.type[i]];
++    if (p.rots == 1 || !may(p, (T.axis[i] + 2) & 3)) continue;
+     T.flip[i] = more(i, 2);
+     T.flip[T.flip[i]] = i;
+     T.any_flip = true;
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/layout.cpp b/solver_cpp/src/layout.cpp
+--- a/solver_cpp/src/layout.cpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/layout.cpp	2026-12-26 22:14:48.000000000 +0000
+@@ -617,22 +617,180 @@
+ // Độ chồng của ứng viên với mảnh h.j; 0 nếu không va chạm.
+ double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
+   if (!h.nfp) return pair_cost(c, geo[h.j], limit, root_);
+-  if (h.cell->n == 0) return h.cell->in ? h.nfp->cost(*h.cell, h.u, h.v) : 0.0;
++  if (h.cell->n == 0) {
++    if (!h.cell->in) return 0.0;
++    const double raw = h.cell->raw(h.u, h.v);
++    return root_ ? std::sqrt(raw) : raw;
++  }
+   const double s = tab_->row(c.tmpl->nfp_id)[nid_[h.j]].sign;
+   const int r = h.nfp->near_edge(*h.cell, s * (ox_[h.j] - c.ox), s * (oy_[h.j] - c.oy), h.u, h.v, kGap);
+-  return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.nfp->cost(*h.cell, h.u, h.v);
++  if (r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap))) return 0.0;
++  const double raw = h.cell->raw(h.u, h.v);
++  return root_ ? std::sqrt(raw) : raw;
++}
++
++bool Layout::focus(int i, const AxisTemplate& tm, const Box& b, double x, double y, double reach) const {
++  if (use_grid_ || !tab_ || tm.nfp.get() != tab_) return false;
++  prepare_row_w(i);
++  Around& a = ar_;
++  a.tm = &tm;
++  a.n = 0;
++  const NfpTable::View* row = tab_->row(tm.nfp_id);
++  struct Seen {
++    double key;
++    int j, m;
++  } seen[kAround];
++  auto gather = [&](int m) {  // m: ảnh của mảnh i dời m chu kỳ
++    const double dx = m * strip;
++    return !scan_boxes(Box{b.x0 + dx - reach, b.y0 - reach, b.x1 + dx + reach, b.y1 + reach}, static_cast<int>(items.size()), [&](int j) {
++      if (j == i) return false;
++      const int id = nid_[j];
++      if (id < 0 || a.n == kAround) return true;
++      const NfpTable::View& v = row[id];
++      if (!v.get()) tab_->get(tm.nfp_id, id);
++      if (!v.cells) return true;
++      float fu, fv;
++      const Nfp::Cell* c = v.locate(v.sign * (ox_[j] - (x + dx)), v.sign * (oy_[j] - y), fu, fv);
++      seen[a.n++] = {c && (c->n || c->in) ? -row_w_[j] * v.get()->cost(*c, fu, fv) : 1.0, j, m};
++      return false;
++    });
++  };
++  if (!gather(0) || (periodic && (!gather(-1) || !gather(1)))) return false;
++  int ord[kAround];
++  for (int k = 0; k < a.n; ++k) {  // chèn: chừng 10 phần tử
++    int p = k;
++    for (; p > 0 && seen[ord[p - 1]].key > seen[k].key; --p) ord[p] = ord[p - 1];
++    ord[p] = k;
++  }
++  for (int e = 0; e < a.n; ++e) {
++    const auto& [key, j, m] = seen[ord[e]];
++    const NfpTable::View& v = row[nid_[j]];
++    a.sign[e] = v.sign;
++    a.ox[e] = ox_[j];
++    a.oy[e] = oy_[j];
++    a.shift[e] = m * strip;
++    a.x0[e] = v.x0;
++    a.y0[e] = v.y0;
++    a.inv[e] = v.inv;
++    a.nx[e] = v.nx;
++    a.ny[e] = v.ny;
++    a.row[e] = v.nx;
++    a.w[e] = (i == active_row_) ? row_w_[j] : 1.0;
++    a.cells[e] = v.cells;
++    a.f[e] = v.get();
++    a.j[e] = j;
++    a.at[e] = ord[e];
++  }
++  for (int e = a.n; e % 4; ++e) {
++    a.sign[e] = a.ox[e] = a.oy[e] = a.shift[e] = a.x0[e] = a.y0[e] = a.inv[e] = a.w[e] = 0;
++    a.nx[e] = a.ny[e] = 0;  // 0 < 0 sai: luôn ở ngoài
++    a.row[e] = 0;
++  }
++  return true;
++}
++
++double Layout::focus_eval(double x, double y, double upper) const {
++  static const Nfp::Cell outside;
++  const Around& a = ar_;
++  // Ô nằm hẳn bên trong thì chỉ cần nội suy: cộng trước, quá `upper` thì khỏi thử các ô sát biên. Cộng khác thứ tự eval() nên chừa sai số.
++  const double limit = upper * (1 + 1e-12);
++  alignas(32) double part[kAround + 4];
++  alignas(16) float u[kAround + 4], v[kAround + 4];
++  const Nfp::Cell* cell[kAround + 4];
++  uint64_t in = 0, border = 0;  // các mảnh chồng chắc chắn, và các mảnh phải thử
++  double sum = 0;
++  for (int e = 0; e < a.n; e += 4) {
++#if defined(__AVX2__)
++    const __m256d s = _mm256_load_pd(a.sign + e), inv = _mm256_load_pd(a.inv + e), zero = _mm256_setzero_pd();
++    const __m256d tx = _mm256_mul_pd(s, _mm256_sub_pd(_mm256_load_pd(a.ox + e), _mm256_add_pd(_mm256_set1_pd(x), _mm256_load_pd(a.shift + e))));
++    const __m256d ty = _mm256_mul_pd(s, _mm256_sub_pd(_mm256_load_pd(a.oy + e), _mm256_set1_pd(y)));
++    const __m256d p = _mm256_mul_pd(_mm256_sub_pd(tx, _mm256_load_pd(a.x0 + e)), inv), q = _mm256_mul_pd(_mm256_sub_pd(ty, _mm256_load_pd(a.y0 + e)), inv);
++    const int ok = _mm256_movemask_pd(_mm256_and_pd(_mm256_and_pd(_mm256_cmp_pd(p, zero, _CMP_GE_OQ), _mm256_cmp_pd(q, zero, _CMP_GE_OQ)),
++                                                    _mm256_and_pd(_mm256_cmp_pd(p, _mm256_load_pd(a.nx + e), _CMP_LT_OQ), _mm256_cmp_pd(q, _mm256_load_pd(a.ny + e), _CMP_LT_OQ))));
++    if (!ok) continue;
++    const __m128i i = _mm256_cvttpd_epi32(p), j = _mm256_cvttpd_epi32(q);
++    const __m128 fu = _mm256_cvtpd_ps(_mm256_sub_pd(p, _mm256_cvtepi32_pd(i))), fv = _mm256_cvtpd_ps(_mm256_sub_pd(q, _mm256_cvtepi32_pd(j)));
++    alignas(16) int at[4];
++    _mm_store_si128(reinterpret_cast<__m128i*>(at), _mm_add_epi32(_mm_mullo_epi32(j, _mm_load_si128(reinterpret_cast<const __m128i*>(a.row + e))), i));
++    __m128 lo[4], hi[4];
++    for (int k = 0; k < 4; ++k) {
++      const Nfp::Cell* c = cell[e + k] = ok >> k & 1 ? a.cells[e + k] + at[k] : &outside;
++      lo[k] = _mm_load_ps(reinterpret_cast<const float*>(c));  // first; n, in, ref; c00; c10
++      hi[k] = _mm_load_ps(&c->c01);                            // c01; c11
++    }
++    _MM_TRANSPOSE4_PS(lo[0], lo[1], lo[2], lo[3]);
++    const __m128 h0 = _mm_unpacklo_ps(hi[0], hi[1]), h1 = _mm_unpacklo_ps(hi[2], hi[3]), c01 = _mm_movelh_ps(h0, h1), c11 = _mm_movehl_ps(h1, h0);
++    const __m128 gu = _mm_sub_ps(_mm_set1_ps(1), fu), gv = _mm_sub_ps(_mm_set1_ps(1), fv);
++    const __m128 raw = _mm_add_ps(_mm_mul_ps(gv, _mm_add_ps(_mm_mul_ps(gu, lo[2]), _mm_mul_ps(fu, lo[3]))),
++                                  _mm_mul_ps(fv, _mm_add_ps(_mm_mul_ps(gu, c01), _mm_mul_ps(fu, c11))));
++    const __m256d o = _mm256_cvtps_pd(raw), val = _mm256_mul_pd(_mm256_load_pd(a.w + e), root_ ? _mm256_sqrt_pd(o) : o);
++    const __m128i meta = _mm_castps_si128(lo[1]), far = _mm_cmpeq_epi32(_mm_and_si128(meta, _mm_set1_epi32(0xffff)), _mm_setzero_si128());
++    const __m128i deep = _mm_and_si128(far, _mm_cmpgt_epi32(_mm_and_si128(meta, _mm_set1_epi32(0xff0000)), _mm_setzero_si128()));
++    _mm256_store_pd(part + e, val);
++    _mm_store_ps(u + e, fu);
++    _mm_store_ps(v + e, fv);
++    const __m256d t = _mm256_and_pd(val, _mm256_castsi256_pd(_mm256_cvtepi32_epi64(deep)));
++    const __m128d t2 = _mm_add_pd(_mm256_castpd256_pd128(t), _mm256_extractf128_pd(t, 1));
++    sum += _mm_cvtsd_f64(_mm_add_sd(t2, _mm_unpackhi_pd(t2, t2)));
++    in |= static_cast<uint64_t>(_mm_movemask_ps(_mm_castsi128_ps(deep))) << e;
++    border |= static_cast<uint64_t>(~_mm_movemask_ps(_mm_castsi128_ps(far)) & 15) << e;
++#else
++    for (int k = e; k < std::min(a.n, e + 4); ++k) {
++      const double p = (a.sign[k] * (a.ox[k] - (x + a.shift[k])) - a.x0[k]) * a.inv[k], q = (a.sign[k] * (a.oy[k] - y) - a.y0[k]) * a.inv[k];
++      if (!(p >= 0 && q >= 0 && p < a.nx[k] && q < a.ny[k])) continue;
++      const int i = static_cast<int>(p), j = static_cast<int>(q);
++      const Nfp::Cell& c = *(cell[k] = &a.cells[k][j * a.row[k] + i]);
++      u[k] = static_cast<float>(p - i);
++      v[k] = static_cast<float>(q - j);
++      part[k] = a.w[k] * a.f[k]->cost(c, u[k], v[k]);
++      if (c.n) border |= 1ULL << k;
++      else if (c.in) in |= 1ULL << k, sum += part[k];
++    }
++#endif
++    if (sum > limit) return sum;
++  }
++  for (uint64_t m = border; m; m &= m - 1) {
++    const int e = __builtin_ctzll(m);
++    if (part[e] <= 0) continue;
++    const double cx = x + a.shift[e];
++    const int r = a.f[e]->near_edge(*cell[e], a.sign[e] * (a.ox[e] - cx), a.sign[e] * (a.oy[e] - y), u[e], v[e], kGap);
++    if (r == 0) continue;
++    if (r < 0) {
++      Placed g;
++      g.tmpl = a.tm;
++      g.ox = cx;
++      g.oy = y;
++      const Box& b = a.tm->box;
++      g.box = {b.x0 + cx, b.y0 + y, b.x1 + cx, b.y1 + y};
++      if (!poly_poly(g, geo[a.j[e]], kGap)) continue;
++    }
++    in |= 1ULL << e;
++    sum += part[e];
++    if (sum > limit) return sum;
++  }
++  double by[kAround];  // cộng lại đúng thứ tự của eval()
++  uint64_t got = 0;
++  for (; in; in &= in - 1) {
++    const int e = __builtin_ctzll(in);
++    by[a.at[e]] = part[e];
++    got |= 1ULL << a.at[e];
++  }
++  sum = 0;
++  for (; got; got &= got - 1) sum += by[__builtin_ctzll(got)];
++  return sum;
+ }
+ 
+ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first) const {
+   prepare_row_w(i);
+-  near_.clear();
+-  cand_x_.clear();
+   const NfpTable::View* row = tab_->row(tm.nfp_id);
+   const float* b0 = axis == 0 ? by0_.data() : bx0_.data();
+   const float* b1 = axis == 0 ? by1_.data() : bx1_.data();
+-  const std::vector<double>&op = axis == 0 ? oy_ : ox_, &ol = axis == 0 ? ox_ : oy_;
++  const double *op = (axis == 0 ? oy_ : ox_).data(), *ol = (axis == 0 ? ox_ : oy_).data();
+   const double t0 = axis == 0 ? tm.box.y0 : tm.box.x0, t1 = axis == 0 ? tm.box.y1 : tm.box.x1;
+   const int n = static_cast<int>(items.size());
++  if (near_.size() < 3 * items.size()) near_.resize(3 * items.size());
++  Near* const near = near_.data();
++  int n_near = 0;
+   // Bản vẽ tuần hoàn: cộng cả ảnh dời ± chu kỳ. Trục x thì dời khoảng cắt, trục y thì dời vị trí đường cắt.
+   auto collect = [&](double cut) {
+     const float c0 = static_cast<float>(cut + t0 - kGap), c1 = static_cast<float>(cut + t1 + kGap);
+@@ -640,13 +798,13 @@
+       for (unsigned m = touch_mask(c0, c1, b0 + s, b1 + s); m; m &= m - 1) {
+         const int j = s + __builtin_ctz(m);
+         if (j == i || nid_[j] < 0) continue;
+-        const Nfp* f = row[nid_[j]].get();
+-        if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
+         const NfpTable::View& v = row[nid_[j]];
+-        const double k = (v.sign * (op[j] - cut) - v.s0[axis]) * v.sinv[axis];
+-        if (!v.cells || !(k >= 0 && k < Nfp::kSlices - 1)) continue;
+-        __builtin_prefetch(f->slice_address(axis, k));
+-        near_.push_back({f, &v, j, k});
++        const Nfp* f = v.get();
++        if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
++        const double at_k = (v.sign * (op[j] - cut) - v.s0[axis]) * v.sinv[axis];
++        if (!v.cells || !(at_k >= 0 && at_k < Nfp::kSlices - 1)) continue;
++        __builtin_prefetch(f->slice_address(axis, at_k));
++        near[n_near++] = {f, at_k, v.sinv[axis], v.scale * row_w_[j], ol[j], v.sign > 0};
+       }
+   };
+   if (periodic && axis == 1) {
+@@ -654,48 +812,131 @@
+   } else {
+     collect(at);
+   }
++  // Mỗi lát cắt cho vài khoảng chồng [base + a, base + b].
++  const int shifts = periodic && axis == 0 ? 1 : 0;
++  Spans& sp = spans_;
++  size_t ns = 0;
++  for (int q = 0; q < n_near; ++q) {
++    const Near& c = near[q];
++    c.f->slice_at(axis, c.k, [&](float a, float b) {
++      if (sp.a.size() < ns + 8) sp.resize(2 * ns + 64);
++      for (int m = -shifts; m <= shifts; ++m, ++ns) {
++        sp.a[ns] = c.ahead ? -b : a;
++        sp.b[ns] = c.ahead ? -a : b;
++        sp.k[ns] = c.k;
++        sp.sinv[ns] = c.sinv;
++        sp.w[ns] = c.w;
++        sp.base[ns] = c.base + m * strip;
++      }
++    });
++  }
+   // Hàm chồng dọc đường quét là tổng các hình thang; mỗi chỗ gãy cộng (dốc, chặn) vào ô chứa nó rồi cộng dồn.
++  // Chỉ các ô có chỗ gãy (đánh dấu ở mark_) mới được cộng dồn; ngoài hàm này mọi ô đều bằng 0. Ô cuối hứng các chỗ gãy quá hi.
+   constexpr double kBin = 8.0;
+   const int nb = static_cast<int>((hi - lo) / kBin) + 2;
+-  bin_.assign(static_cast<size_t>(nb), {0.0, 0.0});
++  if (bin_.size() < static_cast<size_t>(nb) + 1) {
++    bin_.assign(static_cast<size_t>(nb) + 1, {0.0, 0.0});
++    mark_.assign(static_cast<size_t>(nb) + 64, 0);
++    order_.resize(static_cast<size_t>(nb) + 16);
++  }
++  if (cand_x_.size() < 2 * ns + 4) {
++    cand_x_.resize(4 * ns + 64);
++    cand_b_.resize(4 * ns + 64);
++  }
++  std::array<double, 2>* const bin = bin_.data();
++  uint8_t* const mark = mark_.data();
++  double* const cand = cand_x_.data();
++  int* const cand_b = cand_b_.data();
+   const double off = 1.0 - lo / kBin;
+-  auto add = [&](double x, double slope) {
+-    const int b = std::max(0, static_cast<int>(x * (1.0 / kBin) + off));
+-    if (b >= nb) return;
+-    bin_[b][0] += slope;
+-    bin_[b][1] -= slope * x;
+-  };
+-  const int shifts = periodic && axis == 0 ? 1 : 0;
+-  for (size_t q = 0; q < near_.size(); ++q) {
+-    const Near& c = near_[q];
+-    const double w = c.v->scale * row_w_[c.j];
+-    const bool ahead = c.v->sign > 0;
+-    c.f->slice_at(axis, c.k, c.v->sinv[axis], [&](double a, double b, double edge) {
+-      const double d = std::min(edge, 0.5 * (b - a));  // sườn lên, đỉnh phẳng, sườn xuống
+-      for (int m = -shifts; m <= shifts; ++m) {
+-        const double base = ol[c.j] + m * strip, l = ahead ? base - b : base + a, r = ahead ? base - a : base + b;
+-        if (r < lo || l > hi) continue;
+-        add(l, w);
+-        add(l + d, -w);
+-        add(r - d, -w);
+-        add(r, w);
+-        if (l >= lo) cand_x_.push_back(l);
+-        if (r <= hi) cand_x_.push_back(r);
++  size_t nc = 0;
++  for (size_t q = 0; q < ns; q += 4) {
++    alignas(32) double l[4], r[4], val[4][4][2];  // [chỗ gãy][khoảng]: dốc, chặn
++    alignas(16) int bi[4][4];
++#if defined(__AVX2__)
++    const __m256d a = _mm256_cvtps_pd(_mm_loadu_ps(&sp.a[q])), b = _mm256_cvtps_pd(_mm_loadu_ps(&sp.b[q])), kk = _mm256_loadu_pd(&sp.k[q]);
++    const __m256d edge = _mm256_div_pd(_mm256_min_pd(kk, _mm256_sub_pd(_mm256_set1_pd(Nfp::kSlices - 1), kk)), _mm256_loadu_pd(&sp.sinv[q]));
++    const __m256d d = _mm256_min_pd(_mm256_cvtps_pd(_mm256_cvtpd_ps(edge)), _mm256_mul_pd(_mm256_set1_pd(0.5), _mm256_sub_pd(b, a)));  // sườn lên, đỉnh phẳng, sườn xuống
++    const __m256d base = _mm256_loadu_pd(&sp.base[q]), x0 = _mm256_add_pd(base, a), x3 = _mm256_add_pd(base, b);
++    const __m256d w = _mm256_loadu_pd(&sp.w[q]), mw = _mm256_sub_pd(_mm256_setzero_pd(), w);
++    _mm256_store_pd(l, x0);
++    _mm256_store_pd(r, x3);
++    const __m256d xs[4] = {x0, _mm256_add_pd(x0, d), _mm256_sub_pd(x3, d), x3};
++    for (int c = 0; c < 4; ++c) {
++      const bool up = c == 0 || c == 3;
++      const __m256d s = up ? w : mw, t = _mm256_mul_pd(up ? mw : w, xs[c]), u = _mm256_unpacklo_pd(s, t), v = _mm256_unpackhi_pd(s, t);
++      _mm256_store_pd(val[c][0], _mm256_permute2f128_pd(u, v, 0x20));
++      _mm256_store_pd(val[c][2], _mm256_permute2f128_pd(u, v, 0x31));
++      const __m128i g = _mm256_cvttpd_epi32(_mm256_add_pd(_mm256_mul_pd(xs[c], _mm256_set1_pd(1.0 / kBin)), _mm256_set1_pd(off)));
++      _mm_store_si128(reinterpret_cast<__m128i*>(bi[c]), _mm_min_epi32(_mm_max_epi32(g, _mm_setzero_si128()), _mm_set1_epi32(nb)));
++    }
++#else
++    for (int e = 0; e < 4; ++e) {
++      const double a = sp.a[q + e], b = sp.b[q + e], kk = sp.k[q + e], w = sp.w[q + e];
++      const double d = std::min<double>(static_cast<float>(std::min(kk, Nfp::kSlices - 1 - kk) / sp.sinv[q + e]), 0.5 * (b - a));
++      l[e] = sp.base[q + e] + a;
++      r[e] = sp.base[q + e] + b;
++      const double xs[4] = {l[e], l[e] + d, r[e] - d, r[e]};
++      for (int c = 0; c < 4; ++c) {
++        val[c][e][0] = c == 0 || c == 3 ? w : -w;
++        val[c][e][1] = -val[c][e][0] * xs[c];
++        bi[c][e] = std::min(std::max(0, static_cast<int>(xs[c] * (1.0 / kBin) + off)), nb);
+       }
+-    });
++    }
++#endif
++    for (int e = 0, m = static_cast<int>(std::min<size_t>(4, ns - q)); e < m; ++e) {
++      if (r[e] < lo || l[e] > hi) continue;
++      for (int c = 0; c < 4; ++c) {
++        std::array<double, 2>& to = bin[bi[c][e]];
++#if defined(__SSE2__)
++        _mm_storeu_pd(to.data(), _mm_add_pd(_mm_loadu_pd(to.data()), _mm_load_pd(val[c][e])));
++#else
++        to[0] += val[c][e][0];
++        to[1] += val[c][e][1];
++#endif
++        mark[bi[c][e]] = 0xff;
++      }
++      cand[nc] = l[e];
++      cand_b[nc] = bi[0][e];
++      nc += l[e] >= lo;
++      cand[nc] = r[e];
++      cand_b[nc] = bi[3][e];
++      nc += r[e] <= hi;
++    }
++  }
++  for (double x : {lo, hi}) {
++    cand[nc] = x;
++    cand_b[nc] = std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1);
++    mark[cand_b[nc++]] = 0xff;
++  }
++  // Ghi ra số của các ô đã đánh dấu, 32 ô một lần, mỗi lần luôn ghi 8 số để khỏi rẽ nhánh.
++  int* const order = order_.data();
++  size_t no = 0;
++#if defined(__AVX2__)
++  for (int q = 0; q <= nb; q += 32) {
++    const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(mark + q));
++    unsigned m = static_cast<unsigned>(_mm256_movemask_epi8(v));
++    _mm256_storeu_si256(reinterpret_cast<__m256i*>(mark + q), _mm256_setzero_si256());
++    const int c = __builtin_popcount(m);
++    for (int e = 0; e < 8; ++e, m &= m - 1) order[no + e] = q + __builtin_ctz(m | 0x80000000u);
++    for (int e = 8; e < c; ++e, m &= m - 1) order[no + e] = q + __builtin_ctz(m);
++    no += static_cast<size_t>(c);
+   }
++#else
++  for (int q = 0; q <= nb; ++q)
++    if (mark[q]) order[no++] = q, mark[q] = 0;
++#endif
+   double sl = 0, ic = 0;
+-  for (auto& b : bin_) {
++  for (size_t q = 0; q < no; ++q) {
++    auto& b = bin[order[q]];
+     b[0] = sl += b[0];
+     b[1] = ic += b[1];
+   }
+-  cand_x_.push_back(lo);
+-  cand_x_.push_back(hi);
+   double best[8];
+   int got = 0;
+   k = std::min(k, 8);
+-  for (const double x : cand_x_) {
+-    const auto& b = bin_[std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1)];
++  for (size_t q = 0; q < nc; ++q) {
++    const double x = cand[q];
++    const auto& b = bin[cand_b[q]];
+     double val = b[0] * x + b[1];
+     if (first && val < 1e-3) val = (x - hi) * 1e-6;  // các chỗ trống: chỗ nhỏ tọa độ nhất trước
+     if (got == k && val >= best[k - 1]) continue;
+@@ -707,6 +948,7 @@
+     best[p] = val;
+     out[p] = x;
+   }
++  for (size_t q = 0; q < no; ++q) bin[order[q]] = {0.0, 0.0};
+   return got;
+ }
+ 
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/layout.hpp b/solver_cpp/src/layout.hpp
+--- a/solver_cpp/src/layout.hpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/layout.hpp	2026-12-26 22:14:48.000000000 +0000
+@@ -154,6 +154,11 @@
+   // Ước lượng bằng lát cắt NFP; trả về số vị trí (tối đa k), tốt nhất đứng đầu.
+   int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first = false) const;
+   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
++  // Gom các mảnh mà mảnh i (khuôn tm, hộp bao b khi đặt ở (x, y)) còn có thể chạm khi dời không quá `reach` mm mỗi trục, xếp mảnh
++  // đang chồng nhiều lên trước. false: có mảnh không tra được bằng NFP hoặc quá đông, phải dùng eval().
++  bool focus(int i, const AxisTemplate& tm, const Box& b, double x, double y, double reach) const;
++  // Như eval() cho khuôn vừa gom đặt ở (x, y): cùng kết quả tới từng bit nếu không quá `upper`, quá thì trả một số lớn hơn `upper`.
++  double focus_eval(double x, double y, double upper) const;
+   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
+   bool colliding(int i) const { return !coll_[i].empty(); }
+   int coll_degree(int i) const { return static_cast<int>(coll_[i].size()); }
+@@ -193,17 +198,42 @@
+   mutable std::vector<uint32_t> stamp_;
+   mutable uint32_t cur_stamp_ = 0;
+   mutable Placed img_;    // periodic image of a candidate
++  // Các mảnh quanh mảnh đang dời, mỗi số một mảng để tính 4 mảnh một lúc; đệm cho tròn 4 bằng ô không chạm gì.
++  static constexpr int kAround = 60;
++  struct Around {
++    int n = 0;
++    const AxisTemplate* tm = nullptr;
++    alignas(32) double sign[kAround + 4], ox[kAround + 4], oy[kAround + 4], shift[kAround + 4];
++    alignas(32) double x0[kAround + 4], y0[kAround + 4], inv[kAround + 4], nx[kAround + 4], ny[kAround + 4];
++    alignas(32) double w[kAround + 4];
++    const Nfp::Cell* cells[kAround + 4];
++    const Nfp* f[kAround + 4];
++    alignas(16) int row[kAround + 4];
++    int j[kAround + 4], at[kAround + 4];  // at: thứ tự cộng của eval()
++  };
++  mutable Around ar_;
+   double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
+ 
+   struct Near {
+     const Nfp* f;
+-    const NfpTable::View* v;
+-    int j;
+-    double k;  // chỉ số lát
++    double k, sinv;  // chỉ số lát, số lát mỗi mm
++    double w, base;  // hệ số phạt, tọa độ của mảnh dọc đường quét
++    bool ahead;      // cặp tra đúng chiều dấu
++  };
++  struct Spans {  // các khoảng chồng trên đường quét, mỗi số một mảng
++    std::vector<float> a, b;
++    std::vector<double> k, sinv, w, base;
++    void resize(size_t n) {
++      n += 4;
++      a.resize(n), b.resize(n), k.resize(n), sinv.resize(n), w.resize(n), base.resize(n);
++    }
+   };
+   mutable std::vector<Near> near_;                 // bộ nhớ tạm của line_minima
++  mutable Spans spans_;
+   mutable std::vector<std::array<double, 2>> bin_;  // tổng hệ số (dốc, chặn) của các đoạn thẳng bắt đầu trong ô
++  mutable std::vector<uint8_t> mark_;               // các ô của bin_ đang khác 0
+   mutable std::vector<double> cand_x_;
++  mutable std::vector<int> cand_b_, order_;         // ô của từng ứng viên; các ô khác 0 theo thứ tự
+   void invalidate_row_w() const;
+   void prepare_row_w(int i) const;
+   void set_box(int i, const Placed& g);
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/nen_xoay.cpp b/solver_cpp/src/nen_xoay.cpp
+--- a/solver_cpp/src/nen_xoay.cpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/nen_xoay.cpp	2026-12-26 22:14:48.000000000 +0000
+@@ -5,6 +5,10 @@
+ #include <cstdio>
+ #include <limits>
+ 
++#if defined(__SSE3__)
++#include <immintrin.h>
++#endif
++
+ namespace {
+ 
+ constexpr double kSlack = 1e-3;  // dư khe khi giải, để sai số QP không làm hỏng phép thử chính xác
+@@ -15,6 +19,12 @@
+   double b, inv, lam;
+ };
+ 
++// Ràng buộc khi mọi mảnh chỉ dời: n.(xj - xi) + ap * dP >= b. Mảnh không có biến thì trỏ vào ô 0 ở cuối mảng.
++struct Flat {
++  int i, j;
++  double nx, ny, ap, b, inv, lam;
++};
++
+ struct Body {
+   Poly pts;  // hình tròn: đúng 1 điểm (tâm)
+   std::vector<Box> eb;
+@@ -247,6 +257,91 @@
+     }
+     return worst;
+   }
++
++  std::vector<Flat> all_, act_;
++  std::vector<int> id_;
++  std::vector<double> xy_;  // 2 số mỗi mảnh, thêm một mảnh giả luôn bằng 0
++
++  // Một lượt chiếu qua m ràng buộc ở f. keep(k, v) được gọi cho mọi ràng buộc trước khi cập nhật nhân tử.
++  template <class Keep>
++  void sweep(Flat* f, size_t m, double& worst, double& xp, Keep&& keep) {
++    double* const X = xy_.data();
++    double w = worst, p = xp;
++    for (size_t z = 0; z < m; ++z) {
++      Flat& r = f[z];
++      double *xi = X + 2 * r.i, *xj = X + 2 * r.j;
++#if defined(__SSE3__)
++      const __m128d n = _mm_loadu_pd(&r.nx), a = _mm_loadu_pd(xi), c = _mm_loadu_pd(xj);
++      const __m128d t = _mm_hadd_pd(_mm_mul_pd(n, a), _mm_mul_pd(n, c));
++      const double v = r.b - r.ap * p + _mm_cvtsd_f64(t) - _mm_cvtsd_f64(_mm_unpackhi_pd(t, t));
++#else
++      const double v = r.b - r.ap * p + (r.nx * xi[0] + r.ny * xi[1]) - (r.nx * xj[0] + r.ny * xj[1]);
++#endif
++      w = std::max(w, v);
++      const double d = std::max(-r.lam, 1.3 * v * r.inv);
++      keep(z, v);
++      if (d == 0.0) continue;
++      r.lam += d;
++#if defined(__SSE3__)
++      const __m128d dn = _mm_mul_pd(_mm_set1_pd(d), n);
++      _mm_storeu_pd(xi, _mm_sub_pd(a, dn));
++      _mm_storeu_pd(xj, _mm_add_pd(c, dn));
++#else
++      const double dx = d * r.nx, dy = d * r.ny;
++      xi[0] -= dx, xi[1] -= dy;
++      xj[0] += dx, xj[1] += dy;
++#endif
++      X[2 * n_] = X[2 * n_ + 1] = 0;
++      p += d * r.ap * inv_mp;
++    }
++    worst = w;
++    xp = p;
++  }
++  size_t n_ = 0;
++
++  // Như solve() khi không có biến xoay, cùng kết quả tới từng bit: ràng buộc gọn, các ràng buộc đang có tác dụng nằm liền nhau, và
++  // vùng tin cậy (4 ràng buộc cuối của mỗi mảnh, từ hàng `trust`) chỉ xét khi mảnh tới gần biên.
++  double solve_flat(int sweeps, double stop, size_t trust, double lim) {
++    n_ = static_cast<size_t>(n);
++    xy_.assign(2 * n_ + 2, 0.0);
++    double xp = x[3 * n_], worst = 0;
++    all_.clear();
++    for (const Row& r : rows) {
++      const int none = n;
++      Flat f{r.i < 0 ? none : r.i, r.j < 0 ? none : r.j, 0, 0, r.ap, r.b, r.inv, 0};
++      if (r.j >= 0) f.nx = r.aj[0], f.ny = r.aj[1];
++      else if (r.i >= 0) f.i = none, f.j = r.i, f.nx = r.ai[0], f.ny = r.ai[1];
++      all_.push_back(f);
++    }
++    act_.resize(all_.size());
++    id_.resize(all_.size());
++    size_t m = 0;
++    for (int k = 0; k < sweeps; ++k) {
++      worst = 0;
++      if (k % 8) {
++        sweep(act_.data(), m, worst, xp, [](size_t, double) {});
++        continue;
++      }
++      for (size_t z = 0; z < m; ++z) all_[static_cast<size_t>(id_[z])].lam = act_[z].lam;
++      m = 0;
++      size_t from = 0;
++      auto keep = [&](size_t z, double v) {
++        id_[m] = static_cast<int>(from + z);
++        m += (all_[from + z].lam > 0) | (v > -0.3);
++      };
++      sweep(all_.data(), trust, worst, xp, keep);
++      for (from = trust; from < all_.size(); from += 4) {
++        const Flat* f = &all_[from];
++        const double *at = &xy_[2 * static_cast<size_t>(f->j)], far = std::max(std::fabs(at[0]), std::fabs(at[1]));
++        if (-lim + far > -0.3 || f[0].lam > 0 || f[1].lam > 0 || f[2].lam > 0 || f[3].lam > 0) sweep(&all_[from], 4, worst, xp, keep);
++      }
++      for (size_t z = 0; z < m; ++z) act_[z] = all_[static_cast<size_t>(id_[z])];
++      if ((k > 8 && worst < 2e-4) || xp > stop) break;
++    }
++    for (size_t b = 0; b < n_; ++b) x[3 * b] = xy_[2 * b], x[3 * b + 1] = xy_[2 * b + 1];
++    x[3 * n_] = xp;
++    return worst;
++  }
+ };
+ 
+ }  // namespace
+@@ -276,7 +371,7 @@
+     for (const Item& it : cur) q.body.push_back(make_body(T, it));
+     for (int i = 0; i < n; ++i) {
+       for (int j = i + 1; j < n; ++j)
+-        if (!q.side(i) || q.side(i) != q.side(j)) q.pair_rows(i, j, 0, P, reach, np.rotate, repair);
++        if (!q.side(i) || q.side(i) != q.side(j)) q.pair_rows(i, j, 0, P, reach, rot, repair);
+       if (T.periodic)
+         for (int j = 0; j < n; ++j)
+           if (j != i) {
+@@ -289,6 +384,7 @@
+         q.wall_rows(i, 0, -1.0, P, 1.0, reach, rot);
+       }
+     }
++    const size_t trust = q.rows.size();
+     for (int i = 0; i < n; ++i) {  // vùng tin cậy và giới hạn canh sợi
+       if (q.side(i)) continue;
+       const PieceType& t = inst.types[cur[i].type];
+@@ -315,7 +411,8 @@
+     q.x.assign(3 * n + 1, 0.0);
+     q.x[3 * n] = -pull;
+     // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (nhánh gop-tat-ca đo 949 lượt: không ca nào vượt 0,1 mm rồi lại đạt).
+-    const double w = q.solve(np.sweeps, repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity());
++    const double stop = repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity();
++    const double w = rot || np.rotate ? q.solve(np.sweeps, stop) : q.solve_flat(np.sweeps, stop, trust, lim);
+     for (int i = 0; i < n; ++i) {
+       if (q.side(i)) {
+         if (q.side(i) == 2) cur[i].pose.x += q.x[3 * n];
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/nfp.hpp b/solver_cpp/src/nfp.hpp
+--- a/solver_cpp/src/nfp.hpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/nfp.hpp	2026-12-26 22:14:48.000000000 +0000
+@@ -72,6 +72,7 @@
+     // Trong/ngoài của điểm mốc trong ô đã biết; mỗi lần đoạn mốc → t cắt biên thì đổi phía.
+     const double sx = (u - kRef[c.ref][0]) * size_, sy = (v - kRef[c.ref][1]) * size_;
+     const Vec p{tx - sx, ty - sy};
++    const double g_hi2 = (g + kTol) * (g + kTol);
+     double d2 = 1e300;
+     for (int k = c.first, e = c.first + c.n; k < e; ++k) {
+       const Edge& s = edges_[idx_[k]];
+@@ -80,34 +81,35 @@
+       const double dx = s.bx - s.ax, dy = s.by - s.ay;
+       const double side_t = dx * ry - dy * rx, side_p = dx * (p.y - s.ay) - dy * (p.x - s.ax);
+       in ^= ((side_a > 0) != (side_b > 0)) & ((side_t > 0) != (side_p > 0));
+-      double w = (rx * dx + ry * dy) * s.il2;
+-      w = w < 0.0 ? 0.0 : (w > 1.0 ? 1.0 : w);
+-      const double qx = rx - w * dx, qy = ry - w * dy, q = qx * qx + qy * qy;
+-      d2 = q < d2 ? q : d2;
++      if (side_t * side_t * s.il2 <= g_hi2) {
++        double w = (rx * dx + ry * dy) * s.il2;
++        w = w < 0.0 ? 0.0 : (w > 1.0 ? 1.0 : w);
++        const double qx = rx - w * dx, qy = ry - w * dy, q = qx * qx + qy * qy;
++        d2 = q < d2 ? q : d2;
++      }
+     }
+     if (in || d2 < (g - kTol) * (g - kTol)) return 1;
+-    return d2 > (g + kTol) * (g + kTol) ? 0 : -1;
++    return d2 > g_hi2 ? 0 : -1;
+   }
+-  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y). Gọi f(lo, hi, depth) cho
++  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y). Gọi f(lo, hi) cho
+   // từng khoảng; nội suy giữa hai lát gần nhất nên chỉ dùng để đề xuất vị trí.
+   // k: chỉ số lát (có phần lẻ), đã biết là nằm trong [0, kSlices - 1).
+   template <class F>
+-  void slice_at(int axis, double k, double sinv, F&& f) const {
++  void slice_at(int axis, double k, F&& f) const {
+     const int a = static_cast<int>(k);
+     const float w = static_cast<float>(k - a);
+     const std::array<float, 2>* o = &one_[axis][a];
+     if (o[0][0] <= o[0][1] && o[1][0] <= o[1][1]) {  // thường gặp: mỗi lát đúng một khoảng, nằm liền nhau
+-      f((1 - w) * o[0][0] + w * o[1][0], (1 - w) * o[0][1] + w * o[1][1], static_cast<float>(std::min(k, kSlices - 1 - k) / sinv));
++      f((1 - w) * o[0][0] + w * o[1][0], (1 - w) * o[0][1] + w * o[1][1]);
+       return;
+     }
+     const uint16_t* st = &start_[axis * (kSlices + 1) + a];
+-    const float edge = static_cast<float>(std::min(k, kSlices - 1 - k) / sinv);  // độ sâu theo trục kia
+     if (st[1] - st[0] == st[2] - st[1]) {
+       for (int p = st[0], q = st[1]; p < st[1]; ++p, ++q)
+-        f((1 - w) * span_[p][0] + w * span_[q][0], (1 - w) * span_[p][1] + w * span_[q][1], edge);
++        f((1 - w) * span_[p][0] + w * span_[q][0], (1 - w) * span_[p][1] + w * span_[q][1]);
+     } else {
+       const int r = w < 0.5f ? 0 : 1;
+-      for (int p = st[r]; p < st[r + 1]; ++p) f(span_[p][0], span_[p][1], edge);
++      for (int p = st[r]; p < st[r + 1]; ++p) f(span_[p][0], span_[p][1]);
+     }
+   }
+   const void* slice_address(int axis, double k) const { return &one_[axis][static_cast<int>(k)]; }
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/pairs.cpp b/solver_cpp/src/pairs.cpp
+--- a/solver_cpp/src/pairs.cpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/pairs.cpp	2026-12-26 22:14:48.000000000 +0000
+@@ -696,7 +696,7 @@
+ }  // namespace
+ 
+ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, int max_parts, double budget_s,
+-                   bool spoon, int max_types) {
++                   bool spoon, int max_types, bool only_spoon) {
+   constexpr size_t kSeeds = 8;  // best new composites carried into the next merging round
+   using Clock = std::chrono::steady_clock;
+   const Deadline dl{Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(budget_s))};
+@@ -713,6 +713,7 @@
+   std::unordered_set<int> spoon_set;
+   if (spoon) add_spoon_stacks(inst, pr, all_polys, pp, spoon_set, dl);
+   pr.has_spoon = !spoon_set.empty() && !pr.parts.empty();
++  if (only_spoon) return pr;
+ 
+   std::vector<int> cand = all_polys;
+   if (cand.size() > static_cast<size_t>(max_types)) cand.resize(static_cast<size_t>(max_types));
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/pairs.hpp b/solver_cpp/src/pairs.hpp
+--- a/solver_cpp/src/pairs.hpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/pairs.hpp	2026-12-26 22:14:48.000000000 +0000
+@@ -26,7 +26,7 @@
+ // bounding box better by at least min_gain. Stops creating composites after budget_s seconds.
+ // `inst` must be preprocessed. max_types: number of largest types paired with each other.
+ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain = 0.05, int max_parts = 2,
+-                   double budget_s = 2.0, bool spoon = true, int max_types = 8);
++                   double budget_s = 2.0, bool spoon = true, int max_types = 8, bool only_spoon = false);
+ // Item types for n_sets sets: largest groups first, then best gain, then single pieces.
+ // variant == 0 uses deterministic greedy order; variant > 0 perturbs composite priorities.
+ // max_stack_sz == 0 uses auto ((pr.has_spoon && variant >= 2) ? 6 : 1000); > 0 sets explicit cap.
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/search.cpp b/solver_cpp/src/search.cpp
+--- a/solver_cpp/src/search.cpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/search.cpp	2026-12-26 22:14:48.000000000 +0000
+@@ -387,6 +387,10 @@
+   const int max_it = use_rot ? 120 : 80;
+   // Còn chồng sâu hơn vài mm thì bước nhỏ không đưa về 0 được, và mảnh này sẽ còn được dời lại: dừng ở bước refine_coarse.
+   const double deep = P_.refine_coarse > 0 && !use_rot && L.rooted() ? L.shallow_cost(i, 2.0 * P_.refine_coarse) : kInf;
++  // Chỉ dời: chỉ các mảnh quanh đây mới có thể chạm, gom chúng một lần (gom lại khi đi quá xa) rồi tính theo lô.
++  Vec mid{g.ox, g.oy};
++  double reach = 3.0 * step[0];
++  bool near = !use_rot && g.tmpl && !g.circle && cost > 0 && L.focus(i, *g.tmpl, g.box, mid.x, mid.y, reach);
+   for (int it = 0; it < max_it && cost > 0; ++it) {
+     const int d = it % ndims;
+     if (cost > deep && step[0] < P_.refine_coarse && step[1] < P_.refine_coarse) break;
+@@ -395,6 +399,28 @@
+     ++st_.evals;
+     bool improved = false;
+     for (double sg : {1.0, -1.0}) {
++      if (near) {
++        double dx = d == 0 ? sg * step[d] : 0.0, dy = d == 1 ? sg * step[d] : 0.0;
++        if (!clamp_shift(g.box, L, inst_.W, dx, dy)) continue;
++        const double x = g.ox + dx, y = g.oy + dy;
++        if (std::fabs(x - mid.x) > reach || std::fabs(y - mid.y) > reach) {
++          mid = {g.ox, g.oy};
++          reach = std::max({std::fabs(dx), std::fabs(dy), 2.0 * step[0], 2.0 * step[1]}) + 1e-6;
++          near = L.focus(i, *g.tmpl, g.box, mid.x, mid.y, reach);
++        }
++        if (near) {
++          const double c = L.focus_eval(x, y, cost);
++          if (c >= cost) continue;
++          cost = c;
++          p.x += dx;
++          p.y += dy;
++          g.box = {g.box.x0 + dx, g.box.y0 + dy, g.box.x1 + dx, g.box.y1 + dy};
++          g.ox = x;
++          g.oy = y;
++          improved = true;
++          break;
++        }
++      }
+       Pose q = p;
+       if (d == 2) {
+         q.th += sg * step[d];
+@@ -556,7 +582,7 @@
+ 
+ // Nén cả khối bằng dịch + xoay nhẹ; không làm gì khi cờ tắt hoặc đang có mảnh bị khóa.
+ // limit > 0: T là lần co thất bại còn chồng nhẹ, gỡ chồng rồi nhận nếu ngắn hơn limit.
+-bool Searcher::nen(Layout& T, Deadline dl, double limit) {
++bool Searcher::nen(Layout& T, Deadline dl, double limit, int max_it) {
+   if (P_.nen == 0 || (!fixed_.empty() && !window_ && !pinned_)) return false;
+   const std::vector<char>* fix = (window_ || pinned_) ? &fixed_ : nullptr;
+   NenParams np;
+@@ -564,6 +590,7 @@
+   np.rotate = np.rotate && P_.nen_cap_deg > 0.0;  // hướng khóa cứng: khỏi tính biến xoay
+   np.limit = limit;
+   np.min_strip = pin_floor_;
++  if (max_it > 0) np.max_it = max_it;
+   if (limit <= 0) return nen_xoay(T, np, dl, fix);
+   if (T.n_pairs() > P_.nen_pairs) return false;
+   ++st_.nen_try;
+@@ -693,7 +720,7 @@
+ // keeps the old layout if that fails.
+ void Searcher::disrupt(Layout& T) {
+   const std::vector<Item> saved = T.items;
+-  const bool moved = void_move(T) || swap_large(T) || disrupt_hotspot(T);
++  const bool moved = void_move(T) || swap_size(T) || swap_large(T) || disrupt_hotspot(T);
+   if (moved && !separate(T)) T.rebuild(saved, T.strip);
+ }
+ 
+@@ -940,7 +967,7 @@
+     if (r % 2 == 1) moved = void_move(T);
+     if (!moved && P_.ruin_lns && (r % 3 == 2)) moved = ruin_band(T);
+     if (!moved) {
+-      moved = (r % 3 == 2 || (P_.void_ops & 16)) ? (disrupt_hotspot(T) || swap_large(T)) : (swap_large(T) || disrupt_hotspot(T));
++      moved = (r % 3 == 2 || (P_.void_ops & 16)) ? (disrupt_hotspot(T) || swap_size(T) || swap_large(T)) : (swap_size(T) || swap_large(T) || disrupt_hotspot(T));
+       if (!moved) disrupt_hotspot(T);
+     }
+     if (separate(T)) return true;
+@@ -958,6 +985,34 @@
+   return false;
+ }
+ 
++// Tráo chỗ một chi tiết giữa hai cỡ: hai hình gần giống nhau nên thế xếp quanh đó giữ nguyên, chỉ chồng nhau vài mm rồi gỡ lại.
++// Mỗi lần gọi tráo một cặp, thêm cặp nữa với xác suất 1/3. Trả về false khi đang tắt hoặc không có cặp nào vừa.
++bool Searcher::swap_size(Layout& T) {
++  if (P_.trao_co <= 0 || rng_.uni() >= P_.trao_co) return false;
++  std::vector<Item> its = T.items;
++  const int n = static_cast<int>(its.size());
++  bool changed = false;
++  for (int tries = 0; tries < 20; ++tries) {
++    const int i = static_cast<int>(rng_.below(its.size()));
++    const PieceType& a = inst_.types[its[i].type];
++    if (a.nhom < 0 || is_fixed(i)) continue;
++    int j = -1, seen = 0;  // chọn đều một mảnh cùng chi tiết, khác cỡ
++    for (int k = 0; k < n; ++k) {
++      const PieceType& b = inst_.types[its[k].type];
++      if (b.nhom == a.nhom && b.rots == a.rots && std::fabs(b.area - a.area) > 1e-3 * a.area && !is_fixed(k) && rng_.below(++seen) == 0) j = k;
++    }
++    if (j < 0) continue;
++    Pose p = its[j].pose, q = its[i].pose;
++    if (!fit_container(a, T, p, cand_) || !fit_container(inst_.types[its[j].type], T, q, cand_)) continue;
++    its[i].pose = p;
++    its[j].pose = q;
++    changed = true;
++    if (rng_.uni() >= 1.0 / 3) break;
++  }
++  if (changed) T.rebuild(its, T.strip);
++  return changed;
++}
++
+ // Swaps the poses of two large items of different types (rebuilds T); false if no swap fits.
+ bool Searcher::swap_large(Layout& T) {
+   std::vector<int> idx;
+@@ -1297,3 +1352,177 @@
+     if (!P_.nen || L.strip <= strip_floor(L) + 1e-6) break;
+   }
+ }
++
++// Đổi chỗ hai mảnh khác loại nhưng cỡ gần nhau (cùng một chi tiết ở hai cỡ, hay hai chi tiết giống nhau): chồng ít nên dễ gỡ.
++bool Searcher::swap_near(Layout& T) {
++  const int n = static_cast<int>(T.items.size());
++  if (n < 2) return false;
++  int bi = -1, bj = -1;
++  double best = 0.35;
++  const int i = static_cast<int>(rng_.below(n));
++  const Box& a = T.geo[i].box;
++  const double aw = a.x1 - a.x0, ah = a.y1 - a.y0;
++  for (int k = 0; k < 12; ++k) {
++    const int j = static_cast<int>(rng_.below(n));
++    if (T.items[i].type == T.items[j].type) continue;
++    const Box& b = T.geo[j].box;
++    const double d = (std::fabs(aw - (b.x1 - b.x0)) + std::fabs(ah - (b.y1 - b.y0))) / (aw + ah);
++    if (d < best) best = d, bi = i, bj = j;
++  }
++  if (bi < 0) return false;
++  std::vector<Item> its = T.items;
++  // Đặt tâm hộp của mảnh này vào tâm hộp của mảnh kia, giữ góc riêng của từng mảnh.
++  auto center = [&](int k) {
++    const Box& b = T.geo[k].box;
++    return Vec{0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1)};
++  };
++  const Vec d = center(bj) - center(bi);
++  its[bi].pose.x += d.x, its[bi].pose.y += d.y;
++  its[bj].pose.x -= d.x, its[bj].pose.y -= d.y;
++  if (!fit_container(inst_.types[its[bi].type], T, its[bi].pose, cand_) ||
++      !fit_container(inst_.types[its[bj].type], T, its[bj].pose, cand_))
++    return false;
++  T.rebuild(its, T.strip);
++  return true;
++}
++
++// Gỡ chồng / nén bằng QP, chỉ cho các mảnh quanh chỗ vừa đổi so với `before` được tự do; bên trái đứng yên, bên phải dồn nguyên khối.
++bool Searcher::local_qp(Layout& L, const std::vector<Item>& before, double len, double limit, int max_it) {
++  const size_t n = L.items.size();
++  const double dS = L.strip - len;
++  double lo = kInf, hi = -kInf, left_max = -kInf, right_min = kInf, size = 0;
++  std::vector<double> cx(n);
++  for (size_t i = 0; i < n; ++i) {
++    const Box& b = L.geo[i].box;
++    cx[i] = 0.5 * (b.x0 + b.x1);
++    const double dx = L.items[i].pose.x - before[i].pose.x, dy = L.items[i].pose.y - before[i].pose.y;
++    const bool turned = L.items[i].pose.th != before[i].pose.th || std::fabs(dy) > 1e-9;
++    const bool still = !turned && std::fabs(dx) < 1e-9, slid = !turned && std::fabs(dx - dS) < 1e-9;
++    if ((!still && !slid) || L.colliding(static_cast<int>(i))) {
++      lo = std::min(lo, std::min(b.x0, b.x0 - dx));
++      hi = std::max(hi, std::max(b.x1, b.x1 - dx));
++      size = std::max(size, b.x1 - b.x0);
++    } else if (still) {
++      left_max = std::max(left_max, cx[i]);
++    } else {
++      right_min = std::min(right_min, cx[i]);
++    }
++  }
++  if (std::fabs(dS) > 1e-9 && right_min < kInf && left_max > -kInf) {
++    lo = std::min({lo, left_max, right_min});
++    hi = std::max({hi, left_max, right_min});
++  }
++  if (lo > hi) return L.n_pairs() == 0 && L.strip < limit;
++  const double m = std::max(150.0, 0.6 * size);
++  lo -= m;
++  hi += m;
++  fixed_.assign(n, 0);
++  size_t free = 0;
++  for (size_t i = 0; i < n; ++i) {
++    if (cx[i] < lo) fixed_[i] = 1;
++    else if (cx[i] > hi) fixed_[i] = 2;
++    else ++free;
++  }
++  const bool part = free < n;
++  if (!part) fixed_.clear();
++  window_ = part;
++  bool ok;
++  if (L.n_pairs() > 0) ok = nen(L, dl_, limit, max_it);
++  else nen(L, dl_, 0, max_it), ok = L.strip < limit;
++  window_ = false;
++  fixed_.clear();
++  return ok && L.n_pairs() == 0;
++}
++
++void Searcher::anneal_strip(Layout& L, TileShared* coop) {
++  using Clock = std::chrono::steady_clock;
++  const auto start = Clock::now();
++  const double span = std::max(1e-3, std::chrono::duration<double>(dl_.t - start).count());
++  const double T0 = P_.luyen;  // mm
++  L.pin_tilt = true;
++  std::vector<Item> best = L.items;
++  double best_len = L.strip;
++  if (coop) coop->offer(L.strip, L.items);
++  const SearchParams keep = P_;
++  constexpr int kOps = 6;
++  long long tried[kOps] = {}, took[kOps] = {}, better[kOps] = {};
++  double cost[kOps] = {}, part[4] = {};
++  long long np_cnt[2][16] = {};
++  P_.nen = std::max(P_.nen, 2);
++  P_.sep_no_improve = keep.luyen_ni;
++  P_.sep_strikes = 1;
++  P_.nen_wait = 1 << 30;
++  auto last = start;
++  while (!dl_.expired()) {
++    const double done = std::chrono::duration<double>(last - start).count() / span;
++    const double temp = T0 * std::pow(keep.luyen_cuoi, std::min(1.0, done));
++    const std::vector<Item> saved = L.items;
++    const double len = L.strip;
++    const int op = static_cast<int>(rng_.below(kOps));
++    bool moved = false;
++    if (op == 0) {
++      squeeze(L, std::max(strip_floor(L), len - (0.5 + 3.5 * rng_.uni())));
++      moved = true;
++    } else if (op == 1) {
++      moved = swap_near(L);
++    } else if (op == 2) {
++      moved = swap_large(L);
++    } else {
++      P_.void_ops = op == 3 ? 1 : op == 4 ? 2 : 4;
++      moved = void_move(L);
++      P_.void_ops = keep.void_ops;
++    }
++    const double limit = std::min(len - temp * std::log(std::max(1e-12, rng_.uni())), best_len + 6 * temp);
++    bool ok = false;
++    if (moved) {
++      if (P_.luyen_qp) {
++        const auto t1 = Clock::now();
++        separate(L);
++        const auto t2 = Clock::now();
++        const int np = L.n_pairs();
++        if (np > 0) ok = local_qp(L, saved, len, limit, P_.luyen_it);
++        else ok = P_.luyen_it0 <= 0 ? L.strip < limit : local_qp(L, saved, len, limit, P_.luyen_it0);
++        const auto t3 = Clock::now();
++        part[0] += std::chrono::duration<double>(t1 - last).count();
++        part[1] += std::chrono::duration<double>(t2 - t1).count();
++        part[ok ? 2 : 3] += std::chrono::duration<double>(t3 - t2).count();
++        ++np_cnt[ok][std::min(np, 15)];
++      } else {
++        nen_limit_ = limit;
++        ok = separate(L);
++        nen_limit_ = 0;
++        if (ok && L.strip >= len - 1e-9) nen(L, dl_);
++      }
++      ok = ok && L.strip < limit;
++      if (ok && P_.luyen_qp && L.strip < best_len - 1e-3) nen(L, dl_, 0, 8);
++    }
++    const auto now = Clock::now();
++    cost[op] += std::chrono::duration<double>(now - last).count();
++    last = now;
++    ++tried[op];
++    if (!ok) {
++      L.rebuild(saved, len);
++      continue;
++    }
++    ++took[op];
++    if (L.strip < best_len - 1e-3) {
++      best_len = L.strip;
++      best = L.items;
++      ++better[op];
++      if (coop) coop->offer(best_len, best);
++    }
++  }
++  P_ = keep;
++  if (P_.trace) {
++    std::fprintf(stderr, "  luyen: xao %.2f, go %.2f, qp duoc %.2f, qp hong %.2f\n", part[0], part[1], part[2], part[3]);
++    for (int o = 0; o < 2; ++o) {
++      std::fprintf(stderr, "  so cap chong %s:", o ? "duoc" : "hong");
++      for (long long v : np_cnt[o]) std::fprintf(stderr, " %lld", v);
++      std::fprintf(stderr, "\n");
++    }
++  }
++  if (P_.trace)
++    for (int k = 0; k < kOps; ++k)
++      std::fprintf(stderr, "  luyen %d: thu %lld, nhan %lld, ky luc %lld, %.2fs\n", k, tried[k], took[k], better[k], cost[k]);
++  L.rebuild(best, best_len);
++}
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/search.hpp b/solver_cpp/src/search.hpp
+--- a/solver_cpp/src/search.hpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/search.hpp	2026-12-26 22:14:48.000000000 +0000
+@@ -83,8 +83,15 @@
+   int nen_wait = 40;           // số vòng GLS không cải thiện trước khi thử gỡ chồng
+   int nen_pairs = 12;          // chỉ gỡ chồng khi còn tối đa bấy nhiêu cặp
+   double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)
++  double trao_co = 0;          // 0..1: phần lượt của swap_large nhường cho swap_size (tráo chỗ một chi tiết giữa hai cỡ)
+   int void_ops = 0;            // phá quanh hốc trống lớn (void_move): 1 xếp lại cụm mảnh, 2 kéo mảnh khác vào, 4 đổi mảnh kề lấy mảnh lớn hơn, 8 cắt dải ở hốc
+   bool compaction = true;      // left-bottom gravity pass after every successful separation
++  double luyen = 0;            // > 0: ép bằng luyện kim (anneal_strip), nhiệt độ đầu tính theo phần nghìn chiều dài
++  double luyen_cuoi = 0.1;     // nhiệt độ cuối, phần của nhiệt độ đầu
++  int luyen_qp = 1;            // 1: QP chỉ giải vùng quanh chỗ vừa xáo, hai bên dồn nguyên khối
++  int luyen_it = 3;            // số vòng nén QP sau khi QP gỡ xong phần chồng còn lại
++  int luyen_it0 = 1;           // như trên, khi bước gỡ chồng ngắn đã tự gỡ hết (0: khỏi nén, chỉ đổi bố cục)
++  int luyen_ni = 12;           // số vòng gỡ chồng không cải thiện trước khi thử gỡ bằng QP rồi bỏ
+ };
+ 
+ struct SearchStats {
+@@ -112,6 +119,8 @@
+   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
+   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
+   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout
++  // Ép bằng luyện kim trên các bản HỢP LỆ: xáo nhẹ, gỡ chồng ngắn, để QP trả bản hợp lệ dù dài hơn chút, rồi nhận theo nhiệt độ.
++  void anneal_strip(Layout& L, TileShared* coop = nullptr);
+   bool shrink_to(Layout& T, double goal, TileShared* coop = nullptr);
+   bool separate(Layout& L);
+   // Ép một đoạn của bản vẽ thẳng: `fix[i]` = 0 mảnh trong đoạn (được dời), 1 mảnh cố định bên trái, 2 mảnh bên
+@@ -149,12 +158,15 @@
+   void compact(Layout& L);
+   void disrupt(Layout& T);
+   bool swap_large(Layout& T);
++  bool swap_size(Layout& T);
+   bool disrupt_hotspot(Layout& T);
+   bool ruin_band(Layout& T);
+   bool find_void(const Layout& T, double out[3]);
+   bool void_move(Layout& T);
+   bool persist(Layout& T);
+-  bool nen(Layout& T, Deadline dl, double limit = 0);
++  bool swap_near(Layout& T);
++  bool local_qp(Layout& L, const std::vector<Item>& before, double len, double limit, int max_it);
++  bool nen(Layout& T, Deadline dl, double limit = 0, int max_it = 0);
+   void move_item(Layout& L, int i);
+   bool scan_move(Layout& L, int i, Pose& best, double& best_c);
+   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/shape.hpp b/solver_cpp/src/shape.hpp
+--- a/solver_cpp/src/shape.hpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/shape.hpp	2026-12-26 22:14:48.000000000 +0000
+@@ -40,6 +40,7 @@
+   double theta0 = 0;    // local frame = Rot(theta0) * (input - centroid)
+   bool locked_tilt = false;  // true when grainline cap locked this piece to exact 0/90/180/270°
+   double area = 0;      // exact area of the piece
++  int nhom = -1;        // cùng số: một chi tiết ở các cỡ khác nhau, cùng chiều (để tráo cỡ); -1: không tráo
+   int rots = 0;         // góc được phép: 0 = như cũ, 1 = chỉ 0 độ, 2 = chỉ 0/180 độ (so với tọa độ đầu vào)
+   double kerf_area = 0; // proven lower bound on Minkowski dilation by g/2 = 0.5 mm
+   double perim = 0;
+diff -ruN -x bin -x __pycache__ -x '*.pyc' a/solver_cpp/src/so_do.cpp b/solver_cpp/src/so_do.cpp
+--- a/solver_cpp/src/so_do.cpp	2026-12-26 13:51:01.000000000 +0000
++++ b/solver_cpp/src/so_do.cpp	2026-12-26 22:14:48.000000000 +0000
+@@ -155,6 +155,7 @@
+     for (const JVal& pv : ps->arr) {
+       PieceType t = read_piece(pv);
+       t.rots = o.dir == Dir::Manh180 ? 2 : 1;
++      if (const JVal* g = pv.get("nhom")) t.nhom = 2 * static_cast<int>(num(g, "nhom của " + t.id));
+       int goc = -1;
+       if (auto it = lock_angle.find(t.id); it != lock_angle.end()) goc = it->second;
+       if (const JVal* gv = pv.get("goc")) {
+@@ -174,6 +175,7 @@
+       if (o.dir == Dir::MoiBo && !t.circle) {
+         PieceType d = t;
+         for (Vec& v : d.orig) v = {-v.x, -v.y};
++        if (d.nhom >= 0) ++d.nhom;  // chỉ tráo với bộ cùng chiều
+         o.inst.types.push_back(t);
+         o.info.push_back({z, q, false, true});
+         o.inst.types.push_back(d);
+@@ -1004,7 +1006,10 @@
+   double rot_min = 0.25;  // tu_do + free_nfp: chỉ giữ hai góc 90/270 khi mô hình gợi ý xoay cho chúng ít nhất chừng này
+   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
+   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
++  double trao_co = 0;     // 0..1: phần lượt đổi hai mảnh lớn nhường cho tráo cỡ (SearchParams::trao_co)
+   int void_ops = 0;       // phá và xếp lại quanh hốc trống lớn (SearchParams::void_ops)
++  double luyen = 0, luyen_cuoi = 0.1, luyen_phan = 1;  // ép tiếp bằng luyện kim: xem SearchParams::luyen; phan: phần thời gian dành cho nó
++  int luyen_ni = 12, luyen_qp = 1, luyen_it = 3, luyen_it0 = 1;
+   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
+   double gather = 250;    // khóa hướng: gom mảnh mỏng thành chồng lồng khít rộng khoảng chừng này mm, ghép đôi mảnh có khấc; 0: tắt
+   bool only_columns = false;  // chỉ để kiểm phương án cuối: bỏ mọi bản vẽ khác
+@@ -1095,6 +1100,7 @@
+   };
+   P.trace = env("KH_VET", 0) != 0;
+   P.don = env("KH_DON", a.don);
++  P.trao_co = env("KH_TRAO", a.trao_co);
+   // Quét 3 đường bật mặc định cho cả 3 chế độ chung kết (mot_chieu, moi_bo, tu_do/manh_180).
+   P.scan_lines = a.scan >= 0 ? a.scan : 3;
+   P.scan_top = a.scan_top;
+@@ -1102,6 +1108,12 @@
+   const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+   P.swap_trapped = a.swap_trapped > 0;
+   P.void_ops = a.void_ops;
++  P.luyen = a.luyen;
++  P.luyen_cuoi = a.luyen_cuoi;
++  P.luyen_ni = a.luyen_ni;
++  P.luyen_qp = a.luyen_qp;
++  P.luyen_it = a.luyen_it;
++  P.luyen_it0 = a.luyen_it0;
+   P.nen_cap_deg = 0.0;       // chung kết chỉ cho phép 0/180 độ: nén chỉ tịnh tiến, không xoay
+   P.free_rotation = false;
+   preprocess(inst, pp);
+@@ -1211,7 +1223,9 @@
+   Pairing gom;
+   size_t stacks = 0;
+   gom.n_orig = static_cast<int>(inst.types.size());
+-  const bool do_gom = (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
++  const bool from_start = !a.load_start.empty();
++  const int row_threads = a.hang > 0 ? a.hang : auto_row_threads;
++  const bool do_gom = !from_start && (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
+   if (hang && do_gom && a.gather > 0) {
+     gom.inst = inst;
+     StackOpts so;
+@@ -1227,9 +1241,10 @@
+   if (tied) {
+     inst = gom.inst;
+     log("gom %zu kiểu chồng mảnh mỏng, %zu kiểu cặp mảnh có khấc", stacks, gom.parts.size() - stacks);
+-  } else {  // mảnh ghép để chèn hoặc dựng khối: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định
++  } else if (!from_start) {  // mảnh ghép để chèn hoặc dựng khối: chỉ bỏ cặp lớn khi không dùng pack_straight (không có phần dư tuần hoàn)
++    const bool pure_rows = hang && row_threads == 1 && left_pool.empty();
+     pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), a.stack > 0,
+-                    std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
++                    std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)), pure_rows);
+   }
+   log("%d loại mảnh, %zu mảnh ghép, %d luồng", gom.n_orig, pr.parts.size(), threads);
+ 
+@@ -1254,7 +1269,7 @@
+   if (a.nfp) {
+     const bool root = a.root >= 0 ? a.root > 0 : true;
+     attach_nfp(inst, root);
+-    if (!tied) attach_nfp(pr.inst, root);
++    if (!tied && !pr.parts.empty()) attach_nfp(pr.inst, root);
+   }
+   if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + (tied ? 0 : check_nfp(pr.inst, a.check_nfp, a.seed + 1)) ? 1 : 0;
+ 
+@@ -1274,7 +1289,6 @@
+                         ((est_len < 2.0 * a.target || few) && k % 2 == 1);
+     jobs.push_back(direct ? whole : plans[static_cast<size_t>(few ? k / 2 : k) % plans.size()]);
+   }
+-  const int row_threads = a.hang > 0 ? a.hang : auto_row_threads;
+   if (lock)
+     log("mảnh lớn nằm dài: %.0f%% diện tích, mảnh nhỏ: %.0f%%, %s", 100 * mix.flat, 100 * mix.small,
+         !hang ? "xếp theo khối" : row_threads == 1 ? "xếp theo hàng" : "xếp cả theo hàng lẫn theo khối");
+@@ -1365,7 +1379,8 @@
+   if (starts.empty() || starts[0].items.empty()) throw std::runtime_error("không dựng được bản vẽ");
+ 
+   // Bước 2: mọi luồng cùng ép ngắn cả bản vẽ, luôn chia sẻ bản tốt nhất.
+-  const double win = a.win >= 0 ? a.win : 0.5;
++  const bool luyen = a.luyen > 0 && !a.load_start.empty();
++  const double win = luyen ? 0.0 : a.win >= 0 ? a.win : 0.5;
+   // Mỗi luồng ép một đoạn của cùng một bản vẽ trong `secs` giây; kết quả đứng đầu danh sách `starts`.
+   auto press_windows = [&](const SearchParams& Q, double secs, uint64_t salt) {
+     Marker M;
+@@ -1427,6 +1442,10 @@
+     L.rebuild(s.items, s.len);
+     Searcher S(inst, Q, a.seed * 7919ULL + 31ULL * k + 5, dl);
+     if (L.n_pairs() > 0 && !S.separate(L)) return;
++    if (luyen) {
++      Searcher A(inst, Q, a.seed * 7919ULL + 31ULL * k + 6, after(a.luyen_phan * left_s(dl)));
++      A.anneal_strip(L, &sh);
++    }
+     S.continue_strip(L, &sh);
+     log("luồng %d: %lld phép thử, %lld lần gỡ chồng (%lld được)", k, S.stats().evals, S.stats().seps, S.stats().sep_ok);
+   });
+@@ -1520,7 +1539,15 @@
+     else if (k == "--quet-top") a.scan_top = std::atoi(val());
+     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
+     else if (k == "--it-manh") a.few = std::atoi(val());
++    else if (k == "--trao-co") a.trao_co = std::atof(val());
+     else if (k == "--pha-hoc") a.void_ops = std::atoi(val());
++    else if (k == "--luyen") a.luyen = std::atof(val());
++    else if (k == "--luyen-cuoi") a.luyen_cuoi = std::atof(val());
++    else if (k == "--luyen-ni") a.luyen_ni = std::atoi(val());
++    else if (k == "--luyen-qp") a.luyen_qp = std::atoi(val());
++    else if (k == "--luyen-it") a.luyen_it = std::atoi(val());
++    else if (k == "--luyen-it0") a.luyen_it0 = std::atoi(val());
++    else if (k == "--luyen-phan") a.luyen_phan = std::atof(val());
+     else if (k == "--plans") a.plans = std::atoi(val());
+     else if (k == "--quiet") a.quiet = true;
+     else if (in.empty()) in = k;

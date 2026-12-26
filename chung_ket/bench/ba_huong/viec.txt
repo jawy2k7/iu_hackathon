@@ -1,276 +1,360 @@
-4 so_do 282626 set_way 2004 24 4 2,1,1,0 4
-4 so_do 232161 free 1006 24 4 1,2,1,1 4
-4 so_do Z80252 free 2004 24 4 2,2,0,0 4
-4 so_do 282626 one_way 1004 24 4 2,1,1,0 4
-4 so_do 44720 free 1006 24 4 2,2,2,0 4
-4 so_do IN51 set_way 1006 24 4 2,2,2,0 4
-4 so_do 282626 set_way 1006 24 4 2,2,1,1 4
-4 so_do 282626 set_way 2006 24 4 2,2,1,1 4
-4 so_do 54304 set_way 2003 24 4 0,2,1,0 4
-4 so_do 54304 set_way 1004 24 4 2,1,1,0 4
-4 so_do 9968 one_way 1006 24 4 2,2,2,2 4
-4 so_do Z80252 one_way 2006 24 4 2,2,2,0 4
-4 so_do 232161 set_way 1004 24 4 2,1,1,0 4
-4 so_do V3207-BLUE free 2004 24 4 0,2,0,2 4
-4 so_do V3207-BLUE one_way 1003 24 4 0,1,1,1 4
-4 so_do 54304 one_way 1003 24 4 0,0,1,2 4
-4 so_do V3207-BLUE set_way 1003 24 4 0,1,1,1 4
-4 so_do 9968 free 1004 24 4 1,1,1,1 4
-4 so_do 228 one_way 1004 24 4 2,1,1,0 4
-4 so_do PPJ-QJM-002-100CT free 1004 24 4 1,2,1,0 4
-4 so_do 228 free 2003 24 4 1,1,0,1 4
-4 so_do Z80252 one_way 1003 24 4 1,2,0,0 4
-4 so_do 44720 free 2004 24 4 2,1,1,0 4
-4 so_do 232161 set_way 1006 24 4 2,2,0,1 4
-4 so_do V3207-BLUE free 1003 24 4 1,1,1,0 4
-4 so_do 228 one_way 1003 24 4 1,1,1,0 4
-4 so_do 232161 one_way 2003 24 4 1,1,1,0 4
-4 so_do V3207-BLUE free 2006 24 4 0,2,2,2 4
-4 so_do 232161 free 1003 24 4 0,0,1,2 4
-4 so_do 44720 one_way 2003 24 4 2,1,0,0 4
-4 so_do 44720 set_way 2006 24 4 2,2,2,0 4
-4 so_do IN51 free 1003 24 4 1,1,1,0 4
-4 so_do 44720 free 1004 24 4 2,1,1,0 4
-4 so_do 44720 set_way 2004 24 4 2,1,1,0 4
-4 so_do Z80252 free 2003 24 4 0,0,3,0 4
-4 so_do Z80252 one_way 2004 24 4 2,1,1,0 4
-4 so_do 54304 free 1006 24 4 2,2,2,0 4
-4 so_do 54304 one_way 1006 24 4 2,2,2,0 4
-4 so_do 9968 one_way 2003 24 4 1,1,1,0 4
-4 so_do 9968 one_way 1003 24 4 1,1,1,0 4
-4 so_do 228 one_way 2006 24 4 1,2,1,1 4
-4 so_do 232161 one_way 1004 24 4 2,1,1,0 4
-4 so_do 44720 set_way 1004 24 4 2,1,1,0 4
-4 so_do 228 set_way 1003 24 4 1,1,1,0 4
-4 so_do IN51 one_way 2004 24 4 2,1,1,0 4
-4 so_do Z80252 free 1003 24 4 0,0,3,0 4
-4 so_do Z80252 set_way 2003 24 4 0,0,2,1 4
-4 so_do IN51 set_way 1004 24 4 4,0,0,0 4
-4 so_do 282626 one_way 2004 24 4 2,1,1,0 4
-4 so_do Z80252 one_way 1004 24 4 2,1,1,0 4
-4 so_do IN51 one_way 1004 24 4 2,1,1,0 4
-4 so_do 9968 set_way 1006 24 4 2,2,2,0 4
-4 so_do V3207-BLUE one_way 2006 24 4 0,2,2,2 4
-4 so_do 9968 free 1003 24 4 1,1,1,0 4
-4 so_do 232161 free 2006 24 4 1,2,1,1 4
-4 so_do PPJ-QJM-002-100CT set_way 1003 24 4 1,0,1,1 4
-4 so_do 232161 free 2004 24 4 2,1,1,0 4
-4 so_do PPJ-QJM-002-100CT set_way 1004 24 4 1,2,1,0 4
-4 so_do IN51 set_way 2006 24 4 2,2,2,0 4
-4 so_do 9968 one_way 1004 24 4 0,2,2,0 4
-4 so_do PPJ-QJM-002-100CT set_way 2004 24 4 1,2,1,0 4
-4 so_do Z80252 one_way 1006 24 4 2,2,2,0 4
-4 so_do Z80252 one_way 2003 24 4 1,2,0,0 4
-4 so_do 54304 one_way 1004 24 4 2,1,1,0 4
-4 so_do IN51 free 1004 24 4 2,1,1,0 4
-4 so_do 232161 set_way 2003 24 4 3,0,0,0 4
-4 so_do 44720 one_way 2006 24 4 2,2,2,1 4
-4 so_do 9968 one_way 2004 24 4 0,2,2,0 4
-4 so_do PPJ-QJM-002-100CT set_way 2006 24 4 2,2,2,1 4
-4 so_do 228 free 1003 24 4 1,1,0,1 4
-4 so_do 282626 free 2004 24 4 2,1,1,0 4
-4 so_do 228 free 1006 24 4 2,2,2,0 4
-4 so_do 232161 one_way 1003 24 4 1,1,1,0 4
-4 so_do 44720 set_way 1006 24 4 2,2,2,0 4
-4 so_do V3207-BLUE free 2003 24 4 1,1,1,0 4
-4 so_do 44720 one_way 1006 24 4 2,2,2,1 4
-4 so_do 282626 set_way 1003 24 4 2,0,0,1 4
-4 so_do 54304 free 2004 24 4 2,2,0,0 4
-4 so_do 282626 one_way 1003 24 4 0,1,1,1 4
-4 so_do 54304 set_way 1006 24 4 2,2,2,0 4
-4 so_do 54304 set_way 1003 24 4 0,2,1,0 4
-4 so_do IN51 set_way 1003 24 4 1,1,1,0 4
-4 so_do 228 free 2006 24 4 2,2,2,0 4
-4 so_do 9968 set_way 2003 24 4 1,1,1,0 4
-4 so_do 282626 one_way 2006 24 4 2,2,1,1 4
-4 so_do 44720 free 1003 24 4 1,1,1,0 4
-4 so_do 282626 free 2003 24 4 0,1,1,1 4
-4 so_do 228 free 1004 24 4 2,1,1,0 4
-4 so_do 232161 free 2003 24 4 0,0,1,2 4
-4 so_do IN51 one_way 1006 24 4 2,2,2,0 4
-4 so_do 9968 set_way 1003 24 4 1,1,1,0 4
-4 so_do 282626 set_way 1004 24 4 2,1,1,0 4
-4 so_do 228 set_way 2006 24 4 2,2,2,0 4
-4 so_do 9968 free 2006 24 4 2,2,2,0 4
-4 so_do PPJ-QJM-002-100CT one_way 1006 24 4 0,4,0,2 4
-4 so_do 44720 set_way 2003 24 4 1,1,1,0 4
-4 so_do 228 set_way 1004 24 4 1,1,0,2 4
-4 so_do 228 one_way 2004 24 4 2,1,1,0 4
-4 so_do 282626 free 1003 24 4 0,1,1,1 4
-4 so_do PPJ-QJM-002-100CT set_way 1006 24 4 2,2,2,1 4
-4 so_do PPJ-QJM-002-100CT free 1006 24 4 2,2,3,1 4
-4 so_do 54304 set_way 2004 24 4 2,1,1,0 4
-4 so_do 232161 set_way 2004 24 4 2,1,1,0 4
-4 so_do 54304 set_way 2006 24 4 2,2,2,0 4
-4 so_do 9968 free 2003 24 4 1,1,1,0 4
-4 so_do 228 one_way 2003 24 4 1,1,1,0 4
-4 so_do 54304 free 1003 24 4 0,2,1,0 4
-4 so_do 54304 free 2003 24 4 0,2,1,0 4
-4 so_do 44720 one_way 2004 24 4 2,1,1,0 4
-4 so_do 282626 free 2006 24 4 2,2,1,1 4
-4 so_do IN51 free 1006 24 4 2,2,2,0 4
-4 so_do 232161 free 1004 24 4 2,1,1,0 4
-4 so_do PPJ-QJM-002-100CT free 2003 24 4 1,1,0,1 4
-4 so_do 54304 one_way 2003 24 4 0,0,1,2 4
-4 so_do PPJ-QJM-002-100CT free 2006 24 4 2,2,3,1 4
-4 so_do 232161 one_way 2006 24 4 2,2,2,0 4
-4 so_do PPJ-QJM-002-100CT one_way 2006 24 4 0,4,0,2 4
-4 so_do V3207-BLUE set_way 1004 24 4 1,1,1,1 4
-4 so_do IN51 set_way 2004 24 4 4,0,0,0 4
-4 so_do 54304 one_way 2004 24 4 2,1,1,0 4
-4 so_do 282626 set_way 2003 24 4 2,0,0,1 4
-4 so_do IN51 set_way 2003 24 4 1,1,1,0 4
-4 so_do 232161 set_way 2006 24 4 2,2,0,1 4
-4 so_do IN51 one_way 2006 24 4 2,2,2,0 4
-4 so_do 282626 one_way 1006 24 4 2,2,1,1 4
-4 so_do 54304 free 1004 24 4 2,2,0,0 4
-4 so_do V3207-BLUE free 1004 24 4 0,2,0,2 4
-4 so_do 54304 one_way 2006 24 4 2,2,2,0 4
-4 so_do 9968 set_way 1004 24 4 1,1,1,1 4
-4 so_do PPJ-QJM-002-100CT free 2004 24 4 1,2,1,0 4
-4 so_do 9968 one_way 2006 24 4 2,2,2,2 4
-4 so_do Z80252 set_way 2004 24 4 2,1,1,0 4
-4 so_do IN51 free 2004 24 4 2,1,1,0 4
-4 so_do Z80252 free 1006 24 4 2,2,2,0 4
-4 so_do 44720 free 2003 24 4 1,1,1,0 4
-4 so_do PPJ-QJM-002-100CT free 1003 24 4 1,1,0,1 4
-4 so_do Z80252 set_way 1006 24 4 2,2,2,0 4
-4 so_do 228 set_way 2004 24 4 1,1,0,2 4
-4 so_do 232161 set_way 1003 24 4 3,0,0,0 4
-4 so_do 9968 free 2004 24 4 1,1,1,1 4
-4 so_do 232161 one_way 1006 24 4 2,2,2,0 4
-4 so_do IN51 free 2006 24 4 2,2,2,0 4
-4 so_do V3207-BLUE one_way 1004 24 4 0,1,2,1 4
-4 so_do IN51 free 2003 24 4 1,1,1,0 4
-4 so_do V3207-BLUE set_way 2004 24 4 1,1,1,1 4
-4 so_do V3207-BLUE one_way 2004 24 4 0,1,2,1 4
-4 so_do 44720 one_way 1004 24 4 2,1,1,0 4
-4 so_do 228 set_way 2003 24 4 1,1,1,0 4
-4 so_do 54304 free 2006 24 4 2,2,2,0 4
-4 so_do 228 set_way 1006 24 4 2,2,2,0 4
-4 so_do 282626 free 1006 24 4 2,2,1,1 4
-4 so_do Z80252 set_way 1004 24 4 2,1,1,0 4
-4 so_do Z80252 set_way 1003 24 4 0,0,2,1 4
-4 so_do 9968 set_way 2004 24 4 1,1,1,1 4
-4 so_do PPJ-QJM-002-100CT set_way 2003 24 4 1,0,1,1 4
-4 so_do V3207-BLUE one_way 2003 24 4 0,1,1,1 4
-4 so_do Z80252 free 1004 24 4 2,2,0,0 4
-4 so_do 282626 free 1004 24 4 2,1,1,0 4
-4 so_do 9968 set_way 2006 24 4 2,2,2,0 4
-4 so_do Z80252 set_way 2006 24 4 2,2,2,0 4
-4 so_do PPJ-QJM-002-100CT one_way 1004 24 4 1,2,1,0 4
-4 so_do PPJ-QJM-002-100CT one_way 1003 24 4 1,0,1,1 4
-4 so_do Z80252 free 2006 24 4 2,2,2,0 4
-4 so_do 282626 one_way 2003 24 4 0,1,1,1 4
-4 so_do 44720 free 2006 24 4 2,2,2,0 4
-4 so_do PPJ-QJM-002-100CT one_way 2004 24 4 1,2,1,0 4
-4 so_do 44720 one_way 1003 24 4 2,1,0,0 4
-4 so_do IN51 one_way 1003 24 4 0,2,1,0 4
-4 so_do 228 free 2004 24 4 2,1,1,0 4
-4 so_do V3207-BLUE set_way 2006 24 4 0,2,2,2 4
-4 so_do 228 one_way 1006 24 4 1,2,1,1 4
-4 so_do V3207-BLUE free 1006 24 4 0,2,2,2 4
-4 so_do V3207-BLUE one_way 1006 24 4 0,2,2,2 4
-4 so_do IN51 one_way 2003 24 4 0,2,1,0 4
-4 so_do V3207-BLUE set_way 1006 24 4 0,2,2,2 4
-4 so_do 9968 free 1006 24 4 2,2,2,0 4
-4 so_do 232161 one_way 2004 24 4 2,1,1,0 4
-4 so_do PPJ-QJM-002-100CT one_way 2003 24 4 1,0,1,1 4
-4 so_do V3207-BLUE set_way 2003 24 4 0,1,1,1 4
-4 so_do 44720 set_way 1003 24 4 1,1,1,0 4
-1 mau 228 free 1 4 1,1,0,1 rows 4
-1 mau 228 free 1 4 1,1,0,1 blocks 4
-1 mau 228 free 1 4 1,1,1,0 rows 4
-1 mau 228 free 1 4 1,1,1,0 blocks 4
-1 mau 228 set_way 1 4 1,1,1,0 rows 4
-1 mau 228 set_way 1 4 1,1,1,0 blocks 4
-1 mau 228 one_way 1 4 1,1,1,0 rows 4
-1 mau 228 one_way 1 4 1,1,1,0 blocks 4
-1 mau 232161 free 1 4 1,1,1,0 rows 4
-1 mau 232161 free 1 4 1,1,1,0 blocks 4
-1 mau 232161 free 1 4 0,0,1,2 rows 4
-1 mau 232161 free 1 4 0,0,1,2 blocks 4
-1 mau 232161 set_way 1 4 1,1,1,0 rows 4
-1 mau 232161 set_way 1 4 1,1,1,0 blocks 4
-1 mau 232161 set_way 1 4 3,0,0,0 rows 4
-1 mau 232161 set_way 1 4 3,0,0,0 blocks 4
-1 mau 232161 one_way 1 4 1,1,1,0 rows 4
-1 mau 232161 one_way 1 4 1,1,1,0 blocks 4
-1 mau 282626 free 1 4 1,1,1,0 rows 4
-1 mau 282626 free 1 4 1,1,1,0 blocks 4
-1 mau 282626 free 1 4 0,1,1,1 rows 4
-1 mau 282626 free 1 4 0,1,1,1 blocks 4
-1 mau 282626 set_way 1 4 1,1,1,0 rows 4
-1 mau 282626 set_way 1 4 1,1,1,0 blocks 4
-1 mau 282626 set_way 1 4 2,0,0,1 rows 4
-1 mau 282626 set_way 1 4 2,0,0,1 blocks 4
-1 mau 282626 one_way 1 4 1,1,1,0 rows 4
-1 mau 282626 one_way 1 4 1,1,1,0 blocks 4
-1 mau 282626 one_way 1 4 0,1,1,1 rows 4
-1 mau 282626 one_way 1 4 0,1,1,1 blocks 4
-1 mau 44720 free 1 4 1,1,1,0 rows 4
-1 mau 44720 free 1 4 1,1,1,0 blocks 4
-1 mau 44720 set_way 1 4 1,1,1,0 rows 4
-1 mau 44720 set_way 1 4 1,1,1,0 blocks 4
-1 mau 44720 one_way 1 4 1,1,1,0 rows 4
-1 mau 44720 one_way 1 4 1,1,1,0 blocks 4
-1 mau 44720 one_way 1 4 2,1,0,0 rows 4
-1 mau 44720 one_way 1 4 2,1,0,0 blocks 4
-1 mau 54304 free 1 4 1,1,1,0 rows 4
-1 mau 54304 free 1 4 1,1,1,0 blocks 4
-1 mau 54304 free 1 4 0,2,1,0 rows 4
-1 mau 54304 free 1 4 0,2,1,0 blocks 4
-1 mau 54304 set_way 1 4 1,1,1,0 rows 4
-1 mau 54304 set_way 1 4 1,1,1,0 blocks 4
-1 mau 54304 set_way 1 4 0,2,1,0 rows 4
-1 mau 54304 set_way 1 4 0,2,1,0 blocks 4
-1 mau 54304 one_way 1 4 1,1,1,0 rows 4
-1 mau 54304 one_way 1 4 1,1,1,0 blocks 4
-1 mau 54304 one_way 1 4 0,0,1,2 rows 4
-1 mau 54304 one_way 1 4 0,0,1,2 blocks 4
-1 mau 9968 free 1 4 1,1,1,0 rows 4
-1 mau 9968 free 1 4 1,1,1,0 blocks 4
-1 mau 9968 set_way 1 4 1,1,1,0 rows 4
-1 mau 9968 set_way 1 4 1,1,1,0 blocks 4
-1 mau 9968 one_way 1 4 1,1,1,0 rows 4
-1 mau 9968 one_way 1 4 1,1,1,0 blocks 4
-1 mau IN51 free 1 4 1,1,1,0 rows 4
-1 mau IN51 free 1 4 1,1,1,0 blocks 4
-1 mau IN51 set_way 1 4 1,1,1,0 rows 4
-1 mau IN51 set_way 1 4 1,1,1,0 blocks 4
-1 mau IN51 one_way 1 4 1,1,1,0 rows 4
-1 mau IN51 one_way 1 4 1,1,1,0 blocks 4
-1 mau IN51 one_way 1 4 0,2,1,0 rows 4
-1 mau IN51 one_way 1 4 0,2,1,0 blocks 4
-1 mau PPJ-QJM-002-100CT free 1 4 1,1,0,1 rows 4
-1 mau PPJ-QJM-002-100CT free 1 4 1,1,0,1 blocks 4
-1 mau PPJ-QJM-002-100CT free 1 4 1,1,1,0 rows 4
-1 mau PPJ-QJM-002-100CT free 1 4 1,1,1,0 blocks 4
-1 mau PPJ-QJM-002-100CT set_way 1 4 1,1,1,0 rows 4
-1 mau PPJ-QJM-002-100CT set_way 1 4 1,1,1,0 blocks 4
-1 mau PPJ-QJM-002-100CT set_way 1 4 1,0,1,1 rows 4
-1 mau PPJ-QJM-002-100CT set_way 1 4 1,0,1,1 blocks 4
-1 mau PPJ-QJM-002-100CT one_way 1 4 1,1,1,0 rows 4
-1 mau PPJ-QJM-002-100CT one_way 1 4 1,1,1,0 blocks 4
-1 mau PPJ-QJM-002-100CT one_way 1 4 1,0,1,1 rows 4
-1 mau PPJ-QJM-002-100CT one_way 1 4 1,0,1,1 blocks 4
-1 mau V3207-BLUE free 1 4 1,1,1,0 rows 4
-1 mau V3207-BLUE free 1 4 1,1,1,0 blocks 4
-1 mau V3207-BLUE free 1 4 0,1,1,1 rows 4
-1 mau V3207-BLUE free 1 4 0,1,1,1 blocks 4
-1 mau V3207-BLUE set_way 1 4 0,1,1,1 rows 4
-1 mau V3207-BLUE set_way 1 4 0,1,1,1 blocks 4
-1 mau V3207-BLUE one_way 1 4 0,1,1,1 rows 4
-1 mau V3207-BLUE one_way 1 4 0,1,1,1 blocks 4
-1 mau Z80252 free 1 4 1,1,1,0 rows 4
-1 mau Z80252 free 1 4 1,1,1,0 blocks 4
-1 mau Z80252 free 1 4 0,0,3,0 rows 4
-1 mau Z80252 free 1 4 0,0,3,0 blocks 4
-1 mau Z80252 set_way 1 4 1,1,1,0 rows 4
-1 mau Z80252 set_way 1 4 1,1,1,0 blocks 4
-1 mau Z80252 set_way 1 4 0,0,2,1 rows 4
-1 mau Z80252 set_way 1 4 0,0,2,1 blocks 4
-1 mau Z80252 one_way 1 4 1,2,0,0 rows 4
-1 mau Z80252 one_way 1 4 1,2,0,0 blocks 4
-1 mau Z80252 one_way 1 4 1,1,1,0 rows 4
-1 mau Z80252 one_way 1 4 1,1,1,0 blocks 4
+4 KH_BAN=goc,luyen,moi ke 228 free 901 300
+4 KH_BAN=goc,luyen,moi ke 228 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke 228 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke 232161 free 901 300
+4 KH_BAN=goc,luyen,moi ke 232161 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke 232161 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke 282626 free 901 300
+4 KH_BAN=goc,luyen,moi ke 282626 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke 282626 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke 44720 free 901 300
+4 KH_BAN=goc,luyen,moi ke 44720 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke 44720 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke 54304 free 901 300
+4 KH_BAN=goc,luyen,moi ke 54304 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke 54304 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke 9968 free 901 300
+4 KH_BAN=goc,luyen,moi ke 9968 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke 9968 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke IN51 free 901 300
+4 KH_BAN=goc,luyen,moi ke IN51 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke IN51 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke PPJ-QJM-002-100CT free 901 300
+4 KH_BAN=goc,luyen,moi ke PPJ-QJM-002-100CT set_way 901 300
+4 KH_BAN=goc,luyen,moi ke PPJ-QJM-002-100CT one_way 901 300
+4 KH_BAN=goc,luyen,moi ke V3207-BLUE free 901 300
+4 KH_BAN=goc,luyen,moi ke V3207-BLUE set_way 901 300
+4 KH_BAN=goc,luyen,moi ke V3207-BLUE one_way 901 300
+4 KH_BAN=goc,luyen,moi ke Z80252 free 901 300
+4 KH_BAN=goc,luyen,moi ke Z80252 set_way 901 300
+4 KH_BAN=goc,luyen,moi ke Z80252 one_way 901 300
+4 KH_BAN=goc,luyen,moi ke dev3-105-pcs free 901 300
+4 KH_BAN=goc,luyen,moi ke dev3-105-pcs set_way 901 300
+4 KH_BAN=goc,luyen,moi ke dev3-105-pcs one_way 901 300
+4 KH_BAN=goc,moi KH_C=35 ke 228 free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 228 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 228 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 232161 free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 232161 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 232161 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 282626 free 901 35
+4 KH_BAN=luyen,trao so_do 54304 one_way 800 24 4 1,1,0,0 4
+4 KH_BAN=luyen,trao so_do 54304 one_way 801 24 4 0,0,1,2 4
+4 KH_BAN=luyen,trao so_do 54304 set_way 800 24 4 0,2,1,0 4
+4 KH_BAN=luyen,trao so_do 54304 set_way 801 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do 54304 free 800 24 4 0,2,1,0 4
+4 KH_BAN=luyen,trao so_do 54304 free 801 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do 228 one_way 800 24 4 1,2,1,1 4
+4 KH_BAN=luyen,trao so_do 228 one_way 801 24 4 2,1,1,1 4
+4 KH_BAN=luyen,trao so_do 228 set_way 800 24 4 1,1,1,0 4
+4 KH_BAN=luyen,trao so_do 228 set_way 801 24 4 1,1,0,2 4
+4 KH_BAN=luyen,trao so_do 228 free 800 24 4 1,1,0,1 4
+4 KH_BAN=luyen,trao so_do 228 free 801 24 4 1,0,2,0 4
+4 KH_BAN=luyen,trao so_do 44720 one_way 800 24 4 2,2,2,1 4
+4 KH_BAN=goc,moi KH_C=35 ke 282626 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 282626 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 44720 free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 44720 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 44720 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 54304 free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 54304 set_way 901 35
+4 KH_BAN=luyen,trao so_do Z80252 set_way 800 24 4 0,0,2,1 4
+4 KH_BAN=luyen,trao so_do Z80252 set_way 801 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do Z80252 free 800 24 4 2,2,0,0 4
+4 KH_BAN=luyen,trao so_do Z80252 free 801 24 4 0,0,3,0 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT one_way 800 24 4 0,4,0,2 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT one_way 801 24 4 3,0,3,0 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT set_way 800 24 4 2,2,2,1 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT set_way 801 24 4 1,1,1,2 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT free 800 24 4 2,2,3,1 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT free 801 24 4 1,1,0,1 4
+4 KH_BAN=luyen,trao so_do IN51 one_way 800 24 4 0,2,1,0 4
+4 KH_BAN=luyen,trao so_do IN51 one_way 801 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do IN51 set_way 800 24 4 0,1,1,0 4
+4 KH_BAN=goc,moi KH_C=35 ke 54304 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 9968 free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 9968 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke 9968 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke IN51 free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke IN51 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke IN51 one_way 901 35
+4 KH_BAN=luyen,trao so_do 9968 free 800 24 4 1,1,1,1 4
+4 KH_BAN=luyen,trao so_do 9968 free 801 24 4 0,2,2,0 4
+4 KH_BAN=luyen,trao so_do 282626 one_way 800 24 4 2,2,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 one_way 801 24 4 0,1,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 set_way 800 24 4 2,2,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 set_way 801 24 4 0,0,2,0 4
+4 KH_BAN=luyen,trao so_do 282626 free 800 24 4 2,2,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 free 801 24 4 0,0,2,0 4
+-
+-
+-
+-
+-
+4 KH_BAN=goc,moi KH_C=35 ke PPJ-QJM-002-100CT free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke PPJ-QJM-002-100CT set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke PPJ-QJM-002-100CT one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke V3207-BLUE free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke V3207-BLUE set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke V3207-BLUE one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke Z80252 free 901 35
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=goc,moi KH_C=35 ke Z80252 set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke Z80252 one_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke dev3-105-pcs free 901 35
+4 KH_BAN=goc,moi KH_C=35 ke dev3-105-pcs set_way 901 35
+4 KH_BAN=goc,moi KH_C=35 ke dev3-105-pcs one_way 901 35
+4 KH_BAN=luyen,trao so_do V3207-BLUE one_way 700 24 4 0,1,0,1 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE one_way 701 24 4 1,0,1,0 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do V3207-BLUE free 700 24 4 1,1,1,0 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE free 701 24 4 0,0,1,2 4
+4 KH_BAN=luyen,trao so_do 232161 one_way 700 24 4 1,1,1,0 4
+4 KH_BAN=luyen,trao so_do 232161 one_way 701 24 4 1,0,0,1 4
+4 KH_BAN=luyen,trao so_do 232161 set_way 700 24 4 2,2,0,1 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE set_way 700 24 4 1,1,1,1 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE set_way 701 24 4 0,1,2,1 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do 232161 free 701 24 4 2,2,0,0 4
+4 KH_BAN=luyen,trao so_do 54304 one_way 700 24 4 1,1,0,0 4
+4 KH_BAN=luyen,trao so_do 54304 one_way 701 24 4 0,0,1,2 4
+4 KH_BAN=luyen,trao so_do 54304 set_way 700 24 4 0,2,1,0 4
+4 KH_BAN=luyen,trao so_do 54304 set_way 701 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do 232161 set_way 701 24 4 0,0,2,0 4
+4 KH_BAN=luyen,trao so_do 232161 free 700 24 4 2,1,1,0 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do 228 one_way 700 24 4 1,2,1,1 4
+4 KH_BAN=luyen,trao so_do 228 one_way 701 24 4 2,1,1,1 4
+4 KH_BAN=luyen,trao so_do 228 set_way 700 24 4 1,1,1,0 4
+4 KH_BAN=luyen,trao so_do 228 set_way 701 24 4 1,1,0,2 4
+4 KH_BAN=luyen,trao so_do 228 free 700 24 4 1,1,0,1 4
+4 KH_BAN=luyen,trao so_do 54304 free 700 24 4 0,2,1,0 4
+4 KH_BAN=luyen,trao so_do 54304 free 701 24 4 2,0,0,0 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do 44720 one_way 701 24 4 2,1,0,0 4
+4 KH_BAN=luyen,trao so_do 44720 set_way 700 24 4 4,4,0,0 4
+4 KH_BAN=luyen,trao so_do 44720 set_way 701 24 4 0,0,5,0 4
+4 KH_BAN=luyen,trao so_do 44720 free 700 24 4 4,4,0,0 4
+4 KH_BAN=luyen,trao so_do 44720 free 701 24 4 0,0,5,0 4
+4 KH_BAN=luyen,trao so_do 228 free 701 24 4 1,0,2,0 4
+4 KH_BAN=luyen,trao so_do 44720 one_way 700 24 4 2,2,2,1 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do Z80252 set_way 700 24 4 0,0,2,1 4
+4 KH_BAN=luyen,trao so_do Z80252 set_way 701 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do Z80252 free 700 24 4 2,2,0,0 4
+4 KH_BAN=luyen,trao so_do Z80252 free 701 24 4 0,0,3,0 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT one_way 700 24 4 0,4,0,2 4
+4 KH_BAN=luyen,trao so_do Z80252 one_way 700 24 4 1,2,0,0 4
+4 KH_BAN=luyen,trao so_do Z80252 one_way 701 24 4 1,0,1,1 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT set_way 701 24 4 1,1,1,2 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT free 700 24 4 2,2,3,1 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT free 701 24 4 1,1,0,1 4
+4 KH_BAN=luyen,trao so_do IN51 one_way 700 24 4 0,2,1,0 4
+4 KH_BAN=luyen,trao so_do IN51 one_way 701 24 4 2,0,0,0 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT one_way 701 24 4 3,0,3,0 4
+4 KH_BAN=luyen,trao so_do PPJ-QJM-002-100CT set_way 700 24 4 2,2,2,1 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do IN51 free 700 24 4 1,0,1,0 4
+4 KH_BAN=luyen,trao so_do IN51 free 701 24 4 0,2,0,0 4
+4 KH_BAN=luyen,trao so_do 9968 one_way 700 24 4 2,2,2,2 4
+4 KH_BAN=luyen,trao so_do 9968 one_way 701 24 4 0,3,3,0 4
+4 KH_BAN=luyen,trao so_do 9968 set_way 700 24 4 1,1,1,1 4
+4 KH_BAN=luyen,trao so_do IN51 set_way 700 24 4 0,1,1,0 4
+4 KH_BAN=luyen,trao so_do IN51 set_way 701 24 4 1,0,0,1 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do 9968 free 701 24 4 0,2,2,0 4
+4 KH_BAN=luyen,trao so_do 282626 one_way 700 24 4 2,2,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 one_way 701 24 4 0,1,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 set_way 700 24 4 2,2,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 set_way 701 24 4 0,0,2,0 4
+4 KH_BAN=luyen,trao so_do 9968 set_way 701 24 4 0,2,2,0 4
+4 KH_BAN=luyen,trao so_do 9968 free 700 24 4 1,1,1,1 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do V3207-BLUE one_way 800 24 4 0,1,0,1 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE one_way 801 24 4 1,0,1,0 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE set_way 800 24 4 1,1,1,1 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE set_way 801 24 4 0,1,2,1 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE free 800 24 4 1,1,1,0 4
+4 KH_BAN=luyen,trao so_do 282626 free 700 24 4 2,2,1,1 4
+4 KH_BAN=luyen,trao so_do 282626 free 701 24 4 0,0,2,0 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do 232161 one_way 801 24 4 1,0,0,1 4
+4 KH_BAN=luyen,trao so_do 232161 set_way 800 24 4 2,2,0,1 4
+4 KH_BAN=luyen,trao so_do 232161 set_way 801 24 4 0,0,2,0 4
+4 KH_BAN=luyen,trao so_do 232161 free 800 24 4 2,1,1,0 4
+4 KH_BAN=luyen,trao so_do 232161 free 801 24 4 2,2,0,0 4
+4 KH_BAN=luyen,trao so_do V3207-BLUE free 801 24 4 0,0,1,2 4
+4 KH_BAN=luyen,trao so_do 232161 one_way 800 24 4 1,1,1,0 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do 44720 set_way 801 24 4 0,0,5,0 4
+4 KH_BAN=luyen,trao so_do 44720 free 800 24 4 4,4,0,0 4
+4 KH_BAN=luyen,trao so_do 44720 free 801 24 4 0,0,5,0 4
+4 KH_BAN=luyen,trao so_do Z80252 one_way 800 24 4 1,2,0,0 4
+4 KH_BAN=luyen,trao so_do Z80252 one_way 801 24 4 1,0,1,1 4
+4 KH_BAN=luyen,trao so_do 44720 one_way 801 24 4 2,1,0,0 4
+4 KH_BAN=luyen,trao so_do 44720 set_way 800 24 4 4,4,0,0 4
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+-
+4 KH_BAN=luyen,trao so_do IN51 free 801 24 4 0,2,0,0 4
+4 KH_BAN=luyen,trao so_do 9968 one_way 800 24 4 2,2,2,2 4
+4 KH_BAN=luyen,trao so_do 9968 one_way 801 24 4 0,3,3,0 4
+4 KH_BAN=luyen,trao so_do 9968 set_way 800 24 4 1,1,1,1 4
+4 KH_BAN=luyen,trao so_do 9968 set_way 801 24 4 0,2,2,0 4
+4 KH_BAN=luyen,trao so_do IN51 set_way 801 24 4 1,0,0,1 4
+4 KH_BAN=luyen,trao so_do IN51 free 800 24 4 1,0,1,0 4

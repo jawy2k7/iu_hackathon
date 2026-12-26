@@ -1,1 +1,1 @@
-{"_may": 20, "goc": {"ma": "hang"}, "h3": {"ma": "hang", "env": {"KH_HANG": "3"}}, "h0": {"ma": "hang", "env": {"KH_HANG": "0"}}, "nes": {"ma": "hang", "env": {"KH_DUNG": "nester"}}}
+{"_may": 20, "goc": {"ma": "goc"}, "luyen": {"ma": "moi", "env": {"KH_HOC": "0"}}, "moi": {"ma": "moi"}, "trao": {"ma": "moi", "env": {"KH_HOC": "0", "KH_TRAO": "1"}}}

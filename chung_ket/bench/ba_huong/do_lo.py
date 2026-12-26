@@ -22,7 +22,7 @@ phan, goc, het = int(sys.argv[1]), Path(sys.argv[2]).resolve(), time.time() + 60
 def chay(i, dong, nhan):
     rieng = dict(x.split("=", 1) for x in dong if x.startswith("KH_"))  # biến môi trường riêng của dòng này
     dong = [x for x in dong if not x.startswith("KH_")]
-    ten = list(ban)[: 1 if dong[0] == "mau" else None]  # phép đo "mau" chỉ khảo sát bản gốc
+    ten = rieng["KH_BAN"].split(",") if "KH_BAN" in rieng else list(ban)[: 1 if dong[0] == "mau" else None]  # KH_BAN: dòng này chỉ đo các bản đó; "mau" chỉ khảo sát bản gốc
     for b in ten[i % len(ten):] + ten[: i % len(ten)]:
         env = {**os.environ, **ban[b].get("env", {}), **rieng, "BAN": "|".join([b, *([rieng["KH_C"]] if "KH_C" in rieng else [])]), "PYTHON_CPU_COUNT": str(len(nhan.split(",")))}
         r = sp.run(["taskset", "-c", nhan, sys.executable, str(O / "mot.py"), *dong, *(ban[b].get("ke", []) if dong[0] == "ke" else [])],
@@ -34,7 +34,7 @@ cua = [(i, x) for i, x in enumerate(viec) if i % MAY == phan]
 for so in (1, 2, 4):
     q = Queue()
     for i, x in cua:
-        if int(x[0]) == so:
+        if x[0] == str(so):  # dòng "-" chỉ để giữ chỗ, chia đều việc cho các máy
             q.put((i, x[1:]))
 
     def tho(nhan):
