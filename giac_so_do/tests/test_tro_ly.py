@@ -84,14 +84,26 @@ class TroLy(unittest.TestCase):
         self.assertIsNone(khung.loi_cau("Đơn đã đạt kiểm định, bạn bấm nút PLT để tải.", set()))
 
     def test_cong_cu_kiem_tham_so(self):
-        for ten, a in (("xoa_don", {}), ("chi_tiet_so_do", {"so_do": "1"}), ("chi_tiet_so_do", {}), ("tra_cuu", {"chu_de": "mat_khau"}), ("tra_cuu", None),
+        for ten, a in (("xoa_don", {}), ("chi_tiet_so_do", {"so_do": "1"}), ("chi_tiet_so_do", {}), ("tra_cuu", {"chu_de": ["mat_khau"]}), ("tra_cuu", {"chu_de": "hieu_suat"}), ("tra_cuu", None),
                        ("uoc_tinh_vai", {"so_san_pham": -5}), ("cong_so_luong", {"cac_co": [1]})):
             self.assertIn("loi", khung.chay_cong_cu(ten, a, self.phien), ten)
         self.assertIn("loi", khung.chay_cong_cu("phan_tich_hieu_suat", {}, []))
         for t in khung.KIEN_THUC:
-            self.assertIn("noi_dung", khung.chay_cong_cu("tra_cuu", {"chu_de": t}, []))
+            self.assertIn("noi_dung", khung.chay_cong_cu("tra_cuu", {"chu_de": [t]}, []))
+            self.assertIn("noi_dung", khung.chay_cong_cu("tra_cuu", {"chu_de": [t]}, self.phien))
+            self.assertIn(t, str(khung.CONG_CU[0]["function"]["description"]))
         for t, a in (("phan_tich_hieu_suat", {}), ("so_cac_lan_tinh", {}), ("chi_tiet_rap", {"co": "M"}), ("chi_tiet_so_do", {"so_do": 1})):
             self.assertNotIn("loi", khung.chay_cong_cu(t, a, self.phien), t)
+
+    def test_vi_du_tinh_dung(self):
+        k, vd = self.tt["ket_qua"], lambda c: so_lieu.vi_du(self.phien[-1], c)
+        self.assertIn(f"{so_lieu.vn(k['tong_vai_m'])} m chia cho 10 sản phẩm ra {so_lieu.vn(k['dinh_muc_m_moi_san_pham'])} m", vd("dinh_muc"))
+        s = max(self.tt["cac_so_do"], key=lambda x: x["tong_vai_m"])
+        self.assertIn(f"{so_lieu.vn(round(s['dai_m'] * 1.5, 2))} m² vải", vd("hieu_suat"))
+        cp = self.tt["chi_phi_du_toan"]
+        self.assertAlmostEqual(cp["tong_dong"], k["tong_vai_m"] * cp["gia_vai_gia_dinh_dong_moi_m"] + k["tong_so_ban_trai"] * cp["chi_phi_moi_ban_gia_dinh_dong"], delta=600)
+        self.assertIsNone(vd("xoa"))
+        self.assertEqual(khung.so_la("11 bộ nhân 55 lớp ra 605 sản phẩm, 612 cái", {11.0, 55.0}), ["612"])
 
     def test_doi_ket_qua_thi_quen_so_cu(self):
         ht = khung.HoiThoai()

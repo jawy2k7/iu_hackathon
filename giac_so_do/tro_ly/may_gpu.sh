@@ -65,7 +65,9 @@ for _ in $(seq 40); do URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' c
 sleep 8
 echo "DUONG DAN: ${URL:-không có}"
 echo "KHÔNG mật khẩu: $(curl -s -o /dev/null -w '%{http_code}' "$URL/") | có mật khẩu: $(curl -s -u "demo:$MAT_KHAU_DEMO" -o /dev/null -w '%{http_code}' "$URL/")"
-[ -f tu_thu.py ] && { buoc "tự hỏi thử"; MAT_KHAU_DEMO=$MAT_KHAU_DEMO timeout 420 python3 tu_thu.py; buoc "xong tự hỏi"; }
+
+# Mở lại web để nó tự kiểm đường dẫn và tự hỏi bộ câu thử (web chỉ làm hai việc này khi đã có cf.log)
+kill $WEB; wait $WEB 2>/dev/null; mo_web
 
 # Đẩy bản tro_ly mới lên nhánh thì máy tự lấy về và mở lại web
 HET=$(($(date +%s) + ${GIO_CHAY:-7200}))

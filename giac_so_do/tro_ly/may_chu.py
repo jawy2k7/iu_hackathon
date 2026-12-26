@@ -11,6 +11,7 @@ import base64
 import hmac
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -163,6 +164,7 @@ def main() -> int:
     tep = THU_MUC.parents[2] / "cf.log"  # do may_gpu.sh tạo
     if tep.exists():
         threading.Thread(target=kiem_duong_dan, args=(tep,), daemon=True).start()
+        subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
     try:
         s.serve_forever()
     except KeyboardInterrupt:

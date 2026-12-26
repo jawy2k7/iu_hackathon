@@ -4,7 +4,7 @@
   const phien = []; // các lần tính trong cửa sổ này, lần đang mở đứng cuối
   const cuaSo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   const GOI_Y = {
-    chua: ["Phần mềm này dùng thế nào?", "Ba chế độ hướng khác nhau ra sao?", "Hiệu suất là gì?"],
+    chua: ["Phần mềm này làm được gì?", "Hướng dẫn tôi chạy một đơn", "Ba chế độ hướng khác nhau ra sao?"],
     co: ["Tóm tắt kết quả giúp tôi", "Vì sao hiệu suất chỉ được chừng này?", "Sơ đồ nào tốn vải nhất?", "Làm sao để bớt vải?"],
   };
   const ghiLai = "nhatKy" in document.currentScript.dataset; // máy chủ đang bật chế độ ghi câu hỏi
@@ -70,13 +70,23 @@
     tin.append(goiY);
     cuon();
   }
-  // Chỉ hiểu **đậm**; mọi thứ khác là chữ thường nên không chèn được HTML
+  // Chỉ hiểu **đậm**, gạch đầu dòng và đánh số; mọi thứ khác là chữ thường nên không chèn được HTML
+  function dong1(e, chu) {
+    chu.split(/\*\*(.+?)\*\*/).forEach((x, i) => e.append(i % 2 ? the("strong", "", x) : x));
+    return e;
+  }
   function doan(chu) {
-    return chu.split(/\n{2,}/).map((d) => {
-      const p = the("p");
-      d.split(/\*\*(.+?)\*\*/).forEach((x, i) => p.append(i % 2 ? the("strong", "", x) : x));
-      return p;
-    });
+    const ra = [];
+    for (const d of chu.split("\n")) {
+      const m = d.match(/^\s*(?:([-•*])|(\d+)[.)])\s+(.*)$/);
+      if (!d.trim()) continue;
+      if (!m) { ra.push(dong1(the("p"), d.replace(/^#+\s*/, ""))); continue; }
+      const loai = m[1] ? "UL" : "OL";
+      let ds = ra.at(-1);
+      if (!ds || ds.tagName !== loai) { ds = the(loai); if (m[2]) ds.start = +m[2]; ra.push(ds); }
+      ds.append(dong1(the("li"), m[3]));
+    }
+    return ra;
   }
 
   async function hoi(chu) {
@@ -84,6 +94,7 @@
     if (!chu || dangHoi) return;
     dangHoi = gui.disabled = true;
     goiY.remove();
+    tin.querySelector(".tl-tiep")?.remove();
     tin.append(the("div", "tl-hoi", chu));
     const dap = the("div", "tl-dap", "Đang trả lời…");
     tin.append(dap);
@@ -102,13 +113,21 @@
         ct.append(b);
         dap.append(ct);
       } else if (d.can_cu.length) dap.append(the("div", "tl-goc", `Dựa trên: ${d.can_cu.join(", ")}`));
+      const tiep = the("div", "tl-goi-y tl-tiep");
+      for (const [nhan, cau] of [["Giải thích kỹ hơn", "Giải thích kỹ hơn câu trả lời vừa rồi"], ["Cho ví dụ", phien.length ? "Cho ví dụ bằng số liệu của đơn đang mở" : "Cho ví dụ dễ hiểu"]]) {
+        const b = the("button", "", nhan);
+        b.type = "button";
+        b.onclick = () => hoi(cau);
+        tiep.append(b);
+      }
+      tin.append(tiep);
     } catch (e) {
       dap.classList.add("loi");
       dap.textContent = e instanceof TypeError ? "Mất kết nối tới máy chủ. Bạn thử lại sau." : e.message;
     }
     dangHoi = gui.disabled = false;
-    cuon();
-    o.focus();
+    dap.previousElementSibling.scrollIntoView({ block: "start" }); // câu dài: đưa đầu câu trả lời vào tầm mắt
+    o.focus({ preventScroll: true });
   }
 
   const mo = (co) => { khung.hidden = !co; nut.hidden = co; document.body.classList.toggle("tl-mo", co); (co ? o : nut).focus(); };

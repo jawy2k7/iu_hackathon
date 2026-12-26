@@ -24,6 +24,15 @@ def sach(ten: Any, dai: int = 24) -> str:
     return re.sub(r"[^\w .\-/]", "", str(ten))[:dai].strip() or "?"
 
 
+def vn(x: float) -> str:
+    """Số viết kiểu Việt: chấm ngăn hàng nghìn, phẩy ngăn phần lẻ.
+
+    >>> vn(45975983), vn(9.614), vn(1500.0)
+    ('45.975.983', '9,614', '1.500')
+    """
+    return f"{x:,.12g}".translate(str.maketrans(",.", ".,"))
+
+
 def _bo(ty_le: Mapping[str, int]) -> dict[str, int]:
     return {sach(c, 8): int(n) for c, n in ty_le.items() if n}
 
@@ -63,6 +72,8 @@ def tom_tat(phien: Any) -> dict[str, Any]:
             "cat_dung_so_luong_tung_co": all(v["du"] == 0 for v in erp["chi_tiet_size"].values()),
             "kiem_dinh": "đạt" if erp["hop_le"] else f"chưa đạt, {erp['so_loi']} lỗi",
         },
+        "chi_phi_du_toan": {"tong_dong": round(float(erp["tong_chi_phi_dong"])), "moi_san_pham_dong": round(float(erp["chi_phi_moi_ao_dong"])),
+                            "gia_vai_gia_dinh_dong_moi_m": int(cfg.gia_vai), "chi_phi_moi_ban_gia_dinh_dong": int(cfg.chi_phi_ban)},
         "cac_so_do": ds,
         "noi_bat": {
             "dai_nhat": ten(max(ds, key=lambda s: s["dai_m"])), "ngan_nhat": ten(min(ds, key=lambda s: s["dai_m"])),
@@ -97,6 +108,36 @@ def nhan_xet(tt: Mapping[str, Any], s: Mapping[str, Any]) -> list[str]:
     return ra
 
 
+def vi_du(phien: Any, chu_de: str) -> str | None:
+    """Ví dụ bằng số của đơn đang mở cho một chủ đề trong `kien_thuc.py`; None nếu chủ đề không cần ví dụ."""
+    tt = tom_tat(phien)
+    k, don, gh, cp = tt["ket_qua"], tt["don_hang"], tt["gioi_han"], tt["chi_phi_du_toan"]
+    s = max(tt["cac_so_do"], key=lambda x: x["tong_vai_m"])
+    W, vai, hs = don["kho_vai_mm"] / 1000, k["tong_vai_m"], k["hieu_suat_trung_binh_pct"]
+    m2 = s["dai_m"] * W
+    bo = ", ".join(f"{vn(n)} bộ cỡ {c}" for c, n in s["bo_moi_lop"].items())
+    lop_ban = f"Sơ đồ {s['so_do']} ghép {bo}, tổng {s['tong_bo_moi_lop']} bộ mỗi lớp. Trải {vn(s['tong_so_lop'])} lớp thì được {vn(s['so_san_pham_cat_tu_so_do_nay'])} sản phẩm, chia thành {s['so_ban_trai']} bàn."
+    vd = {
+        "hieu_suat": f"Sơ đồ {s['so_do']} dài {vn(s['dai_m'])} m trên khổ {vn(W)} m, tức {vn(round(m2, 2))} m² vải. Các chi tiết chiếm {vn(round(m2 * s['hieu_suat_pct'] / 100, 2))} m², "
+                     f"nên hiệu suất là {vn(s['hieu_suat_pct'])}%. Cả đơn có {vn(k['vải vụn quy ra mét'])} m trên tổng {vn(vai)} m là vải vụn.",
+        "dinh_muc": f"{vn(vai)} m chia cho {vn(k['san_pham_cat_ra'])} sản phẩm ra {vn(k['dinh_muc_m_moi_san_pham'])} m mỗi sản phẩm.",
+        "so_do_la_gi": lop_ban, "lop_va_ban": lop_ban + f" Cả đơn có {k['tong_so_ban_trai']} bàn.",
+        "gioi_han": "Đơn này đang dùng: " + "; ".join(f"{ten} {vn(gh[m]['gia_tri'])} {dv} ({gh[m]['nguon']})" for m, ten, dv in (
+            ("so_lop_toi_da_mot_ban", "số lớp tối đa", "lớp"), ("so_bo_toi_da_mot_so_do", "số bộ tối đa", "bộ"), ("chieu_dai_ban_mm", "chiều dài bàn", "mm")) if m in gh)
+                    + f". Sơ đồ dài nhất là {vn(max(x['dai_m'] for x in tt['cac_so_do']))} m.",
+        "huong_vai": f"Đơn đang mở dùng chế độ {don['che_do_huong']}.",
+        "giam_vai": f"Đơn này đang ở hiệu suất {vn(hs)}%. Nếu tăng được 1 điểm phần trăm thì bớt khoảng {vn(round(vai - vai * hs / (hs + 1), 1))} m vải. "
+                    f"Sơ đồ {s['so_do']} dùng nhiều vải nhất ({vn(s['tong_vai_m'])} m), nên cải thiện sơ đồ này lợi nhất.",
+        "chi_phi": f"{vn(vai)} m nhân {vn(cp['gia_vai_gia_dinh_dong_moi_m'])} đồng, cộng {k['tong_so_ban_trai']} bàn nhân {vn(cp['chi_phi_moi_ban_gia_dinh_dong'])} đồng, "
+                   f"ra {vn(cp['tong_dong'])} đồng, tức {vn(cp['moi_san_pham_dong'])} đồng mỗi sản phẩm.",
+        "kiem_tra": f"Đơn đang mở: {k['kiem_dinh']}.",
+        "dau_vao": f"Đơn đang mở có khổ vải {vn(don['kho_vai_mm'])} mm, " + ", ".join(f"cỡ {c} {vn(n)} cái" for c, n in don["so_luong_tung_co"].items())
+                   + f", {don['so_loai_chi_tiet']} loại chi tiết.",
+        "dau_ra": f"Đơn đang mở: {vn(vai)} m vải, định mức {vn(k['dinh_muc_m_moi_san_pham'])} m, {k['so_so_do_khac_nhau']} sơ đồ, {k['tong_so_ban_trai']} bàn, hiệu suất {vn(hs)}%.",
+    }
+    return vd.get(chu_de)
+
+
 def phan_tich_hieu_suat(phien: Any) -> dict[str, Any]:
     """Căn cứ để trả lời câu "vì sao hiệu suất chỉ được chừng này"."""
     tt = tom_tat(phien)
@@ -120,7 +161,19 @@ def so_sanh_so_do(phien: Any, a: int, b: int) -> dict[str, Any]:
     cao, thap = sorted((x, y), key=lambda s: -s["hieu_suat_pct"])
     return {"a": x, "b": y, "hieu_suat_cao_hon": f"Sơ đồ {cao['so_do']}", "chenh_hieu_suat_diem": round(cao["hieu_suat_pct"] - thap["hieu_suat_pct"], 2),
             "chenh_dai_m": round(abs(x["dai_m"] - y["dai_m"]), 3), "chenh_tong_vai_m": round(abs(x["tong_vai_m"] - y["tong_vai_m"]), 2),
-            "chenh_so_lop": abs(x["tong_so_lop"] - y["tong_so_lop"])}
+            "chenh_so_lop": abs(x["tong_so_lop"] - y["tong_so_lop"]), "vì sao": _vi_sao_khit(cao, thap)}
+
+
+def _vi_sao_khit(cao: Mapping[str, Any], thap: Mapping[str, Any]) -> str:
+    """Lý do có thể khiến sơ đồ `cao` khít hơn `thap`, chỉ dựa trên số bộ và số cỡ ghép."""
+    a, b = cao["tong_bo_moi_lop"], thap["tong_bo_moi_lop"]
+    if a > b:
+        ly = f"sơ đồ {cao['so_do']} ghép {a} bộ, sơ đồ {thap['so_do']} chỉ {b} bộ. Nhiều bộ thì có nhiều mảnh nhỏ để lấp vào khe giữa các mảnh lớn."
+    elif len(cao["bo_moi_lop"]) > len(thap["bo_moi_lop"]):
+        ly = f"sơ đồ {cao['so_do']} ghép nhiều cỡ hơn, mảnh to nhỏ khác nhau dễ lồng vào nhau hơn."
+    else:
+        return "Số bộ và số cỡ ghép không giải thích được chênh lệch này; có thể do hình các mảnh hợp nhau hơn hoặc do máy tìm được cách xếp tốt hơn."
+    return "Có thể vì " + ly
 
 
 def cong_so_luong(phien: Any, cac_co: Sequence[str]) -> dict[str, Any]:

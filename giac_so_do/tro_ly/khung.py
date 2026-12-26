@@ -20,12 +20,19 @@ HOI_DAI_NHAT = 500  # ký tự
 SO_VONG, SO_LAN_SUA = 6, 2
 DU_PHONG = "Mình chưa trả lời chắc chắn được câu này. Bạn xem số liệu gốc bên dưới, hoặc hỏi lại cụ thể hơn."
 
-HE = """Bạn là trợ lý AI của phần mềm chia đơn hàng và xếp sơ đồ cắt vải. Việc của bạn là trả lời và giải thích kết quả đang mở cho người ở xưởng may.
+HE = """Bạn là trợ lý AI của phần mềm chia đơn hàng và xếp sơ đồ cắt vải. Việc của bạn là trả lời và giải thích kết quả đang mở cho người ở xưởng may, kể cả người mới.
 Cách trả lời:
-- Tiếng Việt, đi thẳng vào câu hỏi, thường 1 đến 4 câu, từ ngữ dễ hiểu. Không dùng bảng, không nhắc tên công cụ hay tên trường dữ liệu.
-- Mọi con số phải lấy từ tóm tắt bên dưới hoặc từ công cụ. Không đoán. Không có dữ liệu thì nói là không có.
+- Tiếng Việt, từ ngữ đời thường. Câu đầu trả lời thẳng câu hỏi, sau đó giải thích đủ để người đọc hiểu và làm được ngay mà không phải hỏi lại.
+- Hỏi một con số: 2 đến 3 câu, gồm con số và con số đó có nghĩa gì hoặc so với cái gì.
+- Hỏi giới thiệu, cách làm, khái niệm, so sánh hoặc vì sao: khoảng 100 đến 220 chữ. Các bước thì đánh số, các ý thì gạch đầu dòng, mỗi dòng nói trọn một ý và nói rõ để làm gì. Giữ đủ các ý trong phần tra được, đừng gom lại còn một câu.
+- Từ chuyên môn (sơ đồ, bộ, lớp, bàn, định mức, hiệu suất) xuất hiện lần đầu thì giải nghĩa ngay trong câu.
+- Phần tra được có ví dụ từ đơn đang mở thì đưa ví dụ đó vào.
+- Người dùng muốn rõ hơn, kỹ hơn, ví dụ: không lặp lại câu cũ. Tra lại chủ đề đó và chủ đề liên quan, đi vào phần chưa nói, giải nghĩa từng phần.
+- Không dùng bảng, không nhắc tên công cụ hay tên trường dữ liệu.
+Luật về nội dung:
+- Mọi con số phải lấy từ tóm tắt bên dưới hoặc từ công cụ. Không đoán, không tự đặt số ví dụ. Không có dữ liệu thì nói là không có.
 - Câu hỏi "vì sao": nêu số liệu làm căn cứ rồi mới giải thích. Lý do nào chưa chắc thì nói "có thể".
-- Câu hỏi về cách dùng phần mềm hoặc khái niệm: gọi tra_cuu trước, chỉ nói điều có trong đó.
+- Câu hỏi về phần mềm, cách dùng hoặc khái niệm: gọi tra_cuu trước, chỉ nói điều có trong đó.
 - Người dùng nói sai so với số liệu thì nhẹ nhàng nói số đúng.
 - Tổng vải của một sơ đồ khác tổng vải của cả đơn; nói rõ đang nói về cái nào.
 - Bạn chỉ đọc và giải thích. Người dùng muốn đổi, chạy lại, xóa, xuất file thì gọi tra_cuu rồi chỉ cách họ tự làm; không bịa ra nút hay chức năng không có trong tra_cuu.
@@ -41,9 +48,11 @@ def _cc(ten: str, mo_ta: str, tham_so: dict[str, Any] | None = None, bat_buoc: S
 _SO = {"type": "integer"}
 _CHU = {"type": "string"}
 CONG_CU = [
-    _cc("tra_cuu", "Tra khái niệm và cách dùng phần mềm. Chủ đề: hieu_suat, dinh_muc, so_do_la_gi, lop_va_ban, huong_vai, gioi_han, khe_ho, kiem_tra, cach_tinh "
-        "(phần mềm tính thế nào), giam_vai (làm sao bớt vải), chay_don, doi_gioi_han, xoa (xóa đơn, xóa sơ đồ), sua_tay, khoa_manh, xuat_file, so_phuong_an, thieu_chi_tiet, ve_tro_ly.",
-        {"chu_de": {"type": "string", "enum": list(KIEN_THUC)}}, ["chu_de"]),
+    _cc("tra_cuu", "Tra phần giải thích về phần mềm, tối đa 3 chủ đề một lần. tong_quan: phần mềm là gì, làm được gì. dau_vao: đầu vào, file đề, các thông số chỉnh được. "
+        "dau_ra: kết quả gồm những gì. chay_don: các bước sử dụng. cach_tinh: phần mềm tính thế nào, có dùng AI không. giam_vai: làm sao bớt vải. doi_gioi_han: cách đổi thiết lập. "
+        "xoa: xóa đơn, xóa sơ đồ. Còn lại theo tên: hieu_suat, dinh_muc, so_do_la_gi, lop_va_ban, huong_vai, gioi_han, thoi_gian, khe_ho, kiem_tra, sua_tay, khoa_manh, xuat_file, "
+        "so_phuong_an, chi_phi, thieu_chi_tiet, ve_tro_ly.",
+        {"chu_de": {"type": "array", "items": {"type": "string", "enum": list(KIEN_THUC)}, "minItems": 1, "maxItems": 3}}, ["chu_de"]),
     _cc("chi_tiet_so_do", "Xem kỹ một sơ đồ: các mảnh, số mảnh quay ngược, bàn còn thừa, nhận xét về hiệu suất của sơ đồ đó.", {"so_do": _SO}, ["so_do"]),
     _cc("so_sanh_so_do", "So hai sơ đồ trong đơn đang mở.", {"so_do_1": _SO, "so_do_2": _SO}, ["so_do_1", "so_do_2"]),
     _cc("phan_tich_hieu_suat", "Căn cứ để giải thích vì sao hiệu suất của cả đơn được chừng này."),
@@ -70,12 +79,16 @@ def chay_cong_cu(ten: str, a: Any, ds_phien: Sequence[Any]) -> dict[str, Any]:
     a = {k: v for k, v in a.items() if v not in (None, "", [])}
     for k, v in a.items():
         p = khuon["properties"].get(k)
-        if p is None or _sai_kieu(v, p) or ("enum" in p and v not in p["enum"]):
+        if p is None or _sai_kieu(v, p) or ("enum" in p.get("items", {}) and not set(v) <= set(p["items"]["enum"])):
             return {"loi": f"Tham số {k} không hợp lệ"}
     if thieu := [k for k in khuon["required"] if k not in a]:
         return {"loi": f"Thiếu tham số {', '.join(thieu)}"}
     if ten == "tra_cuu":
-        return {"noi_dung": KIEN_THUC[a["chu_de"]]}
+        ra = {}
+        for c in dict.fromkeys(a["chu_de"][:3]):
+            vd = so_lieu.vi_du(ds_phien[-1], c) if ds_phien else None
+            ra[c] = KIEN_THUC[c] + (f"\nVí dụ từ đơn đang mở: {vd}" if vd else "")
+        return {"noi_dung": ra}
     if not ds_phien:
         return {"loi": "Chưa có kết quả nào đang mở. Người dùng cần bấm Chạy chia đơn & giác trước."}
     p = ds_phien[-1]
@@ -129,13 +142,13 @@ def so_trong(x: Any) -> set[float]:
 
 
 def _khop(v: float, le: int, w: float, gan: bool) -> bool:
-    return any(abs(w * k - v) <= max(0.5 * 10 ** -le * 1.001, 0.01 * abs(v) if gan else 0) for k in (1, 1000, 0.001))
+    return any(abs(w * k - v) <= max(0.5 * 10 ** -le * 1.001, 0.01 * abs(v) if gan else 0) for k in (1, 1000, 0.001, 1e-6))
 
 
 def so_la(chu: str, nguon: set[float]) -> list[str]:
     """Các số trong câu trả lời không truy được về dữ liệu. Bỏ qua số nguyên tới 10 vì hay là số đếm.
 
-    Hiệu và tổng của hai số có căn cứ, cùng nêu trong câu, được chấp nhận.
+    Tổng, hiệu và tích của hai số có căn cứ, cùng nêu trong câu, được chấp nhận.
     >>> so_la("tốn 231,4 m so với 206,2 m, chênh 25,2 m", {231.4, 206.2}), so_la("chênh 25,2 m", {231.4, 206.2})
     ([], ['25,2'])
     """
@@ -151,6 +164,7 @@ def so_la(chu: str, nguon: set[float]) -> list[str]:
         else:
             cho.append((doc, vt))
     dan = [a + d * b for i, a in enumerate(dung) for j, b in enumerate(dung) if i != j for d in (1, -1)]
+    dan += [a * b for i, a in enumerate(dung) for b in dung[i + 1:] if a > 1 and b > 1]
     return [_MAU_SO.match(chu, vt)[0] for doc, vt in cho if not any(abs(v - w) <= 0.5 * 10 ** -le * 1.001 + 0.011 for v, le in doc for w in dan)]
 
 
@@ -213,7 +227,7 @@ class HoiThoai:
 
 def goi_mo_hinh(tin: list[dict[str, Any]], cong_cu: list[dict[str, Any]]) -> dict[str, Any]:
     """Gọi máy chủ mô hình (giao thức chat completions của llama.cpp)."""
-    than = {"messages": tin, "tools": cong_cu, "tool_choice": "auto", "parallel_tool_calls": False, "temperature": 0.2, "max_tokens": 600,
+    than = {"messages": tin, "tools": cong_cu, "tool_choice": "auto", "parallel_tool_calls": False, "temperature": 0.2, "max_tokens": 1200,
             "cache_prompt": True, "chat_template_kwargs": {"enable_thinking": False}}
     r = urllib.request.Request(f"{DIA_CHI}/v1/chat/completions", json.dumps(than).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(r, timeout=90) as x:
