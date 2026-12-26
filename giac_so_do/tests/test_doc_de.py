@@ -52,6 +52,18 @@ class TestDocDe(unittest.TestCase):
         del d["pieces"][3]
         self.assertEqual(doc_de(d).thieu, {"M": ["TAY-DX"]})
 
+    def test_canh_bao_diem_dang_ngo_trong_file(self) -> None:
+        o = [[0, 0], [60, 0], [60, 80], [0, 80]]
+        rap = lambda ten, co, n=1, dinh=o: {"id": ten, "size": co, "quantity": n, "vertices": dinh}  # noqa: E731
+        # Chỉ đặt cỡ S; cỡ M đặt 0 vẫn dùng để đối chiếu nên phải thấy S thiếu TAY
+        de = doc_de({"W": 1500, "order": {"S": 5, "M": 0}, "pieces": [
+            rap("THAN", "S", 2), rap("THAN", "M"), rap("TAY", "M"), rap("CO", "S", 1, [[0, 0], [60, 80], [60, 0], [0, 60]]),
+            rap("CO", "M")]})
+        self.assertEqual(de.thieu, {"S": ["TAY"]})
+        self.assertEqual(de.canh_bao, ("Chi tiết THAN có số lượng khác nhau giữa các cỡ: S 2, M 1",
+                                       "Chi tiết CO cỡ S có đường biên tự cắt"))
+        self.assertEqual(doc_de(de_mau()).canh_bao, ())
+
     def test_file_sai_bao_loi_ro(self) -> None:
         def sua(ham) -> dict[str, Any]:
             d = copy.deepcopy(de_mau())
@@ -63,6 +75,7 @@ class TestDocDe(unittest.TestCase):
             "Số lượng cỡ S": sua(lambda d: d["order"].update(S=1.5)),
             "không có rập cỡ này": sua(lambda d: d["order"].update(L=3)),
             "chưa có cỡ nào": sua(lambda d: d.update(order={"S": 0})),
+            "Cỡ S bị lặp trong order": sua(lambda d: d["order"].update({" S ": 3})),
             "bị lặp": sua(lambda d: d["pieces"].append(d["pieces"][0])),
             "quantity của THAN cỡ S": sua(lambda d: d["pieces"][0].update(quantity=0)),
             "không phải đa giác": sua(lambda d: d["pieces"][0].update(vertices=[[0, 0], [1, 1], [2, 2]])),
@@ -179,6 +192,40 @@ class TestApiDe(unittest.TestCase):
         self.assertGreaterEqual(kq["de"]["gioi_han"]["lop_toi_da"]["gia_tri"] * da_thu[-1], sum(de_mau()["order"].values()))
 
     @unittest.skipUnless(NEST_NFP.exists(), "chưa biên dịch lõi")
+    def test_ban_vua_khit_mot_bo_van_ra_ke_hoach(self) -> None:
+        """Bàn chỉ xếp được một bộ, dù người dùng nhập nhiều bộ hơn hay bộ chiếm gần kín bàn."""
+        o = lambda a, b: [[0, 0], [a, 0], [a, b], [0, b]]  # noqa: E731
+        rap = lambda co, a, b, n=1: {"id": "THAN", "size": co, "quantity": n, "vertices": o(a, b)}  # noqa: E731
+        ca = [({"S": 100}, [rap("S", 1000, 1000)], {"lop_toi_da": 1, "ao_toi_da": 50, "dai_toi_da": 1500}),
+              ({"S": 20, "M": 7}, [rap("S", 1000, 1400), rap("M", 990, 1490)], {"dai_toi_da": 1100})]
+        for dat, pieces, gioi_han in ca:
+            goi = {"de": {"W": 1500, "order": dat, "pieces": pieces}, "ten_file": "x.json", "huong": "moi_bo",
+                   "giay_moi_so_do": 0.3, "so_lan_giac": 4, **gioi_han}
+            with self.subTest(dat=dat):
+                ma, kq = self.goi("/api/plan", goi)
+                self.assertEqual(ma, 200, kq)
+                self.assertTrue(kq["erp"]["hop_le"], kq["erp"]["loi"])
+                cat = {co: sum(sd["ty_le"][co] * sd["lop"] for sd in kq["so_do"]) for co in dat}
+                self.assertEqual(cat, dat)
+                ma, kq = self.goi("/api/pareto", goi)
+                self.assertEqual((ma, [p["hop_le"] for p in kq["phuong_an"]]), (200, [True] * 3))
+
+        goi["de"]["pieces"][1]["quantity"] = 2  # cỡ M không thể vừa: phải nói rõ cỡ nào
+        for duong in ("/api/plan", "/api/pareto"):
+            ma, kq = self.goi(duong, goi)
+            self.assertEqual(ma, 400, kq)
+            self.assertIn("Một bộ cỡ M không xếp vừa bàn cắt 1100 mm", kq["loi"])
+
+    def test_het_luot_giac_van_ra_ke_hoach(self) -> None:
+        """Hết lượt mà các sơ đồ đã giác không ghép đúng đơn, hoặc bộ chọn hết giờ: thêm sơ đồ một bộ cho từng cỡ."""
+        for gia in ({"return_value": (None, {}, False)}, {"side_effect": TimeoutError("hết giờ")}):
+            with self.subTest(gia=gia), mock.patch("web.app.toi_uu", **gia):
+                ma, kq = self.goi("/api/plan", {"de": de_mau(), "ten_file": "x.json", "huong": "tu_do", "giay_moi_so_do": 0.3})
+                self.assertEqual(ma, 200, kq)
+                self.assertTrue(kq["erp"]["hop_le"], kq["erp"]["loi"])
+                cat = {co: sum(sd["ty_le"][co] * sd["lop"] for sd in kq["so_do"]) for co in "SM"}
+                self.assertEqual(cat, {"S": 12, "M": 7})
+
     def test_xuat_file_ket_qua(self) -> None:
         de = de_mau()
         hinh = {(p["size"], p["id"]): p for p in de["pieces"]}
@@ -249,6 +296,14 @@ class TestApiDe(unittest.TestCase):
                 ma, loi = self.goi("/api/plan", {**nen, "ty_le": sai})
                 self.assertEqual(ma, 400)
                 self.assertIn(chu, loi["loi"])
+        # Hai chi tiết không đứng chồng được nên bộ chiếm có 53% diện tích: bàn tự đề xuất vẫn phải đủ dài
+        rong = {"W": 1500, "order": {"S": 5}, "pieces": [
+            {"id": "A", "size": "S", "quantity": 6, "vertices": [[0, 0], [1000, 0], [1000, 800], [0, 800]]}]}
+        for them in ({"ty_le": {"S": 1}}, {"ao_toi_da": 1}):
+            ma, kq = self.goi("/api/plan", {**nen, "de": rong, **them})
+            self.assertEqual((ma, kq.get("loi")), (200, None))
+            self.assertTrue(kq["so_do"][0]["hop_le"])
+            self.assertGreaterEqual(kq["de"]["gioi_han"]["dai_toi_da"]["gia_tri"], 6000)
         ma, loi = self.goi("/api/plan", {**nen, "ty_le": {"S": 12}, "dai_toi_da": 600})
         self.assertEqual(ma, 400)
         self.assertIn("bớt số bộ", loi["loi"])

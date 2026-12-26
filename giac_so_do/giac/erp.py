@@ -15,7 +15,7 @@ import time
 import warnings
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 import ezdxf
 from ezdxf import disassemble, path as dxf_path
@@ -897,12 +897,14 @@ def chay_pareto_ba_muc_tieu(
     cfg: CauHinh,
     *,
     giay_moi_muc_tieu: float | None = None,
+    ham_toi_uu: Callable[..., tuple[Any, CauHinh]] | None = None,
 ) -> dict[str, Any]:
     """So sánh ba mục tiêu cắt; các lượt dùng chung cache SQLite (tạm, trừ khi `cfg.thu_muc_cache` đã đặt).
 
     `giay_moi_muc_tieu` là ngân sách giây cho mỗi mục tiêu; None thì giữ nguyên thời gian giác của `cfg`.
     Mỗi hàng là kế hoạch hợp lệ tốt nhất theo mục tiêu đó trong cả ba lượt, nên ba hàng không mâu thuẫn nhau.
     Mục tiêu không có kế hoạch: số liệu bằng 0, `hop_le` = False. Chênh lệch bằng 0 nếu thiếu một trong hai vế.
+    `ham_toi_uu(rap, cfg, muc_tieu)` thay cho `toi_uu` khi không đặt ngân sách giây; trả về (kết quả của `toi_uu`, cấu hình đã dùng).
     """
     if giay_moi_muc_tieu is not None:
         giay_moi_muc_tieu = _ep_float("giay_moi_muc_tieu", giay_moi_muc_tieu, min_val=0.0, min_nghiem_ngat=True)
@@ -921,10 +923,16 @@ def chay_pareto_ba_muc_tieu(
                 bao_gia, loi = kq["erp"], kq["loi"]
             else:
                 try:
-                    ke_hoach, da_giac, _ = toi_uu(rap_cat, cfg_chay, muc_tieu, ham_giac=giac_co_quy_tac,
-                                                  in_ra=lambda _s: None)
+                    cfg_bao = cfg
+                    if ham_toi_uu is None:
+                        ke_hoach, da_giac, _ = toi_uu(rap_cat, cfg_chay, muc_tieu, ham_giac=giac_co_quy_tac,
+                                                      in_ra=lambda _s: None)
+                    else:
+                        (ke_hoach, da_giac, _), cfg_moi = ham_toi_uu(rap_cat, cfg_chay, muc_tieu)
+                        cfg_bao = dataclasses.replace(cfg_moi, do_co_x=cfg.do_co_x, do_co_y=cfg.do_co_y,
+                                                      thu_muc_cache=cfg.thu_muc_cache)
                     if ke_hoach:
-                        bao_gia = xuat_bao_gia_erp(rap_cat, ke_hoach, da_giac, cfg, uu_tien=muc_tieu)
+                        bao_gia = xuat_bao_gia_erp(rap_cat, ke_hoach, da_giac, cfg_bao, uu_tien=muc_tieu)
                         loi = bao_gia["loi"]
                     else:
                         loi = ["không tìm được kế hoạch cắt hợp lệ"]

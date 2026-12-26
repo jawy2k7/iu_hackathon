@@ -11,10 +11,11 @@ from __future__ import annotations
 import math
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Iterable, Mapping, Sequence
 
 from .doc_rap import ChiTiet
-from .hinh_hoc import dien_tich
+from .hinh_hoc import dien_tich, tu_cat
 
 THU_TU_CO = ("S", "M", "L", "XL")
 KHE_CHAM = 0.001  # mm
@@ -42,6 +43,7 @@ class DeThi:
     don_hang: dict[str, int]
     rap: dict[str, list[ChiTiet]] = field(repr=False)
     thieu: dict[str, list[str]]  # {cỡ: chi tiết mà cỡ khác có nhưng cỡ này không có}
+    canh_bao: tuple[str, ...] = ()  # điểm đáng ngờ trong file; vẫn giác được nên không chặn
 
     def dien_tich_bo(self, co: str) -> float:
         """Diện tích một bộ của cỡ `co`, mm²."""
@@ -85,6 +87,16 @@ def _chi_tiet(p: Any, thu_tu: int) -> ChiTiet:
     return ChiTiet(ten, co, hinh, _nguyen(p["quantity"], f"quantity của {nhan}", 1))
 
 
+@lru_cache(maxsize=1024)  # trang đọc lại file mỗi lần đổi giới hạn
+def _bien_tu_cat(hinh: tuple[tuple[float, float], ...]) -> bool:
+    """`tu_cat` sau khi bỏ đỉnh trùng liền kề (gồm cả đỉnh cuối lặp lại đỉnh đầu).
+
+    >>> _bien_tu_cat(((0, 0), (2, 0), (2, 2), (2, 2), (0, 0))), _bien_tu_cat(((0, 0), (2, 2), (2, 0), (0, 2)))
+    (False, True)
+    """
+    return tu_cat([p for i, p in enumerate(hinh) if p != hinh[i - 1]])
+
+
 def doc_de(d: Any) -> DeThi:
     """Dựng `DeThi` từ nội dung JSON; sai hoặc thiếu thì báo `LoiDe`.
 
@@ -101,15 +113,22 @@ def doc_de(d: Any) -> DeThi:
     if not isinstance(d["order"], Mapping) or not isinstance(d["pieces"], list):
         raise LoiDe("order phải là bảng {cỡ: số lượng} và pieces phải là danh sách")
     W = float(d["W"])
-    dat = {str(co).strip(): _nguyen(n, f"Số lượng cỡ {co}", 0) for co, n in d["order"].items()}
+    dat: dict[str, int] = {}
+    for khoa, n in d["order"].items():
+        co = str(khoa).strip()
+        if co in dat:
+            raise LoiDe(f"Cỡ {co} bị lặp trong order")
+        dat[co] = _nguyen(n, f"Số lượng cỡ {co}", 0)
     thu_tu = {co: k for k, co in enumerate(THU_TU_CO)}
     dat = {co: dat[co] for co in sorted(dat, key=lambda c: (thu_tu.get(c, len(thu_tu)), c)) if dat[co]}
     if not dat:
         raise LoiDe("Đơn hàng chưa có cỡ nào có số lượng lớn hơn 0")
 
     rap: dict[str, list[ChiTiet]] = {co: [] for co in dat}
+    so_luong: dict[str, dict[str, int]] = {}  # {chi tiết: {cỡ: số lượng}}, gồm cả cỡ không đặt để đối chiếu
     for i, p in enumerate(d["pieces"], 1):
         c = _chi_tiet(p, i)
+        so_luong.setdefault(c.ten, {}).setdefault(c.size, c.so_luong)
         if c.size not in rap:
             continue  # cỡ không đặt hàng thì không phải cắt
         if any(c.ten == x.ten for x in rap[c.size]):
@@ -122,9 +141,11 @@ def doc_de(d: Any) -> DeThi:
         if not ds:
             raise LoiDe(f"Đơn đặt cỡ {co} nhưng không có rập cỡ này")
 
-    moi = {c.ten for ds in rap.values() for c in ds}
-    thieu = {co: sorted(moi - {c.ten for c in ds}) for co, ds in rap.items()}
-    return DeThi(W, dat, rap, {co: t for co, t in thieu.items() if t})
+    thieu = {co: sorted(so_luong.keys() - {c.ten for c in ds}) for co, ds in rap.items()}
+    canh_bao = [f"Chi tiết {ten} có số lượng khác nhau giữa các cỡ: " + ", ".join(f"{co} {n}" for co, n in theo_co.items())
+                for ten, theo_co in so_luong.items() if len(set(theo_co.values())) > 1]
+    canh_bao += [f"Chi tiết {c.ten} cỡ {co} có đường biên tự cắt" for co, ds in rap.items() for c in ds if _bien_tu_cat(c.hinh)]
+    return DeThi(W, dat, rap, {co: t for co, t in thieu.items() if t}, tuple(canh_bao))
 
 
 def lop_va_ban(don_hang: Mapping[str, int], bo: int, lop: int | None = None) -> tuple[int, int]:
@@ -150,19 +171,22 @@ def de_xuat_gioi_han(de: DeThi, lop: int | None = None, bo: int | None = None,
     >>> de_xuat_gioi_han(de)
     {'lop_toi_da': 10, 'ao_toi_da': 12, 'dai_toi_da': 10000.0, 'ban_toi_da': 4}
     >>> de_xuat_gioi_han(de, lop=5, bo=4)
-    {'lop_toi_da': 5, 'ao_toi_da': 4, 'dai_toi_da': 3600.0, 'ban_toi_da': 9}
+    {'lop_toi_da': 5, 'ao_toi_da': 4, 'dai_toi_da': 4600.0, 'ban_toi_da': 9}
+    >>> de_xuat_gioi_han(de, lop=1, bo=50, dai=1500)["ban_toi_da"]  # bàn chỉ xếp được một bộ
+    123
     """
     dai_nhat, ten_dai = max((max(x for x, _ in c.hinh), f"{c.ten} cỡ {c.size}") for ds in de.rap.values() for c in ds)
     if dai is not None and dai < dai_nhat:
         raise LoiDe(f"Bàn cắt {dai:g} mm ngắn hơn chi tiết {ten_dai} ({dai_nhat:g} mm)")
     if dai is None:
         lon_nhat = max(map(de.dien_tich_bo, de.rap))
-        can = DAI_BAN_DE_XUAT if bo is None else bo * lon_nhat / (de.W * HIEU_SUAT_THAP)
+        # Suy từ số bộ thì cộng thêm một chi tiết dài nhất: sơ đồ ít bộ hở nhiều ở cuối, có đề một bộ chỉ đạt 62%
+        can = DAI_BAN_DE_XUAT if bo is None else bo * lon_nhat / (de.W * HIEU_SUAT_THAP) + dai_nhat
         dai = float(math.ceil(max(can, 1.05 * dai_nhat) / 100) * 100)
+    bo_vua = max(1, min(int(dai * de.W * HIEU_SUAT_UOC / de.dien_tich_bo_tb), BO_TRAN, de.tong_san_pham))
     if bo is None:
-        bo = int(dai * de.W * HIEU_SUAT_UOC / de.dien_tich_bo_tb)
-        bo = max(1, min(bo, BO_TRAN, de.tong_san_pham))
-    lop, ban = lop_va_ban(de.don_hang, bo, lop)
+        bo = bo_vua
+    lop, ban = lop_va_ban(de.don_hang, min(bo, bo_vua), lop)
     return {"lop_toi_da": lop, "ao_toi_da": bo, "dai_toi_da": float(dai), "ban_toi_da": ban}
 
 

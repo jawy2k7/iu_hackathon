@@ -21,7 +21,7 @@ cat <<EOF
 
 NestFlow đang chạy tại: http://127.0.0.1:${PORT}   (Ctrl+C để dừng)
 
-  1. Bấm "Demo sọc + lỗi" (tự nạp rập và chạy ngay)
+  1. Chọn tab "Rập DXF của xưởng", bấm "Demo sọc + lỗi" (tự nạp rập và chạy ngay)
   2. Chọn mảnh, bấm "Khóa mảnh", rồi "Giác phần còn lại"
   3. Bấm "Nén chặt (SS-Opt)" để rút ngắn sơ đồ
   4. Bật "Điểm nối vải", xem nhãn Y-band

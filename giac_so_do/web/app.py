@@ -49,7 +49,7 @@ from giac.erp import (
 )
 from giac.giac import SoDo, ViTri, dinh_dat, hinh_theo_ma
 from giac.hinh_hoc import doi, trong_tam, xoay
-from giac.ke_hoach import KeHoach
+from giac.ke_hoach import KeHoach, chon_ke_hoach
 from giac.kiem_tra import kiem_tra
 from giac.quy_tac import ap_dung_do_co, giac_co_quy_tac, goc_cho_phep
 from giac.rap_mau import tao_rap_mau, tao_rap_mau_san_xuat
@@ -430,6 +430,7 @@ def _yeu_cau_tu_de(payload: Mapping[str, Any]) -> tuple[dict[str, Any], DeThi, d
         "huong": huong,
         "gioi_han": {k: {"gia_tri": gioi_han[k], "de_xuat": nhap[k] is None} for k in GIOI_HAN_DE},
         "thieu_chi_tiet": de.thieu,
+        "canh_bao": de.canh_bao,
         "ty_le": ty_le,
     }
     return moi, de, thong_tin
@@ -461,6 +462,19 @@ def _doc_dau_vao(
     return payload, cfg, uu_tien, rap, ten_rap, None
 
 
+def _giac_vua_ban(rap: Mapping[str, Sequence[ChiTiet]], r: TyLe, cfg: CauHinh, tu_dai: bool) -> tuple[SoDo | None, CauHinh]:
+    """Giác tỷ lệ `r` trong bàn cắt, không vừa thì trả None. Chiều dài bàn do phần mềm tự đề xuất (`tu_dai`) thì được
+    tăng gấp đôi tới khi vừa; xếp mọi chi tiết nối đuôi nhau luôn vừa nên đó là mức dừng. Trả về cả cấu hình đã dùng."""
+    tran = sum(n * c.so_luong * max(x for x, _ in c.hinh) for n, co in zip(r, cfg.sizes) for c in rap[co])
+    while True:
+        sd = giac_co_quy_tac(rap, r, cfg)
+        if sd.vi_tri and sd.dai <= cfg.dai_toi_da:
+            return sd, cfg
+        if not tu_dai or cfg.dai_toi_da > tran:
+            return None, cfg
+        cfg = dataclasses.replace(cfg, dai_toi_da=2 * cfg.dai_toi_da)
+
+
 def _toi_uu_de(
     rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh, uu_tien: str, gioi_han: Mapping[str, dict[str, Any]],
     ty_le: Mapping[str, int] | None = None,
@@ -469,26 +483,47 @@ def _toi_uu_de(
 
     Bớt số bộ không bao giờ phạm giới hạn: số bộ người dùng nhập là số nhiều nhất. Mỗi lần bớt phải tính lại số lớp
     (chỉ khi tự đề xuất) và số bàn, nếu không sức chứa tụt dưới đơn hàng. Có `ty_le` thì số bộ do người dùng chọn:
-    giác đúng một sơ đồ đó, không bớt. Trả về cả cấu hình đã dùng.
+    giác đúng một sơ đồ đó, không bớt. Vẫn không ra kế hoạch thì cho mỗi cỡ thêm một sơ đồ một bộ và nới số bàn: xếp
+    vừa bàn là chắc chắn cắt đủ đơn. Không nới sẵn từ đầu để đơn bình thường vẫn chọn kế hoạch như cũ.
+    Trả về cả cấu hình đã dùng.
     """
+    tu_dai = gioi_han["dai_toi_da"]["de_xuat"]
     if ty_le:
         r = tuple(ty_le[co] for co in cfg.sizes)
-        sd = giac_co_quy_tac(rap, r, cfg)
-        if not sd.vi_tri:
+        sd, cfg = _giac_vua_ban(rap, r, cfg, tu_dai)
+        if sd is None:
             raise LoiYeuCau(f"{sum(r)} bộ này không xếp vừa bàn cắt {cfg.dai_toi_da:g} mm. Hãy bớt số bộ, tăng chiều dài "
                             "bàn cắt hoặc số giây mỗi sơ đồ")
         return ({r: (1, 1)}, {r: sd}, True), cfg
     lop_nhap = None if gioi_han["lop_toi_da"]["de_xuat"] else cfg.lop_toi_da
+    da_giac: dict[TyLe, SoDo] = {}
     while True:
         try:
-            return toi_uu(rap, cfg, uu_tien, in_ra=lambda _s: None), cfg
+            ke_hoach, da_giac, xong = toi_uu(rap, cfg, uu_tien, in_ra=lambda _s: None)
+            if ke_hoach:
+                return (ke_hoach, da_giac, xong), cfg
+            break
         except KhongXepVua:
             if cfg.ao_toi_da == 1:
-                raise LoiYeuCau(f"Một bộ cũng không xếp vừa bàn cắt {cfg.dai_toi_da:g} mm. Hãy tăng chiều dài bàn cắt "
-                                "hoặc số giây mỗi sơ đồ") from None
+                break
             bo = int(cfg.ao_toi_da * 0.8)
             lop, ban = lop_va_ban(cfg.don_hang, bo, lop_nhap)
             cfg = dataclasses.replace(cfg, ao_toi_da=bo, lop_toi_da=lop, ban_toi_da=ban)
+        except TimeoutError:  # bộ chọn kế hoạch hết giờ, thường do máy đang tải nặng
+            break
+
+    for co in cfg.sizes:
+        r = tuple(int(co == x) for x in cfg.sizes)
+        sd = da_giac.get(r)
+        if sd is None or not sd.vi_tri or sd.dai > cfg.dai_toi_da:
+            sd, cfg = _giac_vua_ban(rap, r, cfg, tu_dai)
+        if sd is None:
+            raise LoiYeuCau(f"Một bộ cỡ {co} không xếp vừa bàn cắt {cfg.dai_toi_da:g} mm. Hãy tăng chiều dài bàn cắt "
+                            "hoặc số giây mỗi sơ đồ")
+        da_giac[r] = sd
+    cfg = dataclasses.replace(cfg, ban_toi_da=max(cfg.ban_toi_da, sum(-(-n // cfg.lop_toi_da) for n in cfg.don_hang.values())))
+    dai = {r: sd.dai for r, sd in da_giac.items() if sd.vi_tri and sd.dai <= cfg.dai_toi_da}
+    return (chon_ke_hoach(dai, cfg, uu_tien), da_giac, False), cfg
 
 
 def _liet_ke_de() -> list[str]:
@@ -1000,9 +1035,14 @@ def _xu_ly_precosting(payload: Mapping[str, Any]) -> dict[str, Any]:
 def _xu_ly_pareto(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Xử lý `POST /api/pareto`: so 3 mục tiêu ít vải / rẻ nhất / ít bàn trên cùng một đơn."""
     giay = _doc_giay(payload, "giay_moi_muc_tieu", *GIAY_PARETO)
-    _, cfg_goc, _, rap, ten_rap, _ = _doc_dau_vao(payload)
+    _, cfg_goc, _, rap, ten_rap, de = _doc_dau_vao(payload)
     ham = _ham_bat_buoc("giac.erp", "chay_pareto_ba_muc_tieu")
-    return {**_goi_bo_giac(ham, rap, cfg_goc, giay_moi_muc_tieu=giay), "ten_rap": ten_rap}
+    kem = {}
+    if de is not None:  # cùng cách tự bớt số bộ với /api/plan
+        if de["ty_le"]:
+            raise LoiYeuCau("So 3 mục tiêu chỉ dùng cho kế hoạch cả đơn")
+        kem["ham_toi_uu"] = lambda r, c, muc_tieu: _toi_uu_de(r, c, muc_tieu, de["gioi_han"])
+    return {**_goi_bo_giac(ham, rap, cfg_goc, giay_moi_muc_tieu=giay, **kem), "ten_rap": ten_rap}
 
 
 def _xu_ly_sua_so_do(payload: Mapping[str, Any], kho_phien: KhoPhien, *, khoa_manh: bool) -> dict[str, Any]:

@@ -399,10 +399,14 @@
     $("de-file-status").textContent = `${state.deTen}: khổ vải ${tt.W.toLocaleString("vi-VN")} mm (cố định), ` +
       `${tt.tong_san_pham.toLocaleString("vi-VN")} sản phẩm, cần ít nhất ${fmtNum(tt.met_vai_toi_thieu, 1)} m vải.`;
     dienGioiHan(tt.gioi_han);
-    const thieu = Object.entries(tt.thieu_chi_tiet);
-    $("de-thieu").classList.toggle("hidden", !thieu.length);
-    $("de-thieu").textContent = thieu.length
-      ? `Bộ còn thiếu chi tiết. ${thieu.map(([co, ds]) => `Cỡ ${co} thiếu ${ds.join(", ")}`).join("; ")}.` : "";
+    const bao = [
+      ...Object.entries(tt.thieu_chi_tiet).map(([co, ds]) => `Cỡ ${co} thiếu chi tiết ${ds.join(", ")}`),
+      ...tt.canh_bao,
+    ];
+    $("de-thieu").classList.toggle("hidden", !bao.length);
+    $("de-thieu").innerHTML = bao.length
+      ? `<strong>Nên xem lại file đề.</strong> Phần mềm vẫn cắt theo đúng nội dung file.` +
+        `<ul>${bao.map((x) => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : "";
   }
 
   function veBangGoc(ten) {

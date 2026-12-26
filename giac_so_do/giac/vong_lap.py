@@ -137,7 +137,7 @@ def _vong_lap(rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh, uu_tien: str, 
         dau = max(liet_ke_ty_le(rap, 0.80, cfg), key=lambda r: (sum(r), min(r), -max(r)), default=None)
         ung_vien = liet_ke_ty_le(rap, 0.98, cfg) if cfg.dung_uoc_tinh_thong_minh else []
     if dau is None:
-        raise ValueError("Một áo cũng không xếp vừa. Kiểm tra đơn vị và chiều dài tối đa")
+        raise KhongXepVua("Một áo cũng không xếp vừa. Kiểm tra đơn vị và chiều dài tối đa")
     giac_that([dau])
 
     da_thu_het_ngan_sach = False
