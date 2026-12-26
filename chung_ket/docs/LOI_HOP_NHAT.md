@@ -52,5 +52,10 @@ Có xu hướng lợi khi ít thời gian (chưa vượt hai lần sai số ở 
 ### Tốc độ lõi
 Cùng seed và cùng khối lượng việc, ba sơ đồ (`9968` `free` và `one_way`, `228` `set_way`), 4 luồng, chạy xen kẽ 3 lượt: thời gian CPU mỗi phép thử giảm, nhanh hơn 1,089 ± 0,025 lần, chiều dài và số phép thử giống hệt bản trước. Chưa đo mức lợi hiệu suất vải trên cả đơn. Trang nhớ lớn (huge page) không có lợi (0,967 ± 0,011).
 
+### Dùng chung bảng va chạm giữa các lần giác (`7a96e4f`, nhánh `ck/loi-giac-bang-chung`)
+- Phần giờ CPU của lõi dành cho dựng hoặc đọc bảng, cả đơn 60 giây, 4 luồng, mỗi đơn một lượt: `228` `free` 11,9% → 2,7%; `9968` `one_way` 11,7% → 2,7%; `44720` `set_way` 14,9% → 3,5%.
+- Cùng khối lượng việc: kết quả giống hệt từng bit khi không dùng bảng, bảng trống và bảng có sẵn; cả khi 6 tiến trình ghi cùng lúc, tệp bị cụt, tệp rỗng, thư mục không có.
+- Hiệu suất vải, lượt `Do sang` 51941137708 (4 file, 4 seed, 60 giây, ghép cặp, 96/96 đạt): `free` -0,22 ± 0,21, `set_way` +0,08 ± 0,09, `one_way` +0,19 ± 0,17, gộp +0,02 ± 0,09. Chưa thấy lợi rõ về vải.
+
 ## Chưa làm
 1. Khi chỉ có một luồng và đặt 6 giây, ca kiểm `test_long_marker_loop_cannot_break_the_result[kẹt]` không kịp ra kế hoạch. `42be98d` cũng vậy; có 4 luồng thì đạt.
