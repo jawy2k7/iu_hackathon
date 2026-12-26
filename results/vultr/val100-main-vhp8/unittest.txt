@@ -1,0 +1,54 @@
+.tiếp tục (--resume): giữ 1 file đã xong, còn 3 file
+set_000001: n=9/10 dùng vải=0.850 1.5s OK
+set_000002: n=9/10 dùng vải=0.850 1.5s OK
+set_000003: n=9/10 dùng vải=0.850 1.5s OK
+
+4 file | n trung bình 8.75 (cận trên 10.00) | dùng vải 0.8375 | P90 thời gian 1.5s | lỗi verifier 0 | CSV: /tmp/tmpigd2tojg/sub/res.csv
+tiếp tục (--resume): giữ 4 file đã xong, còn 0 file
+...F.F..F...s.........................................................s............
+4 file | n trung bình 8.75 (cận trên 10.00) | dùng vải 0.8375 | P90 thời gian 1.5s | lỗi verifier 0 | CSV: /tmp/tmpigd2tojg/sub/res.csv
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+.......................................
+======================================================================
+FAIL: test_cpp_chi_duoi8_va_khe_an_toan (test_ghep_cpp.TestGhepCpp.test_cpp_chi_duoi8_va_khe_an_toan)
+--cpp chi với --goc-mbr duoi8: hợp lệ ở SAFE_GAP (1,0001 mm) và mảnh lệch > 8° giữ đúng góc bội số 90°.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/work/repo/tests/test_ghep_cpp.py", line 97, in test_cpp_chi_duoi8_va_khe_an_toan
+    self.assertLess(rot_mod90, 1e-4, f"Mảnh P20 lệch > 8° bị xoay {rot_mod90}°")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 7.989999999992577 not less than 0.0001 : Mảnh P20 lệch > 8° bị xoay 7.989999999992577°
+
+======================================================================
+FAIL: test_fallback_khi_thieu_cpp (test_ghep_cpp.TestGhepCpp.test_fallback_khi_thieu_cpp)
+Khi không có binary C++, solve(cpp='ghep') tự lùi mượt về Python mà không báo lỗi.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/work/repo/tests/test_ghep_cpp.py", line 123, in test_fallback_khi_thieu_cpp
+    self.assertGreater(rep["n"], 0)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+AssertionError: 0 not greater than 0
+
+======================================================================
+FAIL: test_kich_ban_3_duoi8_pairs_and_tail_window (test_ghep_cpp.TestGhepCpp.test_kich_ban_3_duoi8_pairs_and_tail_window)
+Kịch bản 3 chuẩn 8°: mảnh > 16° khóa 0° mod 90°, mảnh (8°, 16°] kẹp về ≤ 8°, mảnh ≤ 8° giữ ≤ 8°.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/root/work/repo/tests/test_ghep_cpp.py", line 232, in test_kich_ban_3_duoi8_pairs_and_tail_window
+    self.assertLess(rot_mod90, 1e-4, f"Mảnh {t.id} lệch > 16° bị xoay {rot_mod90}°")
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 7.989999999960048 not less than 0.0001 : Mảnh TR lệch > 16° bị xoay 7.989999999960048°
+
+----------------------------------------------------------------------
+Ran 123 tests in 493.883s
+
+FAILED (failures=3, skipped=2)
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
+n=0 WA=0.0000 tỉ lệ dùng vải=0.0000 thời gian=0.0s
