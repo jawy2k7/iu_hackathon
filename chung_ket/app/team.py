@@ -136,6 +136,14 @@ class TeamLoop(old.Lap):
         if sol:
             self._them(sorted(sol.items(), key=lambda x: (-x[1], x[0])))
 
+    def chay(self) -> bool:
+        """Nhiều cỡ mà chưa ghép được kế hoạch thì để Planner giác tiếp theo cột; đường dự phòng cũ duyệt 2^S nhóm cỡ, hết bộ nhớ."""
+        return super().chay() if self.S <= MANY else self._chay_tron()
+
+    def _ket_vong(self, *a):
+        if self.S <= MANY:  # nhiều cỡ: `_chon_cot` chốt chính xác trên cùng các sơ đồ đó, nhanh hơn
+            super()._ket_vong(*a)
+
     def _chon_va_ghi(self):
         if self.S <= MANY:
             return super()._chon_va_ghi()

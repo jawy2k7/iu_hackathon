@@ -226,7 +226,8 @@ class Planner:
         self.scan_all = math.comb(fit + len(self.p.sizes), fit) <= FEW
         many = len(self.p.sizes) > MANY
         if self.scan_all:  # chiều dài thật lên xuống theo bậc, với đơn một cỡ có khi 15 bộ khít hơn 25 bộ tới 2 điểm
-            return [r for r in ratios(self.p, fit) if self._area(r) / W <= table]
+            every = [r for k in range(1, fit + 1) for r in few_ratios(self.p, k)] if many else ratios(self.p, fit)
+            return [r for r in every if self._area(r) / W <= table]
         unit = math.ceil(MIN_LENGTH * W * self.p.total / self.p.order_area)
         # Nhiều cỡ: một bộ từng cỡ đứng đầu để luôn được giác, rồi tới các cặp.
         found = ([r for k in range(1, min(most, 2) + 1) for r in few_ratios(self.p, k)] if many
@@ -283,6 +284,12 @@ class Planner:
         floor = 0.0
         if len(self.p.sizes) > MANY:  # chia đều thì mỗi lượt dưới 0,2 giây và bị bỏ: chỉ giác phần đầu danh sách cho đủ giờ
             todo, floor = todo[: max(len(self.p.sizes), int(secs * self.workers / SHORT_MIN))], 0.25
+            one = [r for r in todo if sum(r) == 1]  # mỗi cỡ một sơ đồ 1 bộ là phần bắt buộc, được lấn giờ của các chặng sau
+            self._parallel([(self.cols[r], floor, "new") for r in one], 0.6 * self._left())
+            todo = [r for r in todo if sum(r) > 1]
+            secs = max(0.0, secs - self.elapsed())
+            if not todo or not secs:
+                return
         rate = secs * self.workers / sum(self.area[r] for r in todo)
         self._parallel([(self.cols[r], max(floor, rate * self.area[r]), "new") for r in todo], secs * 1.3)
 
@@ -343,7 +350,8 @@ class Planner:
 
         def work():
             try:
-                self.loop.chay()
+                if not self.loop.chay() and len(self.p.sizes) > MANY:
+                    self.crashed = True
             except Exception:  # lỗi ở phần sơ đồ dài không được làm mất các sơ đồ đã giác
                 self.crashed = True
                 traceback.print_exc()
@@ -374,6 +382,9 @@ class Planner:
         """Sinh việc cho các luồng: (cột, số giây, kiểu chạy)."""
         T, P = self.T, self.workers
         singles = [r for r in self.cols if sum(r) == 1]
+        if len(self.p.sizes) > MANY:  # vào đây khi còn cỡ chưa có sơ đồ dùng được: giác các cỡ đó trước
+            done = self.usable()
+            singles = [r for r in singles if r not in done] or singles
         for r in singles:
             yield r, max(1.0, 0.03 * T), "new"
         rest = [r for r in self.cols if sum(r) in (2, 3)]
