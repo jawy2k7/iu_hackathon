@@ -43,12 +43,13 @@ if [ "$PGO" = "1" ]; then
   pgo_build "-fprofile-generate" "$T/tap"
   for d in r01 r02 r03; do
     for h in moi_bo mot_chieu tu_do; do
-      sed "s/\"moi_bo\"/\"$h\"/" "pgo/$d.json" > "$T/de.json"
-      if [ "$h" = "tu_do" ]; then c="--td-nfp 1"; else c=""; fi
+      sed -e "s/\"moi_bo\"/\"$h\"/" -e "s/\"khe\": 1/\"khe\": 0/" "pgo/$d.json" > "$T/de.json"
+      if [ "$h" = "tu_do" ]; then c="--quet 3 --phat-can 1 --pha-hoc 2"; else c=""; fi
       "$T/tap" so-do "$T/de.json" "$T/ra.json" --time 9 --threads 1 --quiet $c
     done
   done
-  pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile" "$OUT_BIN"
+  pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile -flto=auto" "$OUT_BIN" 2>/dev/null \
+    || pgo_build "-fprofile-use -fprofile-correction -Wno-missing-profile" "$OUT_BIN"
   rm -rf "$T"
 elif [ "${STATIC+x}" = "x" ]; then
   $CXX_BIN $BASE_FLAGS $STATIC -pthread -o "$OUT_BIN" $SRCS "$PROXY_OBJ"

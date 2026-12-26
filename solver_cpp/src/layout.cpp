@@ -617,10 +617,16 @@ bool Layout::hits(int i, const Placed& c, F&& f) const {
 // Độ chồng của ứng viên với mảnh h.j; 0 nếu không va chạm.
 double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
   if (!h.nfp) return pair_cost(c, geo[h.j], limit, root_);
-  if (h.cell->n == 0) return h.cell->in ? h.nfp->cost(*h.cell, h.u, h.v) : 0.0;
+  if (h.cell->n == 0) {
+    if (!h.cell->in) return 0.0;
+    const double raw = h.cell->raw(h.u, h.v);
+    return root_ ? std::sqrt(raw) : raw;
+  }
   const double s = tab_->row(c.tmpl->nfp_id)[nid_[h.j]].sign;
   const int r = h.nfp->near_edge(*h.cell, s * (ox_[h.j] - c.ox), s * (oy_[h.j] - c.oy), h.u, h.v, kGap);
-  return r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap)) ? 0.0 : h.nfp->cost(*h.cell, h.u, h.v);
+  if (r == 0 || (r < 0 && !poly_poly(c, geo[h.j], kGap))) return 0.0;
+  const double raw = h.cell->raw(h.u, h.v);
+  return root_ ? std::sqrt(raw) : raw;
 }
 
 int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first) const {

@@ -1211,7 +1211,9 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   Pairing gom;
   size_t stacks = 0;
   gom.n_orig = static_cast<int>(inst.types.size());
-  const bool do_gom = (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
+  const bool from_start = !a.load_start.empty();
+  const int row_threads = a.hang > 0 ? a.hang : auto_row_threads;
+  const bool do_gom = !from_start && (o.dir == Dir::MotChieu || o.dir == Dir::MoiBo);
   if (hang && do_gom && a.gather > 0) {
     gom.inst = inst;
     StackOpts so;
@@ -1227,9 +1229,10 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (tied) {
     inst = gom.inst;
     log("gom %zu kiểu chồng mảnh mỏng, %zu kiểu cặp mảnh có khấc", stacks, gom.parts.size() - stacks);
-  } else {  // mảnh ghép để chèn hoặc dựng khối: có nhiều cỡ và hai chiều nên xét nhiều loại lớn hơn mức mặc định
+  } else if (!from_start) {  // mảnh ghép để chèn hoặc dựng khối: chỉ bỏ cặp lớn khi không dùng pack_straight (không có phần dư tuần hoàn)
+    const bool pure_rows = hang && row_threads == 1 && left_pool.empty();
     pr = make_pairs(inst, pp, 0.05, 2, std::min(5.0, 0.03 * a.time), a.stack > 0,
-                    std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)));
+                    std::min(24, 8 * static_cast<int>(o.sets.size()) * (o.dir == Dir::MoiBo ? 2 : 1)), pure_rows);
   }
   log("%d loại mảnh, %zu mảnh ghép, %d luồng", gom.n_orig, pr.parts.size(), threads);
 
@@ -1254,7 +1257,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   if (a.nfp) {
     const bool root = a.root >= 0 ? a.root > 0 : true;
     attach_nfp(inst, root);
-    if (!tied) attach_nfp(pr.inst, root);
+    if (!tied && !pr.parts.empty()) attach_nfp(pr.inst, root);
   }
   if (a.check_nfp > 0) return check_nfp(inst, a.check_nfp, a.seed) + (tied ? 0 : check_nfp(pr.inst, a.check_nfp, a.seed + 1)) ? 1 : 0;
 
@@ -1274,7 +1277,6 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
                         ((est_len < 2.0 * a.target || few) && k % 2 == 1);
     jobs.push_back(direct ? whole : plans[static_cast<size_t>(few ? k / 2 : k) % plans.size()]);
   }
-  const int row_threads = a.hang > 0 ? a.hang : auto_row_threads;
   if (lock)
     log("mảnh lớn nằm dài: %.0f%% diện tích, mảnh nhỏ: %.0f%%, %s", 100 * mix.flat, 100 * mix.small,
         !hang ? "xếp theo khối" : row_threads == 1 ? "xếp theo hàng" : "xếp cả theo hàng lẫn theo khối");

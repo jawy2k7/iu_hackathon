@@ -72,6 +72,7 @@ class Nfp {
     // Trong/ngoài của điểm mốc trong ô đã biết; mỗi lần đoạn mốc → t cắt biên thì đổi phía.
     const double sx = (u - kRef[c.ref][0]) * size_, sy = (v - kRef[c.ref][1]) * size_;
     const Vec p{tx - sx, ty - sy};
+    const double g_hi2 = (g + kTol) * (g + kTol);
     double d2 = 1e300;
     for (int k = c.first, e = c.first + c.n; k < e; ++k) {
       const Edge& s = edges_[idx_[k]];
@@ -80,13 +81,15 @@ class Nfp {
       const double dx = s.bx - s.ax, dy = s.by - s.ay;
       const double side_t = dx * ry - dy * rx, side_p = dx * (p.y - s.ay) - dy * (p.x - s.ax);
       in ^= ((side_a > 0) != (side_b > 0)) & ((side_t > 0) != (side_p > 0));
-      double w = (rx * dx + ry * dy) * s.il2;
-      w = w < 0.0 ? 0.0 : (w > 1.0 ? 1.0 : w);
-      const double qx = rx - w * dx, qy = ry - w * dy, q = qx * qx + qy * qy;
-      d2 = q < d2 ? q : d2;
+      if (side_t * side_t * s.il2 <= g_hi2) {
+        double w = (rx * dx + ry * dy) * s.il2;
+        w = w < 0.0 ? 0.0 : (w > 1.0 ? 1.0 : w);
+        const double qx = rx - w * dx, qy = ry - w * dy, q = qx * qx + qy * qy;
+        d2 = q < d2 ? q : d2;
+      }
     }
     if (in || d2 < (g - kTol) * (g - kTol)) return 1;
-    return d2 > (g + kTol) * (g + kTol) ? 0 : -1;
+    return d2 > g_hi2 ? 0 : -1;
   }
   // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y). Gọi f(lo, hi, depth) cho
   // từng khoảng; nội suy giữa hai lát gần nhất nên chỉ dùng để đề xuất vị trí.

@@ -290,6 +290,7 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
   };
   for (int i = 0; ro.flip && i < base; ++i) {
     const PieceType& p = inst.types[T.type[i]];
+    if (p.rots == 1 || !may(p, (T.axis[i] + 2) & 3)) continue;
     T.flip[i] = more(i, 2);
     T.flip[T.flip[i]] = i;
     T.any_flip = true;

@@ -276,7 +276,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
     for (const Item& it : cur) q.body.push_back(make_body(T, it));
     for (int i = 0; i < n; ++i) {
       for (int j = i + 1; j < n; ++j)
-        if (!q.side(i) || q.side(i) != q.side(j)) q.pair_rows(i, j, 0, P, reach, np.rotate, repair);
+        if (!q.side(i) || q.side(i) != q.side(j)) q.pair_rows(i, j, 0, P, reach, rot, repair);
       if (T.periodic)
         for (int j = 0; j < n; ++j)
           if (j != i) {

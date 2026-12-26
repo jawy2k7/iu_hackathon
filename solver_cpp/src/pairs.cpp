@@ -696,7 +696,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
 }  // namespace
 
 Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, int max_parts, double budget_s,
-                   bool spoon, int max_types) {
+                   bool spoon, int max_types, bool only_spoon) {
   constexpr size_t kSeeds = 8;  // best new composites carried into the next merging round
   using Clock = std::chrono::steady_clock;
   const Deadline dl{Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(budget_s))};
@@ -713,6 +713,7 @@ Pairing make_pairs(const Instance& inst, const PrepParams& pp, double min_gain, 
   std::unordered_set<int> spoon_set;
   if (spoon) add_spoon_stacks(inst, pr, all_polys, pp, spoon_set, dl);
   pr.has_spoon = !spoon_set.empty() && !pr.parts.empty();
+  if (only_spoon) return pr;
 
   std::vector<int> cand = all_polys;
   if (cand.size() > static_cast<size_t>(max_types)) cand.resize(static_cast<size_t>(max_types));

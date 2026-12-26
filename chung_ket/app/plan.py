@@ -314,6 +314,8 @@ class Planner:
         def one(job):
             c, secs, how = job
             secs = min(secs, end - self.elapsed(), self._left() - 0.4)
+            if sum(c.ratio) == 1 and c.marker is None and secs <= 0.2 and self._left() > 0.6:
+                secs = min(0.35, self._left() - 0.4)
             if secs > 0.2 and not self.stop_event.is_set():
                 self._attempt(c, secs, how)
             c.busy = False
