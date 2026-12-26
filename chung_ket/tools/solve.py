@@ -23,6 +23,7 @@ def read_args() -> argparse.Namespace:
     a.add_argument("--plies", type=int, help="số lớp tối đa trên một bàn trải")
     a.add_argument("--sets", type=int, help="số bộ tối đa trên một sơ đồ")
     a.add_argument("--table", type=float, help="chiều dài bàn cắt (mm)")
+    a.add_argument("--width", type=float, help="khổ vải tối đa (mm); file có khổ nhỏ hơn thì giữ khổ của file")
     a.add_argument("--gap", type=float, default=0, help="khe giữa các chi tiết (mm)")
     a.add_argument("--margin", type=float, default=0, help="chừa biên mỗi bên khổ vải (mm)")
     a.add_argument("--out", type=Path, help="thư mục ghi file kết quả và báo cáo")
@@ -39,7 +40,10 @@ def read_args() -> argparse.Namespace:
 
 def solve(path: Path, o: argparse.Namespace) -> bool:
     """Giải một file, in từng phương án. Trả về True khi mọi phương án đều hợp lệ."""
-    problem = parse(json.loads(path.read_text(encoding="utf-8")), path.stem)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if o.width:
+        data["W"] = min(data["W"], o.width)
+    problem = parse(data, path.stem)
     for w in problem.warnings:
         print("    lưu ý:", w)
     start = time.monotonic()
@@ -65,7 +69,7 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
         m = metrics(problem, plan, seconds)
         all_ok &= not errors
         print(f"{problem.name:18s} {plan.title:24s} {'LỖI' if errors else 'ĐẠT'} {m['efficiency']:.3f}% {m['fabric_m']:.2f} m "
-              f"sơ đồ {m['marker_count']} bàn {m['spread_count']} | {seconds:.1f} s", flush=True)
+              f"sơ đồ {m['marker_count']} bàn {m['spread_count']} dài tb {m['marker_avg_m']:.3f} m | {seconds:.1f} s", flush=True)
         for e in errors[:3]:
             print("   ", e["text"])
         if o.verbose:
