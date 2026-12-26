@@ -21,6 +21,8 @@ a.add_argument("--margin", type=float, default=0)
 a.add_argument("--plies", type=int)
 a.add_argument("--sets", type=int)
 a.add_argument("--table", type=float)
+a.add_argument("--cores", default="both", choices=["both", "so_do", "nester"], help="đo riêng từng lõi giác")
+a.add_argument("--seed", type=int, default=0)
 a.add_argument("--out", help="thư mục ghi file kết quả")
 a.add_argument("-v", action="store_true")
 o = a.parse_args()
@@ -28,7 +30,7 @@ for f in o.files:
     p = parse(json.loads(Path(f).read_text(encoding="utf-8")), Path(f).stem)
     t0 = time.monotonic()
     lim = Limits(o.plies, o.sets, o.table)
-    pl = Planner(p, Settings(o.mode, o.margin, o.gap), lim, o.time)
+    pl = Planner(p, Settings(o.mode, o.margin, o.gap), lim, o.time, cores=o.cores, seed=o.seed)
     plans = pl.run()
     sec = time.monotonic() - t0
     for plan in plans:

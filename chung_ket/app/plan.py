@@ -143,7 +143,10 @@ class Column:
 
 
 class Planner:
-    def __init__(self, problem: Problem, st: Settings, limits: Limits, seconds: float, workers: int | None = None, on_change=None):
+    def __init__(self, problem: Problem, st: Settings, limits: Limits, seconds: float, workers: int | None = None, on_change=None,
+                 cores: str = "both", seed: int = 0):
+        """cores: both (mặc định), so_do hoặc nester. Hai giá trị sau chỉ dùng để đo từng lõi riêng."""
+        self.cores, self.seed = cores, seed
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
         self.workers = workers or os.cpu_count() or 2
         self.on_change = on_change
@@ -253,7 +256,7 @@ class Planner:
                 c = self.cols[r]
                 c.busy = True
                 c.runs += 1
-                seed = 1 + c.runs * 7919 + sum(k * 31**i for i, k in enumerate(r))
+                seed = 1 + self.seed * 104_729 + c.runs * 7919 + sum(k * 31**i for i, k in enumerate(r))
             secs = min(secs, self._left() - 0.3)
             try:
                 self._nest(c, max(0.5, secs), how, seed)
@@ -270,6 +273,9 @@ class Planner:
         warm = how == "warm" and c.marker
         # Lõi so-do (kế thừa) mở đầu mọi cột; lõi nester chen vào lượt thứ ba để đổi cách tìm, và ép tiếp bản đang có.
         old_core = not warm and so_do_can(self.st, None) and c.runs % 3 != 0
+        if self.cores != "both":
+            old_core = self.cores == "so_do"
+            warm = warm and not old_core
         if old_core:
             job = SoDoJob(self.p, ratio, self.st, secs, seed)
         else:
