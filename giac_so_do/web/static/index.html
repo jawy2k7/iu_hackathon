@@ -27,6 +27,10 @@
     </div>
     <div class="topbar-actions">
       <span id="session-badge" class="pill pill-muted">Chưa có kết quả</span>
+      <button type="button" id="btn-open-intro" class="btn btn-sm btn-topbar" data-chu-thich="Xem giới thiệu hệ thống, phím tắt chỉnh tay CAD và thông tin minh bạch Trợ lý Chatbot AI.">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8" r="0.6" fill="currentColor"/></svg>
+        <span>Giới thiệu</span>
+      </button>
       <button type="button" id="btn-open-erp" class="btn btn-sm btn-topbar hidden" data-nguon="dxf" data-chu-thich="Dán đơn hàng dạng JSON lấy từ phần mềm quản lý của xưởng để điền nhanh cả form.">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/></svg>
         <span>Nhập JSON ERP</span>
@@ -122,7 +126,7 @@
             <div id="de-goc" class="field hidden" data-chu-thich="Bắt một chi tiết luôn nằm ở 0° hoặc 180°. Để Tự động thì phần mềm chọn chiều nào khít hơn.">
               <span class="sub-section-title">Góc từng chi tiết</span>
               <div id="de-goc-bang" class="de-goc-bang"></div>
-              <div class="hint">Đặt góc riêng thì phần mềm dùng lõi giác cũ, sơ đồ có thể dài hơn một chút.</div>
+              <div class="hint">Khi đặt góc riêng từng chi tiết, hệ thống chuyển sang chế độ giữ góc theo từng mảnh (sơ đồ có thể dài hơn nhẹ).</div>
             </div>
             <div class="field hang" data-chu-thich="Số giây dành để giác mỗi sơ đồ. Càng nhiều thời gian thì sơ đồ thường càng khít.">
               <label for="de-giay">Giây tính mỗi sơ đồ</label>
@@ -539,22 +543,28 @@
             <span class="sep" aria-hidden="true"></span>
             <button type="button" id="btn-reset-marker" class="btn btn-xs btn-ghost" disabled data-chu-thich="Bỏ mọi chỉnh tay, trả sơ đồ về đúng kết quả phần mềm đã giác. Vẫn hoàn tác được.">Đặt lại gốc</button>
             <span class="sep" aria-hidden="true"></span>
-            <button type="button" id="btn-rot-180" class="btn btn-xs btn-secondary" disabled data-chu-thich="Xoay chi tiết đang chọn nửa vòng.">
-              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-              <span>Xoay 180°</span>
-            </button>
-            <button type="button" id="btn-rot-minus" class="btn btn-xs btn-secondary an-khi-de" disabled data-chu-thich="Nghiêng chi tiết đang chọn sang một phía, trong mức nghiêng cho phép.">Xoay −nghiêng</button>
-            <button type="button" id="btn-rot-plus" class="btn btn-xs btn-secondary an-khi-de" disabled data-chu-thich="Nghiêng chi tiết đang chọn sang phía kia, trong mức nghiêng cho phép.">Xoay +nghiêng</button>
+            <div id="rot-control" class="rot-control" role="group" aria-label="Xoay chi tiết đang chọn">
+              <button type="button" id="btn-rot-minus" class="btn btn-xs rot-btn" disabled data-chu-thich="Xoay ngược chiều kim đồng hồ theo góc cho phép (phím Q; giữ Shift tinh chỉnh 1° khi xoay tự do).">↺</button>
+              <label id="rot-input-wrap" class="rot-input-wrap hidden" data-chu-thich="Góc hiện tại của chi tiết đang chọn (độ, chế độ xoay tự do). Nhập góc rồi nhấn Enter để xoay chính xác.">
+                <input type="number" id="input-rot-deg" class="rot-input" min="-360" max="360" step="any" placeholder="0" aria-label="Góc xoay theo độ" disabled />
+                <span class="rot-unit" aria-hidden="true">°</span>
+              </label>
+              <button type="button" id="btn-rot-plus" class="btn btn-xs rot-btn" disabled data-chu-thich="Xoay cùng chiều kim đồng hồ theo góc cho phép (phím E; giữ Shift tinh chỉnh 1° khi xoay tự do).">↻</button>
+              <button type="button" id="btn-rot-180" class="btn btn-xs rot-btn rot-180" disabled data-chu-thich="Xoay nhanh chi tiết đang chọn 180° (phím R).">180°</button>
+              <button type="button" id="btn-rot-set-180" class="btn btn-xs rot-btn rot-set hidden" disabled data-chu-thich="Xoay đồng thời cả bộ cùng cỡ và cùng chiều thêm 180° để giữ đúng luật Mỗi bộ 1 chiều (phím R).">Xoay bộ 180°</button>
+            </div>
             <button type="button" id="btn-pin-piece" class="btn btn-xs btn-secondary" disabled data-chu-thich="Giữ cố định chi tiết đang chọn. Bấm lần nữa để mở khóa.">Khóa mảnh</button>
             <button type="button" id="btn-pin-renest" class="btn btn-xs btn-secondary" disabled data-chu-thich="Giữ nguyên các chi tiết đã khóa, giác lại các chi tiết còn lại.">Giác phần còn lại</button>
             <span class="sep" aria-hidden="true"></span>
             <button type="button" id="btn-optimize-marker" class="btn btn-xs btn-secondary" disabled data-chu-thich="Dồn sát các chi tiết để rút ngắn sơ đồ đang xem.">Nén chặt (SS-Opt)</button>
           </div>
           <div class="toolbar-group" role="group" aria-label="Xem sơ đồ">
-            <button type="button" id="btn-zoom-out" class="btn btn-xs btn-ghost" aria-label="Thu nhỏ" data-chu-thich="Thu nhỏ hình sơ đồ.">−</button>
+            <button type="button" id="btn-zoom-out" class="btn btn-xs btn-ghost" aria-label="Thu nhỏ" data-chu-thich="Thu nhỏ sơ đồ (phím − hoặc lăn chuột xuống).">−</button>
             <span id="zoom-label" class="zoom-label">100%</span>
-            <button type="button" id="btn-zoom-in" class="btn btn-xs btn-ghost" aria-label="Phóng to" data-chu-thich="Phóng to hình sơ đồ.">+</button>
-            <button type="button" id="btn-zoom-fit" class="btn btn-xs btn-ghost" data-chu-thich="Đưa hình về vừa khung.">Vừa khung</button>
+            <button type="button" id="btn-zoom-in" class="btn btn-xs btn-ghost" aria-label="Phóng to" data-chu-thich="Phóng to sơ đồ (phím + hoặc lăn chuột lên).">+</button>
+            <button type="button" id="btn-zoom-fit" class="btn btn-xs btn-ghost" data-chu-thich="Đưa sơ đồ về vừa khung 100% (phím 0 hoặc nhấp đúp vùng trống).">Vừa khung</button>
+            <button type="button" id="btn-fullscreen" class="btn btn-xs btn-ghost" aria-pressed="false" data-chu-thich="Mở rộng khu sơ đồ ra toàn màn hình để dễ quan sát và trình chiếu (phím F, Esc để thoát).">Toàn màn hình</button>
+            <button type="button" id="btn-canvas-theme" class="btn btn-xs btn-ghost" aria-pressed="true" data-chu-thich="Chuyển nền bàn cắt giữa Slate tối (nổi bật vải trắng khi trình chiếu) và nền sáng.">Bàn sáng</button>
             <span class="sep" aria-hidden="true"></span>
             <label class="checkbox-label" data-chu-thich="Hiện các vị trí nên nối vải khi trải, để tốn ít vải chồng mí nhất.">
               <input type="checkbox" id="show-splice" disabled />
@@ -579,21 +589,76 @@
         <!-- Vùng SVG tương tác -->
         <div class="bao-noi"><div id="bao-sua-tay" class="hidden" role="status"></div></div>
         <div id="svg-viewport" class="svg-viewport">
-          <div id="svg-empty" class="svg-empty">
-            <svg class="empty-illustration" viewBox="0 0 180 84" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <rect x="6" y="10" width="168" height="64" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
-              <path d="M18 62V22l32-4 8 44H18z" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
-              <path d="M64 20h40l-6 28-36 10 2-38z" fill="#d1fae5" stroke="#047857" stroke-width="1.5"/>
-              <path d="M108 58l8-34 38-6 8 40h-54z" fill="#e2e8f0" stroke="#334155" stroke-width="1.5"/>
-              <rect x="132" y="24" width="18" height="14" rx="1" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 2"/>
-            </svg>
-            <p class="empty-title">Sẵn sàng hiển thị sơ đồ cắt vector</p>
-            <p class="empty-desc" data-nguon="de">Chọn đề ở cột trái rồi bấm <strong>Chạy chia đơn &amp; giác</strong>. Các giới hạn tự điền theo đề, sửa ô nào tùy bạn.</p>
-            <p class="empty-desc hidden" data-nguon="dxf">Cấu hình đơn hàng ở cột trái rồi bấm <strong>Chạy chia đơn &amp; giác</strong>, hoặc nhấn <strong>Demo sọc + lỗi</strong> ở thẻ Rập mẫu để xem nhanh.</p>
-            <div class="empty-steps hidden" data-nguon="dxf">
-              <span class="empty-step"><strong>1</strong> Chọn rập &amp; size</span>
-              <span class="empty-step"><strong>2</strong> Bật quy tắc / lỗi vải</span>
-              <span class="empty-step"><strong>3</strong> Kéo sửa tay &amp; xuất CNC</span>
+          <div id="svg-empty" class="svg-empty welcome-panel">
+            <div class="welcome-head">
+              <div class="welcome-head-text">
+                <span class="welcome-eyebrow">CAD/ERP VECTOR 2D · CHẠY OFFLINE</span>
+                <h2 class="welcome-title">Hệ thống Chia Đơn &amp; Giác Sơ Đồ Tự Động</h2>
+                <p class="welcome-lead">Phối cỡ tối ưu, giác hình học đa giác chính xác, chỉnh tay CAD trực quan và kiểm định độc lập trước khi xuất lệnh cắt.</p>
+              </div>
+              <div class="welcome-cta">
+                <button type="button" id="btn-welcome-run" class="btn btn-primary btn-sm" data-nguon="de" disabled data-chu-thich="Chạy chia đơn và giác ngay với đề đang mở ở cột trái.">Chạy ngay đề đang mở</button>
+                <button type="button" id="btn-welcome-guide" class="btn btn-sm btn-welcome-ghost" data-chu-thich="Mở hướng dẫn thao tác nhanh, bảng phím tắt CAD và thông tin minh bạch Trợ lý Chatbot AI.">Hướng dẫn &amp; phím tắt</button>
+              </div>
+            </div>
+
+            <div class="welcome-features">
+              <article class="welcome-card">
+                <div class="welcome-card-head">
+                  <span class="wf-icon wf-teal" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 16V9l5-1 1 8H7zM14 8h4v5l-3 2-1-7z"/></svg>
+                  </span>
+                  <h3>Chia đơn &amp; Giác vector 2D</h3>
+                </div>
+                <p>Tự động phối cỡ, so sánh nhiều phương án cắt và giác trên đa giác thực (nhận JSON đề thi &amp; rập AAMA DXF).</p>
+              </article>
+
+              <article class="welcome-card">
+                <div class="welcome-card-head">
+                  <span class="wf-icon wf-orange" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                  </span>
+                  <h3>Chỉnh tay CAD &amp; Zoom mượt</h3>
+                </div>
+                <p>Kéo thả, xoay góc/xoay cả bộ 180°, tay cầm xoay trực tiếp, khóa mảnh + giác lại, lăn chuột zoom 50–1200% &amp; phím F.</p>
+              </article>
+
+              <article class="welcome-card">
+                <div class="welcome-card-head">
+                  <span class="wf-icon wf-emerald" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  </span>
+                  <h3>Kiểm định hình học độc lập</h3>
+                </div>
+                <p>Kiểm tra khe hở, chồng lấn, tràn khổ và canh sợi sau mỗi lần sửa; xuất JSON nộp, DXF, SVG, PLT, ISO .cut &amp; báo cáo A4.</p>
+              </article>
+
+              <article class="welcome-card welcome-card-ai">
+                <div class="welcome-card-head">
+                  <span class="wf-icon wf-sky" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <h3>Trợ lý Chatbot AI</h3>
+                  <span id="welcome-chat-badge" class="wf-ai-badge">AI · Hỗ trợ</span>
+                </div>
+                <p>Hỏi nhanh ý nghĩa 8 chỉ tiêu, gợi ý thông số xưởng, giải thích lỗi kiểm định và cách thao tác chỉnh tay trên sơ đồ.</p>
+                <div class="wf-ai-actions">
+                  <button type="button" id="btn-welcome-chat" class="btn btn-xs btn-welcome-chat" data-chu-thich="Mở Trợ lý Chatbot AI để hỏi nhanh về chỉ tiêu, thông số và thao tác trên sơ đồ.">Hỏi trợ lý</button>
+                  <span id="welcome-chat-status" class="wf-ai-status" role="status"></span>
+                </div>
+                <div class="wf-ai-note">Minh bạch AI (Điều 10): Chatbot chỉ hỗ trợ giải thích; mọi phép tính hình học &amp; kiểm định do bộ giải cục bộ thực hiện.</div>
+              </article>
+            </div>
+
+            <div class="welcome-steps" data-nguon="de">
+              <span class="empty-step"><strong>01</strong> Chọn hoặc mở đề <code>.json</code> ở cột trái</span>
+              <span class="empty-step"><strong>02</strong> Bấm <strong>Chạy chia đơn &amp; giác</strong></span>
+              <span class="empty-step"><strong>03</strong> So phương án, chỉnh tay &amp; xuất file nộp</span>
+            </div>
+            <div class="welcome-steps hidden" data-nguon="dxf">
+              <span class="empty-step"><strong>01</strong> Chọn rập DXF / <strong>Demo sọc + lỗi</strong></span>
+              <span class="empty-step"><strong>02</strong> Cấu hình đơn hàng &amp; quy tắc vải</span>
+              <span class="empty-step"><strong>03</strong> Chỉnh tay, đối chứng &amp; xuất CNC</span>
             </div>
           </div>
           <svg id="marker-svg" class="marker-svg hidden" aria-label="Sơ đồ cắt trên khổ vải" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -603,7 +668,7 @@
 
         <!-- Hướng dẫn thao tác và chú thích màu cỡ -->
         <div class="duoi-so-do">
-          <span id="selected-info" class="selected-info">Nhấp chọn mảnh trên sơ đồ rồi kéo chuột để dời (mũi tên: 1 mm, Shift+mũi tên: 10 mm).</span>
+          <span id="selected-info" class="selected-info">Lăn chuột để thu phóng · Kéo nền trống (hoặc giữ Space/chuột giữa) để di chuyển · Nhấp đúp mảnh để soi cận, nhấp đúp nền về vừa khung · Phím F toàn màn hình.</span>
           <div id="size-legend" class="legend"></div>
         </div>
 
@@ -833,7 +898,7 @@
         <h3 id="erp-modal-title">Nhập đơn hàng JSON từ ERP</h3>
         <button type="button" id="btn-close-erp" class="btn btn-xs btn-ghost" data-chu-thich="Đóng khung này, không đổi gì trong form.">Đóng</button>
       </div>
-      <p class="hint">Dán payload ERP JSON (hỗ trợ 1–12 size, toàn bộ quy tắc Bước 9 &amp; tăng tốc Bước 10) để nạp vào form hoặc chạy ngay.</p>
+      <p class="hint">Dán payload ERP JSON (hỗ trợ 1–12 size, đầy đủ quy tắc vải và tối ưu lập kế hoạch) để nạp vào form hoặc chạy ngay.</p>
       <textarea id="erp-input-text" data-chu-thich="Dán đơn hàng JSON vào đây. Chưa có thì bấm Dùng mẫu ERP để xem cấu trúc." rows="12" spellcheck="false"></textarea>
       <div id="erp-modal-error" class="alert alert-danger hidden" role="alert"></div>
       <div class="modal-actions">
@@ -864,6 +929,50 @@
         <div id="hinh-mau" class="legend"></div>
       </div>
       <div id="hinh-luoi" class="hinh-luoi" tabindex="0" aria-label="Hình các chi tiết"></div>
+    </div>
+  </div>
+
+  <!-- Modal giới thiệu hệ thống, phím tắt CAD & minh bạch Trợ lý Chatbot AI -->
+  <div id="intro-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="intro-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-intro">
+      <div class="modal-head">
+        <h3 id="intro-modal-title">Giới thiệu Hệ thống Chia Đơn &amp; Giác Sơ Đồ Tự Động</h3>
+        <button type="button" id="btn-close-intro" class="btn btn-xs btn-ghost" data-chu-thich="Đóng khung giới thiệu. Phím Esc cũng đóng được.">Đóng</button>
+      </div>
+      <p class="hint intro-lead">Từ đơn hàng và rập đa giác, hệ thống phối cỡ, lập kế hoạch trải vải, giác sơ đồ vector 2D và kiểm định hình học độc lập trước khi xuất file nộp hoặc file máy cắt.</p>
+      <div class="intro-grid">
+        <section class="intro-box">
+          <h4>Tính năng chính</h4>
+          <ul class="intro-list">
+            <li><strong>Chia đơn &amp; so phương án:</strong> Tự phối cỡ, tối đa 4 phương án hợp lệ, giữ riêng lịch sử chỉnh tay từng phương án.</li>
+            <li><strong>Giác vector 2D chính xác:</strong> Hỗ trợ JSON đề thi chung kết và rập AAMA DXF (sọc/caro, vùng lỗi, góc riêng từng chi tiết).</li>
+            <li><strong>Chỉnh tay chuẩn CAD:</strong> Kéo thả, xoay góc hợp lệ, xoay cả bộ 180°, tay cầm xoay trực tiếp trên sơ đồ, khóa mảnh + giác lại, hoàn tác 50 bước.</li>
+            <li><strong>Kiểm định &amp; xuất file:</strong> Bộ kiểm hình học độc lập chạy trước khi tải JSON nộp, DXF, SVG, PLT, ISO <code>.cut</code> và báo cáo A4.</li>
+          </ul>
+        </section>
+        <section class="intro-box">
+          <h4>Phím tắt &amp; thao tác CAD</h4>
+          <dl class="shortcut-list">
+            <dt><kbd>Lăn chuột</kbd></dt><dd>Zoom 50–1200% tại vị trí con trỏ</dd>
+            <dt><kbd>Kéo nền</kbd> / <kbd>Space</kbd></dt><dd>Di chuyển (pan) bàn cắt</dd>
+            <dt><kbd>Nhấp đúp</kbd></dt><dd>Mảnh: soi cận · Nền: về 100%</dd>
+            <dt><kbd>R</kbd></dt><dd>Xoay 180° (hoặc cả bộ ở Mỗi bộ 1 chiều)</dd>
+            <dt><kbd>Q</kbd> / <kbd>E</kbd></dt><dd>Xoay góc kế tiếp (giữ Shift: ±1° tự do)</dd>
+            <dt><kbd>←↑→↓</kbd> / <kbd>Shift</kbd></dt><dd>Dời mảnh đang chọn 1 mm / 10 mm</dd>
+            <dt><kbd>F</kbd></dt><dd>Bật/tắt toàn màn hình bàn cắt</dd>
+            <dt><kbd>Ctrl/⌘ + Z</kbd></dt><dd>Hoàn tác (thêm Shift để làm lại)</dd>
+          </dl>
+        </section>
+      </div>
+      <div class="intro-ai-box">
+        <div class="intro-ai-head">
+          <strong>Trợ lý Chatbot AI &amp; Minh bạch (Điều 10)</strong>
+          <button type="button" id="btn-intro-chat" class="btn btn-xs btn-secondary" data-chu-thich="Mở Trợ lý Chatbot AI (nếu mô-đun chat đã được gắn vào trang).">Mở Trợ lý AI</button>
+        </div>
+        <p>Trợ lý Chatbot AI hỗ trợ giải thích 8 chỉ tiêu, gợi ý thông số xưởng và hướng dẫn thao tác chỉnh tay. Nội dung do AI tạo có thể có sai sót và luôn được gắn nhãn hỗ trợ; toàn bộ việc tính toán tối ưu, kiểm khe hở/chồng lấn/canh sợi đều do thuật toán cục bộ và bộ kiểm hình học độc lập thực hiện. Kỹ thuật viên là người xác nhận phương án cuối cùng.</p>
+        <p id="intro-chat-status" class="hint" role="status"></p>
+      </div>
     </div>
   </div>
 

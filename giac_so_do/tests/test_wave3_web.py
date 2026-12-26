@@ -104,6 +104,17 @@ class TestSuaSoDo(_CoPhien):
         self.assertEqual(goi.kwargs, {"giay": 2.0})
         self.assertEqual(self.phien.da_giac[(1,)].vi_tri, VI_TRI_CHAT)
 
+    def test_dong_goi_metadata_xoay(self) -> None:
+        """Gói sơ đồ trả đủ che_do_canh_soi, xoay_tu_do và so_luong_moi_bo."""
+        ma, kq = self.sua("/api/optimize-marker", chi_so_khoa=...)
+        self.assertEqual(ma, 200, kq)
+        sd = kq["so_do"]
+        self.assertIn("che_do_canh_soi", sd)
+        self.assertIn("xoay_tu_do", sd["chi_tiet"][0])
+        self.assertIn("so_luong_moi_bo", sd["chi_tiet"][0])
+        self.assertIsInstance(sd["chi_tiet"][0]["xoay_tu_do"], bool)
+        self.assertGreaterEqual(sd["chi_tiet"][0]["so_luong_moi_bo"], 1)
+
     def test_pin_renest_doi_thu_tu_manh(self) -> None:
         """Bộ giác trả mảnh theo thứ tự khác: chỉ số khóa phải đi theo mảnh."""
         self.loi_giac.giac_phan_con_lai.return_value = _so_do(VI_TRI_CHAT[1:] + VI_TRI_CHAT[:1])
@@ -614,6 +625,115 @@ class TestGiaoDien(unittest.TestCase):
             "TÚI (L) cỡ 2-XL ra ngoài tấm vải.", "dài 9 mm", True,
             "cỡ M có bộ bị quay trái chiều, phải xoay đủ các chi tiết của bộ đó.",
         ])
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_camera_zoom_pan(self) -> None:
+        """Zoom bám đúng điểm dưới con trỏ, kẹp biên, soi mảnh và co chữ nhãn theo hộp bao."""
+        kq = self._chay_js("  // --- Camera thu phóng & kéo nền CAD ---", "  // --- Vẽ & Tương tác kéo thả SVG ---", """
+        const b = tinhKhungVua(5000, 1500, 1000, 420);
+        const v1 = { x: b.x, y: b.y, w: b.w, h: b.h };
+        const anchorX = 1850, anchorY = 620;
+        const z4 = thuPhongTaiDiem(v1, b, 4.0, anchorX, anchorY, 5000, 1500);
+        const rx1 = (anchorX - v1.x) / v1.w, ry1 = (anchorY - v1.y) / v1.h;
+        const rx2 = (anchorX - z4.view.x) / z4.view.w, ry2 = (anchorY - z4.view.y) / z4.view.h;
+
+        const zLow = thuPhongTaiDiem(z4.view, b, 0.1, anchorX, anchorY, 5000, 1500);
+        const zHigh = thuPhongTaiDiem(z4.view, b, 99, anchorX, anchorY, 5000, 1500);
+        const pClamp = kepKhungNhin({ x: 99999, y: -99999, w: b.w / 4, h: b.h / 4 }, b, 5000, 1500);
+        const soi = khungSoiManh([[1000, 200], [1400, 200], [1400, 500], [1000, 500]], 1500, b, 5000);
+        const chuNho = coChuManh([[0, 0], [35, 0], [35, 30], [0, 30]], "XL");
+        const chuLon = coChuManh([[0, 0], [400, 0], [400, 250], [0, 250]], "M");
+        const chuTi = coChuManh([[0, 0], [18, 0], [18, 18], [0, 18]], "S");
+
+        print(JSON.stringify({
+          dx: Math.abs(rx2 - rx1) < 1e-9,
+          dy: Math.abs(ry2 - ry1) < 1e-9,
+          z4: z4.zoom,
+          zLow: zLow.zoom,
+          zHigh: zHigh.zoom,
+          clampCxOk: (pClamp.x + pClamp.w / 2) <= 5000 * 1.15 + 1e-6,
+          clampCyOk: (pClamp.y + pClamp.h / 2) >= -1500 * 0.25 - 1e-6,
+          soiOk: soi.zoom >= 1.5 && soi.view.x <= 1000 && (soi.view.x + soi.view.w) >= 1400,
+          chuNhoOk: chuNho.fs <= 16 && !chuNho.an,
+          chuLonOk: chuLon.fs <= 44 && !chuLon.an,
+          chuTiAn: chuTi.an,
+        }));
+        """)
+        self.assertEqual(kq, {
+            "dx": True,
+            "dy": True,
+            "z4": 4,
+            "zLow": 0.5,
+            "zHigh": 12,
+            "clampCxOk": True,
+            "clampCyOk": True,
+            "soiOk": True,
+            "chuNhoOk": True,
+            "chuLonOk": True,
+            "chuTiAn": True,
+        })
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_logic_xoay_va_xoay_bo(self) -> None:
+        """Kiểm phân biệt tu_do/bon_chieu/goc_chi_tiet, nghiêng đúng nhánh, snap handle và xoay cả bộ."""
+        kq = self._chay_js("  // --- Logic xoay mảnh & xoay bộ ---", "  // --- Hết logic xoay mảnh ---", """
+        const tamHopBao = (pts) => {
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+        };
+        const sdTuDo = { che_do_canh_soi: "tu_do", goc_cho_phep: [0, 90, 180, 270], goc_chi_tiet: { CO: [0] } };
+        const sd4 = { che_do_canh_soi: "bon_chieu", goc_cho_phep: [0, 90, 180, 270], goc_chi_tiet: {} };
+        const ctThan = { ten: "THAN", goc: 0, goc_cho_phep: [0, 90, 180, 270], xoay_tu_do: true };
+        const ctCo = { ten: "CO", goc: 0, goc_cho_phep: [0], xoay_tu_do: false };
+        const ct4 = { ten: "THAN", goc: 0, goc_cho_phep: [0, 90, 180, 270] };
+
+        const sdNghieng = { che_do_canh_soi: "hai_chieu", goc_cho_phep: [0, 2, 178, 180, 182, 358] };
+        const ctNghieng = { ten: "TAY", goc: 2, goc_cho_phep: [0, 2, 178, 180, 182, 358] };
+        const buocNghieng = gocNghiengKeTiep(sdNghieng, ctNghieng, 1);
+
+        const snapTuDo = snapGocHandle(sdTuDo, ctThan, 37.2, false);
+        const snapShift = snapGocHandle(sdTuDo, ctThan, 37.2, true);
+        const snapNamCham = snapGocHandle(sdTuDo, ctThan, 2.2, false);
+        const snap4 = snapGocHandle(sd4, ct4, 70, false);
+
+        const sdBo = {
+          che_do_canh_soi: "cung_chieu_ao",
+          ty_le: { M: 2 },
+          goc_cho_phep: [0, 180],
+          khoa: new Set(),
+          chi_tiet: [
+            { ten: "A", size: "M", goc: 0, so_luong_moi_bo: 1, vertices: [[0,0],[10,0],[10,10],[0,10]] },
+            { ten: "B", size: "M", goc: 0, so_luong_moi_bo: 1, vertices: [[20,0],[30,0],[30,10],[20,10]] },
+            { ten: "A", size: "M", goc: 0, so_luong_moi_bo: 1, vertices: [[200,0],[210,0],[210,10],[200,10]] },
+            { ten: "B", size: "M", goc: 0, so_luong_moi_bo: 1, vertices: [[220,0],[230,0],[230,10],[220,10]] },
+          ],
+        };
+        const boOk = timBoDeXoay180(sdBo, 0);
+        sdBo.khoa = new Set([1, 3]);
+        const boKhoa = timBoDeXoay180(sdBo, 0);
+
+        print(JSON.stringify({
+          tuDo: laXoayTuDoManh(sdTuDo, ctThan),
+          coKhoa: laXoayTuDoManh(sdTuDo, ctCo),
+          bonChieu: laXoayTuDoManh(sd4, ct4),
+          buocNghiengKhongNhay178: buocNghieng !== 178 && chieuCuaGoc(buocNghieng) === 0,
+          snapTuDo, snapShift, snapNamCham, snap4,
+          boOk: boOk.ok && boOk.idxs.length === 2 && boOk.idxs.includes(0) && boOk.idxs.includes(1),
+          boKhoaBiChan: !boKhoa.ok,
+        }));
+        """)
+        self.assertEqual(kq, {
+            "tuDo": True,
+            "coKhoa": False,
+            "bonChieu": False,
+            "buocNghiengKhongNhay178": True,
+            "snapTuDo": 37,
+            "snapShift": 30,
+            "snapNamCham": 0,
+            "snap4": 90,
+            "boOk": True,
+            "boKhoaBiChan": True,
+        })
 
 
 if __name__ == "__main__":

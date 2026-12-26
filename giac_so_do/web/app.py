@@ -797,6 +797,7 @@ def _dong_goi_so_do(
     hinh = hinh_theo_ma(rap_cat)
     kq_kiem = kiem_so_do_chi_tiet(rap_cat, sd, cfg_chay)
     mr = _hien_thi_quy_tac_mo_rong(cfg_chay, quy_tac_mo_rong)
+    sl_map = {(co, c.ten): int(c.so_luong) for co, ds in rap_cat.items() for c in ds}
     ds_ct = []
     for i, vt in enumerate(sd.vi_tri):
         ten, size = vt.ma.split("|", 1) if "|" in vt.ma else (vt.ma, "")
@@ -811,6 +812,8 @@ def _dong_goi_so_do(
             "tx": float(vt.tx),
             "ty": float(vt.ty),
             "goc_cho_phep": list(goc_theo_chi_tiet(ten, cfg_chay, mr["goc_chi_tiet"] or None)),
+            "xoay_tu_do": (cfg_chay.che_do_canh_soi == "tu_do") and (ten not in mr["goc_chi_tiet"]),
+            "so_luong_moi_bo": sl_map.get((size, ten), 1),
             "hinh_goc": [[round(float(x), 6), round(float(y), 6)] for x, y in hinh_goc],
             "vertices": [[round(float(x), 6), round(float(y), 6)] for x, y in verts],
         })
@@ -827,6 +830,7 @@ def _dong_goi_so_do(
         "kho_vai": float(cfg_chay.kho_vai),
         "dai_toi_da": float(cfg_chay.dai_toi_da),
         "bien_khe": float(cfg_chay.bien_khe),
+        "che_do_canh_soi": cfg_chay.che_do_canh_soi,
         "goc_cho_phep": list(goc_cho_phep(cfg_chay)),
         "goc_chi_tiet": mr["goc_chi_tiet"],
         "chu_ky_soc_x": mr["chu_ky_soc_x"],

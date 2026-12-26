@@ -19,6 +19,17 @@
     activeIndex: 0,
     selectedPieceIdx: null,
     zoom: 1.0,
+    baseView: null, // khung fit 100%: {x, y, w, h, doc, tyLe, maxX, kho, vpW, vpH}
+    view: null, // khung nhìn hiện tại theo tọa độ SVG: {x, y, w, h}
+    pan: null,
+    spacePan: false,
+    touchPts: new Map(),
+    pinchDist: 0,
+    lastWindowScrollAt: 0,
+    fullscreen: false,
+    canvasLight: false,
+    highlightSize: null,
+    camRaf: 0,
     nguon: "de", // "de": file đề chung kết; "dxf": rập DXF của xưởng
     de: null, // nội dung file đề đã đọc
     deTen: null,
@@ -293,6 +304,12 @@
     setFormError("");
     capNhatPhanTheoLoai();
     kiemKetQuaCu();
+    capNhatTrangThaiWelcome();
+  }
+
+  function capNhatTrangThaiWelcome() {
+    const nut = $("btn-welcome-run");
+    if (nut) nut.disabled = !(state.nguon === "de" && state.de && !state.busy);
   }
 
   // "Kế hoạch cả đơn" hoặc "Một sơ đồ theo tỷ lệ" (mục 1.2 và 1.3 của đề)
@@ -533,6 +550,7 @@
       $(`${id}-dx`).textContent = "";
       if (laDeXuat($(id))) $(id).value = "";
     }
+    capNhatTrangThaiWelcome();
   }
 
   async function napFileDe(file) {
@@ -543,6 +561,7 @@
       const de = JSON.parse(await file.text());
       state.de = de;
       state.deTen = file.name;
+      capNhatTrangThaiWelcome();
     } catch (_) {
       boFileDe(`Không đọc được ${file.name}.`);
       setFormError(`${file.name} không phải file JSON hợp lệ.`);
@@ -937,6 +956,10 @@
     state.activeIndex = 0;
     state.selectedPieceIdx = null;
     state.zoom = 1.0;
+    state.baseView = null;
+    state.view = null;
+    state.pan = null;
+    state.highlightSize = null;
     $("cnc-status").classList.add("hidden");
     baoSuaTay();
     $("snap-soc").checked = coLuoiSoc(activeSoDo());
@@ -1531,8 +1554,8 @@
       state.lastShadow = { sessionId: body.session_id || null, data };
       $("shadow-result").classList.remove("hidden");
       const chips = [
-        ["Vải AI / Xưởng", `${fmtNum(data.vai_ai_m, 2)} / ${fmtNum(data.vai_xuong_m, 2)} m`],
-        ["Hiệu suất AI / Xưởng", `${fmtNum(data.hieu_suat_ai_pct, 2)}% / ${data.hieu_suat_xuong_pct != null ? fmtNum(data.hieu_suat_xuong_pct, 2) + "%" : "—"}`],
+        ["Vải hệ thống / Xưởng", `${fmtNum(data.vai_ai_m, 2)} / ${fmtNum(data.vai_xuong_m, 2)} m`],
+        ["Hiệu suất hệ thống / Xưởng", `${fmtNum(data.hieu_suat_ai_pct, 2)}% / ${data.hieu_suat_xuong_pct != null ? fmtNum(data.hieu_suat_xuong_pct, 2) + "%" : "—"}`],
         ["Tiết kiệm vải", `${fmtNum(data.tiet_kiem_vai_m, 2)} m (${fmtNum(data.tiet_kiem_pct, 2)}%)`],
         ["Tiết kiệm đơn này", fmtMoney(data.tiet_kiem_dong)],
         ["Ước tính / năm", fmtMoney(data.tiet_kiem_nam_uoc_tinh_dong)],
@@ -1794,6 +1817,7 @@
     for (const cu of svg.querySelectorAll(".splice-overlay")) cu.remove();
     const sd = activeSoDo();
     if (!sd || !$("show-splice").checked) return;
+    const target = svg.querySelector(".layer-overlays") || svg;
     const lop = createSvgEl("g", { class: "splice-overlay", "pointer-events": "none" });
     for (const g of goiYNoiVai(sd)) {
       lop.appendChild(createSvgEl("rect", {
@@ -1802,11 +1826,11 @@
       lop.appendChild(createSvgEl("line", {
         x1: g.x_noi_mm, y1: -30, x2: g.x_noi_mm, y2: sd.kho_vai + 30, class: "splice-line",
       }));
-      const chu = createSvgEl("text", { x: g.x_noi_mm, y: sd.kho_vai + 100, class: "splice-label", "font-size": 40 });
+      const chu = createSvgEl("text", { x: g.x_noi_mm, y: sd.kho_vai - 16, class: "splice-label", "font-size": "var(--chu-thuoc)" });
       chu.textContent = `SPLICE #${g.thu_tu}` + (g.sach_hoan_toan ? "" : ` (qua ${g.so_manh_cat_qua} mảnh)`);
       lop.appendChild(chu);
     }
-    svg.appendChild(lop);
+    target.appendChild(lop);
   }
 
   function renderYBand(sd) {
@@ -1955,11 +1979,11 @@
     for (const c of state.cnc[`${mode}_thu_tu`]) {
       const [x, y] = c.diem_vao;
       overlay.appendChild(createSvgEl("circle", { cx: x, cy: kho - y, r: 10, class: "cnc-vao" }));
-      const so = createSvgEl("text", { x: x + 14, y: kho - y - 12, class: "cnc-so", "font-size": 40 });
+      const so = createSvgEl("text", { x: x + 14, y: kho - y - 12, class: "cnc-so", "font-size": "var(--chu-thuoc)" });
       so.textContent = `#${c.thu_tu}`;
       overlay.appendChild(so);
     }
-    svg.appendChild(overlay);
+    (svg.querySelector(".layer-overlays") || svg).appendChild(overlay);
   }
 
   // --- Snap lưới sọc khi sửa tay (server vẫn kiểm lại bằng /api/recheck) ---
@@ -2179,10 +2203,17 @@
     baoSuaTay();
     state.activeIndex = idx;
     state.selectedPieceIdx = null;
+    state.zoom = 1.0;
+    state.baseView = null;
+    state.view = null;
+    state.pan = null;
+    state.highlightSize = null;
     boDuongCnc();
     renderMarkerTabs();
     renderMarkerMeta();
     renderSVG();
+    renderLegend();
+    renderKeHoach();
     updateToolbarButtons();
     loadCncPath();
   }
@@ -2255,29 +2286,45 @@
     if (!state.kqDe) return;
 
     const c = tinhChiTieu(ds);
-    const so = (giaTri, donVi) => `<span class="ct-so"><strong>${giaTri}</strong> ${donVi}</span>`;
-    const cap = (ten, giaTri) => `<span><span>${escapeHtml(ten)}</span> <strong>${giaTri}</strong></span>`;
-    const moiSoDo = (gt) => ds.map((sd, i) => cap(`SĐ ${i + 1}`, gt(sd))).join("");
-    const tungCo = state.sizes.filter((co) => co in c.dinh_muc_co_m)
-      .map((co) => cap(co, fmtNum(c.dinh_muc_co_m[co], 4))).join("");
-    const hang = [
-      ["Số sơ đồ", "Số cách xếp mảnh khác nhau cần dùng.", so(c.so_so_do, "sơ đồ")],
-      ["Số bàn trải", "Số lần trải vải để cắt đủ đơn.", so(c.so_ban, "bàn")],
-      ["Chiều dài từng sơ đồ", "Số mét vải cho một lớp của mỗi sơ đồ (SĐ).", "",
-        moiSoDo((sd) => `${fmtNum(sd.dai_mm / 1000, 3)} m`)],
-      ["Hiệu suất giác sơ đồ", "Tỷ lệ diện tích vải nằm trong các mảnh cần cắt.",
-        `Cả đơn ${so(fmtNum(c.hieu_suat_pct, 2) + "%", "")}`, moiSoDo((sd) => `${fmtNum(sd.hieu_suat_pct, 2)}%`)],
-      ["Tổng lượng vải sử dụng", "Số mét vải cho tất cả các lớp của cả đơn.", so(fmtNum(c.tong_vai_m, 2), "m")],
-      ["Định mức", "Số mét vải trung bình cho một sản phẩm, tính chung và theo từng cỡ.",
-        `Bình quân ${so(fmtNum(c.dinh_muc_m, 4), "m/sản phẩm")}`, tungCo],
-      ["Lượng vải thừa", "Phần vải ngoài các mảnh cần cắt, quy ra mét.", so(fmtNum(c.vai_thua_m, 2), "m")],
-      ["Thời gian xử lý", "Thời gian từ lúc bấm chạy đến khi có kết quả.",
-        so(fmtNum(state.giayTinh / 60, 2), `phút (${fmtNum(state.giayTinh, 0)} giây)`)],
+    const hsMin = Math.min(...ds.map((sd) => sd.hieu_suat_pct));
+    const hsMax = Math.max(...ds.map((sd) => sd.hieu_suat_pct));
+    const hsDai = ds.length > 1 ? ` · SĐ ${fmtNum(hsMin, 1)}–${fmtNum(hsMax, 1)}%` : "";
+    const tyLeThua = c.tong_vai_m > 0 ? (100 * c.vai_thua_m) / c.tong_vai_m : 0;
+    const chipSd = ds.map((sd, i) =>
+      `<button type="button" class="ct-chip${i === state.activeIndex ? " is-active" : ""}" data-sodo-idx="${i}" ` +
+      `aria-pressed="${i === state.activeIndex}" data-chu-thich="Nhảy sang xem sơ đồ ${i + 1} (${fmtNum(sd.dai_mm / 1000, 3)} m, hiệu suất ${fmtNum(sd.hieu_suat_pct, 2)}%).">` +
+      `<span class="ct-chip-k">SĐ ${i + 1}</span><strong>${fmtNum(sd.dai_mm / 1000, 3)} m</strong>` +
+      `<span class="ct-chip-pct">${fmtNum(sd.hieu_suat_pct, 1)}%</span></button>`
+    ).join("");
+    const chipCo = state.sizes.filter((co) => co in c.dinh_muc_co_m).map((co) =>
+      `<span class="ct-chip"><i class="ct-dot" style="background:${sizeColor(co)}" aria-hidden="true"></i>` +
+      `<span class="ct-chip-k">${escapeHtml(co)}</span><strong>${fmtNum(c.dinh_muc_co_m[co], 4)}</strong></span>`
+    ).join("");
+    const muc = [
+      `<li data-ct="1" data-chu-thich="Số cách xếp mảnh khác nhau cần dùng."><div class="ct-head"><span class="ct-num">1</span><h3>Số sơ đồ</h3></div>` +
+        `<div class="ct-val"><strong>${c.so_so_do}</strong><span class="ct-unit">sơ đồ</span></div></li>`,
+      `<li data-ct="2" data-chu-thich="Số lần trải vải để cắt đủ đơn."><div class="ct-head"><span class="ct-num">2</span><h3>Số bàn trải</h3></div>` +
+        `<div class="ct-val"><strong>${c.so_ban}</strong><span class="ct-unit">bàn</span></div></li>`,
+      `<li data-ct="3" class="ct-detail" data-chu-thich="Số mét vải cho một lớp và hiệu suất của từng sơ đồ. Bấm vào chip để chuyển nhanh sang sơ đồ đó.">` +
+        `<div class="ct-head"><span class="ct-num">3</span><h3>Chiều dài từng sơ đồ</h3><span class="ct-meta">m/lớp · hiệu suất</span></div>` +
+        `<div class="ct-chips">${chipSd}</div></li>`,
+      `<li data-ct="4" class="ct-hero" data-chu-thich="Tỷ lệ diện tích vải nằm trong các mảnh cần cắt (cả đơn)."><div class="ct-head"><span class="ct-num">4</span><h3>Hiệu suất giác</h3></div>` +
+        `<div class="ct-val"><strong>${fmtNum(c.hieu_suat_pct, 2)}%</strong></div>` +
+        `<div class="ct-sub">Cả đơn${hsDai}</div></li>`,
+      `<li data-ct="5" class="ct-hero" data-chu-thich="Tổng số mét vải cho tất cả các lớp của cả đơn."><div class="ct-head"><span class="ct-num">5</span><h3>Tổng lượng vải</h3></div>` +
+        `<div class="ct-val"><strong>${fmtNum(c.tong_vai_m, 2)}</strong><span class="ct-unit">m</span></div>` +
+        `<div class="ct-sub">Tất cả lớp cắt</div></li>`,
+      `<li data-ct="6" class="ct-detail" data-chu-thich="Số mét vải trung bình cho một sản phẩm, tính chung và theo từng cỡ (m/sp).">` +
+        `<div class="ct-head"><span class="ct-num">6</span><h3>Định mức</h3><span class="ct-avg">Bình quân <strong>${fmtNum(c.dinh_muc_m, 4)}</strong> m/sp</span></div>` +
+        `<div class="ct-chips">${chipCo}</div></li>`,
+      `<li data-ct="7" data-chu-thich="Phần vải ngoài các mảnh cần cắt, quy ra mét."><div class="ct-head"><span class="ct-num">7</span><h3>Lượng vải thừa</h3></div>` +
+        `<div class="ct-val"><strong>${fmtNum(c.vai_thua_m, 2)}</strong><span class="ct-unit">m</span></div>` +
+        `<div class="ct-sub">${fmtNum(tyLeThua, 2)}% tổng vải</div></li>`,
+      `<li data-ct="8" data-chu-thich="Thời gian từ lúc bấm chạy đến khi có kết quả."><div class="ct-head"><span class="ct-num">8</span><h3>Thời gian xử lý</h3></div>` +
+        `<div class="ct-val"><strong>${fmtNum(state.giayTinh / 60, 2)}</strong><span class="ct-unit">phút</span></div>` +
+        `<div class="ct-sub">${fmtNum(state.giayTinh, 0)} giây</div></li>`,
     ];
-    $("chi-tieu-than").innerHTML = hang.map(([ten, ghiChu, tong, chiTiet], i) =>
-      `<li data-chu-thich="${ghiChu}"><div class="ct-dau"><h3><span>${i + 1}</span>${ten}</h3>` +
-      `${tong ? `<div class="ct-tong">${tong}</div>` : ""}</div>` +
-      `${chiTiet ? `<div class="ct-chi-tiet">${chiTiet}</div>` : ""}</li>`).join("");
+    $("chi-tieu-than").innerHTML = muc.join("");
     for (const o of document.querySelectorAll("#size-summary-body [data-dinh-muc]")) {
       const v = c.dinh_muc_co_m[o.dataset.dinhMuc];
       o.textContent = v === undefined ? "—" : `${fmtNum(v, 3)} m`;
@@ -2392,13 +2439,50 @@
       `</ul>`;
   }
 
+  function apDungLocCo() {
+    const svg = $("marker-svg");
+    const loc = state.highlightSize;
+    if (svg) {
+      for (const g of svg.querySelectorAll(".piece-group")) {
+        g.classList.toggle("dimmed", Boolean(loc) && g.dataset.size !== loc);
+      }
+    }
+    const box = $("size-legend");
+    if (box) {
+      for (const el of box.querySelectorAll(".legend-item")) {
+        const s = el.dataset.size;
+        const dang = Boolean(loc) && s === loc;
+        el.classList.toggle("active", dang);
+        el.classList.toggle("muted-item", Boolean(loc) && s !== loc);
+        el.setAttribute("aria-pressed", String(dang));
+      }
+    }
+  }
+
   function renderLegend() {
     const box = $("size-legend");
     box.innerHTML = "";
     for (const s of state.sizes) {
       const el = document.createElement("span");
-      el.className = "legend-item";
+      const dang = state.highlightSize === s;
+      el.className = "legend-item" + (dang ? " active" : state.highlightSize ? " muted-item" : "");
+      el.setAttribute("role", "button");
+      el.setAttribute("tabindex", "0");
+      el.setAttribute("aria-pressed", String(dang));
+      el.dataset.size = s;
+      el.title = `Nhấp để tô sáng riêng ${state.kqDe ? "cỡ" : "size"} ${s} trên sơ đồ`;
       el.innerHTML = `<span class="legend-swatch" style="background:${sizeColor(s)}"></span><span>${state.kqDe ? "Cỡ" : "Size"} ${escapeHtml(s)}</span>`;
+      const bat = () => {
+        state.highlightSize = state.highlightSize === s ? null : s;
+        apDungLocCo();
+      };
+      el.addEventListener("click", bat);
+      el.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          bat();
+        }
+      });
       box.appendChild(el);
     }
   }
@@ -2424,6 +2508,167 @@
     renderKeHoach(); // điền cột định mức từng cỡ vừa vẽ
   }
 
+  // --- Camera thu phóng & kéo nền CAD ---
+  const ZOOM_MIN = 0.5;
+  const ZOOM_MAX = 12.0;
+
+  function tinhKhungVua(maxX, kho, vpW, vpH) {
+    const rong = Math.max(vpW || 800, 120);
+    const cao = Math.max(vpH || 400, 120);
+    const mX = Math.max(maxX || 1000, 200);
+    const k = Math.max(kho || 1000, 100);
+    const leNgang = 80;
+    const doc = (rong - leNgang) * 500 < mX * 36;
+    const tren = 18;
+    const duoi = doc ? 48 : 18;
+    const tyLe = Math.max(0.001, Math.min((rong - leNgang) / mX, (cao - tren - duoi) / k));
+    const padX = leNgang / tyLe;
+    const fitW = mX + padX;
+    const fitH = k + (tren + duoi) / tyLe;
+    // Mở rộng đúng tỷ lệ viewport quanh tâm để preserveAspectRatio khớp 1:1
+    const vpRatio = rong / cao;
+    let w = fitW;
+    let h = fitH;
+    if (w / h < vpRatio) w = h * vpRatio;
+    else h = w / vpRatio;
+    const cx = -padX / 2 + fitW / 2;
+    const cy = -tren / tyLe + fitH / 2;
+    return { x: cx - w / 2, y: cy - h / 2, w, h, doc, tyLe, maxX: mX, kho: k, vpW: rong, vpH: cao };
+  }
+
+  function kepKhungNhin(view, baseView, maxX, kho) {
+    const mX = Math.max(maxX || baseView.maxX || 1000, 200);
+    const k = Math.max(kho || baseView.kho || 1000, 100);
+    const minW = baseView.w / ZOOM_MAX;
+    const maxW = baseView.w / ZOOM_MIN;
+    const w = Math.min(maxW, Math.max(minW, view.w));
+    const h = w * (baseView.h / baseView.w);
+    const zoom = baseView.w / w;
+    if (zoom <= 1.001) {
+      const bcx = baseView.x + baseView.w / 2;
+      const bcy = baseView.y + baseView.h / 2;
+      return { x: bcx - w / 2, y: bcy - h / 2, w, h };
+    }
+    let cx = view.x + w / 2;
+    let cy = view.y + h / 2;
+    cx = Math.min(mX * 1.15, Math.max(-mX * 0.15, cx));
+    cy = Math.min(k * 1.25, Math.max(-k * 0.25, cy));
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  }
+
+  function thuPhongTaiDiem(view, baseView, newZoom, anchorX, anchorY, maxX, kho) {
+    const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, newZoom));
+    const newW = baseView.w / z;
+    const newH = baseView.h / z;
+    const newX = anchorX - (anchorX - view.x) * (newW / view.w);
+    const newY = anchorY - (anchorY - view.y) * (newH / view.h);
+    return {
+      zoom: z,
+      view: kepKhungNhin({ x: newX, y: newY, w: newW, h: newH }, baseView, maxX, kho),
+    };
+  }
+
+  function khungSoiManh(vertices, kho, baseView, maxX) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of vertices) {
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      const sy = kho - y;
+      if (sy < y0) y0 = sy;
+      if (sy > y1) y1 = sy;
+    }
+    const pw = Math.max(x1 - x0, 10);
+    const ph = Math.max(y1 - y0, 10);
+    const padW = pw * 1.5;
+    const padH = ph * 1.5;
+    const targetZ = Math.min(ZOOM_MAX, Math.max(1.5, Math.min(baseView.w / padW, baseView.h / padH)));
+    const w = baseView.w / targetZ;
+    const h = baseView.h / targetZ;
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    return {
+      zoom: targetZ,
+      view: kepKhungNhin({ x: cx - w / 2, y: cy - h / 2, w, h }, baseView, maxX, kho),
+    };
+  }
+
+  function coChuManh(vertices, nhan) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of vertices) {
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+    const w = Math.max(0, x1 - x0);
+    const h = Math.max(0, y1 - y0);
+    const len = Math.max(String(nhan || "").length, 1);
+    const fs = Math.max(8, Math.min(44, h * 0.42, (w * 0.72) / (len * 0.62)));
+    return { w, h, fs, an: Math.min(w, h) < 22 };
+  }
+
+  function capNhatKhungNhin() {
+    const svg = $("marker-svg");
+    const b = state.baseView;
+    const v = state.view;
+    if (!svg || !b || !v) return;
+    svg.setAttribute("viewBox", `${v.x.toFixed(2)} ${v.y.toFixed(2)} ${v.w.toFixed(2)} ${v.h.toFixed(2)}`);
+    const pxPerMm = Math.max(1e-4, Math.min(b.vpW / v.w, b.vpH / v.h));
+    svg.style.setProperty("--chu-thuoc", `${(13 / pxPerMm).toFixed(3)}px`);
+    svg.classList.toggle("zoom-detail", state.zoom >= 2.0 || pxPerMm >= 0.45);
+    const lbl = $("zoom-label");
+    if (lbl) lbl.textContent = `${Math.round(state.zoom * 100)}%`;
+    const btnOut = $("btn-zoom-out");
+    const btnIn = $("btn-zoom-in");
+    if (btnOut) btnOut.disabled = state.zoom <= ZOOM_MIN + 1e-3;
+    if (btnIn) btnIn.disabled = state.zoom >= ZOOM_MAX - 1e-3;
+    renderRotateHandle();
+  }
+
+  function lenLichKhungNhin() {
+    if (state.camRaf) return;
+    state.camRaf = requestAnimationFrame(() => {
+      state.camRaf = 0;
+      capNhatKhungNhin();
+    });
+  }
+
+  function datLaiKhungNhin() {
+    if (!state.baseView) return;
+    state.zoom = 1.0;
+    state.view = { x: state.baseView.x, y: state.baseView.y, w: state.baseView.w, h: state.baseView.h };
+    capNhatKhungNhin();
+  }
+
+  function batTatToanManHinh(ep) {
+    const card = document.querySelector(".workspace-card");
+    const nut = $("btn-fullscreen");
+    if (!card || !nut) return;
+    state.fullscreen = typeof ep === "boolean" ? ep : !state.fullscreen;
+    card.classList.toggle("is-fullscreen", state.fullscreen);
+    nut.setAttribute("aria-pressed", String(state.fullscreen));
+    nut.textContent = state.fullscreen ? "Thu gọn" : "Toàn màn hình";
+    requestAnimationFrame(() => {
+      const khung = $("svg-viewport");
+      if (state.baseView && khung && activeSoDo()) {
+        const bMoi = tinhKhungVua(state.baseView.maxX, state.baseView.kho, khung.clientWidth, khung.clientHeight);
+        state.baseView = bMoi;
+        if (state.zoom <= 1.001) {
+          state.view = { x: bMoi.x, y: bMoi.y, w: bMoi.w, h: bMoi.h };
+        } else if (state.view) {
+          const cx = state.view.x + state.view.w / 2;
+          const cy = state.view.y + state.view.h / 2;
+          const w = bMoi.w / state.zoom;
+          const h = bMoi.h / state.zoom;
+          state.view = kepKhungNhin({ x: cx - w / 2, y: cy - h / 2, w, h }, bMoi, bMoi.maxX, bMoi.kho);
+        }
+        const svg = $("marker-svg");
+        if (svg) svg.classList.toggle("thuoc-doc", bMoi.doc);
+        capNhatKhungNhin();
+      }
+    });
+  }
+
   // --- Vẽ & Tương tác kéo thả SVG ---
   function renderSVG() {
     const sd = activeSoDo();
@@ -2447,24 +2692,16 @@
       }
     }
     // Thước dừng ở vạch 500 mm cuối trong khổ, không tính phần trống để kéo mảnh.
-    const leNgang = 80; // tổng hai lề thước, tính bằng px ở 100%
     const khung = $("svg-viewport");
-    const rong = khung.clientWidth;
-    const cao = khung.clientHeight;
-    // Khi vạch 500 mm cách nhau dưới 36 px, đặt chữ dọc ở chân thước.
-    const doc = (rong - leNgang) * 500 < maxPieceX * 36;
-    const tren = 18;
-    const duoi = doc ? 48 : 18;
-    const tyLe = Math.max(0.001, Math.min((rong - leNgang) / maxPieceX, (cao - tren - duoi) / kho));
-    const padX = leNgang / tyLe;
-    const viewW = maxPieceX + padX;
-    const viewH = kho + (tren + duoi) / tyLe;
-    svg.setAttribute("viewBox", `${-padX / 2} ${-tren / tyLe} ${viewW} ${viewH}`);
-    svg.classList.toggle("thuoc-doc", doc);
-    svg.style.setProperty("--chu-thuoc", `${13 / tyLe}px`);
-    svg.style.setProperty("--ty-le", viewW / viewH);
-    svg.style.setProperty("--zoom", state.zoom);
-    $("zoom-label").textContent = `${Math.round(state.zoom * 100)}%`;
+    const bMoi = tinhKhungVua(maxPieceX, kho, khung.clientWidth, khung.clientHeight);
+    state.baseView = bMoi;
+    if (!state.view || state.zoom <= 1.001) {
+      state.view = { x: bMoi.x, y: bMoi.y, w: bMoi.w, h: bMoi.h };
+    } else {
+      state.view = kepKhungNhin(state.view, bMoi, maxPieceX, kho);
+    }
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.classList.toggle("thuoc-doc", bMoi.doc);
 
     svg.innerHTML = "";
 
@@ -2490,7 +2727,23 @@
     }
     svg.appendChild(defs);
 
-    // 1. Nền tấm vải [0, maxPieceX] x [0, kho]
+    // 6 tầng <g> cố định z-order để mảnh đang chọn không bao giờ đè đường CNC / điểm nối vải
+    const fabricLayer = createSvgEl("g", { class: "layer-fabric" });
+    const gridGroup = createSvgEl("g", { class: "layer-grid", "pointer-events": "none" });
+    const stripeLayer = createSvgEl("g", { class: "layer-stripes", "pointer-events": "none" });
+    const defectLayer = createSvgEl("g", { class: "layer-defects", "pointer-events": "none" });
+    const piecesLayer = createSvgEl("g", { class: "layer-pieces" });
+    const overlaysLayer = createSvgEl("g", { class: "layer-overlays", "pointer-events": "none" });
+    const handlesLayer = createSvgEl("g", { class: "layer-handles" });
+    svg.appendChild(fabricLayer);
+    svg.appendChild(gridGroup);
+    svg.appendChild(stripeLayer);
+    svg.appendChild(defectLayer);
+    svg.appendChild(piecesLayer);
+    svg.appendChild(overlaysLayer);
+    svg.appendChild(handlesLayer);
+
+    // 1. Nền tấm vải [0, dai] x [0, kho]
     const fabricRect = createSvgEl("rect", {
       x: 0,
       y: 0,
@@ -2498,21 +2751,22 @@
       height: kho,
       fill: "#ffffff",
       stroke: "#334155",
-      "stroke-width": 4,
+      "stroke-width": 1.8,
+      "vector-effect": "non-scaling-stroke",
     });
-    svg.appendChild(fabricRect);
+    fabricLayer.appendChild(fabricRect);
 
     // 2. Lưới thước mỗi 500 mm
-    const gridGroup = createSvgEl("g", { opacity: "0.45", "pointer-events": "none" });
     const step = 500;
-    for (let x = 0; x <= viewW - padX; x += step) {
+    for (let x = 0; x <= maxPieceX; x += step) {
       gridGroup.appendChild(createSvgEl("line", {
         x1: x, y1: 0, x2: x, y2: kho,
-        stroke: "#cbd5e1", "stroke-width": 2, "stroke-dasharray": "8 8",
+        stroke: "#cbd5e1", "stroke-width": 1, "stroke-dasharray": "6 6",
+        "vector-effect": "non-scaling-stroke",
       }));
       const lbl = createSvgEl("text", {
         x: x, y: kho + 48, fill: "#475569", "font-size": 36,
-        "text-anchor": "middle", "font-family": "monospace",
+        "text-anchor": "middle", "font-family": "monospace", "data-axis": "x",
       });
       lbl.textContent = `${fmtNum(x / 1000, 1)} m`;
       gridGroup.appendChild(lbl);
@@ -2521,16 +2775,17 @@
       const sy = kho - y;
       gridGroup.appendChild(createSvgEl("line", {
         x1: 0, y1: sy, x2: Math.max(dai, maxPieceX), y2: sy,
-        stroke: "#cbd5e1", "stroke-width": 2, "stroke-dasharray": "8 8",
+        stroke: "#cbd5e1", "stroke-width": 1, "stroke-dasharray": "6 6",
+        "vector-effect": "non-scaling-stroke",
       }));
       const lbl = createSvgEl("text", {
-        x: -16, y: sy + 12, fill: "#475569", "font-size": 34,
-        "text-anchor": "end", "font-family": "monospace",
+        x: -16, y: sy, fill: "#475569", "font-size": 34,
+        "text-anchor": "end", "dominant-baseline": "central", "font-family": "monospace",
+        "data-axis": "y",
       });
       lbl.textContent = `${y}`;
       gridGroup.appendChild(lbl);
     }
-    svg.appendChild(gridGroup);
 
     // 2b. Lưới sọc/caro theo chu_ky_soc_x / chu_ky_soc_y
     const socX = Number(sd.chu_ky_soc_x) || 0;
@@ -2543,7 +2798,8 @@
         for (let x = buocX; x < spanX; x += buocX) {
           stripeGroup.appendChild(createSvgEl("line", {
             x1: x, y1: 0, x2: x, y2: kho,
-            stroke: "#0284c7", "stroke-width": 2, "stroke-dasharray": "6 6",
+            stroke: "#0284c7", "stroke-width": 1, "stroke-dasharray": "5 5",
+            "vector-effect": "non-scaling-stroke",
           }));
         }
       }
@@ -2553,11 +2809,12 @@
           const sy = kho - y;
           stripeGroup.appendChild(createSvgEl("line", {
             x1: 0, y1: sy, x2: spanX, y2: sy,
-            stroke: "#7c3aed", "stroke-width": 2, "stroke-dasharray": "6 6",
+            stroke: "#7c3aed", "stroke-width": 1, "stroke-dasharray": "5 5",
+            "vector-effect": "non-scaling-stroke",
           }));
         }
       }
-      svg.appendChild(stripeGroup);
+      stripeLayer.appendChild(stripeGroup);
     }
 
     // 2c. Vùng lỗi vải (hình chữ nhật đỏ gạch chéo)
@@ -2574,14 +2831,15 @@
           height: h,
           fill: "url(#defect-hatch)",
           stroke: "#dc2626",
-          "stroke-width": 4,
-          "stroke-dasharray": "10 6",
+          "stroke-width": 1.6,
+          "stroke-dasharray": "8 5",
+          "vector-effect": "non-scaling-stroke",
         }));
         const lbl = createSvgEl("text", {
           x: x0 + w / 2,
           y: kho - (y0 + h / 2),
           fill: "#b91c1c",
-          "font-size": 32,
+          "font-size": "var(--chu-thuoc)",
           "font-weight": "700",
           "text-anchor": "middle",
           "dominant-baseline": "central",
@@ -2590,34 +2848,38 @@
         lbl.textContent = `LỖI #${idx + 1}`;
         defectGroup.appendChild(lbl);
       });
-      svg.appendChild(defectGroup);
+      defectLayer.appendChild(defectGroup);
     }
 
     // 3. Đường ranh dài sơ đồ hiện tại
     const cutLine = createSvgEl("line", {
       x1: dai, y1: -30, x2: dai, y2: kho + 20,
       stroke: sd.hop_le ? "#0d9468" : "#d93025",
-      "stroke-width": 5, "stroke-dasharray": "14 8", "pointer-events": "none",
+      "stroke-width": 2.2, "stroke-dasharray": "10 6", "pointer-events": "none",
+      "vector-effect": "non-scaling-stroke",
     });
-    svg.appendChild(cutLine);
+    overlaysLayer.appendChild(cutLine);
     const daiTxt = createSvgEl("text", {
-      x: dai, y: -44, fill: sd.hop_le ? "#0d9468" : "#d93025",
-      "font-size": 40, "font-weight": "700", "text-anchor": "middle", "font-family": "monospace",
+      x: dai, y: -44, class: "cut-length-label", fill: sd.hop_le ? "#0d9468" : "#d93025",
+      "font-size": 40, "font-weight": "700", "text-anchor": "end", "font-family": "monospace",
       "pointer-events": "none",
     });
     daiTxt.textContent = `L = ${fmtNum(dai / 1000, 3)} m`;
-    svg.appendChild(daiTxt);
+    overlaysLayer.appendChild(daiTxt);
 
     // 4. Vẽ từng chi tiết rập
     const badSet = new Set(sd.bad_placements || []);
     sd.chi_tiet.forEach((ct, idx) => {
       const khoa = daKhoa(sd, idx);
+      const dimmed = Boolean(state.highlightSize) && ct.size !== state.highlightSize;
       const g = createSvgEl("g", {
         class: "piece-group" +
           (idx === state.selectedPieceIdx ? " selected" : "") +
           (khoa ? " pinned" : "") +
-          (badSet.has(idx) ? " invalid" : ""),
+          (badSet.has(idx) ? " invalid" : "") +
+          (dimmed ? " dimmed" : ""),
         "data-idx": String(idx),
+        "data-size": ct.size,
       });
       const pointsAttr = ct.vertices.map(([x, y]) => `${x.toFixed(2)},${(kho - y).toFixed(2)}`).join(" ");
       const poly = createSvgEl("polygon", {
@@ -2625,25 +2887,38 @@
         points: pointsAttr,
         fill: sizeColor(ct.size),
       });
+      const nhan = `${khoa ? "🔒 " : ""}${ct.size}`;
+      const { w: pw, h: ph, fs, an } = coChuManh(ct.vertices, nhan);
       const [cx, cy] = tamHopBao(ct.vertices);
-      const text = createSvgEl("text", {
-        class: "piece-label",
-        x: cx.toFixed(1),
-        y: (kho - cy).toFixed(1),
-        "font-size": 46,
-      });
-      text.textContent = `${khoa ? "🔒 " : ""}${ct.size}`;
       const title = createSvgEl("title", {});
       title.textContent = `${khoa ? "🔒 Đã khóa | " : ""}${ct.ma} | góc ${ct.goc}° | tx=${ct.tx.toFixed(1)}, ty=${ct.ty.toFixed(1)}`;
       g.appendChild(title);
       g.appendChild(poly);
-      g.appendChild(text);
+      if (!an) {
+        const text = createSvgEl("text", {
+          class: "piece-label",
+          x: cx.toFixed(1),
+          y: (kho - cy).toFixed(1),
+          "font-size": fs.toFixed(1),
+        });
+        const dong1 = createSvgEl("tspan", { x: cx.toFixed(1) });
+        dong1.textContent = nhan;
+        text.appendChild(dong1);
+        if (pw >= 55 && ph >= 42 && ct.ten) {
+          const tenNgan = ct.ten.length > 14 ? ct.ten.slice(0, 13) + "…" : ct.ten;
+          const dong2 = createSvgEl("tspan", { class: "piece-label-sub", x: cx.toFixed(1), dy: "1.15em" });
+          dong2.textContent = tenNgan;
+          text.appendChild(dong2);
+        }
+        g.appendChild(text);
+      }
 
       g.addEventListener("pointerdown", (ev) => onPiecePointerDown(ev, idx));
-      svg.appendChild(g);
+      piecesLayer.appendChild(g);
     });
     renderSplice();
     renderCnc();
+    capNhatKhungNhin();
   }
 
   function createSvgEl(tag, attrs) {
@@ -2663,8 +2938,9 @@
   }
 
   function onPiecePointerDown(ev, idx) {
-    if (ev.button !== 0) return;
+    if (ev.button !== 0 || state.spacePan) return;
     ev.preventDefault();
+    ev.stopPropagation(); // mảnh khóa / đang kiểm không được kích hoạt pan nền
     const sd = activeSoDo();
     const svg = $("marker-svg");
     if (!sd || !svg) return;
@@ -2679,22 +2955,26 @@
     state.drag = !keoDuoc ? null : {
       idx,
       startSvg,
+      startClientX: ev.clientX,
+      startClientY: ev.clientY,
       origTx: ct.tx,
       origTy: ct.ty,
       moved: false,
       pointerId: ev.pointerId,
     };
 
-    // Nổi mảnh đang chọn lên trên và cập nhật class selected
+    // Nổi mảnh đang chọn lên trên cùng trong .layer-pieces (không che đường CNC / nối vải)
+    const piecesLayer = svg.querySelector(".layer-pieces") || svg;
     for (const g of svg.querySelectorAll(".piece-group")) {
       const gi = Number(g.dataset.idx);
       g.classList.toggle("selected", gi === idx);
       g.classList.toggle("dragging", gi === idx && keoDuoc);
     }
     const targetGroup = svg.querySelector(`.piece-group[data-idx="${idx}"]`);
-    if (targetGroup) svg.appendChild(targetGroup);
+    if (targetGroup) piecesLayer.appendChild(targetGroup);
     if (keoDuoc) svg.setPointerCapture(ev.pointerId);
     updateToolbarButtons();
+    renderRotateHandle();
   }
 
   function onSvgPointerMove(ev) {
@@ -2703,10 +2983,47 @@
     const svg = $("marker-svg");
     if (!sd || !svg) return;
 
+    if (state.drag.mode === "rotate") {
+      const cur = clientToSvgPoint(svg, ev.clientX, ev.clientY);
+      const ct = sd.chi_tiet[state.drag.idx];
+      const kho = sd.kho_vai;
+      const curSvgAngle = Math.atan2(-(cur.y - state.drag.svgCy), cur.x - state.drag.svgCx) * (180 / Math.PI);
+      const deltaDeg = curSvgAngle - state.drag.startAngle;
+      const rawDeg = state.drag.origGoc + deltaDeg;
+      const snapped = snapGocHandle(sd, ct, rawDeg, ev.shiftKey);
+      if (Math.abs(snapped - state.drag.curDeg) < 1e-4) return;
+      state.drag.curDeg = snapped;
+      state.drag.moved = Math.abs((((snapped - state.drag.origGoc + 540) % 360) - 180)) > 1e-4;
+      const rotPts = dinhDat(ct.hinh_goc, snapped, 0, 0);
+      const [cxRot, cyRot] = tamHopBao(rotPts);
+      ct.goc = snapped;
+      ct.tx = state.drag.origCx - cxRot;
+      ct.ty = state.drag.origCy - cyRot;
+      ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+      const g = svg.querySelector(`.piece-group[data-idx="${state.drag.idx}"]`);
+      if (g) {
+        const poly = g.querySelector(".piece-poly");
+        const text = g.querySelector(".piece-label");
+        if (poly) poly.setAttribute("points", ct.vertices.map(([x, y]) => `${x.toFixed(2)},${(kho - y).toFixed(2)}`).join(" "));
+        if (text) {
+          const [cx, cy] = tamHopBao(ct.vertices);
+          const cxStr = cx.toFixed(1);
+          text.setAttribute("x", cxStr);
+          text.setAttribute("y", (kho - cy).toFixed(1));
+          for (const sp of text.querySelectorAll("tspan")) sp.setAttribute("x", cxStr);
+        }
+      }
+      renderRotateHandle(`${Number(snapped.toFixed(1))}°`);
+      updateToolbarButtons();
+      return;
+    }
+
     const cur = clientToSvgPoint(svg, ev.clientX, ev.clientY);
     const dx = cur.x - state.drag.startSvg.x;
     const dy = -(cur.y - state.drag.startSvg.y); // SVG Y hướng xuống -> CAD Y hướng lên
-    if (Math.hypot(dx, dy) > 0.2) state.drag.moved = true;
+    if (Math.hypot(ev.clientX - state.drag.startClientX, ev.clientY - state.drag.startClientY) > 3) {
+      state.drag.moved = true;
+    }
     if (!state.drag.moved) return; // rung tay khi nhấp chọn: không dời mảnh
 
     const ct = sd.chi_tiet[state.drag.idx];
@@ -2731,8 +3048,10 @@
       }
       if (text) {
         const [cx, cy] = tamHopBao(ct.vertices);
-        text.setAttribute("x", cx.toFixed(1));
+        const cxStr = cx.toFixed(1);
+        text.setAttribute("x", cxStr);
         text.setAttribute("y", (kho - cy).toFixed(1));
+        for (const sp of text.querySelectorAll("tspan")) sp.setAttribute("x", cxStr);
       }
     }
     updateToolbarButtons();
@@ -2741,9 +3060,9 @@
   function onSvgPointerUp(ev) {
     if (!state.drag) return;
     const svg = $("marker-svg");
-    const moved = state.drag.moved;
+    const drag = state.drag;
     try {
-      svg.releasePointerCapture(state.drag.pointerId);
+      svg.releasePointerCapture(drag.pointerId);
     } catch (_) {
       // ignore
     }
@@ -2751,47 +3070,336 @@
       g.classList.remove("dragging");
     }
     state.drag = null;
-    if (moved) {
+    if (drag.mode === "rotate") {
+      const sd = activeSoDo();
+      if (sd && drag.moved && sd.chi_tiet[drag.idx]) {
+        kepBienKhiXoay(sd, sd.chi_tiet[drag.idx]);
+        renderSVG();
+        updateToolbarButtons();
+        triggerRecheck({ xoay: true });
+      } else {
+        renderRotateHandle();
+      }
+      return;
+    }
+    if (drag.moved) {
       triggerRecheck();
+    } else {
+      renderRotateHandle();
     }
   }
 
   // --- Xoay mảnh tại chỗ theo quy tắc canh sợi ---
+  // --- Logic xoay mảnh & xoay bộ ---
+  function chuanHoaGoc(deg) {
+    const n = Number(deg);
+    if (!Number.isFinite(n)) return 0;
+    return ((n % 360) + 360) % 360;
+  }
+
+  function khoangCachGoc(a, b) {
+    return Math.abs((((chuanHoaGoc(a) - chuanHoaGoc(b) + 180) % 360) + 360) % 360 - 180);
+  }
+
+  function gocChoPhepManh(sd, ct) {
+    const ds = (ct && Array.isArray(ct.goc_cho_phep) && ct.goc_cho_phep.length)
+      ? ct.goc_cho_phep
+      : (sd && Array.isArray(sd.goc_cho_phep) && sd.goc_cho_phep.length)
+        ? sd.goc_cho_phep
+        : [0, 180];
+    return [...new Set(ds.map((g) => chuanHoaGoc(g)))].sort((a, b) => a - b);
+  }
+
+  function laXoayTuDoManh(sd, ct) {
+    if (!sd || !ct) return false;
+    if (typeof ct.xoay_tu_do === "boolean") return ct.xoay_tu_do;
+    if (sd.che_do_canh_soi !== "tu_do") return false;
+    const rieng = sd.goc_chi_tiet;
+    return !(rieng && Object.prototype.hasOwnProperty.call(rieng, ct.ten));
+  }
+
+  function laCungChieuAo(sd) {
+    return Boolean(sd && sd.che_do_canh_soi === "cung_chieu_ao");
+  }
+
+  function gocHopLeManh(sd, ct, gocDich) {
+    if (!Number.isFinite(Number(gocDich))) return false;
+    if (laXoayTuDoManh(sd, ct)) return true;
+    const allowed = gocChoPhepManh(sd, ct);
+    return allowed.some((g) => khoangCachGoc(gocDich, g) <= 1e-4);
+  }
+
+  function chieuCuaGoc(deg) {
+    const g = chuanHoaGoc(deg);
+    return (g < 90 || g >= 270) ? 0 : 1;
+  }
+
+  function gocNghiengKeTiep(sd, ct, huong, tinhChinh = false) {
+    if (laXoayTuDoManh(sd, ct)) {
+      const buoc = tinhChinh ? 1 : 15;
+      return chuanHoaGoc(ct.goc + huong * buoc);
+    }
+    const allowed = gocChoPhepManh(sd, ct);
+    if (allowed.length <= 1) return null;
+    // Nếu có cả nhánh 0° và nhánh 180° (nhưng không phải 4 chiều 90/270), chỉ xoay trong cùng chiều hiện tại
+    const coVuong = allowed.some((g) => khoangCachGoc(g, 90) < 1e-3 || khoangCachGoc(g, 270) < 1e-3);
+    const nhanh0 = allowed.filter((g) => chieuCuaGoc(g) === 0);
+    const nhanh1 = allowed.filter((g) => chieuCuaGoc(g) === 1);
+    let tap = allowed;
+    if (!coVuong && nhanh0.length > 1 && nhanh1.length > 1) {
+      const curDir = chieuCuaGoc(ct.goc);
+      tap = curDir === 0 ? nhanh0 : nhanh1;
+    }
+    // Sắp xếp theo góc lệch có dấu quanh 0° (nhánh 0) hoặc 180° (nhánh 1) để +/− đi đúng thứ tự
+    const chuan = tap === nhanh0
+      ? [...tap].sort((a, b) => (((a + 180) % 360) - 180) - (((b + 180) % 360) - 180))
+      : [...tap].sort((a, b) => a - b);
+    let bestIdx = 0;
+    let bestDiff = Infinity;
+    chuan.forEach((g, i) => {
+      const d = khoangCachGoc(ct.goc, g);
+      if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+    });
+    const nextIdx = (bestIdx + huong + chuan.length) % chuan.length;
+    return chuan[nextIdx];
+  }
+
+  function snapGocHandle(sd, ct, rawDeg, shiftKey) {
+    const r = chuanHoaGoc(rawDeg);
+    if (laXoayTuDoManh(sd, ct)) {
+      if (shiftKey) return chuanHoaGoc(Math.round(r / 15) * 15);
+      for (const m of [0, 90, 180, 270]) {
+        if (khoangCachGoc(r, m) <= 3) return m;
+      }
+      return chuanHoaGoc(Math.round(r));
+    }
+    const allowed = gocChoPhepManh(sd, ct);
+    let best = allowed[0];
+    let bestDiff = Infinity;
+    for (const g of allowed) {
+      const d = khoangCachGoc(r, g);
+      if (d < bestDiff) { bestDiff = d; best = g; }
+    }
+    return best;
+  }
+
+  function timBoDeXoay180(sd, idx) {
+    const ct0 = sd && sd.chi_tiet && sd.chi_tiet[idx];
+    if (!ct0) return { ok: false, lyDo: "Chưa chọn chi tiết nào." };
+    const khoa = sd.khoa || new Set();
+    if (khoa.has(idx)) return { ok: false, lyDo: "Chi tiết đang chọn đã bị khóa." };
+    const co = ct0.size;
+    const chieu = chieuCuaGoc(ct0.goc);
+    const demTong = {};
+    for (const m of sd.chi_tiet) {
+      if (m.size !== co) continue;
+      demTong[m.ten] = (demTong[m.ten] || 0) + 1;
+    }
+    const nBo = Math.max(1, Number((sd.ty_le && sd.ty_le[co]) || 1));
+    const qMap = {};
+    for (const m of sd.chi_tiet) {
+      if (m.size !== co || m.ten in qMap) continue;
+      qMap[m.ten] = m.so_luong_moi_bo ? Number(m.so_luong_moi_bo) : Math.max(1, Math.round(demTong[m.ten] / nBo));
+    }
+    const c0 = tamHopBao(ct0.vertices);
+    const idxs = [];
+    for (const [ten, can] of Object.entries(qMap)) {
+      const ungVien = [];
+      sd.chi_tiet.forEach((m, i) => {
+        if (m.size !== co || m.ten !== ten) return;
+        if (chieuCuaGoc(m.goc) !== chieu) return;
+        if (khoa.has(i)) return;
+        if (!gocHopLeManh(sd, m, m.goc + 180)) return;
+        const ci = tamHopBao(m.vertices);
+        ungVien.push({ i, dist: i === idx ? -1 : Math.hypot(ci[0] - c0[0], ci[1] - c0[1]) });
+      });
+      ungVien.sort((a, b) => a.dist - b.dist || a.i - b.i);
+      if (ungVien.length < can) {
+        return {
+          ok: false,
+          lyDo: `Không đủ mảnh "${ten}" cỡ ${co} cùng chiều (chưa khóa, cho phép xoay 180°) để xoay trọn 1 bộ.`,
+        };
+      }
+      for (let k = 0; k < can; k++) idxs.push(ungVien[k].i);
+    }
+    return { ok: true, idxs, size: co, soManh: idxs.length };
+  }
+
+  function kepBienKhiXoay(sd, ct) {
+    const pts = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+    const [x0, y0, , y1] = hopBao(pts);
+    if (x0 < 0) ct.tx += -x0;
+    if (y1 - y0 <= sd.kho_vai) {
+      if (y0 < 0) ct.ty += -y0;
+      else if (y1 > sd.kho_vai) ct.ty -= (y1 - sd.kho_vai);
+    }
+    ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+  }
+  // --- Hết logic xoay mảnh ---
+
+  function lyDoKhoaGoc(sd, ct) {
+    if (!sd || !ct || laXoayTuDoManh(sd, ct)) return "";
+    const allowed = gocChoPhepManh(sd, ct);
+    if (allowed.length > 1) return "";
+    const rieng = sd.goc_chi_tiet;
+    if (rieng && Object.prototype.hasOwnProperty.call(rieng, ct.ten)) {
+      return `khóa góc riêng ${ct.goc}°`;
+    }
+    return `chế độ 1 chiều (${ct.goc}°)`;
+  }
+
+  function renderRotateHandle(nhanLive) {
+    const svg = $("marker-svg");
+    if (!svg) return;
+    const layer = svg.querySelector(".layer-handles");
+    if (!layer) return;
+    layer.innerHTML = "";
+    const sd = activeSoDo();
+    const b = state.baseView;
+    const v = state.view;
+    if (!sd || !b || !v || state.selectedPieceIdx === null) return;
+    const idx = state.selectedPieceIdx;
+    const ct = sd.chi_tiet[idx];
+    if (!ct || daKhoa(sd, idx) || state.markerBusy || state.dangKiem) return;
+    if (laCungChieuAo(sd)) return;
+    const tuDo = laXoayTuDoManh(sd, ct);
+    const allowed = gocChoPhepManh(sd, ct);
+    if (!tuDo && allowed.length <= 1) return;
+
+    const kho = sd.kho_vai;
+    const pxPerMm = Math.max(1e-4, Math.min(b.vpW / v.w, b.vpH / v.h));
+    const [x0, y0, x1, y1] = hopBao(ct.vertices);
+    const cx = (x0 + x1) / 2;
+    const svgTop = kho - y1;
+    const svgBot = kho - y0;
+    const dist = 26 / pxPerMm;
+    const putBelow = svgTop < 42 / pxPerMm;
+    const hx = cx;
+    const hy = putBelow ? svgBot + dist : svgTop - dist;
+    const anchorY = putBelow ? svgBot : svgTop;
+    const knobR = 6.5 / pxPerMm;
+
+    const grp = createSvgEl("g", { class: "rot-handle-group" });
+    grp.appendChild(createSvgEl("line", {
+      x1: cx, y1: anchorY, x2: hx, y2: hy, class: "rot-handle-line",
+    }));
+    if (!tuDo) {
+      const rTick = Math.max(dist, Math.min(x1 - x0, y1 - y0) * 0.35 + 14 / pxPerMm);
+      const cySvg = kho - (y0 + y1) / 2;
+      for (const g of allowed) {
+        const rad = (g * Math.PI) / 180;
+        const tx = cx + Math.cos(rad) * rTick;
+        const ty = cySvg - Math.sin(rad) * rTick;
+        grp.appendChild(createSvgEl("circle", { cx: tx, cy: ty, r: 3 / pxPerMm, class: "rot-handle-tick" }));
+      }
+    }
+    const knob = createSvgEl("circle", { cx: hx, cy: hy, r: knobR, class: "rot-handle-knob" });
+    const title = createSvgEl("title", {});
+    title.textContent = tuDo
+      ? "Kéo để xoay tự do 360° (giữ Shift bước 15°)"
+      : `Kéo để xoay qua các góc hợp lệ (${allowed.map((g) => g + "°").join(", ")})`;
+    knob.appendChild(title);
+    knob.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 || state.spacePan) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const [origCx, origCy] = tamHopBao(ct.vertices);
+      const svgCx = origCx;
+      const svgCy = kho - origCy;
+      const p = clientToSvgPoint(svg, ev.clientX, ev.clientY);
+      state.drag = {
+        mode: "rotate",
+        idx,
+        origCx,
+        origCy,
+        svgCx,
+        svgCy,
+        startAngle: Math.atan2(-(p.y - svgCy), p.x - svgCx) * (180 / Math.PI),
+        origGoc: ct.goc,
+        curDeg: ct.goc,
+        moved: false,
+        pointerId: ev.pointerId,
+      };
+      try { svg.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
+    });
+    grp.appendChild(knob);
+
+    if (nhanLive) {
+      const hud = createSvgEl("text", {
+        x: hx,
+        y: putBelow ? hy + 18 / pxPerMm : hy - 14 / pxPerMm,
+        class: "rot-angle-hud",
+        "font-size": `${(12.5 / pxPerMm).toFixed(2)}px`,
+      });
+      hud.textContent = nhanLive;
+      grp.appendChild(hud);
+    }
+    layer.appendChild(grp);
+  }
+
   function rotateSelectedTo(newDeg) {
     const sd = activeSoDo();
     if (!sd || state.selectedPieceIdx === null || !duocSuaTay(sd, state.selectedPieceIdx)) return;
     const ct = sd.chi_tiet[state.selectedPieceIdx];
+    const gocMoi = chuanHoaGoc(newDeg);
+    if (!gocHopLeManh(sd, ct, gocMoi)) {
+      const lyDo = lyDoKhoaGoc(sd, ct);
+      baoSuaTay("danger", lyDo
+        ? `Không xoay được ${ct.ma}: ${lyDo}.`
+        : `Góc ${Number(gocMoi.toFixed(1))}° không nằm trong góc cho phép (${gocChoPhepManh(sd, ct).map((g) => g + "°").join(", ")}).`);
+      return;
+    }
     const [cxOld, cyOld] = tamHopBao(ct.vertices);
-    const gocMoi = ((newDeg % 360) + 360) % 360;
     const rotPts = dinhDat(ct.hinh_goc, gocMoi, 0, 0);
     const [cxRot, cyRot] = tamHopBao(rotPts);
     ct.goc = gocMoi;
     ct.tx = cxOld - cxRot;
     ct.ty = cyOld - cyRot;
-    ct.vertices = dinhDat(ct.hinh_goc, ct.goc, ct.tx, ct.ty);
+    kepBienKhiXoay(sd, ct);
     renderSVG();
     updateToolbarButtons();
     triggerRecheck({ xoay: true });
   }
 
-  function cycleAllowedAngle(direction) {
+  function xoayCaBo180() {
+    return choKiemXong(() => {
+      const sd = activeSoDo();
+      if (!sd || state.selectedPieceIdx === null || state.markerBusy) return;
+      const kq = timBoDeXoay180(sd, state.selectedPieceIdx);
+      if (!kq.ok) {
+        baoSuaTay("danger", kq.lyDo);
+        return;
+      }
+      for (const i of kq.idxs) {
+        const ct = sd.chi_tiet[i];
+        const [cxOld, cyOld] = tamHopBao(ct.vertices);
+        const gocMoi = chuanHoaGoc(ct.goc + 180);
+        const rotPts = dinhDat(ct.hinh_goc, gocMoi, 0, 0);
+        const [cxRot, cyRot] = tamHopBao(rotPts);
+        ct.goc = gocMoi;
+        ct.tx = cxOld - cxRot;
+        ct.ty = cyOld - cyRot;
+        kepBienKhiXoay(sd, ct);
+      }
+      renderSVG();
+      updateToolbarButtons();
+      baoSuaTay("info", `Đã xoay trọn 1 bộ cỡ ${kq.size} (${kq.soManh} mảnh) 180°.`);
+      triggerRecheck({ xoay: true });
+    });
+  }
+
+  function cycleAllowedAngle(direction, tinhChinh = false) {
     return choKiemXong(() => {
       const sd = activeSoDo();
       if (!sd || state.selectedPieceIdx === null) return;
-      const allowed = (sd.goc_cho_phep && sd.goc_cho_phep.length) ? sd.goc_cho_phep : state.gocChoPhep;
-      if (allowed.length <= 1) return;
       const ct = sd.chi_tiet[state.selectedPieceIdx];
-      let bestIdx = 0;
-      let bestDiff = Infinity;
-      allowed.forEach((g, i) => {
-        const d = Math.abs((((ct.goc - g + 180) % 360) + 360) % 360 - 180);
-        if (d < bestDiff) {
-          bestDiff = d;
-          bestIdx = i;
-        }
-      });
-      const nextIdx = (bestIdx + direction + allowed.length) % allowed.length;
-      rotateSelectedTo(allowed[nextIdx]);
+      const nextDeg = gocNghiengKeTiep(sd, ct, direction, tinhChinh);
+      if (nextDeg === null) {
+        const lyDo = lyDoKhoaGoc(sd, ct);
+        if (lyDo) baoSuaTay("danger", `Không xoay được ${ct.ma}: ${lyDo}.`);
+        return;
+      }
+      rotateSelectedTo(nextDeg);
     });
   }
 
@@ -2799,15 +3407,29 @@
     const sd = activeSoDo();
     const hasMarker = Boolean(sd);
     const hasPiece = hasMarker && state.selectedPieceIdx !== null && Boolean(sd.chi_tiet[state.selectedPieceIdx]);
-    const allowed = (sd && sd.goc_cho_phep) || state.gocChoPhep || [0, 180];
-    const allow180 = allowed.some((g) => Math.abs(g - 180) < 1e-3);
-    const allowTilt = allowed.length > 2;
+    const ct = hasPiece ? sd.chi_tiet[state.selectedPieceIdx] : null;
+    const allowed = hasPiece ? gocChoPhepManh(sd, ct) : ((sd && sd.goc_cho_phep) || state.gocChoPhep || [0, 180]);
+    const tuDo = hasPiece && laXoayTuDoManh(sd, ct);
+    const cungChieu = hasMarker && laCungChieuAo(sd);
+    const allow180 = hasPiece && gocHopLeManh(sd, ct, ct.goc + 180);
+    const allowStep = hasPiece && (tuDo || allowed.length > 1);
 
     const khoa = hasPiece && daKhoa(sd, state.selectedPieceIdx);
     const suaDuoc = hasPiece && !khoa && !state.markerBusy;
+    $("rot-control").classList.toggle("is-active", suaDuoc && (allow180 || allowStep || cungChieu));
     $("btn-rot-180").disabled = !(suaDuoc && allow180);
-    $("btn-rot-minus").disabled = !(suaDuoc && allowTilt);
-    $("btn-rot-plus").disabled = !(suaDuoc && allowTilt);
+    $("btn-rot-minus").disabled = !(suaDuoc && allowStep);
+    $("btn-rot-plus").disabled = !(suaDuoc && allowStep);
+    const btnSet = $("btn-rot-set-180");
+    btnSet.classList.toggle("hidden", !cungChieu);
+    btnSet.disabled = !(suaDuoc && cungChieu);
+    const wrapInput = $("rot-input-wrap");
+    const inpDeg = $("input-rot-deg");
+    wrapInput.classList.toggle("hidden", !tuDo);
+    inpDeg.disabled = !(suaDuoc && tuDo);
+    if (tuDo && document.activeElement !== inpDeg) {
+      inpDeg.value = String(Number(ct.goc.toFixed(1)));
+    }
     $("btn-reset-marker").disabled = !hasMarker || state.markerBusy;
     const soBan = hasMarker ? lichSuCua(sd).length : 0;
     const dangDo = hasMarker && chuaLuu(sd);
@@ -2823,15 +3445,17 @@
     $("show-splice").disabled = !goiYNoiVai(sd).length;
 
     if (hasPiece) {
-      const ct = sd.chi_tiet[state.selectedPieceIdx];
+      const khoaGoc = lyDoKhoaGoc(sd, ct);
+      const nhanCheDo = tuDo ? " · xoay tự do" : (khoaGoc ? ` · ${khoaGoc}` : (cungChieu ? " · Mỗi bộ 1 chiều (R: xoay cả bộ)" : ""));
       $("selected-info").textContent =
-        `${khoa ? "Đang chọn (đã khóa)" : "Đang chọn"}: ${ct.ma} · góc=${ct.goc}° · tx=${ct.tx.toFixed(1)} mm · ty=${ct.ty.toFixed(1)} mm`;
+        `${khoa ? "Đang chọn (đã khóa)" : "Đang chọn"}: ${ct.ma} · góc=${Number(ct.goc.toFixed(1))}°${nhanCheDo} · tx=${ct.tx.toFixed(1)} mm · ty=${ct.ty.toFixed(1)} mm`;
     } else if (hasMarker) {
+      const dsGoc = allowed.length > 0 && allowed.length <= 12 ? allowed.map((g) => g + "°").join(", ") : "góc tự do";
       $("selected-info").textContent =
-        `Sơ đồ có ${sd.chi_tiet.length} mảnh. Nhấp chọn 1 mảnh để kéo hoặc xoay (${allowed.length > 0 && allowed.length <= 12 ? allowed.map((g) => g + "°").join(", ") : "góc tự do"}).`;
+        `Sơ đồ có ${sd.chi_tiet.length} mảnh. Nhấp chọn 1 mảnh để kéo hoặc xoay (${dsGoc}).`;
     } else {
       $("selected-info").textContent =
-        "Nhấp chọn mảnh trên sơ đồ rồi kéo chuột để dời (mũi tên: 1 mm, Shift+mũi tên: 10 mm).";
+        "Lăn chuột để thu phóng · Kéo nền trống (hoặc giữ Space/chuột giữa) để di chuyển · Nhấp đúp mảnh để soi cận, nhấp đúp nền về vừa khung · Phím F toàn màn hình.";
     }
   }
 
@@ -2912,6 +3536,7 @@
     });
     document.documentElement.addEventListener("mouseleave", () => { dang = null; an(); });
     document.addEventListener("scroll", () => { dang = null; an(); }, true);
+    document.addEventListener("wheel", () => { dang = null; an(); }, { passive: true, capture: true });
     document.addEventListener("pointerdown", () => { bangPhim = false; an(); });
     document.addEventListener("keydown", (ev) => {
       bangPhim = ev.key === "Tab";
@@ -2978,6 +3603,10 @@
       });
     }
     $("btn-xuat-de").addEventListener("click", xuatKetQuaDe);
+    $("chi-tieu-than").addEventListener("click", (ev) => {
+      const nut = ev.target.closest("button.ct-chip[data-sodo-idx]");
+      if (nut) chonSoDo(Number(nut.dataset.sodoIdx));
+    });
     $("ke-hoach-than").addEventListener("click", (ev) => {
       const dong = ev.target.closest("tr[data-idx]");
       if (!dong) return;
@@ -3121,9 +3750,51 @@
       const cur = sd.chi_tiet[state.selectedPieceIdx].goc;
       rotateSelectedTo(cur + 180);
     }));
-    $("btn-rot-minus").addEventListener("click", () => cycleAllowedAngle(-1));
-    $("btn-rot-plus").addEventListener("click", () => cycleAllowedAngle(1));
+    $("btn-rot-set-180").addEventListener("click", xoayCaBo180);
+    $("btn-rot-minus").addEventListener("click", (ev) => cycleAllowedAngle(-1, ev.shiftKey));
+    $("btn-rot-plus").addEventListener("click", (ev) => cycleAllowedAngle(1, ev.shiftKey));
+    const apDungGocNhap = () => {
+      const inp = $("input-rot-deg");
+      if (!inp || inp.value === "") return;
+      const v = Number(inp.value);
+      if (!Number.isFinite(v)) return;
+      choKiemXong(() => rotateSelectedTo(v));
+    };
+    $("input-rot-deg").addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        apDungGocNhap();
+        ev.target.blur();
+      }
+    });
+    $("input-rot-deg").addEventListener("change", apDungGocNhap);
     $("btn-reset-marker").addEventListener("click", () => choKiemXong(() => triggerRecheck({ datLaiGoc: true })));
+
+    // Modal Giới thiệu & hook mở Trợ lý Chatbot AI
+    const khungIntro = taoKhungNoi($("intro-modal"));
+    const moIntro = (ev) => {
+      $("welcome-chat-status").textContent = "";
+      $("intro-chat-status").textContent = "";
+      khungIntro.mo(ev.currentTarget, $("btn-close-intro"));
+    };
+    $("btn-open-intro").addEventListener("click", moIntro);
+    $("btn-welcome-guide").addEventListener("click", moIntro);
+    $("btn-welcome-run").addEventListener("click", () => {
+      if (state.nguon === "de" && state.de && !state.busy) $("plan-form").requestSubmit();
+    });
+    const moChatbot = (nguon, statusId) => {
+      const ev = new CustomEvent("giac:open-chat", { cancelable: true, detail: { source: nguon } });
+      window.dispatchEvent(ev);
+      const st = $(statusId);
+      if (!st) return;
+      if (ev.defaultPrevented) {
+        st.textContent = "";
+      } else {
+        st.textContent = "Trợ lý Chatbot AI đang chờ gắn mô-đun chat. Mọi tính năng chia đơn, giác sơ đồ & kiểm định offline đều dùng được ngay.";
+      }
+    };
+    $("btn-welcome-chat").addEventListener("click", () => moChatbot("welcome", "welcome-chat-status"));
+    $("btn-intro-chat").addEventListener("click", () => moChatbot("intro", "intro-chat-status"));
     $("btn-undo").addEventListener("click", () => buocLichSu(-1));
     $("btn-redo").addEventListener("click", () => buocLichSu(1));
     window.addEventListener("keydown", (ev) => {
@@ -3146,31 +3817,275 @@
       if (nut) chonPhuongAn(Number(nut.dataset.so));
     });
 
-    // Thu phóng SVG
-    $("btn-zoom-in").addEventListener("click", () => {
-      state.zoom = Math.min(4.0, +(state.zoom + 0.25).toFixed(2));
-      renderSVG();
-    });
-    $("btn-zoom-out").addEventListener("click", () => {
-      state.zoom = Math.max(0.5, +(state.zoom - 0.25).toFixed(2));
-      renderSVG();
-    });
-    $("btn-zoom-fit").addEventListener("click", () => {
-      state.zoom = 1.0;
-      renderSVG();
+    // Thu phóng & kéo nền CAD (zoom trực tiếp bằng chuột + chạm 2 ngón + phím tắt)
+    const viewport = $("svg-viewport");
+    const zoomQuanhTam = (factor) => {
+      if (!state.baseView || !state.view) return;
+      const cx = state.view.x + state.view.w / 2;
+      const cy = state.view.y + state.view.h / 2;
+      const kq = thuPhongTaiDiem(state.view, state.baseView, state.zoom * factor, cx, cy, state.baseView.maxX, state.baseView.kho);
+      state.zoom = kq.zoom;
+      state.view = kq.view;
+      capNhatKhungNhin();
+    };
+    const soiManhDangChon = (idx = state.selectedPieceIdx) => {
+      const sd = activeSoDo();
+      if (!sd || idx === null || idx === undefined || !sd.chi_tiet[idx] || !state.baseView) return;
+      const kq = khungSoiManh(sd.chi_tiet[idx].vertices, sd.kho_vai, state.baseView, state.baseView.maxX);
+      state.zoom = kq.zoom;
+      state.view = kq.view;
+      capNhatKhungNhin();
+    };
+    $("btn-zoom-in").addEventListener("click", () => zoomQuanhTam(1.25));
+    $("btn-zoom-out").addEventListener("click", () => zoomQuanhTam(1 / 1.25));
+    $("btn-zoom-fit").addEventListener("click", datLaiKhungNhin);
+    $("btn-fullscreen").addEventListener("click", () => batTatToanManHinh());
+    $("btn-canvas-theme").addEventListener("click", () => {
+      state.canvasLight = !state.canvasLight;
+      viewport.classList.toggle("canvas-light", state.canvasLight);
+      const nut = $("btn-canvas-theme");
+      nut.setAttribute("aria-pressed", String(!state.canvasLight));
+      nut.textContent = state.canvasLight ? "Bàn tối" : "Bàn sáng";
     });
 
-    // Cả đổi cỡ cửa sổ lẫn xuống dòng trong thanh công cụ đều đổi khung.
-    // Không thay đổi tỷ lệ dưới con trỏ khi đang kéo mảnh.
+    window.addEventListener("scroll", () => { state.lastWindowScrollAt = performance.now(); }, { passive: true });
+
+    // Lăn chuột trực tiếp trên vùng sơ đồ là zoom ngay quanh con trỏ
+    viewport.addEventListener("wheel", (ev) => {
+      const sd = activeSoDo();
+      if (!sd || !state.baseView || !state.view || coKhungMo() || state.drag || ev.altKey) return;
+      // Tránh bắt nhầm quán tính cuộn trang web khi người dùng đang cuộn qua khung sơ đồ
+      if (!ev.ctrlKey && performance.now() - state.lastWindowScrollAt < 280) return;
+      ev.preventDefault();
+      let dx = ev.deltaX;
+      let dy = ev.deltaY;
+      if (ev.deltaMode === 1) { dx *= 16; dy *= 16; }
+      else if (ev.deltaMode === 2) { dx *= 400; dy *= 400; }
+
+      if (!ev.ctrlKey && state.zoom > 1.001 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        const pxPerMm = Math.max(1e-4, Math.min(state.baseView.vpW / state.view.w, state.baseView.vpH / state.view.h));
+        state.view = kepKhungNhin(
+          { ...state.view, x: state.view.x + dx / pxPerMm },
+          state.baseView,
+          state.baseView.maxX,
+          state.baseView.kho
+        );
+        lenLichKhungNhin();
+        return;
+      }
+
+      const clamped = Math.max(-120, Math.min(120, dy));
+      const sens = ev.ctrlKey ? 0.008 : 0.0022;
+      const factor = Math.exp(-clamped * sens);
+      const svg = $("marker-svg");
+      const anchor = clientToSvgPoint(svg, ev.clientX, ev.clientY);
+      const kq = thuPhongTaiDiem(state.view, state.baseView, state.zoom * factor, anchor.x, anchor.y, state.baseView.maxX, state.baseView.kho);
+      state.zoom = kq.zoom;
+      state.view = kq.view;
+      lenLichKhungNhin();
+    }, { passive: false });
+
+    // Kéo nền trống, chuột giữa, Space+kéo để di chuyển (pan); hỗ trợ pinch 2 ngón trên trackpad/màn cảm ứng
+    viewport.addEventListener("pointerdown", (ev) => {
+      if (!activeSoDo() || !state.baseView || !state.view || state.drag) return;
+      if (ev.pointerType === "touch") {
+        state.touchPts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (state.touchPts.size === 2) {
+          state.pan = null;
+          const [a, b] = Array.from(state.touchPts.values());
+          state.pinchDist = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+          ev.preventDefault();
+          return;
+        }
+      }
+      const onPiece = Boolean(ev.target.closest(".piece-group, .rot-handle-group"));
+      const shouldPan = ev.button === 1 || (ev.button === 0 && (state.spacePan || !onPiece));
+      if (!shouldPan) return;
+      ev.preventDefault();
+      try { viewport.setPointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
+      state.pan = {
+        pointerId: ev.pointerId,
+        button: ev.button,
+        onPiece,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        origView: { ...state.view },
+        moved: false,
+      };
+    });
+
+    viewport.addEventListener("pointermove", (ev) => {
+      if (ev.pointerType === "touch" && state.touchPts.has(ev.pointerId)) {
+        state.touchPts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (state.touchPts.size === 2 && state.baseView && state.view) {
+          const [a, b] = Array.from(state.touchPts.values());
+          const dist = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+          const ratio = dist / (state.pinchDist || dist);
+          state.pinchDist = dist;
+          const anchor = clientToSvgPoint($("marker-svg"), (a.x + b.x) / 2, (a.y + b.y) / 2);
+          const kq = thuPhongTaiDiem(state.view, state.baseView, state.zoom * ratio, anchor.x, anchor.y, state.baseView.maxX, state.baseView.kho);
+          state.zoom = kq.zoom;
+          state.view = kq.view;
+          lenLichKhungNhin();
+          return;
+        }
+      }
+      if (!state.pan || ev.pointerId !== state.pan.pointerId || !state.baseView) return;
+      const dxPx = ev.clientX - state.pan.startX;
+      const dyPx = ev.clientY - state.pan.startY;
+      if (!state.pan.moved && Math.hypot(dxPx, dyPx) > 3) {
+        state.pan.moved = true;
+        viewport.classList.add("panning");
+      }
+      if (!state.pan.moved) return;
+      const pxPerMm = Math.max(1e-4, Math.min(state.baseView.vpW / state.pan.origView.w, state.baseView.vpH / state.pan.origView.h));
+      state.view = kepKhungNhin(
+        { ...state.pan.origView, x: state.pan.origView.x - dxPx / pxPerMm, y: state.pan.origView.y - dyPx / pxPerMm },
+        state.baseView,
+        state.baseView.maxX,
+        state.baseView.kho
+      );
+      lenLichKhungNhin();
+    });
+
+    const ketThucPan = (ev) => {
+      if (ev.pointerType === "touch") {
+        state.touchPts.delete(ev.pointerId);
+        if (state.touchPts.size < 2) state.pinchDist = 0;
+      }
+      if (!state.pan || ev.pointerId !== state.pan.pointerId) return;
+      const { moved, button, onPiece } = state.pan;
+      try { viewport.releasePointerCapture(ev.pointerId); } catch (_) { /* ignore */ }
+      viewport.classList.remove("panning");
+      state.pan = null;
+      if (ev.type === "pointerup" && !moved && button === 0 && !onPiece && state.selectedPieceIdx !== null) {
+        state.selectedPieceIdx = null;
+        renderSVG();
+        updateToolbarButtons();
+      }
+    };
+    viewport.addEventListener("pointerup", ketThucPan);
+    viewport.addEventListener("pointercancel", ketThucPan);
+    viewport.addEventListener("lostpointercapture", ketThucPan);
+
+    // Chặn autoscroll mặc định của chuột giữa trên vùng sơ đồ
+    viewport.addEventListener("auxclick", (ev) => {
+      if (ev.button === 1) ev.preventDefault();
+    });
+
+    // Nhấp đúp mảnh để soi cận, nhấp đúp vùng trống để về vừa khung
+    viewport.addEventListener("dblclick", (ev) => {
+      if (!activeSoDo() || !state.baseView) return;
+      const pg = ev.target.closest(".piece-group");
+      if (pg) {
+        const idx = Number(pg.dataset.idx);
+        state.selectedPieceIdx = idx;
+        soiManhDangChon(idx);
+        renderSVG();
+        updateToolbarButtons();
+      } else {
+        datLaiKhungNhin();
+      }
+    });
+
+    // Cập nhật khung nhìn nhẹ (không rebuild DOM) ở mọi mức zoom
     new ResizeObserver(() => {
-      if (state.soDoList.length && state.zoom === 1 && !state.drag) renderSVG();
-    }).observe($("svg-viewport"));
+      if (!state.soDoList.length || state.drag || state.pan || !activeSoDo()) return;
+      const bMoi = tinhKhungVua(state.baseView ? state.baseView.maxX : Math.max(activeSoDo().dai_mm || 1000, 200), activeSoDo().kho_vai, viewport.clientWidth, viewport.clientHeight);
+      state.baseView = bMoi;
+      if (!state.view || state.zoom <= 1.001) {
+        state.view = { x: bMoi.x, y: bMoi.y, w: bMoi.w, h: bMoi.h };
+      } else {
+        const cx = state.view.x + state.view.w / 2;
+        const cy = state.view.y + state.view.h / 2;
+        const w = bMoi.w / state.zoom;
+        const h = bMoi.h / state.zoom;
+        state.view = kepKhungNhin({ x: cx - w / 2, y: cy - h / 2, w, h }, bMoi, bMoi.maxX, bMoi.kho);
+      }
+      const svg = $("marker-svg");
+      if (svg) svg.classList.toggle("thuoc-doc", bMoi.doc);
+      capNhatKhungNhin();
+    }).observe(viewport);
+
+    // Phím tắt CAD: Space (giữ để pan), +/-/0, Z (soi mảnh), F (toàn màn hình), Esc
+    window.addEventListener("keydown", (ev) => {
+      if (coKhungMo()) return;
+      const tag = (ev.target && ev.target.tagName || "").toLowerCase();
+      const dangNhap = tag === "input" || tag === "textarea" || tag === "select" || Boolean(ev.target && ev.target.isContentEditable);
+      if (ev.key === "Escape") {
+        if (state.fullscreen) {
+          ev.preventDefault();
+          batTatToanManHinh(false);
+        } else if (state.highlightSize) {
+          state.highlightSize = null;
+          apDungLocCo();
+        }
+        return;
+      }
+      if (dangNhap || !activeSoDo()) return;
+      if (ev.code === "Space" && !ev.ctrlKey && !ev.metaKey && !ev.altKey && tag !== "button") {
+        if (!state.spacePan) {
+          state.spacePan = true;
+          viewport.classList.add("pan-ready");
+        }
+        ev.preventDefault();
+        return;
+      }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === "+" || ev.key === "=") {
+        ev.preventDefault();
+        zoomQuanhTam(1.25);
+      } else if (ev.key === "-" || ev.key === "_") {
+        ev.preventDefault();
+        zoomQuanhTam(1 / 1.25);
+      } else if (ev.key === "0") {
+        ev.preventDefault();
+        datLaiKhungNhin();
+      } else if (ev.key === "z" || ev.key === "Z") {
+        if (state.selectedPieceIdx !== null) {
+          ev.preventDefault();
+          soiManhDangChon();
+        }
+      } else if (ev.key === "f" || ev.key === "F") {
+        ev.preventDefault();
+        batTatToanManHinh();
+      } else if ((ev.key === "r" || ev.key === "R") && state.selectedPieceIdx !== null && !state.drag) {
+        ev.preventDefault();
+        const sd = activeSoDo();
+        const ct = sd && sd.chi_tiet[state.selectedPieceIdx];
+        if (!sd || !ct || daKhoa(sd, state.selectedPieceIdx) || state.markerBusy) return;
+        if (laCungChieuAo(sd)) {
+          xoayCaBo180();
+        } else if (gocHopLeManh(sd, ct, ct.goc + 180)) {
+          choKiemXong(() => rotateSelectedTo(ct.goc + 180));
+        } else {
+          cycleAllowedAngle(1, false);
+        }
+      } else if ((ev.key === "q" || ev.key === "Q") && state.selectedPieceIdx !== null && !state.drag) {
+        ev.preventDefault();
+        cycleAllowedAngle(-1, ev.shiftKey);
+      } else if ((ev.key === "e" || ev.key === "E") && state.selectedPieceIdx !== null && !state.drag) {
+        ev.preventDefault();
+        cycleAllowedAngle(1, ev.shiftKey);
+      }
+    });
+    window.addEventListener("keyup", (ev) => {
+      if (ev.code === "Space" && state.spacePan) {
+        state.spacePan = false;
+        viewport.classList.remove("pan-ready");
+      }
+    });
+    window.addEventListener("blur", () => {
+      state.spacePan = false;
+      state.touchPts.clear();
+      viewport.classList.remove("pan-ready");
+    });
 
     // Phím mũi tên dời mảnh đang chọn (1 mm hoặc 10 mm khi giữ Shift)
     window.addEventListener("keydown", async (ev) => {
       if (state.selectedPieceIdx === null || state.drag || coKhungMo()) return;
       const tag = (ev.target && ev.target.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (tag === "input" || tag === "textarea" || tag === "select" || Boolean(ev.target && ev.target.isContentEditable)) return;
       const step = ev.shiftKey ? 10 : 1;
       let dx = 0, dy = 0;
       if (ev.key === "ArrowLeft") dx = -step;
