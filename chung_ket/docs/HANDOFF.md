@@ -69,18 +69,20 @@ Lượt 51921890146: 11 file BTC, mỗi file một máy GitHub, 0 lỗi. Hiệu 
 | V3207-BLUE | 84,63 | 85,11 | 85,24 | 704,5 | 4 | 7 | 85,44 | 83,67 |
 | Z80252 | 89,92 | 90,10 | 90,61 | 664,1 | 5 | 8 | 90,74 | 89,62 |
 | dev3-105-pcs | 95,15 | 95,15 | 95,21 | 39,4 | 3 | 3 | 95,15 | 95,15 |
-| **Gộp theo vải** | 86,65 | 87,12 | 88,17 | 6914,3 | | | 87,83 | 84,73 |
+| **Gộp theo mục 7 của đề** | 86,69 | 87,16 | 88,20 | 6914,3 | | | 87,86 | 84,80 |
 
-Nên chạy 5 phút khi ra số nộp: +1,05 điểm so với 60 giây.
+Nên chạy 5 phút khi ra số nộp: +1,04 điểm so với 60 giây.
 
 ## Đã thử và bỏ
+Bảng đủ của mọi lượt đo, kể cả cách không ghép: `ket_qua/cac_luot_do/README.md`. Số để làm slide: `ket_qua/SO_LIEU_SLIDE.md`.
+
 - Chia giờ khác ở 300 giây, ghép cặp cùng máy, so với `4bd738b`. Lượt 51959869346 (4 file, 2 seed, khổ gốc) thấy cả ba cách đều dương nhẹ, nhưng lượt xác nhận 51967298813 (10 file, seed mới, kiểu test ẩn) không lặp lại, nên không ghép. Mã ở nhánh `ck/loi-giac-thu-them`.
 
 | Cách | `free` | `set_way` | `one_way` |
 |---|---|---|---|
 | Thử 8 sơ đồ dài ở đầu thay vì 4, lượt đầu | +0,12 ± 0,12 | +0,38 ± 0,18 | +0,20 ± 0,15 |
-| Như trên, lượt xác nhận | +0,15 ± 0,11 | -0,07 ± 0,16 | -0,01 ± 0,10 |
-| 8 sơ đồ và chỉ ép tiếp, lượt xác nhận | +0,20 ± 0,17 | +0,05 ± 0,11 | -0,08 ± 0,15 |
+| Như trên, lượt xác nhận | +0,15 ± 0,11 | -0,07 ± 0,16 | -0,03 ± 0,10 |
+| 8 sơ đồ và chỉ ép tiếp, lượt xác nhận | +0,20 ± 0,17 | +0,05 ± 0,11 | -0,04 ± 0,14 |
 | Thay lượt giác lại bằng sơ đồ mới, lượt đầu | +0,10 ± 0,15 | +0,16 ± 0,24 | +0,07 ± 0,08 |
 
 - Bàn tự chọn dài nhất 8 m hoặc 6 m thay vì 10 m, khổ gốc, 300 giây (lượt 51963523011, 8 cặp mỗi ô): 8 m -0,16 ± 0,14 / +0,30 ± 0,23 / +0,06 ± 0,16; 6 m -0,18 ± 0,22 / +0,07 ± 0,19 / +0,05 ± 0,26 (`free` / `set_way` / `one_way`). Giữ 10 m.

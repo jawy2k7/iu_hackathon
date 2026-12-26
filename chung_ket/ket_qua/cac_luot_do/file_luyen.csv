@@ -1,0 +1,1205 @@
+luot;ma;thi_nghiem;cach;tham_so;giay_dat;file;seed;hieu_suat;tong_vai_m;giay_thuc;hop_le
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_IN51_1;1;88.707;673.86;59.9;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_IN51_1;1;88.938;672.11;119.6;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_IN51_1;1;89.382;668.76;299.9;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_232161_1;2;86.786;689.76;61.8;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_232161_1;2;86.710;690.37;62.0;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_232161_1;2;86.721;690.28;62.5;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_232161_1;2;86.342;693.30;59.4;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_9968_1;2;82.877;728.12;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;bien_9968_1;2;82.085;735.14;61.1;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_9968_1;2;82.709;729.59;60.4;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_9968_1;1;83.481;724.27;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;don_9968_1;1;83.797;721.54;61.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_9968_1;1;83.942;720.29;59.6;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_Z80252_1;1;89.311;672.96;58.6;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_Z80252_1;1;89.303;673.02;59.5;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_Z80252_1;1;89.438;672.00;59.4;co
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_44720_1;1;90.308;662.98;59.3;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_44720_1;1;90.712;660.03;120.6;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_44720_1;1;91.603;653.61;300.3;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_228_1;2;83.983;714.90;59.4;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_228_1;2;83.689;717.41;60.1;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_228_1;2;84.898;707.19;61.6;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_228_1;2;84.913;707.07;59.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_44720_1;3;90.196;663.81;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;bien_44720_1;3;91.257;656.09;59.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_44720_1;3;89.648;667.86;60.4;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_44720_1;2;89.233;672.66;61.2;co
+51903273120;fa14822;ban_moi;moi;;60;don_44720_1;2;88.355;679.34;60.6;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_44720_1;2;89.132;673.43;59.1;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_9968_1;1;78.815;767.14;59.5;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_9968_1;1;78.007;775.09;62.7;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_9968_1;1;79.355;761.93;61.5;co
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_282626_1;1;89.431;671.59;59.6;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_282626_1;1;89.322;672.41;120.0;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_282626_1;1;89.853;668.43;299.4;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_228_1;1;84.700;708.85;60.2;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_228_1;1;84.723;708.65;59.9;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_228_1;1;86.151;696.91;58.9;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_228_1;1;85.186;704.81;61.3;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_44720_1;2;90.159;664.08;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;bien_44720_1;2;90.371;662.52;61.3;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_44720_1;2;91.325;655.60;59.2;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_44720_1;1;87.900;682.86;60.7;co
+51903273120;fa14822;ban_moi;moi;;60;don_44720_1;1;89.494;670.70;61.2;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_44720_1;1;87.838;683.34;60.4;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_44720_1;1;87.470;686.22;62.7;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_44720_1;1;87.480;686.14;60.2;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_44720_1;1;87.170;688.58;60.5;co
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_232161_1;1;86.493;714.15;61.3;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_232161_1;1;86.711;712.35;122.0;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_232161_1;1;87.058;709.51;299.5;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_Z80252_1;2;90.093;668.58;60.3;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_Z80252_1;2;89.816;670.64;61.5;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_Z80252_1;2;90.535;665.31;59.6;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_Z80252_1;2;90.394;666.35;59.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_44720_1;1;89.940;665.69;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;bien_44720_1;1;89.823;666.56;60.9;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_44720_1;1;90.043;664.93;59.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_282626_1;3;89.399;671.99;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;don_282626_1;3;90.103;666.74;60.3;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_282626_1;3;89.381;672.12;61.5;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_282626_1;1;89.055;674.58;60.9;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_282626_1;1;88.833;676.27;59.5;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_282626_1;1;88.778;676.69;60.1;co
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_228_1;1;85.959;701.01;60.3;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_228_1;1;86.844;693.86;121.1;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_228_1;1;87.015;692.50;303.2;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_Z80252_1;1;89.976;669.44;60.6;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_Z80252_1;1;89.841;670.45;60.8;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_Z80252_1;1;89.461;673.30;59.8;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_Z80252_1;1;90.175;667.97;59.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_282626_1;3;88.996;674.87;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;bien_282626_1;3;89.365;672.09;59.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_282626_1;3;88.456;678.99;59.5;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_282626_1;2;89.624;670.30;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;don_282626_1;2;89.486;671.33;61.6;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_282626_1;2;89.441;671.67;62.3;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_232161_1;1;84.680;706.91;62.7;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_232161_1;1;85.363;701.26;61.2;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_232161_1;1;84.883;705.22;63.3;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_232161_1;1;86.251;716.15;61.9;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_232161_1;1;86.552;713.66;61.6;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_232161_1;1;85.915;718.95;62.4;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_232161_1;1;85.278;724.32;62.6;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_9968_1;1;82.118;734.84;60.1;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_9968_1;1;82.530;731.17;59.4;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_9968_1;1;82.031;735.63;60.6;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_9968_1;1;82.170;734.38;62.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_228_1;1;86.242;698.70;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;bien_228_1;1;86.123;699.67;61.1;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_228_1;1;86.253;698.62;59.0;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_232161_1;2;85.835;719.62;61.5;co
+51903273120;fa14822;ban_moi;moi;;60;bien_232161_1;2;86.060;717.74;61.0;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_232161_1;2;86.142;717.06;61.1;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_232161_1;1;85.124;703.23;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;don_232161_1;1;86.012;695.97;61.9;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_232161_1;1;86.478;692.22;61.5;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_282626_1;1;88.003;682.49;59.9;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_282626_1;1;87.539;686.10;60.2;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_282626_1;1;87.830;683.83;59.6;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_232161_1;1;86.167;694.72;62.0;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_232161_1;1;86.226;694.24;122.4;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_232161_1;1;87.260;686.01;301.3;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_44720_1;1;88.604;677.44;62.5;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_44720_1;1;87.842;683.31;61.4;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_44720_1;1;87.640;684.88;61.5;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_44720_1;1;88.061;681.61;60.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_IN51_1;2;88.644;674.33;61.2;co
+51903273120;fa14822;ban_moi;moi;;60;bien_IN51_1;2;87.982;679.41;60.6;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_IN51_1;2;87.773;681.03;61.6;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_IN51_1;1;88.514;681.60;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;don_IN51_1;1;88.524;681.52;59.8;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_IN51_1;1;88.056;685.15;61.7;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_228_1;1;85.751;702.70;60.8;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_228_1;1;86.067;700.13;60.8;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_228_1;1;86.577;696.00;61.7;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_228_1;1;86.721;694.85;59.7;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_44720_1;1;90.505;661.54;61.4;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_44720_1;1;90.768;659.62;61.4;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_44720_1;1;90.736;659.86;60.2;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_44720_1;1;90.198;663.79;60.0;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_Z80252_1;1;89.431;672.06;60.2;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_Z80252_1;1;89.607;670.73;61.5;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_Z80252_1;1;90.412;664.76;59.9;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_Z80252_1;1;90.123;666.89;59.5;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_228_1;2;84.138;713.58;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;don_228_1;2;84.125;713.70;59.7;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_228_1;2;83.630;717.92;61.3;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_228_1;1;81.400;740.27;61.7;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_228_1;1;80.699;746.70;60.8;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_228_1;1;81.629;738.19;60.1;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_Z80252_1;1;89.717;671.38;60.4;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_Z80252_1;1;89.759;671.06;60.0;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_Z80252_1;1;89.761;671.05;61.4;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_44720_1;1;87.281;687.70;62.1;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_44720_1;1;88.835;675.67;121.9;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_44720_1;1;89.024;674.24;300.2;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_9968_1;1;84.008;719.72;62.0;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_9968_1;1;83.720;722.20;61.5;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_9968_1;1;83.318;725.68;63.3;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_9968_1;1;83.562;723.57;61.3;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_Z80252_1;1;89.194;675.32;61.6;co
+51903273120;fa14822;ban_moi;moi;;60;bien_Z80252_1;1;89.868;670.25;60.0;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_Z80252_1;1;89.980;669.41;61.4;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_IN51_1;3;89.470;674.32;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;don_IN51_1;3;88.847;679.05;61.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_IN51_1;3;88.377;682.66;60.6;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_228_1;1;84.068;714.18;61.5;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_228_1;1;84.995;706.39;119.8;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_228_1;1;84.390;711.45;300.7;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_282626_1;2;89.915;668.13;59.0;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_282626_1;2;89.933;667.99;61.1;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_282626_1;2;89.973;667.70;59.7;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_282626_1;2;89.442;671.66;59.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_IN51_1;1;88.377;676.37;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;bien_IN51_1;1;88.075;678.69;59.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_IN51_1;1;88.742;673.59;59.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_9968_1;3;84.086;719.06;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;don_9968_1;3;83.876;720.85;62.5;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_9968_1;3;84.426;716.16;59.9;co
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_Z80252_1;1;89.800;670.76;60.0;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_Z80252_1;1;90.076;668.70;119.7;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_Z80252_1;1;90.589;664.91;299.4;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_282626_1;1;89.498;671.24;59.6;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_282626_1;1;89.881;668.38;59.2;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_282626_1;1;89.693;669.78;59.7;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_282626_1;1;89.735;669.47;60.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_9968_1;3;82.435;732.02;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;bien_9968_1;3;81.776;737.92;61.1;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_9968_1;3;83.136;725.85;60.2;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_9968_1;2;83.962;720.12;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;don_9968_1;2;83.110;727.50;61.2;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_9968_1;2;83.464;724.42;62.6;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_Z80252_1;1;90.055;667.39;61.6;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_Z80252_1;1;90.378;665.01;120.8;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_Z80252_1;1;90.561;663.67;301.1;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_IN51_1;2;88.112;684.71;61.2;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_IN51_1;2;88.053;685.17;61.8;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_IN51_1;2;88.219;683.88;59.6;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_IN51_1;2;88.260;683.56;59.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_228_1;1;84.225;712.84;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;don_228_1;1;85.478;702.40;59.2;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_228_1;1;85.626;701.19;59.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_Z80252_1;3;89.528;671.32;61.4;co
+51903273120;fa14822;ban_moi;moi;;60;don_Z80252_1;3;89.830;669.06;61.6;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_Z80252_1;3;89.883;668.67;61.6;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_282626_1;2;89.340;672.27;59.5;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_282626_1;2;88.297;680.22;59.4;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_282626_1;2;89.520;670.92;59.2;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_282626_1;2;89.001;674.84;59.5;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_IN51_1;2;87.757;681.15;59.0;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_IN51_1;2;88.075;678.69;59.8;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_IN51_1;2;87.993;679.33;60.6;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_IN51_1;2;88.508;675.37;60.4;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_232161_1;1;85.850;719.50;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;bien_232161_1;1;85.768;720.18;62.1;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_232161_1;1;86.065;717.70;61.0;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_282626_1;2;89.164;673.60;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;bien_282626_1;2;89.674;669.77;59.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_282626_1;2;89.406;671.78;59.2;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_282626_1;1;89.724;669.55;61.2;co
+51903273120;fa14822;ban_moi;moi;;60;don_282626_1;1;89.668;669.97;58.9;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_282626_1;1;89.408;671.92;61.0;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_IN51_1;1;86.046;694.70;60.2;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_IN51_1;1;86.405;691.81;59.6;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_IN51_1;1;86.197;693.48;60.1;co
+51903273120;fa14822;thoi_gian;1_phut;;60;bien_9968_1;1;82.149;734.57;62.0;co
+51903273120;fa14822;thoi_gian;2_phut;;120;bien_9968_1;1;83.312;724.31;121.2;co
+51903273120;fa14822;thoi_gian;5_phut;;300;bien_9968_1;1;83.348;724.00;301.6;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_232161_1;1;86.163;694.74;61.6;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_232161_1;1;85.352;701.35;63.2;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_232161_1;1;86.724;690.25;62.1;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_232161_1;1;86.192;694.52;60.7;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_9968_1;1;82.062;735.35;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;bien_9968_1;1;82.800;728.79;61.7;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_9968_1;1;82.213;733.99;61.0;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_44720_1;3;87.744;684.07;61.0;co
+51903273120;fa14822;ban_moi;moi;;60;don_44720_1;3;88.675;676.90;59.0;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_44720_1;3;88.751;676.32;59.5;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_IN51_1;1;85.605;704.77;61.3;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_IN51_1;1;85.904;702.31;59.6;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_IN51_1;1;86.276;699.28;59.7;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_282626_1;1;88.839;676.06;60.0;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_282626_1;1;89.173;673.53;59.4;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_282626_1;1;88.455;679.00;60.3;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_282626_1;1;89.316;672.45;59.5;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_IN51_1;1;88.245;677.38;60.1;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_IN51_1;1;88.923;672.22;59.9;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_IN51_1;1;88.485;675.54;59.7;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_IN51_1;1;88.592;674.73;60.6;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_228_1;3;85.836;702.01;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;bien_228_1;3;85.765;702.59;62.5;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_228_1;3;85.870;701.74;61.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_282626_1;1;89.369;672.05;60.9;co
+51903273120;fa14822;ban_moi;moi;;60;bien_282626_1;1;89.287;672.67;58.9;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_282626_1;1;88.593;677.94;58.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_232161_1;3;85.412;700.86;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;don_232161_1;3;86.315;693.53;62.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_232161_1;3;86.498;692.06;61.5;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_9968_1;1;76.985;783.84;60.9;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_9968_1;1;77.407;779.57;62.4;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_9968_1;1;76.950;784.20;59.6;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_282626_1;1;89.646;670.13;61.7;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_282626_1;1;89.880;668.39;119.6;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_282626_1;1;90.390;664.61;299.3;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_44720_1;2;87.005;689.89;61.7;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_44720_1;2;88.288;679.86;62.1;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_44720_1;2;88.251;680.15;63.3;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_44720_1;2;87.567;685.46;62.8;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_IN51_1;3;88.414;676.09;61.2;co
+51903273120;fa14822;ban_moi;moi;;60;bien_IN51_1;3;88.437;675.91;61.5;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_IN51_1;3;88.088;678.59;59.6;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_IN51_1;2;88.128;684.59;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;don_IN51_1;2;88.381;682.63;61.1;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_IN51_1;2;88.567;681.19;61.3;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_232161_1;2;86.508;714.03;61.7;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_232161_1;2;86.253;716.14;62.3;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_232161_1;2;85.812;719.82;62.4;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_232161_1;2;85.635;721.30;60.3;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_9968_1;2;82.583;730.71;61.2;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_9968_1;2;82.621;730.37;60.6;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_9968_1;2;82.818;728.64;60.4;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_9968_1;2;81.570;739.78;59.0;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_228_1;2;86.257;698.59;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;bien_228_1;2;85.970;700.91;59.3;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_228_1;2;85.961;700.99;60.1;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_232161_1;3;86.330;715.49;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;bien_232161_1;3;85.281;724.29;60.0;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_232161_1;3;84.796;728.44;61.6;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_232161_1;2;85.207;702.54;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;don_232161_1;2;85.887;696.98;62.3;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_232161_1;2;86.075;695.46;62.7;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_44720_1;1;89.846;666.39;61.3;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_44720_1;1;89.429;669.50;62.9;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_44720_1;1;89.080;672.12;60.5;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_228_1;2;86.400;697.43;60.1;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_228_1;2;86.421;697.26;61.3;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_228_1;2;86.012;700.57;61.2;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_228_1;2;86.577;696.00;61.9;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;bien_44720_1;2;89.578;668.38;59.6;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;bien_44720_1;2;90.518;661.44;61.0;co
+51903273120;fa14822;tu_do;nester;--mode free;60;bien_44720_1;2;90.950;658.30;59.9;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;bien_44720_1;2;90.257;663.36;59.8;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_Z80252_1;2;89.938;668.27;62.7;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_Z80252_1;2;90.362;665.13;61.5;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_Z80252_1;2;90.024;667.62;60.1;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_Z80252_1;2;90.354;665.19;59.9;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_228_1;3;83.770;716.72;61.2;co
+51903273120;fa14822;ban_moi;moi;;60;don_228_1;3;83.845;716.07;60.8;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_228_1;3;83.387;720.01;60.4;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;bien_232161_1;1;85.648;721.20;62.2;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;bien_232161_1;1;85.702;720.74;61.9;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_232161_1;1;85.547;722.05;62.0;co
+51903273120;fa14822;mot_chieu;ban_10m;--mode one_way --table 10000;60;don_228_1;1;77.263;777.08;61.5;co
+51903273120;fa14822;mot_chieu;ban_15m;--mode one_way --table 15000;60;don_228_1;1;78.796;761.96;59.5;co
+51903273120;fa14822;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_228_1;1;81.241;739.03;59.9;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_9968_1;1;83.705;722.33;61.6;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_9968_1;1;83.716;722.23;121.2;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_9968_1;1;85.379;708.16;300.8;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_9968_1;2;83.316;725.70;62.2;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_9968_1;2;83.086;727.71;61.7;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_9968_1;2;83.416;724.83;61.9;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_9968_1;2;83.329;725.59;61.4;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_Z80252_1;2;90.659;664.40;61.7;co
+51903273120;fa14822;ban_moi;moi;;60;bien_Z80252_1;2;90.142;668.21;61.2;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_Z80252_1;2;89.823;670.59;61.5;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_Z80252_1;1;89.427;672.08;61.4;co
+51903273120;fa14822;ban_moi;moi;;60;don_Z80252_1;1;90.100;667.06;61.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_Z80252_1;1;89.556;671.12;58.9;co
+51903273120;fa14822;thoi_gian;1_phut;;60;don_IN51_1;1;89.305;675.57;59.0;co
+51903273120;fa14822;thoi_gian;2_phut;;120;don_IN51_1;1;88.735;679.90;119.7;co
+51903273120;fa14822;thoi_gian;5_phut;;300;don_IN51_1;1;90.109;669.53;299.5;co
+51903273120;fa14822;tu_do;theo_bo;--mode set_way;60;don_IN51_1;1;88.441;682.16;59.7;co
+51903273120;08ef4cf;tu_do;truoc;--mode free;60;don_IN51_1;1;88.595;680.98;60.3;co
+51903273120;fa14822;tu_do;nester;--mode free;60;don_IN51_1;1;89.266;675.86;61.4;co
+51903273120;fa14822;tu_do;nester_dai;--mode free --cycle rows,nester;60;don_IN51_1;1;89.130;676.89;59.6;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;bien_Z80252_1;3;89.492;673.06;61.1;co
+51903273120;fa14822;ban_moi;moi;;60;bien_Z80252_1;3;89.783;670.88;59.5;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;bien_Z80252_1;3;89.571;672.47;59.8;co
+51903273120;8378b90;ban_moi;cu;--nest {root}/solver_cpp/bin/nest_pgo;66;don_Z80252_1;2;89.201;673.78;61.3;co
+51903273120;fa14822;ban_moi;moi;;60;don_Z80252_1;2;89.742;669.72;61.4;co
+51903273120;fa14822;ban_moi;khong_ml;--no-ml;60;don_Z80252_1;2;89.728;669.83;60.1;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_232161_1;3;86.022;718.06;59.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_232161_1;3;86.368;715.18;59.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_232161_1;3;86.353;715.30;61.0;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_232161_1;3;86.059;717.75;60.9;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_232161_1;2;87.423;684.73;61.6;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_232161_1;2;87.085;687.39;61.4;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_232161_1;2;86.458;692.37;62.0;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_232161_1;2;87.556;683.69;61.6;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_232161_1;1;86.072;717.64;59.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_232161_1;1;86.185;716.70;59.3;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_232161_1;1;86.356;715.29;60.1;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_232161_1;1;86.043;717.88;61.4;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_228_1;3;79.798;752.39;59.7;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_228_1;3;80.724;743.76;61.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_228_1;3;80.128;749.29;60.3;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_228_1;3;80.501;745.82;59.6;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_228_1;2;86.156;699.41;61.9;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_228_1;2;86.072;700.09;59.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_228_1;2;86.249;698.65;61.6;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_228_1;2;86.853;693.79;61.8;co
+51908121944;47ffd03;moi_bo;nen;;60;don_228_1;1;84.484;710.66;61.3;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_228_1;1;83.548;718.62;60.2;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_228_1;1;85.506;702.17;59.9;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_228_1;1;84.921;707.00;60.3;co
+51908121944;47ffd03;moi_bo;nen;;60;don_Z80252_1;3;89.902;668.53;61.4;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_Z80252_1;3;89.825;669.11;60.4;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_Z80252_1;3;89.781;669.43;61.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_Z80252_1;3;89.746;669.70;62.0;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_9968_1;3;81.919;736.63;62.1;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_9968_1;3;82.827;728.56;61.2;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_9968_1;3;82.353;732.75;60.4;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_9968_1;3;82.396;732.36;60.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_9968_1;2;83.118;727.43;62.5;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_9968_1;2;83.130;727.32;61.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_9968_1;2;84.512;715.43;61.7;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_9968_1;2;83.519;723.94;62.0;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_9968_1;1;75.742;796.71;60.1;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_9968_1;1;77.127;782.40;62.5;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_9968_1;1;76.923;784.48;61.6;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_9968_1;1;77.326;780.39;62.7;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_44720_1;3;87.555;685.55;60.8;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_44720_1;3;87.508;685.92;61.5;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_44720_1;3;86.357;695.06;60.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_44720_1;3;88.147;680.95;59.6;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_44720_1;2;90.440;662.01;61.0;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_44720_1;2;89.789;666.81;60.4;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_44720_1;2;90.626;660.65;59.4;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_44720_1;2;90.494;661.62;59.0;co
+51908121944;47ffd03;moi_bo;nen;;60;don_44720_1;1;86.554;693.48;63.0;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_44720_1;1;89.241;672.60;58.9;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_44720_1;1;87.121;688.97;61.3;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_44720_1;1;88.571;677.69;59.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_44720_1;2;90.581;660.98;60.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_44720_1;2;90.624;660.67;58.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_44720_1;2;90.041;664.95;59.8;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_44720_1;2;91.277;655.95;59.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_44720_1;1;89.117;673.54;59.2;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_44720_1;1;88.315;679.66;59.9;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_44720_1;1;89.428;671.19;59.1;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_44720_1;1;89.302;672.14;60.0;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_282626_1;3;87.970;682.74;59.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_282626_1;3;87.177;688.96;59.5;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_282626_1;3;86.665;693.03;59.4;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_282626_1;3;88.138;681.44;59.5;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_282626_1;2;88.551;678.42;60.4;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_282626_1;2;88.499;678.82;60.5;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_282626_1;2;88.475;679.00;60.9;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_282626_1;2;88.489;678.89;60.3;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_282626_1;1;88.664;677.40;60.2;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_282626_1;1;89.143;673.76;59.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_282626_1;1;90.080;666.75;58.8;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_282626_1;1;89.297;672.59;59.9;co
+51908121944;47ffd03;moi_bo;nen;;60;don_232161_1;3;86.645;690.88;61.6;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_232161_1;3;86.349;693.25;60.8;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_232161_1;3;85.753;698.07;61.8;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_232161_1;3;86.326;693.44;61.2;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_9968_1;2;82.851;728.35;59.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_9968_1;2;83.212;725.19;60.3;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_9968_1;2;82.881;728.09;61.4;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_9968_1;2;83.614;721.70;59.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_9968_1;1;84.171;718.33;61.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_9968_1;1;84.555;715.07;60.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_9968_1;1;84.533;715.26;61.2;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_9968_1;1;84.023;719.59;60.9;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_44720_1;3;90.447;661.96;60.0;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_44720_1;3;90.268;663.28;60.5;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_44720_1;3;89.951;665.61;59.8;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_44720_1;3;90.158;664.09;59.7;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_44720_1;2;87.695;684.46;59.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_44720_1;2;87.641;684.88;59.7;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_44720_1;2;87.760;683.95;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_44720_1;2;87.801;683.63;59.9;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_44720_1;1;90.303;663.01;59.1;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_44720_1;1;90.648;660.50;59.9;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_44720_1;1;91.265;656.03;59.2;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_44720_1;1;90.320;662.89;59.8;co
+51908121944;47ffd03;moi_bo;nen;;60;don_282626_1;3;89.408;671.92;60.5;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_282626_1;3;89.641;670.17;59.8;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_282626_1;3;89.451;671.59;60.6;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_282626_1;3;89.692;669.79;60.9;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_IN51_1;3;88.410;676.12;59.2;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_IN51_1;3;88.507;675.38;60.4;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_IN51_1;3;88.588;674.76;59.7;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_IN51_1;3;88.026;679.07;59.6;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_IN51_1;2;88.918;678.51;60.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_IN51_1;2;88.779;679.57;60.3;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_IN51_1;2;88.608;680.88;60.9;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_IN51_1;2;88.920;678.49;59.8;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_IN51_1;1;86.306;692.60;59.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_IN51_1;1;86.563;690.55;60.0;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_IN51_1;1;86.715;689.34;60.7;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_IN51_1;1;86.736;689.17;60.8;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_9968_1;3;77.203;783.17;60.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_9968_1;3;77.318;782.00;60.0;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_9968_1;3;79.150;763.89;58.9;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_9968_1;3;78.036;774.80;62.8;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_9968_1;2;82.868;728.20;60.8;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_9968_1;2;81.501;740.41;61.3;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_9968_1;2;82.103;734.98;60.2;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_9968_1;2;82.044;735.51;60.5;co
+51908121944;47ffd03;moi_bo;nen;;60;don_9968_1;1;83.187;726.82;61.8;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_9968_1;1;82.468;733.17;60.3;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_9968_1;1;83.969;720.06;61.6;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_9968_1;1;83.757;721.88;62.1;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_228_1;3;86.729;694.78;61.0;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_228_1;3;87.206;690.98;62.4;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_228_1;3;85.918;701.34;61.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_228_1;3;85.734;702.84;62.2;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_228_1;2;84.949;706.77;61.3;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_228_1;2;84.655;709.22;61.9;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_228_1;2;83.978;714.94;62.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_228_1;2;84.854;707.56;59.7;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_228_1;1;83.020;725.83;60.0;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_228_1;1;81.478;739.56;59.9;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_228_1;1;82.991;726.08;59.2;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_228_1;1;80.398;749.49;60.0;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_Z80252_1;3;89.550;672.63;59.6;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_Z80252_1;3;89.625;672.06;59.7;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_Z80252_1;3;89.467;673.26;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_Z80252_1;3;89.364;674.03;60.1;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_Z80252_1;2;89.071;674.77;59.4;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_Z80252_1;2;89.371;672.51;58.7;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_Z80252_1;2;89.270;673.26;59.4;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_Z80252_1;2;89.443;671.96;59.4;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_Z80252_1;1;89.782;670.89;60.1;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_Z80252_1;1;89.958;669.58;61.2;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_Z80252_1;1;89.661;671.80;60.6;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_Z80252_1;1;90.157;668.10;61.4;co
+51908121944;47ffd03;moi_bo;nen;;60;don_IN51_1;3;88.498;681.72;62.4;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_IN51_1;3;88.092;684.87;60.4;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_IN51_1;3;88.468;681.95;61.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_IN51_1;3;88.480;681.86;61.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_282626_1;1;89.801;668.82;59.2;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_282626_1;1;89.588;670.41;59.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_282626_1;1;88.701;677.11;59.4;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_282626_1;1;89.214;673.23;59.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_232161_1;3;86.138;694.95;61.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_232161_1;3;86.079;695.43;62.7;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_232161_1;3;85.962;696.38;62.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_232161_1;3;86.272;693.87;62.2;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_232161_1;2;85.372;723.52;61.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_232161_1;2;85.369;723.55;61.9;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_232161_1;2;85.756;720.28;61.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_232161_1;2;85.113;725.73;61.9;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_232161_1;1;84.741;706.40;61.6;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_232161_1;1;84.841;705.57;62.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_232161_1;1;85.157;702.96;61.7;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_232161_1;1;84.318;709.95;60.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_228_1;3;86.584;695.95;60.9;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_228_1;3;85.952;701.07;60.9;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_228_1;3;85.611;703.86;61.1;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_228_1;3;86.067;700.13;60.4;co
+51908121944;47ffd03;moi_bo;nen;;60;don_228_1;2;84.629;709.45;61.1;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_228_1;2;82.894;724.29;59.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_228_1;2;84.030;714.50;60.2;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_228_1;2;83.197;721.65;59.9;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_44720_1;1;90.451;661.93;60.0;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_44720_1;1;90.508;661.52;59.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_44720_1;1;91.258;656.08;59.9;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_44720_1;1;90.547;661.23;59.9;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_282626_1;3;90.254;665.62;59.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_282626_1;3;89.713;669.63;59.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_282626_1;3;90.060;667.05;61.4;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_282626_1;3;89.850;668.61;60.7;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_282626_1;2;87.071;689.79;60.0;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_282626_1;2;87.851;683.67;59.7;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_282626_1;2;87.610;685.55;60.0;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_282626_1;2;87.483;686.54;60.4;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_282626_1;1;88.710;677.20;60.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_282626_1;1;89.026;674.80;59.6;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_282626_1;1;89.187;673.58;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_282626_1;1;88.664;677.55;59.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_232161_1;3;85.935;718.78;60.1;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_232161_1;3;85.600;721.60;59.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_232161_1;3;86.440;714.59;59.9;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_232161_1;3;86.196;716.61;60.2;co
+51908121944;47ffd03;moi_bo;nen;;60;don_232161_1;2;86.936;688.57;61.7;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_232161_1;2;86.856;689.20;61.7;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_232161_1;2;86.705;690.41;61.3;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_232161_1;2;87.378;685.08;61.7;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_232161_1;1;85.776;720.12;61.6;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_232161_1;1;86.044;717.87;61.9;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_232161_1;1;86.007;718.19;61.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_232161_1;1;86.671;712.69;61.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_228_1;3;85.288;703.96;60.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_228_1;3;85.986;698.25;61.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_228_1;3;83.875;715.82;62.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_228_1;3;83.761;716.80;62.9;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_228_1;2;81.169;742.37;60.2;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_228_1;2;81.136;742.67;62.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_228_1;2;82.014;734.72;59.9;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_228_1;2;81.120;742.83;59.8;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_228_1;1;80.551;745.35;59.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_228_1;1;77.336;776.34;61.3;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_228_1;1;78.748;762.43;59.4;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_228_1;1;79.571;754.54;60.9;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_Z80252_1;3;90.007;667.75;61.2;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_Z80252_1;3;89.841;668.98;61.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_Z80252_1;3;89.696;670.06;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_Z80252_1;3;89.747;669.69;60.1;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_Z80252_1;2;89.989;669.35;60.7;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_Z80252_1;2;90.197;667.80;61.4;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_Z80252_1;2;89.553;672.61;61.2;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_Z80252_1;2;90.105;668.48;61.4;co
+51908121944;47ffd03;moi_bo;nen;;60;don_Z80252_1;1;89.937;668.27;61.5;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_Z80252_1;1;89.838;669.01;61.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_Z80252_1;1;89.633;670.54;63.3;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_Z80252_1;1;89.827;669.09;62.2;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_282626_1;3;89.046;674.49;61.5;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_282626_1;3;89.315;672.46;59.4;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_282626_1;3;89.156;673.66;59.0;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_282626_1;3;88.998;674.86;59.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_282626_1;2;90.237;665.74;60.0;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_282626_1;2;89.697;669.75;61.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_282626_1;2;89.781;669.13;61.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_282626_1;2;89.608;670.42;61.5;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_282626_1;1;87.842;683.74;59.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_282626_1;1;87.418;687.05;60.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_282626_1;1;87.634;685.36;59.8;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_282626_1;1;87.465;686.68;60.4;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_232161_1;3;85.383;701.09;61.1;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_232161_1;3;85.092;703.49;60.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_232161_1;3;84.881;705.24;60.2;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_232161_1;3;85.465;700.42;61.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_232161_1;2;86.391;714.99;61.5;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_232161_1;2;85.721;720.58;60.8;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_232161_1;2;86.589;713.35;63.2;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_232161_1;2;86.339;715.42;61.9;co
+51908121944;47ffd03;moi_bo;nen;;60;don_232161_1;1;86.032;695.80;62.2;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_232161_1;1;85.930;696.63;61.9;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_232161_1;1;86.639;690.93;61.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_232161_1;1;85.351;701.36;62.7;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_228_1;2;86.337;697.94;62.8;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_228_1;2;86.354;697.80;63.1;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_228_1;2;86.503;696.60;61.7;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_228_1;2;86.080;700.02;61.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_228_1;1;83.832;716.19;60.1;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_228_1;1;84.773;708.24;59.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_228_1;1;84.799;708.02;59.7;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_228_1;1;84.403;711.34;59.7;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_Z80252_1;3;90.050;667.43;59.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_Z80252_1;3;90.270;665.81;59.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_Z80252_1;3;89.921;668.39;60.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_Z80252_1;3;89.895;668.58;62.3;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_Z80252_1;2;89.065;676.30;59.6;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_Z80252_1;2;89.487;673.10;59.2;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_Z80252_1;2;89.411;673.67;59.7;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_Z80252_1;2;89.493;673.06;59.6;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_Z80252_1;1;89.448;671.93;61.4;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_Z80252_1;1;89.465;671.80;60.8;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_Z80252_1;1;89.538;671.25;61.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_Z80252_1;1;89.313;672.94;59.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_IN51_1;3;87.612;682.28;59.6;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_IN51_1;3;88.393;676.25;61.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_IN51_1;3;87.799;680.82;61.1;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_IN51_1;3;88.277;677.13;61.4;co
+51908121944;47ffd03;moi_bo;nen;;60;don_IN51_1;2;88.255;683.60;61.1;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_IN51_1;2;88.344;682.91;60.2;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_IN51_1;2;88.158;684.35;60.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_IN51_1;2;88.292;683.32;60.0;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_232161_1;2;86.244;716.21;59.9;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_232161_1;2;85.879;719.26;60.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_232161_1;2;86.531;713.84;60.4;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_232161_1;2;86.677;712.63;61.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_232161_1;1;86.428;692.62;61.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_232161_1;1;87.253;686.07;61.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_232161_1;1;86.761;689.96;61.7;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_232161_1;1;86.759;689.98;61.8;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_228_1;3;81.273;741.43;61.3;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_228_1;3;80.275;750.65;61.5;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_228_1;3;79.049;762.28;61.3;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_228_1;3;82.843;727.38;60.8;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_228_1;2;80.414;746.63;60.3;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_228_1;2;80.366;747.08;59.6;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_228_1;2;80.511;745.73;61.6;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_228_1;2;79.484;755.36;61.6;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_228_1;1;87.239;690.72;59.2;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_228_1;1;86.231;698.79;62.3;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_228_1;1;86.739;694.70;59.1;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_228_1;1;85.992;700.73;61.1;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_Z80252_1;3;89.547;672.66;59.9;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_Z80252_1;3;90.110;668.45;61.3;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_Z80252_1;3;89.731;671.27;60.8;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_Z80252_1;3;89.948;669.65;60.0;co
+51908121944;47ffd03;moi_bo;nen;;60;don_Z80252_1;2;90.125;666.88;59.7;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_Z80252_1;2;89.751;669.66;60.1;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_Z80252_1;2;89.453;671.89;61.0;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_Z80252_1;2;90.095;667.10;61.7;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_IN51_1;2;88.892;672.45;61.6;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_IN51_1;2;88.567;674.92;59.9;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_IN51_1;2;88.480;675.59;59.8;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_IN51_1;2;88.350;676.57;60.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_IN51_1;1;88.889;678.73;59.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_IN51_1;1;88.998;677.89;59.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_IN51_1;1;88.663;680.46;62.4;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_IN51_1;1;88.546;681.35;59.7;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_9968_1;3;77.511;778.52;60.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_9968_1;3;76.046;793.53;62.0;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_9968_1;3;76.512;788.68;61.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_9968_1;3;76.695;786.81;62.1;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_9968_1;2;78.156;773.61;59.8;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_9968_1;2;76.324;792.18;60.7;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_9968_1;2;77.694;778.22;60.6;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_9968_1;2;78.459;770.63;59.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_9968_1;1;82.228;733.86;60.2;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_9968_1;1;81.952;736.33;59.4;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_9968_1;1;83.004;727.00;60.4;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_9968_1;1;82.612;730.45;59.3;co
+51908121944;47ffd03;moi_bo;nen;;60;don_44720_1;3;89.491;670.72;59.4;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_44720_1;3;88.409;678.93;59.2;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_44720_1;3;87.682;684.56;61.4;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_44720_1;3;88.816;675.82;59.0;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_228_1;1;86.397;697.45;61.6;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_228_1;1;86.607;695.76;62.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_228_1;1;85.834;702.03;61.9;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_228_1;1;85.526;704.55;63.0;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_Z80252_1;3;90.933;662.40;61.3;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_Z80252_1;3;90.054;668.87;59.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_Z80252_1;3;89.713;671.41;59.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_Z80252_1;3;89.684;671.63;59.1;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_Z80252_1;2;89.652;670.39;59.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_Z80252_1;2;90.160;666.62;59.1;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_Z80252_1;2;90.126;666.87;62.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_Z80252_1;2;90.116;666.95;62.6;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_Z80252_1;1;89.215;675.16;59.4;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_Z80252_1;1;89.166;675.53;59.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_Z80252_1;1;89.492;673.07;60.1;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_Z80252_1;1;89.032;676.54;60.0;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_IN51_1;3;85.899;702.35;59.6;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_IN51_1;3;86.322;698.91;62.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_IN51_1;3;86.204;699.87;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_IN51_1;3;86.018;701.38;59.9;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_IN51_1;2;87.801;680.81;60.0;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_IN51_1;2;87.665;681.86;60.2;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_IN51_1;2;88.594;674.72;59.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_IN51_1;2;87.901;680.04;59.7;co
+51908121944;47ffd03;moi_bo;nen;;60;don_IN51_1;1;88.227;683.82;61.7;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_IN51_1;1;88.001;685.57;61.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_IN51_1;1;88.041;685.26;62.0;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_IN51_1;1;88.576;681.13;61.3;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_Z80252_1;1;90.262;667.32;59.5;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_Z80252_1;1;90.631;664.60;59.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_Z80252_1;1;90.287;667.14;59.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_Z80252_1;1;90.426;666.12;59.8;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_IN51_1;3;89.273;675.80;60.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_IN51_1;3;88.157;684.36;59.0;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_IN51_1;3;89.032;677.64;60.8;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_IN51_1;3;89.017;677.75;59.2;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_IN51_1;2;86.313;692.55;59.5;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_IN51_1;2;86.429;691.62;59.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_IN51_1;2;86.341;692.32;59.6;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_IN51_1;2;86.228;693.23;59.5;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_IN51_1;1;86.477;697.65;60.8;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_IN51_1;1;86.195;699.94;59.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_IN51_1;1;86.375;698.48;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_IN51_1;1;86.492;697.54;59.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_9968_1;3;82.443;731.95;59.4;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_9968_1;3;82.274;733.46;61.3;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_9968_1;3;83.186;725.41;58.7;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_9968_1;3;82.896;727.95;59.9;co
+51908121944;47ffd03;moi_bo;nen;;60;don_9968_1;2;84.069;719.20;61.1;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_9968_1;2;83.573;723.47;60.1;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_9968_1;2;83.501;724.10;61.3;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_9968_1;2;84.383;716.53;61.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_9968_1;1;83.053;726.58;60.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_9968_1;1;82.932;727.64;59.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_9968_1;1;82.330;732.96;61.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_9968_1;1;82.854;728.32;59.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_44720_1;3;89.113;673.57;59.1;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_44720_1;3;89.677;669.33;60.0;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_44720_1;3;88.035;681.82;59.9;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_44720_1;3;88.634;677.21;59.7;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_44720_1;2;90.086;664.61;60.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_44720_1;2;89.937;665.72;60.8;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_44720_1;2;90.336;662.78;60.7;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_44720_1;2;89.900;665.99;59.6;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_44720_1;1;87.615;685.08;60.3;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_44720_1;1;87.366;687.04;62.0;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_44720_1;1;86.206;696.28;61.9;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_44720_1;1;86.975;690.12;62.3;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_282626_1;3;89.349;672.20;59.6;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_282626_1;3;90.141;666.30;59.3;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_282626_1;3;89.159;673.64;59.1;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_282626_1;3;89.387;671.92;59.2;co
+51908121944;47ffd03;moi_bo;nen;;60;don_282626_1;2;89.502;671.21;61.2;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_282626_1;2;89.552;670.84;60.6;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_282626_1;2;89.637;670.20;59.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_282626_1;2;89.499;671.24;60.1;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_IN51_1;1;88.427;675.99;60.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_IN51_1;1;88.998;671.65;60.4;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_IN51_1;1;88.581;674.82;59.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_IN51_1;1;88.634;674.41;59.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_9968_1;3;84.380;716.55;60.9;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_9968_1;3;83.313;725.73;61.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_9968_1;3;83.890;720.73;61.6;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_9968_1;3;83.680;722.54;61.4;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_9968_1;2;76.397;789.87;60.1;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_9968_1;2;77.121;782.46;60.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_9968_1;2;77.986;773.78;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_9968_1;2;77.023;783.46;60.1;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_9968_1;1;78.790;767.39;60.6;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_9968_1;1;76.930;785.95;60.0;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_9968_1;1;77.607;779.09;61.3;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_9968_1;1;78.961;765.73;59.7;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_44720_1;3;90.268;663.28;60.5;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_44720_1;3;89.409;669.65;59.9;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_44720_1;3;89.930;665.76;59.7;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_44720_1;3;90.797;659.41;58.9;co
+51908121944;47ffd03;moi_bo;nen;;60;don_44720_1;2;88.151;680.92;59.5;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_44720_1;2;89.212;672.82;59.2;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_44720_1;2;88.770;676.17;61.1;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_44720_1;2;89.484;670.78;59.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_Z80252_1;2;90.660;664.40;61.5;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_Z80252_1;2;90.613;664.74;59.6;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_Z80252_1;2;89.924;669.83;61.5;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_Z80252_1;2;90.003;669.24;61.4;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_Z80252_1;1;89.771;669.51;59.4;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_Z80252_1;1;90.210;666.25;59.4;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_Z80252_1;1;90.073;667.26;60.9;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_Z80252_1;1;90.149;666.70;61.0;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_IN51_1;3;86.224;693.26;59.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_IN51_1;3;86.622;690.07;60.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_IN51_1;3;86.485;691.17;61.4;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_IN51_1;3;86.427;691.63;59.8;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_IN51_1;2;86.462;697.78;60.4;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_IN51_1;2;85.892;702.41;60.9;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_IN51_1;2;85.926;702.13;58.7;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_IN51_1;2;85.868;702.61;60.3;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_IN51_1;1;88.248;677.36;59.8;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_IN51_1;1;88.546;675.08;59.1;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_IN51_1;1;88.057;678.83;60.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_IN51_1;1;89.347;669.03;60.7;co
+51908121944;47ffd03;moi_bo;nen;;60;don_9968_1;3;83.399;724.98;61.8;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_9968_1;3;83.970;720.05;62.0;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_9968_1;3;84.331;716.97;59.7;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_9968_1;3;83.544;723.72;62.5;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_282626_1;2;88.569;678.13;59.7;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_282626_1;2;90.089;666.68;59.2;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_282626_1;2;89.098;674.10;60.1;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_282626_1;2;89.920;667.94;59.2;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_282626_1;1;89.463;671.51;59.8;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_282626_1;1;89.571;670.69;61.8;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_282626_1;1;89.881;668.38;61.8;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_282626_1;1;89.452;671.59;59.5;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_232161_1;3;84.819;728.24;59.7;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_232161_1;3;85.530;722.19;63.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_232161_1;3;84.933;727.27;59.8;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_232161_1;3;84.996;726.73;60.4;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_232161_1;2;85.480;700.30;60.9;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_232161_1;2;84.649;707.18;61.1;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_232161_1;2;84.628;707.35;61.9;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_232161_1;2;84.514;708.31;59.5;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_232161_1;1;85.461;722.77;61.4;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_232161_1;1;85.705;720.72;60.4;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_232161_1;1;85.897;719.11;61.4;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_232161_1;1;86.313;715.64;60.7;co
+51908121944;47ffd03;moi_bo;nen;;60;don_228_1;3;85.318;703.71;61.0;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_228_1;3;83.414;719.78;61.5;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_228_1;3;85.856;699.31;60.1;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_228_1;3;83.956;715.13;60.9;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;bien_44720_1;3;90.295;663.08;59.8;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;bien_44720_1;3;90.136;664.24;61.1;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;bien_44720_1;3;90.973;658.14;59.0;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;bien_44720_1;3;90.865;658.91;59.7;co
+51908121944;47ffd03;tu_do;nen;--mode free;60;don_44720_1;2;88.584;677.59;61.1;co
+51908121944;47ffd03;tu_do;xoay_rieng;--mode free --cycle turn,press;60;don_44720_1;2;89.041;674.11;59.5;co
+51908121944;47ffd03;tu_do;mo_dau_bo;--mode free --short-mix;60;don_44720_1;2;89.240;672.61;59.2;co
+51908121944;47ffd03;tu_do;ca_hai;--mode free --cycle turn,press --short-mix;60;don_44720_1;2;88.598;677.48;59.6;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;bien_44720_1;1;90.021;665.10;59.0;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;bien_44720_1;1;90.296;663.07;60.3;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;bien_44720_1;1;90.246;663.44;59.5;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;bien_44720_1;1;89.039;672.43;61.5;co
+51908121944;47ffd03;mot_chieu;nen;--mode one_way;60;don_282626_1;3;89.005;674.96;60.6;co
+51908121944;47ffd03;mot_chieu;thi_dau;--mode one_way --duel;60;don_282626_1;3;88.853;676.12;61.4;co
+51908121944;47ffd03;mot_chieu;ban_20m;--mode one_way --table 20000;60;don_282626_1;3;88.860;676.06;60.4;co
+51908121944;47ffd03;mot_chieu;ca_hai;--mode one_way --table 20000 --duel;60;don_282626_1;3;88.809;676.45;60.6;co
+51908121944;47ffd03;moi_bo;nen;;60;bien_282626_1;2;89.322;672.41;59.0;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;bien_282626_1;2;88.283;680.32;60.0;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;bien_282626_1;2;89.559;670.63;59.3;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;bien_282626_1;2;88.835;676.09;58.8;co
+51908121944;47ffd03;moi_bo;nen;;60;don_282626_1;1;89.836;668.72;59.6;co
+51908121944;47ffd03;moi_bo;ban_20m;--table 20000;60;don_282626_1;1;89.447;671.63;60.7;co
+51908121944;47ffd03;moi_bo;bot_ngan;--share 0.12,0.15;60;don_282626_1;1;89.512;671.13;59.5;co
+51908121944;47ffd03;moi_bo;hai_dung;--cycle rows,rows,press;60;don_282626_1;1;89.567;670.72;58.8;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_228_1;1;85.602;703.93;59.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_228_1;1;86.222;698.86;61.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_228_1;1;85.933;701.21;62.9;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_228_1;1;86.351;697.83;62.6;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_228_1;1;85.854;701.86;63.1;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_Z80252_1;3;90.189;667.86;60.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_Z80252_1;3;90.139;668.23;59.5;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_Z80252_1;3;89.883;670.14;59.2;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_Z80252_1;3;89.701;671.50;60.2;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_Z80252_1;3;90.080;668.67;59.4;co
+51920483750;47ffd03;moi_bo;cu;;60;don_Z80252_1;2;89.614;670.68;63.2;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_Z80252_1;2;90.257;665.90;60.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_Z80252_1;2;90.231;666.10;61.7;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_Z80252_1;2;90.088;667.15;60.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_Z80252_1;2;90.281;665.72;60.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_9968_1;1;76.541;788.39;60.3;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_9968_1;1;78.047;773.18;63.1;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_44720_1;3;87.850;683.25;59.5;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_44720_1;3;88.596;677.50;60.8;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_282626_1;2;89.041;674.53;59.5;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_282626_1;2;88.363;679.71;59.7;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_282626_1;2;88.850;675.98;59.6;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_282626_1;2;89.518;670.93;59.9;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_282626_1;2;88.684;677.25;59.8;co
+51920483750;47ffd03;moi_bo;cu;;60;don_282626_1;1;89.374;672.18;61.4;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_282626_1;1;89.833;668.74;61.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_282626_1;1;90.097;666.78;61.1;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_282626_1;1;89.620;670.33;60.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_282626_1;1;89.921;668.08;60.9;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_232161_1;3;85.972;718.48;61.1;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_232161_1;3;86.952;710.38;61.2;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_228_1;3;84.210;712.97;59.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_228_1;3;85.940;698.62;59.7;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_Z80252_1;3;90.109;667.00;59.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_Z80252_1;3;90.688;662.74;60.0;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_Z80252_1;2;89.492;673.06;60.4;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_Z80252_1;2;89.668;671.75;59.5;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_Z80252_1;1;89.644;670.46;61.6;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_Z80252_1;1;89.924;668.37;59.6;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_Z80252_1;2;90.025;669.08;60.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_Z80252_1;2;90.113;668.43;59.5;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_Z80252_1;2;90.356;666.63;61.0;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_Z80252_1;2;90.235;667.52;59.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_Z80252_1;2;90.614;664.73;61.4;co
+51920483750;47ffd03;moi_bo;cu;;60;don_Z80252_1;1;89.855;668.88;60.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_Z80252_1;1;90.133;666.82;60.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_Z80252_1;1;90.076;667.24;61.9;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_Z80252_1;1;89.924;668.37;59.5;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_Z80252_1;1;90.330;665.36;60.3;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_IN51_1;3;87.988;679.36;60.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_IN51_1;3;89.981;664.31;60.3;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_9968_1;3;84.238;717.76;61.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_9968_1;3;85.381;708.15;60.2;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_44720_1;3;90.148;664.16;60.2;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_44720_1;3;90.267;663.28;60.5;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_44720_1;2;87.565;685.47;59.8;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_44720_1;2;87.549;685.60;62.8;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_44720_1;1;91.032;657.71;60.0;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_44720_1;1;89.586;668.32;61.7;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_44720_1;1;90.882;658.79;61.4;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_44720_1;1;89.918;665.86;61.6;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_44720_1;1;91.274;655.96;60.2;co
+51920483750;47ffd03;moi_bo;cu;;60;don_282626_1;3;89.681;669.87;61.6;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_282626_1;3;90.169;666.24;61.8;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_282626_1;3;89.551;670.84;61.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_282626_1;3;89.633;670.23;61.6;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_282626_1;3;90.123;666.59;59.4;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_282626_1;2;88.752;676.73;59.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_282626_1;2;89.415;671.71;59.6;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_232161_1;2;86.568;691.50;60.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_232161_1;2;87.367;685.18;62.7;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_228_1;2;80.215;751.21;60.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_228_1;2;82.098;733.98;61.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_228_1;1;79.370;756.45;61.3;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_228_1;1;80.493;745.90;60.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_Z80252_1;3;89.029;675.08;60.6;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_Z80252_1;3;89.968;668.04;61.3;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_Z80252_1;1;89.932;669.77;59.8;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_Z80252_1;1;90.239;667.49;60.1;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_Z80252_1;1;90.540;665.27;61.1;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_Z80252_1;1;90.042;668.95;60.0;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_Z80252_1;1;90.555;665.17;60.2;co
+51920483750;47ffd03;moi_bo;cu;;60;don_IN51_1;3;88.887;678.74;61.6;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_IN51_1;3;90.279;668.27;58.7;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_IN51_1;3;89.161;676.66;62.0;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_IN51_1;3;88.922;678.47;60.1;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_IN51_1;3;89.609;673.28;58.3;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_IN51_1;2;88.624;674.49;60.6;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_IN51_1;2;89.589;667.22;60.7;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_9968_1;2;83.839;721.17;62.1;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_9968_1;2;84.566;714.97;63.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_44720_1;2;90.562;661.12;58.4;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_44720_1;2;91.097;657.24;59.8;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_44720_1;1;87.325;687.36;60.5;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_44720_1;1;88.594;677.51;61.1;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_IN51_1;3;88.051;678.87;60.2;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_IN51_1;3;90.364;661.50;60.8;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_IN51_1;3;88.958;671.96;60.1;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_IN51_1;3;89.249;669.76;61.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_IN51_1;3;90.067;663.68;60.4;co
+51920483750;47ffd03;moi_bo;cu;;60;don_IN51_1;2;88.517;681.58;59.8;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_IN51_1;2;89.268;675.85;61.2;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_IN51_1;2;89.449;674.48;60.7;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_IN51_1;2;88.734;679.91;60.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_IN51_1;2;89.795;671.88;60.1;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_IN51_1;1;87.952;679.64;60.3;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_IN51_1;1;89.041;671.33;59.8;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_9968_1;1;84.491;715.61;61.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_9968_1;1;85.246;709.27;61.1;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_44720_1;1;90.206;663.73;59.2;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_44720_1;1;90.431;662.08;60.4;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_282626_1;3;88.785;676.63;60.3;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_282626_1;3;89.530;671.00;62.4;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_228_1;2;85.894;701.54;61.5;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_228_1;2;86.473;696.84;63.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_228_1;2;85.867;701.76;59.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_228_1;2;86.747;694.64;62.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_228_1;2;85.995;700.72;59.6;co
+51920483750;47ffd03;moi_bo;cu;;60;don_228_1;1;84.222;712.87;59.3;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_228_1;1;84.391;711.45;61.5;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_228_1;1;85.730;700.33;60.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_228_1;1;83.903;715.58;61.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_228_1;1;84.730;708.60;59.6;co
+51920483750;47ffd03;moi_bo;cu;;60;don_Z80252_1;3;90.064;667.33;62.2;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_Z80252_1;3;89.990;667.87;61.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_Z80252_1;3;90.050;667.43;61.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_Z80252_1;3;89.824;669.11;61.1;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_Z80252_1;3;90.191;666.39;63.0;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_9968_1;2;76.836;785.36;61.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_9968_1;2;75.542;798.81;62.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_9968_1;1;77.065;784.56;59.3;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_9968_1;1;75.017;805.99;59.1;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_232161_1;1;85.950;718.66;61.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_232161_1;1;86.613;713.16;60.6;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_232161_1;1;86.558;713.61;61.6;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_232161_1;1;86.173;716.80;59.6;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_232161_1;1;86.821;711.45;59.9;co
+51920483750;47ffd03;moi_bo;cu;;60;don_228_1;3;84.050;714.33;61.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_228_1;3;85.472;702.45;61.5;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_228_1;3;84.688;708.95;59.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_228_1;3;84.352;711.78;61.9;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_228_1;3;84.312;712.11;60.1;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_228_1;2;86.601;695.81;60.1;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_228_1;2;86.658;695.35;59.9;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_Z80252_1;2;90.403;666.28;59.4;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_Z80252_1;2;90.573;665.04;59.5;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_IN51_1;2;88.390;682.56;59.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_IN51_1;2;89.691;672.66;60.4;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_IN51_1;1;86.639;689.94;59.4;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_IN51_1;1;87.976;679.46;60.7;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_9968_1;3;78.976;765.58;61.5;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_9968_1;3;78.218;773.00;62.7;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_9968_1;3;82.124;734.79;61.2;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_9968_1;3;82.277;733.43;61.6;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_9968_1;3;82.202;734.09;60.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_9968_1;3;83.050;726.60;62.7;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_9968_1;3;82.166;734.42;63.2;co
+51920483750;47ffd03;moi_bo;cu;;60;don_9968_1;2;83.751;721.93;63.2;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_9968_1;2;83.588;723.34;63.2;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_9968_1;2;83.271;726.09;60.7;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_9968_1;2;83.542;723.74;62.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_9968_1;2;83.072;727.83;60.2;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_9968_1;1;82.632;730.28;62.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_9968_1;1;84.283;715.97;62.0;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_44720_1;1;88.348;679.40;60.9;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_44720_1;1;88.723;676.53;62.8;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_282626_1;1;87.879;683.45;59.8;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_282626_1;1;87.868;683.53;60.1;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_232161_1;3;85.162;702.91;60.1;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_232161_1;3;86.209;694.38;60.4;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_232161_1;2;86.558;713.61;61.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_232161_1;2;86.639;712.94;61.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_232161_1;2;85.919;718.92;62.1;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_232161_1;2;87.028;709.75;62.0;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_232161_1;2;86.682;712.59;61.7;co
+51920483750;47ffd03;moi_bo;cu;;60;don_232161_1;1;85.949;696.47;59.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_232161_1;1;86.616;691.12;61.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_232161_1;1;86.271;693.87;61.7;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_232161_1;1;86.328;693.42;59.6;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_232161_1;1;87.063;687.56;59.6;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_228_1;3;86.759;694.54;59.1;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_228_1;3;87.325;690.04;60.4;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_Z80252_1;3;90.767;663.61;61.4;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_Z80252_1;3;90.680;664.25;60.0;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_IN51_1;3;89.162;676.65;60.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_IN51_1;3;90.331;667.89;60.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_IN51_1;2;86.842;688.33;59.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_IN51_1;2;87.411;683.85;60.0;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_IN51_1;1;86.053;701.09;59.3;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_IN51_1;1;86.919;694.11;60.2;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_232161_1;3;85.872;719.32;62.4;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_232161_1;3;86.164;716.87;61.6;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_232161_1;3;86.192;716.64;61.9;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_232161_1;3;86.119;717.25;62.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_232161_1;3;86.274;715.96;61.6;co
+51920483750;47ffd03;moi_bo;cu;;60;don_232161_1;2;85.945;696.51;62.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_232161_1;2;86.427;692.62;60.1;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_232161_1;2;85.668;698.76;60.6;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_232161_1;2;86.598;691.26;62.2;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_232161_1;2;86.862;689.16;61.8;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_232161_1;1;85.614;721.48;61.4;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_232161_1;1;86.374;715.13;63.1;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_228_1;1;84.712;708.75;61.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_228_1;1;85.613;701.29;62.2;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_Z80252_1;1;90.326;665.39;62.9;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_Z80252_1;1;90.112;666.97;59.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_IN51_1;3;86.114;694.15;60.0;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_IN51_1;3;87.272;684.94;61.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_IN51_1;2;85.609;704.73;59.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_IN51_1;2;87.488;689.59;61.8;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_9968_1;2;82.531;731.17;61.8;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_9968_1;2;82.221;733.92;60.4;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_9968_1;2;81.728;738.35;61.8;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_9968_1;2;82.783;728.94;62.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_9968_1;2;82.801;728.78;61.7;co
+51920483750;47ffd03;moi_bo;cu;;60;don_9968_1;1;83.241;726.36;62.4;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_9968_1;1;83.688;722.47;61.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_9968_1;1;82.817;730.08;62.5;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_9968_1;1;83.774;721.74;63.2;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_9968_1;1;83.664;722.68;60.9;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_44720_1;3;91.059;657.51;59.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_44720_1;3;90.683;660.24;58.4;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_282626_1;3;89.876;668.42;60.2;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_282626_1;3;90.637;662.81;61.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_232161_1;3;84.789;728.50;59.4;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_232161_1;3;86.940;710.48;60.5;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_232161_1;2;84.959;704.60;62.9;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_232161_1;2;84.972;704.49;59.6;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_282626_1;3;89.838;668.55;59.4;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_282626_1;3;88.598;677.90;59.2;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_282626_1;3;88.217;680.83;59.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_282626_1;3;89.623;670.15;59.5;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_282626_1;3;89.870;668.31;59.9;co
+51920483750;47ffd03;moi_bo;cu;;60;don_282626_1;2;89.621;670.32;61.0;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_282626_1;2;90.049;667.14;61.6;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_282626_1;2;89.780;669.13;61.5;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_282626_1;2;90.092;666.81;60.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_282626_1;2;89.731;669.50;60.7;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_282626_1;1;89.046;674.49;59.6;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_282626_1;1;89.988;667.43;59.5;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_232161_1;1;85.736;698.21;59.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_232161_1;1;87.170;686.72;60.2;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_228_1;1;78.422;768.37;59.8;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_228_1;1;82.875;727.10;60.0;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_Z80252_1;3;89.615;672.14;59.5;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_Z80252_1;3;89.710;671.43;59.7;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_Z80252_1;2;89.190;673.87;59.3;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_Z80252_1;2;89.748;669.68;59.3;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_282626_1;1;89.061;674.38;61.0;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_282626_1;1;89.052;674.45;59.4;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_282626_1;1;89.016;674.72;59.6;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_282626_1;1;89.533;670.82;59.9;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_282626_1;1;89.365;672.09;59.8;co
+51920483750;47ffd03;moi_bo;cu;;60;don_232161_1;3;86.334;693.37;61.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_232161_1;3;87.448;684.54;61.5;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_232161_1;3;86.941;688.53;61.6;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_232161_1;3;86.822;689.47;61.6;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_232161_1;3;87.074;687.48;60.8;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_232161_1;2;86.823;711.43;61.3;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_232161_1;2;86.679;712.62;60.8;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_228_1;2;84.147;713.51;62.4;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_228_1;2;86.716;692.37;61.7;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_Z80252_1;2;90.294;665.63;59.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_Z80252_1;2;90.667;662.89;59.4;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_Z80252_1;1;89.279;674.67;59.4;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_Z80252_1;1;89.564;672.53;59.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_IN51_1;3;86.155;700.26;60.1;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_IN51_1;3;86.789;695.15;61.4;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_IN51_1;1;88.192;677.79;61.6;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_IN51_1;1;88.464;675.71;62.2;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_IN51_1;1;88.878;672.55;59.9;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_IN51_1;1;89.354;668.98;61.3;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_IN51_1;1;88.655;674.25;61.4;co
+51920483750;47ffd03;moi_bo;cu;;60;don_9968_1;3;83.538;723.77;61.0;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_9968_1;3;83.631;722.97;62.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_9968_1;3;84.653;714.24;61.8;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_9968_1;3;84.023;719.59;63.1;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_9968_1;3;83.584;723.38;62.3;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_9968_1;2;81.937;736.47;61.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_9968_1;2;84.002;718.37;60.7;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_44720_1;2;89.278;672.32;59.2;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_44720_1;2;89.411;671.32;62.1;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_282626_1;2;87.281;688.13;59.1;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_282626_1;2;88.296;680.22;58.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_282626_1;1;89.033;674.75;61.0;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_282626_1;1;88.817;676.39;60.2;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_44720_1;2;89.618;668.09;60.5;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_44720_1;2;90.379;662.46;61.4;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_44720_1;2;90.433;662.07;59.7;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_44720_1;2;89.181;671.36;59.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_44720_1;2;90.734;659.87;61.3;co
+51920483750;47ffd03;moi_bo;cu;;60;don_44720_1;1;87.334;687.29;62.9;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_44720_1;1;87.940;682.55;62.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_44720_1;1;88.326;679.57;59.9;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_44720_1;1;88.199;680.55;63.1;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_44720_1;1;89.022;674.25;59.6;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_282626_1;3;89.861;668.38;59.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_282626_1;3;89.509;671.01;59.6;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_232161_1;3;85.370;701.20;61.9;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_232161_1;3;87.161;686.80;59.3;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_228_1;3;81.867;736.04;61.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_228_1;3;81.408;740.20;62.0;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_228_1;2;79.600;754.27;61.8;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_228_1;2;81.272;738.75;61.2;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_228_1;3;85.827;702.09;63.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_228_1;3;87.768;686.56;61.7;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_228_1;3;86.215;698.92;62.3;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_228_1;3;85.892;701.55;62.1;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_228_1;3;86.187;699.15;63.3;co
+51920483750;47ffd03;moi_bo;cu;;60;don_228_1;2;83.321;720.58;61.9;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_228_1;2;84.573;709.92;62.1;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_228_1;2;84.061;714.24;59.7;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_228_1;2;85.107;705.46;63.1;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_228_1;2;84.552;710.09;60.0;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_228_1;1;86.290;698.32;61.4;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_228_1;1;87.638;687.58;61.9;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_Z80252_1;1;90.384;666.43;61.4;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_Z80252_1;1;90.344;666.72;59.4;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_IN51_1;1;88.706;680.12;59.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_IN51_1;1;89.426;674.65;59.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_9968_1;3;78.256;771.11;62.2;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_9968_1;3;78.331;770.37;61.5;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_9968_1;2;78.447;770.74;61.5;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_9968_1;2;79.194;763.47;62.9;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_IN51_1;2;88.629;674.45;60.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_IN51_1;2;88.450;675.81;61.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_IN51_1;2;88.596;674.70;61.6;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_IN51_1;2;88.251;677.33;61.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_IN51_1;2;89.501;667.88;61.3;co
+51920483750;47ffd03;moi_bo;cu;;60;don_IN51_1;1;88.168;684.27;61.7;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_IN51_1;1;89.485;674.20;62.0;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_IN51_1;1;89.443;674.52;60.1;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_IN51_1;1;89.071;677.34;62.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_IN51_1;1;89.358;675.17;61.5;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_9968_1;3;82.873;728.15;61.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_9968_1;3;83.538;722.36;62.1;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_44720_1;3;88.365;679.27;59.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_44720_1;3;88.625;677.28;60.7;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_282626_1;3;87.599;685.64;59.6;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_282626_1;3;87.314;687.88;60.0;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_282626_1;2;88.537;678.53;60.1;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_282626_1;2;88.960;675.30;62.5;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_9968_1;1;82.429;732.08;60.2;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_9968_1;1;82.311;733.12;63.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_9968_1;1;81.685;738.74;60.8;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_9968_1;1;82.893;727.97;63.7;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_9968_1;1;81.985;736.04;63.2;co
+51920483750;47ffd03;moi_bo;cu;;60;don_44720_1;3;88.573;677.67;59.3;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_44720_1;3;88.597;677.49;62.0;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_44720_1;3;89.387;671.50;59.4;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_44720_1;3;88.695;676.74;59.7;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_44720_1;3;87.378;686.94;61.2;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_44720_1;2;90.104;664.48;59.8;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_44720_1;2;91.207;656.45;60.8;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_282626_1;2;90.067;667.00;59.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_282626_1;2;90.081;666.90;60.6;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_232161_1;2;85.770;720.17;62.4;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_232161_1;2;87.019;709.83;60.1;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_232161_1;1;84.872;705.31;61.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_232161_1;1;85.604;699.28;61.7;co
+51920483750;47ffd03;moi_bo;cu;;60;bien_44720_1;3;90.251;663.40;60.3;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;bien_44720_1;3;89.880;666.14;58.3;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;bien_44720_1;3;89.987;665.35;60.2;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;bien_44720_1;3;90.764;659.65;59.2;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;bien_44720_1;3;90.594;660.89;60.0;co
+51920483750;47ffd03;moi_bo;cu;;60;don_44720_1;2;87.631;684.96;61.1;co
+51920483750;32a8db1;moi_bo;ca_ba;;60;don_44720_1;2;87.314;687.44;61.9;co
+51920483750;32a8db1;moi_bo;bo_doi_co;--off breed;60;don_44720_1;2;87.505;685.95;61.8;co
+51920483750;32a8db1;moi_bo;bo_ep_ranh;--off press,fill;60;don_44720_1;2;87.258;687.89;62.8;co
+51920483750;32a8db1;moi_bo;bo_4_ban_dau;SA_DAU=1;60;don_44720_1;2;88.955;674.77;59.3;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;bien_44720_1;1;90.332;662.81;59.7;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;bien_44720_1;1;90.360;662.60;59.5;co
+51920483750;47ffd03;tu_do;cu;--mode free;60;don_282626_1;1;90.175;666.20;60.5;co
+51920483750;32a8db1;tu_do;ca_ba;--mode free;60;don_282626_1;1;91.015;660.05;61.4;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;bien_232161_1;1;85.540;722.10;62.7;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;bien_232161_1;1;86.205;716.53;60.4;co
+51920483750;47ffd03;mot_chieu;cu;--mode one_way;60;don_228_1;3;78.963;760.34;61.2;co
+51920483750;32a8db1;mot_chieu;ca_ba;--mode one_way;60;don_228_1;3;79.419;755.98;63.0;co

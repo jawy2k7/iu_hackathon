@@ -1,5 +1,7 @@
 # Kết quả 11 file BTC
 
+Làm slide thì lấy số ở [SO_LIEU_SLIDE.md](SO_LIEU_SLIDE.md). Mọi lượt đo, kể cả cách không ghép: [cac_luot_do](cac_luot_do/README.md).
+
 Hai bộ số cùng một lõi (`4bd738b`): khổ gốc ở trang này, và kiểu test ẩn (khổ 1450 mm, bàn 8 m, 80 lớp) ở [gioi_han_1450_8m_80lop](gioi_han_1450_8m_80lop/README.md). Máy GitHub 4 nhân, khe 0, biên 0. Mọi kết quả đạt `app/check.py`.
 
 **Hiệu suất gộp theo đề** (mục 7) là số xếp hạng: cộng diện tích chi tiết của cả 11 file, chia cho tổng diện tích vải của cả 11 file. Dài trung bình một sơ đồ: trung bình chiều dài các sơ đồ khác nhau trong kế hoạch của một file, rồi lấy trung bình các file.
