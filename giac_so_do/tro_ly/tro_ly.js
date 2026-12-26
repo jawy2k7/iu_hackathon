@@ -176,13 +176,8 @@
   tin.append(the("div", "tl-dap", "Chào bạn, mình là trợ lý AI. Mình giải thích kết quả đang mở và cách dùng trang này."));
   veGoiY();
 
-  // Lối sang trang báo giá cho người bán hàng nhỏ, và mở đơn khách gửi (/?don=MÃ) như thể người dùng tự chọn file.
-  const thanhTren = document.querySelector(".topbar-actions");
-  for (const [chu, duong] of [["Báo giá nhanh", "/bao-gia"], ["Yêu cầu từ khách", "/xuong"]]) {
-    const a = the("a", "btn btn-sm btn-topbar", chu);
-    a.href = duong;
-    thanhTren?.append(a);
-  }
+  // Lối về trang hỏi vai trò, và mở đơn khách gửi (/ke-hoach?don=MÃ) như thể người dùng tự chọn file.
+  document.querySelector(".topbar-actions")?.append(Object.assign(document.createElement("a"), { href: "/", className: "btn btn-sm btn-topbar", textContent: "Đổi vai trò" }));
   const thamSo = new URLSearchParams(location.search), don = thamSo.get("don"), oFile = document.getElementById("de-file");
   if (don && oFile) {
     fetch(`/api/xuong/de/${encodeURIComponent(don)}`).then(async (r) => {

@@ -4,7 +4,8 @@ Gói này bọc ngoài `web/app.py`, không sửa file nào của `web/` hay `gi
 
 | Đường dẫn | Dành cho | Nội dung |
 |---|---|---|
-| `/` | Người thiết kế, xưởng | Trang xếp chi tiết như cũ, thêm khung chat hỏi đáp |
+| `/` | Mọi người | Hỏi "Bạn là ai?" rồi mở đúng một trong ba trang dưới |
+| `/ke-hoach` | Người làm rập, làm sơ đồ | Trang xếp chi tiết như cũ, thêm khung chat hỏi đáp |
 | `/bao-gia` | Người bán hàng nhỏ | Chọn mẫu, số lượng, vải; ra số mét vải, giá vốn, giá bán; AI điền hộ, người dùng bấm Đồng ý mới đổi |
 | `/xuong` | Xưởng may | Xem yêu cầu của khách, mở bằng công cụ xếp, báo giá |
 
