@@ -676,6 +676,12 @@ input[type="file"]::file-selector-button:hover {
   text-align: right;
 }
 
+.gon .data-table input {
+  width: 92px;
+  padding: 3px 6px;
+  text-align: right;
+}
+
 .ty-le-bang {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));

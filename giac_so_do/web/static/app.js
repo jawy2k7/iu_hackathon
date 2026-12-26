@@ -22,6 +22,7 @@
     nguon: "de", // "de": file đề chung kết; "dxf": rập DXF của xưởng
     de: null, // nội dung file đề đã đọc
     deTen: null,
+    donGoc: null, // {cỡ: số bộ cần cắt} đúng như trong file, để so khi người dùng sửa
     deSeq: 0,
     viec: "ca_don", // "ca_don": kế hoạch cả đơn; "ty_le": giác một sơ đồ theo số bộ người dùng chọn
     tyLeGoiY: null, // số bộ từng cỡ phần mềm gợi ý cho đề đang mở
@@ -366,9 +367,39 @@
     }
   }
 
+  // Số bộ cần cắt của từng cỡ đang ghi trong bảng; ô để trống lấy lại số trong file
+  function docDon() {
+    const don = {};
+    for (const o of $("de-tom-tat").querySelectorAll("input")) {
+      const n = o.value.trim() === "" ? state.donGoc[o.dataset.co] : Number(o.value);
+      if (o.validity.badInput || !Number.isInteger(n) || n < 0) {
+        throw new Error(`Số bộ cần cắt của cỡ ${o.dataset.co} phải là số nguyên từ 0 trở lên.`);
+      }
+      don[o.dataset.co] = n;
+    }
+    return don;
+  }
+
+  function donDaSua() {
+    if (!state.de || !state.donGoc) return [];
+    return Object.entries(state.donGoc).filter(([co, n]) => state.de.order[co] !== n)
+      .map(([co, n]) => `${co} ${n.toLocaleString("vi-VN")} → ${state.de.order[co].toLocaleString("vi-VN")}`);
+  }
+
+  // Thay đơn hàng của đề đang mở. File kết quả tính theo số mới nên phải nói rõ là khác đề gốc
+  function doiDon(don) {
+    state.de = { ...state.de, order: don };
+    const sua = donDaSua();
+    $("de-don-da-sua").classList.toggle("hidden", !sua.length);
+    $("de-don-da-sua-chu").textContent = sua.length
+      ? `Đã đổi so với file: ${sua.join(", ")}. File kết quả sẽ theo số mới, không khớp đơn hàng của đề gốc.` : "";
+  }
+
   function payloadTuDe() {
     if (!state.de) throw new Error("Hãy chọn file đề .json trước.");
-    const payload = { de: state.de, ten_file: state.deTen, huong: $("de-huong").value };
+    docDon(); // có ô sai thì báo, không lặng lẽ chạy bằng số cũ
+    const ten = donDaSua().length ? `${state.deTen.replace(/\.json$/i, "")} (đã sửa số bộ).json` : state.deTen;
+    const payload = { de: state.de, ten_file: ten, huong: $("de-huong").value };
     for (const [khoa, [id]] of Object.entries(O_GIOI_HAN)) {
       const o = $(id);
       if (o.validity.badInput) throw new Error(`${o.labels[0].textContent}: hãy nhập số hoặc để trống.`);
@@ -390,12 +421,30 @@
     return payload;
   }
 
-  function veTomTatDe(tt) {
-    const hang = Object.entries(tt.don_hang).map(([co, n]) => `<tr><td>${escapeHtml(co)}</td><td>${n.toLocaleString("vi-VN")}</td>` +
-      `<td>${tt.so_manh_mot_bo[co]}</td><td>${fmtNum(tt.m2_mot_bo[co], 2)}</td></tr>`).join("");
-    $("de-tom-tat").innerHTML = `<table class="data-table"><thead><tr><th>Cỡ</th><th>Số lượng</th><th>Chi tiết/bộ</th><th>m²/bộ</th></tr></thead>` +
+  // Bảng đơn hàng chỉ dựng khi mở file; dựng lại lúc đang sửa sẽ làm mất con trỏ trong ô người dùng vừa bấm sang
+  function veBangDon(tt) {
+    const trongFile = Object.fromEntries(Object.entries(state.de.order).map(([co, n]) => [co.trim(), n]));
+    state.donGoc = { ...tt.don_hang, ...trongFile }; // máy chủ xếp thứ tự cỡ và bỏ cỡ đặt 0, cỡ đó vẫn cần một dòng
+    const don = Object.entries(state.donGoc);
+    const hang = don.map(([co, n]) => `<tr><td>${escapeHtml(co)}</td>` +
+      `<td><input type="number" min="0" step="1" value="${n}" /></td><td></td><td></td></tr>`).join("");
+    $("de-tom-tat").innerHTML = `<table class="data-table"><thead><tr><th>Cỡ</th><th>Số bộ cần cắt</th><th>Chi tiết/bộ</th><th>m²/bộ</th></tr></thead>` +
       `<tbody>${hang}</tbody></table>`;
+    $("de-tom-tat").querySelectorAll("input").forEach((o, i) => {
+      [o.dataset.co] = don[i];
+      o.setAttribute("aria-label", `Số bộ cần cắt cỡ ${don[i][0]}`);
+    });
     $("de-tom-tat").classList.remove("hidden");
+    doiDon({ ...state.donGoc });
+  }
+
+  function veTomTatDe(tt) {
+    for (const o of $("de-tom-tat").querySelectorAll("input")) {
+      const [, , manh, m2] = o.closest("tr").cells;
+      const co = o.dataset.co;
+      manh.textContent = tt.so_manh_mot_bo[co] ?? "—"; // cỡ không cắt thì máy chủ không tính
+      m2.textContent = co in tt.m2_mot_bo ? fmtNum(tt.m2_mot_bo[co], 2) : "—";
+    }
     $("de-file-status").textContent = `${state.deTen}: khổ vải ${tt.W.toLocaleString("vi-VN")} mm (cố định), ` +
       `${tt.tong_san_pham.toLocaleString("vi-VN")} sản phẩm, cần ít nhất ${fmtNum(tt.met_vai_toi_thieu, 1)} m vải.`;
     dienGioiHan(tt.gioi_han);
@@ -437,9 +486,12 @@
       if (seq !== state.deSeq) return;
       if (!res.ok) throw new Error(tt.loi || `Lỗi máy chủ (${res.status})`);
       const doiGoiY = JSON.stringify(state.tyLeGoiY) !== JSON.stringify(tt.ty_le_goi_y);
+      const doiCo = Object.keys(state.tyLeGoiY || {}).join() !== Object.keys(tt.ty_le_goi_y).join();
+      const doiChiTiet = [...$("de-goc-bang").querySelectorAll("select")].map((s) => s.dataset.ten).join() !== tt.ten_chi_tiet.join();
       state.tyLeGoiY = tt.ty_le_goi_y;
-      if (fileMoi) veBangGoc(tt.ten_chi_tiet);
-      if (fileMoi || (doiGoiY && state.viec !== "ty_le")) veBangTyLe();
+      if (fileMoi) veBangDon(tt);
+      if (fileMoi || doiChiTiet) veBangGoc(tt.ten_chi_tiet);
+      if (fileMoi || doiCo || (doiGoiY && state.viec !== "ty_le")) veBangTyLe();
       veTomTatDe(tt);
       setFormError("");
     } catch (err) {
@@ -453,9 +505,12 @@
   function boFileDe(trangThai) {
     state.de = null;
     state.deTen = null;
+    state.donGoc = null;
     state.deSeq++;
     $("de-file-status").textContent = trangThai;
+    $("de-tom-tat").innerHTML = "";
     $("de-tom-tat").classList.add("hidden");
+    $("de-don-da-sua").classList.add("hidden");
     $("de-thieu").classList.add("hidden");
     $("de-goc-bang").innerHTML = "";
     for (const [id] of Object.values(O_GIOI_HAN)) {
@@ -534,6 +589,23 @@
       });
       o.addEventListener("change", () => capNhatDe());
     }
+    $("de-tom-tat").addEventListener("input", () => {
+      try {
+        doiDon(docDon());
+      } catch (_) {
+        // đang gõ dở; rời ô hoặc bấm Chạy sẽ báo lỗi
+      }
+    });
+    $("de-tom-tat").addEventListener("change", (ev) => {
+      if (ev.target.value.trim() === "" && !ev.target.validity.badInput) ev.target.value = state.donGoc[ev.target.dataset.co];
+      capNhatDe();
+    });
+    $("btn-don-goc").addEventListener("click", () => {
+      for (const o of $("de-tom-tat").querySelectorAll("input")) o.value = state.donGoc[o.dataset.co];
+      doiDon({ ...state.donGoc });
+      capNhatDe();
+      kiemKetQuaCu();
+    });
     $("de-huong").addEventListener("change", doiHuongDe);
     for (const btn of document.querySelectorAll(".viec-btn")) btn.addEventListener("click", () => chonViec(btn.dataset.viecChon));
     $("de-ty-le").addEventListener("input", capNhatTongTyLe);

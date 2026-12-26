@@ -44,9 +44,9 @@
           <button type="button" class="tab nguon-btn" data-nguon-chon="dxf" aria-pressed="false" data-chu-thich="Nhập như ở xưởng: file rập DXF, tự gõ đơn hàng, quy tắc vải và chi phí.">Rập DXF của xưởng</button>
         </div>
 
-        <!-- Đề chung kết, mục 3.1: W, order và pieces lấy từ file, ba giới hạn và chiều hướng nhập ở đây -->
+        <!-- Đề chung kết, mục 3.1: W, order và pieces lấy từ file (order sửa được trong bảng), ba giới hạn và chiều hướng nhập ở đây -->
         <div data-nguon="de">
-          <section class="card" data-chu-thich="Chọn mã hàng cần cắt. Khổ vải, số lượng từng cỡ và hình chi tiết đều lấy từ file này, không sửa được trên web.">
+          <section class="card" data-chu-thich="Chọn mã hàng cần cắt. Khổ vải và hình chi tiết lấy từ file này, không sửa được trên web. Số bộ cần cắt của từng cỡ cũng lấy từ file, nhưng sửa được trong bảng bên dưới.">
             <h2 class="card-title"><span class="step-badge">01</span>File đề</h2>
             <div id="de-co-san-o" class="field hidden" data-chu-thich="Các file .json có sẵn trên máy chủ. Chọn đề khác thì các giới hạn được tính lại ngay.">
               <label for="de-co-san">Đề có sẵn</label>
@@ -58,7 +58,11 @@
               <div id="de-file-status" class="hint">Chưa chọn file.</div>
             </div>
             <div id="de-thieu" class="alert alert-danger hidden" role="alert"></div>
-            <div id="de-tom-tat" class="table-scroll gon hidden" data-chu-thich="Số sản phẩm phải cắt của từng cỡ. Một bộ là toàn bộ chi tiết để may một sản phẩm; m²/bộ là diện tích các chi tiết đó."></div>
+            <div id="de-tom-tat" class="table-scroll gon hidden" data-chu-thich="Số bộ phải cắt của từng cỡ, lấy từ file và sửa được; để 0 nếu không cắt cỡ đó. Một bộ là toàn bộ chi tiết để may một sản phẩm; m²/bộ là diện tích các chi tiết đó."></div>
+            <div id="de-don-da-sua" class="field-row align-center hidden">
+              <span id="de-don-da-sua-chu" class="hint grow" role="status"></span>
+              <button type="button" id="btn-don-goc" class="btn btn-xs btn-secondary" data-chu-thich="Bỏ các số bạn đã sửa, lấy lại đúng số bộ từng cỡ trong file đề.">Về số trong file</button>
+            </div>
           </section>
 
           <section class="card" data-chu-thich="Chọn việc cho phần mềm làm: lập kế hoạch cắt cho cả đơn hàng, hoặc chỉ giác một sơ đồ khi bạn đã biết số bộ từng cỡ.">

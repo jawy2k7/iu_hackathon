@@ -374,6 +374,37 @@ class TestGiaoDien(unittest.TestCase):
         self.assertAlmostEqual(dinh_muc["S"], (10 * 0.25 + 4 * 0.5) / 14)
         self.assertAlmostEqual(dinh_muc["M"], 0.75)
 
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_sua_so_bo_can_cat(self) -> None:
+        """Sửa số bộ từng cỡ sau khi mở file: gửi số mới, nói rõ khác đề gốc, ô sai thì báo chứ không chạy bằng số cũ."""
+        kq = self._chay_js("  function docDon", "  // Bảng đơn hàng chỉ dựng khi mở file", """
+        const O_GIOI_HAN = {}, laDeXuat = () => true;
+        const cl = () => ({toggle(_, an) { this.an = an; }});
+        phanTu["de-don-da-sua"] = {classList: cl()};
+        const o = (co, value) => ({value, dataset: {co}, validity: {badInput: false}});
+        const bang = [o("S", "30"), o("M", "40")];
+        phanTu["de-tom-tat"] = {querySelectorAll: () => bang};
+        phanTu["de-huong"] = {value: "moi_bo"}; phanTu["de-giay"] = phanTu["de-lan"] = {value: "1"};
+        const goc = {W: 1500, order: {S: 30, M: 40}, pieces: []};
+        Object.assign(state, {de: goc, deTen: "x.json", donGoc: {S: 30, M: 40}, viec: "ca_don"});
+        const ra = [];
+        const gui = () => { doiDon(docDon()); const p = payloadTuDe();
+          ra.push([p.de.order, p.ten_file, $("de-don-da-sua").classList.an, $("de-don-da-sua-chu").textContent]); };
+        gui();
+        bang[0].value = "35"; bang[1].value = "0"; gui();
+        bang[0].value = ""; bang[1].value = "40"; gui();
+        for (const sai of ["1.5", "-1"]) { bang[0].value = sai; try { payloadTuDe(); ra.push("lọt"); } catch (e) { ra.push(e.message); } }
+        ra.push(goc.order);
+        print(JSON.stringify(ra));
+        """)
+        self.assertEqual(kq[0], [{"S": 30, "M": 40}, "x.json", True, ""])
+        self.assertEqual(kq[1][:3], [{"S": 35, "M": 0}, "x (đã sửa số bộ).json", False])
+        self.assertIn("S 30 → 35, M 40 → 0", kq[1][3])
+        self.assertIn("không khớp đơn hàng của đề gốc", kq[1][3])
+        self.assertEqual(kq[2], kq[0])
+        self.assertEqual(kq[3:5], ["Số bộ cần cắt của cỡ S phải là số nguyên từ 0 trở lên."] * 2)
+        self.assertEqual(kq[5], {"S": 30, "M": 40})  # không sửa vào nội dung file đã đọc
+
     def test_moi_o_nhap_va_nut_deu_co_ghi_chu(self) -> None:
         """Di chuột vào ô nhập, nút hay phần nào của trang cũng phải có ghi chú, kể cả ghi chú đặt ở khung bao ngoài."""
         thieu, chong = [], []
