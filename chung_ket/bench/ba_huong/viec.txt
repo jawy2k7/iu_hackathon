@@ -1,720 +1,540 @@
-4 KH_P=scan=5,strikes=2,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,nen_wait=80,build=0.85 KH_C=111211111101100100022 so_do IN51 one_way 1342 24 4 0,2,1,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,ni=200,strikes=2,pool=8,step_mm=0.4,win_ni=60,win_end=0.4,build=0.5 KH_C=120011111200012110110 so_do 44720 set_way 1327 24 4 0,0,5,0 4
-4 KH_P=scan=2,scan_near=5,r_init=0.02,r_cut=0.35,ni=200,win_ni=15,win_end=0.9 KH_C=111012001211110112111 so_do 44720 one_way 1684 24 4 2,2,2,1 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_init=0.02,step_mm=2.5,win_pool=1,don=0.2 KH_C=212111011111211011011 so_do 232161 one_way 1306 24 4 1,1,1,0 4
-4 KH_P=w_high=1.5,scan=5,r_min=0.2,strikes=5,pool=8,win_lo=1.6,win_hi=4.5 KH_C=101211112120111121111 so_do 9968 one_way 1348 24 4 2,2,2,2 4
-4 KH_P=scan_top=3,r_cut=0.6,r_min=0.2,ni=200,strikes=5,pool=8,win=0.2,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.9 KH_C=111121122220102102111 so_do V3207-BLUE free 1665 24 4 0,0,1,2 4
-4 KH_P=w_high=3.0,w_decay=0.985,r_init=0.02,r_cut=0.6,ni=200,strikes=5,step_mm=0.4,win=0.2,don=0.8,build=0.85 KH_C=122111021221001111212 so_do IN51 free 1166 24 4 1,0,1,0 4
-4 KH_P=scan=2,scan_top=3,r_cut=0.35,ni=200,strikes=5,pool=50,step_mm=0.4,win=0.2,win_pool=1,win_end=0.4,don=0.8 KH_C=111021101222001010211 so_do 54304 one_way 1373 24 4 0,0,1,2 4
-4 KH_P=w_decay=0.985,scan=2,r_init=0.02,r_min=0.02,win=0.8,win_pool=8,don=0.2,nen_wait=80 KH_C=112011010111121211021 so_do 282626 free 1598 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_near=5,r_cut=0.35,pool=8,step_mm=0.4,win_ni=60,win_pool=1,build=0.5 KH_C=201112101110012011110 so_do 232161 free 1131 24 4 2,2,0,0 4
-4 KH_P=w_low=1.08,scan=5,scan_top=1,r_init=0.12,r_min=0.02,strikes=2,pool=8,step_mm=0.4,win=0.8,win_ni=15,don=0.2,nen_wait=80 KH_C=011201210100020111021 so_do 9968 free 1413 24 4 0,2,2,0 4
-4 KH_P=w_high=3.0,r_init=0.02,r_cut=0.35,ni=200,strikes=2,step_mm=2.5,win_ni=15,win_pool=8,win_end=0.9,don=0.8,build=0.5 KH_C=121111001201210212210 so_do 54304 one_way 1492 24 4 1,1,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_cut=0.35,r_min=0.2,ni=200,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_end=0.9 KH_C=120112102212002112111 so_do 282626 set_way 1297 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,r_init=0.12,r_cut=0.6,r_min=0.2,ni=50,strikes=2,pool=8,win=0.2,win_ni=15,don=0.2,nen_wait=20,build=0.85 KH_C=210011222000100111002 so_do 9968 set_way 1651 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_cut=0.35,r_min=0.2,pool=50,don=0.2,nen_wait=20 KH_C=012111102112111111001 so_do Z80252 free 1575 24 4 0,0,3,0 4
-4 KH_P=w_decay=0.9,r_min=0.2,strikes=2,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=20,build=0.5 KH_C=110111112101111101000 so_do IN51 set_way 1645 24 4 1,0,0,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan=5,scan_near=5,r_init=0.02,strikes=2,step_mm=2.5,win=0.2,win_end=0.4,build=0.5 KH_C=000212011101201110110 so_do 228 free 1143 24 4 1,0,2,0 4
-4 KH_P=w_decay=0.985,scan=2,scan_top=1,r_cut=0.6,r_min=0.02,ni=200,pool=50,win_pool=8,build=0.5 KH_C=112001120212111211110 so_do 44720 one_way 1624 24 4 2,2,2,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_near=5,r_init=0.12,r_cut=0.35,strikes=5,step_mm=2.5,win=0.8,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=20,build=0.5 KH_C=201112201121222000100 so_do 9968 free 1713 24 4 0,2,2,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.02,ni=50,pool=50,step_mm=2.5,win=0.8,win_ni=15,win_pool=1,build=0.85 KH_C=201101000012220011112 so_do 282626 free 1659 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=2,scan_top=1,r_init=0.12,r_cut=0.6,ni=50,strikes=2,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.8 KH_C=012001221001111201211 so_do PPJ-QJM-002-100CT one_way 1036 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.2,strikes=2,pool=8,step_mm=0.4,win_pool=8,nen_wait=20 KH_C=200101002100011211101 so_do 9968 set_way 1050 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan=2,r_init=0.02,r_cut=0.6,pool=8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,nen_wait=80 KH_C=200011021110112100021 so_do V3207-BLUE one_way 1301 24 4 1,0,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,r_init=0.12,r_cut=0.6,r_min=0.2,strikes=2,pool=8,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,build=0.5 KH_C=202111222100122102010 so_do PPJ-QJM-002-100CT free 1700 24 4 2,2,3,1 4
-4 KH_P=w_decay=0.985,scan=2,scan_top=1,r_cut=0.35,ni=50,strikes=2,pool=50,step_mm=2.5,win=0.2,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,build=0.5 KH_C=112001101002201020010 so_do V3207-BLUE one_way 1000 24 4 0,1,0,1 4
-4 KH_P=w_decay=0.9,r_min=0.02,ni=200,pool=8,step_mm=0.4,win_ni=15,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=80,build=0.85 KH_C=110111110210010121022 so_do 9968 set_way 1230 24 4 1,1,1,1 4
-4 KH_P=w_decay=0.9,scan_top=1,r_init=0.12,r_cut=0.6,r_min=0.02,ni=200,strikes=5,step_mm=0.4,win_ni=60,win_pool=1 KH_C=110101220221012011111 so_do Z80252 free 1515 24 4 0,0,3,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=5,ni=50,strikes=5,pool=8,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0,build=0.85 KH_C=022211111020001101112 so_do Z80252 set_way 1032 24 4 0,0,2,1 4
-4 KH_P=w_decay=0.9,scan_top=1,r_cut=0.6,r_min=0.02,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.5 KH_C=110101120111111002110 so_do Z80252 free 1334 24 4 2,2,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan_top=1,r_cut=0.35,r_min=0.2,ni=200,step_mm=2.5,win=0.8,win_pool=8,don=0.8,nen_wait=20 KH_C=222101102211221211201 so_do 282626 set_way 1477 24 4 0,0,2,0 4
-4 KH_P=scan_top=3,r_cut=0.6,win=0.2,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=111121121111101121112 so_do 9968 set_way 1051 24 4 0,2,2,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_cut=0.35,ni=200,strikes=2,step_mm=0.4,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20,build=0.5 KH_C=120112101201011121200 so_do 9968 one_way 1229 24 4 0,3,3,0 4
-4 KH_P=w_high=3.0,scan=5,scan_top=3,pool=8,step_mm=0.4,nen_wait=80,build=0.5 KH_C=121221111110011111120 so_do 282626 free 1478 24 4 2,2,1,1 4
-4 KH_P=scan=5,r_init=0.02,r_cut=0.35,r_min=0.2,ni=200,strikes=5,pool=8,win=0.8,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=20 KH_C=111211002220121000201 so_do 228 set_way 1380 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan_top=1,scan_near=5,r_cut=0.6,strikes=5,pool=8,win=0.8,win_end=0.9,build=0.5 KH_C=202102121120121112110 so_do 44720 one_way 1204 24 4 2,2,2,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=5,scan_top=1,scan_near=5,r_cut=0.35,pool=8,step_mm=0.4,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,build=0.85 KH_C=122202101110010020012 so_do 54304 set_way 1495 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=2,scan_near=5,r_init=0.02,ni=50,win_pool=8,win_end=0.4,don=0.8,nen_wait=80 KH_C=221012011011111210221 so_do 54304 set_way 1014 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,r_min=0.2,ni=50,strikes=2,pool=50,step_mm=2.5,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=001211112002222101011 so_do 232161 one_way 1007 24 4 1,0,0,1 4
-4 KH_P=w_high=3.0,ni=50,strikes=5,pool=50,win=0.2,win_ni=60,win_pool=8,win_end=0.4,don=0.8,build=0.85 KH_C=121111111022102210212 so_do 282626 free 1238 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,scan_top=3,r_cut=0.6,r_min=0.2,strikes=5,win=0.2,win_ni=60,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=211121122121102101101 so_do 44720 set_way 1087 24 4 0,0,5,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=1,r_min=0.02,strikes=5,pool=50,step_mm=0.4,win=0.2,win_ni=15,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=100101110122000121112 so_do V3207-BLUE set_way 1423 24 4 0,1,2,1 4
-4 KH_P=w_low=1.4,scan_top=3,r_init=0.02,r_cut=0.35,win=0.8,win_pool=1,don=0.2 KH_C=211121001111121011011 so_do V3207-BLUE free 1305 24 4 0,0,1,2 4
-4 KH_P=w_high=1.5,w_decay=0.985,r_init=0.02,r_cut=0.6,ni=50,pool=50,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=102111021012111101101 so_do 232161 free 1491 24 4 2,2,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=5,scan_top=1,r_cut=0.6,r_min=0.2,ni=50,strikes=5,win=0.8,win_pool=8,nen_wait=20,build=0.85 KH_C=102201122021121211102 so_do 54304 free 1316 24 4 0,2,1,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_near=5,r_init=0.02,r_min=0.2,pool=50,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.5 KH_C=110012012112111102110 so_do 9968 free 1052 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan=2,r_init=0.12,r_cut=0.35,ni=200,pool=8,win=0.2,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=020011201210102100111 so_do IN51 set_way 1344 24 4 0,1,1,0 4
-4 KH_P=w_low=1.08,scan=2,scan_top=1,r_init=0.12,r_min=0.02,strikes=5,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.85 KH_C=011001210121112021122 so_do 9968 set_way 1350 24 4 1,1,1,1 4
-4 KH_P=scan_top=3,scan_near=5,r_init=0.02,step_mm=2.5,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.5 KH_C=111122011111212120110 so_do 282626 one_way 1355 24 4 0,1,1,1 4
-4 KH_P=w_low=1.08,scan_top=3,r_init=0.12,r_cut=0.6,r_min=0.02,ni=50,pool=50,step_mm=0.4,win=0.2,win_ni=60 KH_C=011121220012002111111 so_do 44720 free 1269 24 4 0,0,5,0 4
-4 KH_P=w_high=1.5,scan_top=1,r_init=0.12,r_cut=0.35,r_min=0.02,strikes=5,pool=50,win=0.8,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4 KH_C=101101200122120120111 so_do PPJ-QJM-002-100CT one_way 1697 24 4 3,0,3,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,scan_near=5,strikes=5,pool=8,win_ni=60,win_end=0.9,nen_wait=80 KH_C=120012111120112112121 so_do 44720 free 1629 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,w_high=1.5,r_init=0.02,r_cut=0.35,r_min=0.2,ni=200,strikes=5,win_ni=60,win_lo=0.8,win_hi=2.0,don=0.8,build=0.5 KH_C=201111002221112101210 so_do IN51 one_way 1643 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.9,scan=5,scan_near=5,r_init=0.12,r_min=0.2,strikes=5,pool=8,win_end=0.4,don=0.8,nen_wait=20,build=0.85 KH_C=110212212120111110202 so_do 9968 free 1232 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,r_init=0.02,win_ni=15,win_end=0.9,don=0.8 KH_C=120011011111110112211 so_do 228 one_way 1138 24 4 1,2,1,1 4
-4 KH_P=w_high=3.0,scan=2,scan_top=3,r_init=0.02,r_cut=0.6,r_min=0.02,ni=200,don=0.2 KH_C=121021020211111111011 so_do 282626 free 1178 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=2,strikes=2,step_mm=0.4,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20 KH_C=012011111101011120101 so_do 232161 one_way 1127 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,w_high=1.5,r_min=0.2,ni=200,strikes=5,pool=50,step_mm=2.5,win_ni=60,win_lo=1.6,win_hi=4.5,build=0.5 KH_C=201111112222212121110 so_do IN51 free 1226 24 4 1,0,1,0 4
-4 KH_P=r_cut=0.6,r_min=0.02,strikes=5,step_mm=2.5,win_pool=1,nen_wait=80 KH_C=111111120121211011121 so_do 282626 free 1359 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,scan=2,scan_near=5,ni=50,strikes=2,don=0.8 KH_C=011012111001111111211 so_do 282626 set_way 1057 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan_top=1,r_cut=0.6,r_min=0.2,strikes=5,step_mm=2.5,win=0.8,win_ni=15,win_end=0.4,don=0.2,nen_wait=20 KH_C=212101122121220110001 so_do 54304 one_way 1073 24 4 0,0,1,2 4
-4 KH_P=w_high=3.0,w_decay=0.985,r_init=0.02,r_cut=0.6,pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.85 KH_C=122111021110111120112 so_do V3207-BLUE free 1424 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan_near=5,r_cut=0.6,win=0.2,win_pool=8,build=0.85 KH_C=010112121111101211112 so_do 232161 free 1611 24 4 2,2,0,0 4
-4 KH_P=w_decay=0.985,scan=5,scan_top=3,r_init=0.12,r_cut=0.35,r_min=0.2,win=0.8,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=112221202111122001011 so_do 9968 free 1652 24 4 1,1,1,1 4
-4 KH_P=w_decay=0.985,r_init=0.02,r_min=0.2,ni=50,step_mm=0.4,win=0.8,win_ni=15,nen_wait=20,build=0.5 KH_C=112111012011020111100 so_do 9968 free 1112 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,scan=2,r_cut=0.6,r_min=0.02,ni=50,pool=50,win=0.8,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=80,build=0.5 KH_C=211011120012120201020 so_do 54304 free 1676 24 4 0,2,1,0 4
-4 KH_P=scan_top=1,scan_near=5,r_cut=0.35,r_min=0.2,ni=200,strikes=2,pool=50,step_mm=2.5,win=0.2,win_end=0.9,don=0.2,nen_wait=80 KH_C=111102102202201112021 so_do PPJ-QJM-002-100CT free 1580 24 4 2,2,3,1 4
-4 KH_P=w_decay=0.985,scan=2,r_init=0.12,ni=50,strikes=2,win=0.8,win_ni=60,win_end=0.4 KH_C=112011211001122110111 so_do 44720 free 1569 24 4 0,0,5,0 4
-4 KH_P=w_high=1.5,scan_top=3,ni=50,strikes=5,win=0.8,win_ni=60,don=0.8,nen_wait=20,build=0.5 KH_C=101121111021122111200 so_do V3207-BLUE one_way 1600 24 4 0,1,0,1 4
-4 KH_P=scan_top=3,ni=50,strikes=2,step_mm=0.4,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20 KH_C=111121111001012022101 so_do PPJ-QJM-002-100CT free 1100 24 4 2,2,3,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=2,scan_top=1,r_init=0.02,r_min=0.2,ni=200,strikes=2,win_pool=1 KH_C=022001012201111011111 so_do 282626 set_way 1237 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,scan=5,scan_top=1,r_init=0.12,r_min=0.2,step_mm=0.4,win=0.8,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20,build=0.5 KH_C=011201212111021220100 so_do V3207-BLUE set_way 1663 24 4 0,1,2,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan_top=1,r_init=0.12,win=0.2,win_ni=60,win_pool=1,win_end=0.4,don=0.2,nen_wait=80 KH_C=102101211111102010021 so_do PPJ-QJM-002-100CT one_way 1156 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,scan_top=3,r_init=0.12,r_min=0.2,ni=50,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2 KH_C=211121212011111222011 so_do 232161 free 1070 24 4 2,1,1,0 4
-4 KH_P=w_high=3.0,r_init=0.12,r_min=0.02,strikes=2,pool=8,step_mm=0.4,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2,nen_wait=20 KH_C=121111210100011022001 so_do 228 free 1022 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan_top=1,r_init=0.02,r_min=0.2,strikes=2,pool=8,step_mm=0.4,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2,nen_wait=80 KH_C=020101012100011022021 so_do IN51 set_way 1464 24 4 0,1,1,0 4
-4 KH_P=w_decay=0.985,scan=2,scan_top=3,r_init=0.12,r_cut=0.6,r_min=0.02,ni=200,strikes=5,pool=8,step_mm=0.4,win_ni=60,win_end=0.4,don=0.2,nen_wait=80,build=0.85 KH_C=112021220220012110022 so_do IN51 one_way 1283 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan_top=1,r_init=0.12,strikes=2,win_pool=8,win_end=0.4,nen_wait=20 KH_C=200101211101111210101 so_do IN51 free 1526 24 4 1,0,1,0 4
-4 KH_P=scan=2,scan_top=1,scan_near=5,r_cut=0.35,r_min=0.02,ni=50,strikes=2,pool=8,win=0.2,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.8,build=0.5 KH_C=111002100000101021210 so_do 54304 one_way 1192 24 4 1,1,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=2,scan_top=3,r_min=0.2,strikes=2,pool=50,win_ni=60,win_pool=1,win_end=0.9,don=0.8,build=0.85 KH_C=021021112102112012212 so_do V3207-BLUE set_way 1123 24 4 0,1,2,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_top=3,r_min=0.2,step_mm=2.5,win=0.8,win_end=0.4,don=0.2,nen_wait=80 KH_C=201121112111221110021 so_do V3207-BLUE one_way 1480 24 4 0,1,0,1 4
-4 KH_P=w_high=1.5,scan=2,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.2,ni=200,pool=50,step_mm=0.4,win=0.2,win_ni=15,nen_wait=80,build=0.5 KH_C=101012202212000111120 so_do 9968 set_way 1591 24 4 0,2,2,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=2,scan_near=5,r_cut=0.35,strikes=2,pool=8,step_mm=2.5,don=0.8 KH_C=100012101100211111211 so_do Z80252 set_way 1633 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=3,r_init=0.12,r_min=0.02,ni=200,step_mm=0.4,win_lo=1.6,win_hi=4.5,don=0.8 KH_C=022121210211011121211 so_do 44720 set_way 1146 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_near=5,r_cut=0.35,r_min=0.2,ni=50,strikes=2,step_mm=2.5,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=80 KH_C=210112102001211220221 so_do 54304 one_way 1072 24 4 1,1,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan=2,scan_top=1,r_init=0.02,r_min=0.2,step_mm=2.5,win_ni=15,don=0.8,nen_wait=20,build=0.85 KH_C=020001012111210111202 so_do 228 set_way 1500 24 4 1,1,1,0 4
-4 KH_P=w_high=1.5,scan_top=1,r_init=0.12,r_cut=0.35,r_min=0.02,ni=50,strikes=5,win=0.2,win_ni=15,win_pool=8,win_end=0.9,nen_wait=20,build=0.5 KH_C=101101200021100212100 so_do 228 set_way 1621 24 4 1,1,0,2 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_top=1,scan_near=5,r_min=0.02,step_mm=0.4,win_ni=15,win_end=0.9,don=0.8,nen_wait=20,build=0.5 KH_C=201102110111010112200 so_do V3207-BLUE set_way 1242 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_near=5,r_cut=0.35,r_min=0.2,ni=50,step_mm=0.4,win_ni=15,nen_wait=80 KH_C=002112102011010111121 so_do 228 free 1683 24 4 1,0,2,0 4
-4 KH_P=w_high=1.5,r_cut=0.6,r_min=0.02,ni=50,strikes=2,step_mm=2.5,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,build=0.5 KH_C=101111120001211222210 so_do IN51 one_way 1103 24 4 2,0,0,0 4
-4 KH_P=w_high=3.0,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.02,strikes=5,pool=50,step_mm=2.5,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=80,build=0.5 KH_C=121101000122210000120 so_do 232161 set_way 1188 24 4 2,2,0,1 4
-4 KH_P=scan=5,scan_top=1,r_init=0.12,r_min=0.2,ni=50,strikes=5,pool=50,win_ni=15,win_end=0.9 KH_C=111201212022110112111 so_do 44720 free 1148 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=2,r_cut=0.35,ni=200,strikes=2,step_mm=2.5,win_pool=8,nen_wait=20,build=0.5 KH_C=012011101201211211100 so_do 232161 free 1191 24 4 2,2,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan_top=1,r_min=0.2,strikes=2,pool=8,step_mm=0.4,win=0.2,win_ni=15,don=0.2,build=0.85 KH_C=122101112100000111012 so_do PPJ-QJM-002-100CT set_way 1519 24 4 1,1,1,2 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=5,r_min=0.02,ni=50,win_ni=60,win_pool=8,win_end=0.9 KH_C=122211110011112212111 so_do IN51 set_way 1405 24 4 1,0,0,1 4
-4 KH_P=w_low=1.08,w_high=1.5,r_init=0.02,r_cut=0.35,win=0.8,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20,build=0.5 KH_C=001111001111121101200 so_do PPJ-QJM-002-100CT set_way 1398 24 4 2,2,2,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=2,scan_top=3,r_cut=0.35,r_min=0.2,step_mm=2.5,win=0.8,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=80 KH_C=022021102111222001021 so_do IN51 free 1287 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,scan_near=5,r_cut=0.6,r_min=0.2,ni=200,strikes=5,pool=8,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,nen_wait=20 KH_C=201212122220111222201 so_do IN51 one_way 1462 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,scan_top=3,scan_near=5,ni=50,pool=50,win=0.2,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=20,build=0.5 KH_C=001222111012101121000 so_do 232161 free 1311 24 4 2,2,0,0 4
-4 KH_P=w_high=3.0,pool=8,win_pool=8,win_end=0.4,don=0.8 KH_C=121111111110111210211 so_do 54304 one_way 1552 24 4 1,1,0,0 4
-4 KH_P=w_high=3.0,scan_top=1,r_cut=0.6,strikes=2,step_mm=0.4,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,build=0.85 KH_C=121101121101011100012 so_do 54304 free 1557 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.985,scan=5,scan_near=5,ni=50,pool=8,win=0.8,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=20,build=0.5 KH_C=112212111010122021100 so_do 54304 set_way 1015 24 4 2,0,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_top=1,r_min=0.02,ni=200,strikes=5,pool=8,win=0.8,win_pool=1,win_end=0.4,don=0.2 KH_C=120101110220121010011 so_do 44720 set_way 1027 24 4 0,0,5,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=5,r_init=0.12,r_min=0.02,ni=200,strikes=5,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=120211210221112021112 so_do 282626 one_way 1475 24 4 0,1,1,1 4
-4 KH_P=w_low=1.08,scan_near=5,r_cut=0.6,ni=200,strikes=5,pool=8,step_mm=0.4,win_pool=1,don=0.8 KH_C=011112121220011011211 so_do 282626 set_way 1236 24 4 2,2,1,1 4
-4 KH_P=w_decay=0.985,r_init=0.12,r_cut=0.6,r_min=0.02,ni=50,strikes=5,pool=8,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=112111220020001101110 so_do 9968 free 1412 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,r_cut=0.6,pool=8,step_mm=0.4,win=0.8,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20,build=0.5 KH_C=122111121110020021200 so_do PPJ-QJM-002-100CT one_way 1276 24 4 0,4,0,2 4
-4 KH_P=scan_top=3,r_init=0.12,r_cut=0.6,strikes=5,pool=8,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=80,build=0.85 KH_C=111121221120112021022 so_do 9968 one_way 1589 24 4 0,3,3,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,ni=200,pool=50,win=0.8,win_pool=1,win_end=0.4,nen_wait=80,build=0.5 KH_C=100111111212121010120 so_do 54304 free 1016 24 4 0,2,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,scan_top=3,r_init=0.02,ni=200,step_mm=0.4,win=0.2,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.8,build=0.85 KH_C=212221011211000021212 so_do 44720 one_way 1145 24 4 2,1,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=1,scan_near=5,r_min=0.02,ni=200,strikes=5,step_mm=0.4,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=022102110221010001101 so_do 232161 set_way 1249 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,scan=2,r_init=0.12,r_cut=0.6,ni=200,strikes=2,step_mm=0.4,win=0.2,win_pool=8 KH_C=211011221201001211111 so_do 9968 set_way 1410 24 4 1,1,1,1 4
-4 KH_P=w_decay=0.9,r_cut=0.6,r_min=0.02,ni=50,win=0.8,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,nen_wait=20 KH_C=110111120011120102201 so_do Z80252 set_way 1093 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=3,r_init=0.12,ni=200,pool=50,step_mm=0.4,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,nen_wait=20,build=0.5 KH_C=110021211212011120000 so_do 44720 set_way 1566 24 4 4,4,0,0 4
-4 KH_P=r_init=0.12,r_cut=0.35,r_min=0.02,pool=8,win=0.2,win_ni=15 KH_C=111111200110100111111 so_do PPJ-QJM-002-100CT one_way 1217 24 4 3,0,3,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=2,r_min=0.2,ni=200,strikes=5,pool=8,win=0.8,win_ni=60,win_end=0.9,nen_wait=80 KH_C=102011112220122112121 so_do V3207-BLUE free 1004 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,r_cut=0.6,strikes=5,pool=50,win=0.2,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=80 KH_C=001111121122101220221 so_do 282626 free 1599 24 4 0,0,2,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,r_init=0.02,r_min=0.2,ni=50,win_ni=60,win_pool=8,win_end=0.4,nen_wait=80,build=0.5 KH_C=120111012011112210120 so_do 282626 set_way 1536 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_top=3,r_init=0.12,r_min=0.2,ni=50,strikes=5,win=0.8,win_ni=15,don=0.8 KH_C=002121212021120111211 so_do V3207-BLUE free 1304 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_near=5,r_init=0.02,r_min=0.2,strikes=2,win_ni=15,win_pool=8,build=0.5 KH_C=022112012101110211110 so_do 9968 set_way 1171 24 4 0,2,2,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=3,r_init=0.02,r_cut=0.35,r_min=0.2,ni=50,pool=8,win_ni=60,win_pool=8,win_end=0.4 KH_C=100121002010112210111 so_do V3207-BLUE set_way 1183 24 4 0,1,2,1 4
-4 KH_P=scan=5,scan_top=1,r_min=0.2,ni=50,strikes=2,step_mm=0.4,nen_wait=20,build=0.5 KH_C=111201112001011111100 so_do Z80252 free 1634 24 4 2,2,0,0 4
-4 KH_P=w_decay=0.985,scan=5,scan_near=5,r_init=0.02,r_cut=0.6,pool=8,step_mm=2.5,win_ni=15,nen_wait=20 KH_C=112212021110210111101 so_do 54304 one_way 1193 24 4 0,0,1,2 4
-4 KH_P=scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.2,ni=50,win=0.8,win_ni=60,win_end=0.9,don=0.8 KH_C=111101002011122112211 so_do Z80252 set_way 1632 24 4 0,0,2,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,r_cut=0.35,r_min=0.02,ni=50,win=0.2,win_lo=0.8,win_hi=2.0,don=0.8 KH_C=020111100011101101211 so_do Z80252 one_way 1270 24 4 1,2,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,r_init=0.02,r_cut=0.6,r_min=0.2,pool=50,win_pool=1,nen_wait=20,build=0.85 KH_C=021111022112111011102 so_do 228 free 1622 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=2,scan_top=3,r_cut=0.6,r_min=0.02,ni=50,strikes=2,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,nen_wait=80,build=0.85 KH_C=021021120001100101122 so_do PPJ-QJM-002-100CT one_way 1277 24 4 3,0,3,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=5,r_cut=0.35,r_min=0.2,ni=50,pool=50,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20,build=0.5 KH_C=221211102012112022100 so_do 282626 free 1298 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,scan=2,r_init=0.02,r_min=0.2,strikes=5,pool=8,win_ni=60,don=0.2,nen_wait=80,build=0.85 KH_C=011011012120112111022 so_do 232161 one_way 1667 24 4 1,0,0,1 4
-4 KH_P=w_high=1.5,scan_top=3,ni=200,step_mm=0.4,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,build=0.85 KH_C=101121111211011200112 so_do 282626 one_way 1054 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,scan=5,scan_top=3,r_init=0.02,r_min=0.02,pool=50,step_mm=2.5,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,build=0.85 KH_C=211221010112211001212 so_do 54304 free 1197 24 4 2,0,0,0 4
-4 KH_P=w_high=1.5,scan_top=3,r_init=0.12,r_cut=0.35,ni=50,strikes=2,step_mm=0.4,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=101121201001012000111 so_do 9968 set_way 1411 24 4 0,2,2,0 4
-4 KH_P=w_low=1.4,w_high=3.0,step_mm=2.5,win=0.2,win_end=0.9,don=0.2,nen_wait=20 KH_C=221111111111201112001 so_do 44720 one_way 1504 24 4 2,2,2,1 4
-4 KH_P=w_low=1.4,scan_near=5,r_init=0.02,strikes=2,pool=50,step_mm=2.5,win_pool=1,win_end=0.9,don=0.8,nen_wait=80 KH_C=211112011102211012221 so_do V3207-BLUE set_way 1662 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,r_init=0.12,strikes=2,pool=8,win=0.2,win_end=0.9,don=0.8,nen_wait=80,build=0.5 KH_C=211111211100101112220 so_do IN51 set_way 1584 24 4 0,1,1,0 4
-4 KH_P=w_decay=0.985,r_min=0.02,strikes=5,pool=8,win=0.8,win_pool=8,nen_wait=20,build=0.85 KH_C=112111110120121211102 so_do 232161 set_way 1189 24 4 0,0,2,0 4
-4 KH_P=w_decay=0.9,scan=5,r_init=0.12,r_cut=0.35,ni=200,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20,build=0.5 KH_C=110211201211112022100 so_do 9968 set_way 1170 24 4 1,1,1,1 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_top=3,r_cut=0.6,r_min=0.02,pool=8,step_mm=2.5,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=80 KH_C=100221120110210100121 so_do 232161 one_way 1126 24 4 1,1,1,0 4
-4 KH_P=w_decay=0.985,scan_top=1,r_cut=0.6,ni=50,strikes=5,step_mm=2.5,win=0.8,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8 KH_C=112101121021221001211 so_do 228 set_way 1501 24 4 1,1,0,2 4
-4 KH_P=w_decay=0.985,scan_top=3,r_init=0.12,r_cut=0.35,strikes=5,win_end=0.4,don=0.8 KH_C=112121201121111110211 so_do Z80252 set_way 1332 24 4 0,0,2,1 4
-4 KH_P=w_decay=0.985,scan=5,r_min=0.2,ni=50,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,nen_wait=20,build=0.85 KH_C=112211112011111002202 so_do 54304 set_way 1075 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan_top=1,r_init=0.12,r_min=0.02,strikes=2,win_ni=60,win_pool=8,win_end=0.9 KH_C=020101210101112212111 so_do PPJ-QJM-002-100CT set_way 1459 24 4 1,1,1,2 4
-4 KH_P=w_decay=0.985,scan=5,r_init=0.02,ni=200,strikes=5,pool=50,step_mm=2.5,win_end=0.4,nen_wait=20 KH_C=112211011222211110101 so_do 228 set_way 1080 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,scan=5,r_cut=0.6,r_min=0.02,strikes=2,pool=50,nen_wait=80 KH_C=011211120102111111121 so_do 282626 set_way 1716 24 4 2,2,1,1 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_top=3,r_init=0.12,r_cut=0.35,strikes=5,step_mm=0.4,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.85 KH_C=100221201121011120112 so_do Z80252 free 1574 24 4 2,2,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_top=3,r_cut=0.35,r_min=0.02,ni=200,strikes=2,step_mm=2.5,win_lo=1.6,win_hi=4.5,don=0.2 KH_C=100221100201211121011 so_do 228 one_way 1199 24 4 2,1,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=2,scan_top=1,pool=8,win=0.2,win_ni=15,win_end=0.9,don=0.8,nen_wait=20,build=0.5 KH_C=222001111110100112200 so_do IN51 free 1107 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_top=1,r_cut=0.35,pool=50,win_ni=15,win_pool=1,don=0.8 KH_C=210101101112110011211 so_do 54304 set_way 1614 24 4 0,2,1,0 4
-4 KH_P=w_high=3.0,scan_top=3,strikes=5,pool=8,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,build=0.5 KH_C=121121111120110221110 so_do Z80252 free 1694 24 4 2,2,0,0 4
-4 KH_P=w_high=1.5,scan=5,r_init=0.02,win=0.8,win_ni=15,win_pool=8,win_end=0.9,don=0.8,nen_wait=80 KH_C=101211011111120212221 so_do Z80252 set_way 1693 24 4 2,0,0,0 4
-4 KH_P=scan_top=1,r_min=0.02,step_mm=2.5,win_ni=60,win_lo=0.8,win_hi=2.0,nen_wait=80,build=0.85 KH_C=111101110111212101122 so_do 232161 set_way 1308 24 4 2,2,0,1 4
-4 KH_P=scan_top=1,r_cut=0.35,ni=50,strikes=5,pool=50,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=80 KH_C=111101101022111001221 so_do 54304 set_way 1255 24 4 2,0,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,r_init=0.12,r_min=0.2,pool=50,step_mm=2.5,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0 KH_C=120011212112222101111 so_do IN51 set_way 1104 24 4 0,1,1,0 4
-4 KH_P=w_decay=0.985,scan=5,r_init=0.02,r_cut=0.35,r_min=0.02,strikes=2,pool=50,step_mm=2.5,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2,nen_wait=20,build=0.5 KH_C=112211000102211222000 so_do V3207-BLUE free 1544 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=5,r_init=0.02,win_pool=8,win_lo=0.8,win_hi=2.0 KH_C=202211011111111201111 so_do 228 free 1262 24 4 1,1,0,1 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan=5,r_init=0.12,r_min=0.2,step_mm=2.5,win=0.2,win_pool=1,build=0.5 KH_C=200211212111201011110 so_do 9968 set_way 1110 24 4 1,1,1,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=5,scan_near=5,r_init=0.02,r_min=0.2,ni=50,pool=8,win_ni=60,win_end=0.9,don=0.2 KH_C=102212012010112112011 so_do 54304 one_way 1372 24 4 1,1,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,pool=50,win_pool=8,nen_wait=80 KH_C=020111111112111211121 so_do 228 set_way 1320 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_min=0.02,strikes=5,pool=50,step_mm=0.4,win_ni=15,win_end=0.4,build=0.5 KH_C=212111110122010110110 so_do PPJ-QJM-002-100CT free 1460 24 4 2,2,3,1 4
-4 KH_P=w_high=3.0,scan_top=1,scan_near=5,r_init=0.12,ni=50,strikes=5,step_mm=0.4,win_pool=1,nen_wait=20,build=0.85 KH_C=121102211021011011102 so_do 232161 free 1310 24 4 2,1,1,0 4
-4 KH_P=r_cut=0.35,r_min=0.02,ni=200,step_mm=2.5,nen_wait=20 KH_C=111111100211211111101 so_do 44720 one_way 1324 24 4 2,2,2,1 4
-4 KH_P=w_high=1.5,scan=5,scan_top=1,r_init=0.02,r_cut=0.6,r_min=0.2,strikes=5,step_mm=0.4,win=0.8,win_ni=15,win_pool=1,nen_wait=80,build=0.5 KH_C=101201022121020011120 so_do 9968 one_way 1349 24 4 0,3,3,0 4
-4 KH_P=w_decay=0.985,scan=2,scan_top=1,r_cut=0.6,r_min=0.2,ni=50,strikes=2,pool=8,win=0.8,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20 KH_C=112001122000122122101 so_do 232161 set_way 1129 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,r_init=0.02,ni=50,strikes=2,pool=8,win_ni=15,win_pool=8,win_end=0.9,don=0.2,build=0.5 KH_C=010111011000110212010 so_do Z80252 free 1094 24 4 2,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,r_init=0.12,r_cut=0.6,r_min=0.2,pool=50,win=0.8,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=80 KH_C=212211222112120221021 so_do 9968 free 1353 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan=5,scan_top=3,scan_near=5,r_cut=0.35,ni=50,pool=8,win=0.2,win_pool=8,win_end=0.4,build=0.85 KH_C=010222101010101210112 so_do 54304 free 1317 24 4 2,0,0,0 4
-4 KH_P=scan=5,scan_top=1,scan_near=5,r_cut=0.6,r_min=0.02,ni=200,strikes=2,pool=50,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0 KH_C=111202120202001101111 so_do PPJ-QJM-002-100CT set_way 1038 24 4 2,2,2,1 4
-4 KH_P=w_low=1.4,scan_top=3,r_init=0.12,r_cut=0.35,r_min=0.2,step_mm=0.4,win=0.2,win_ni=15,build=0.5 KH_C=211121202111000111110 so_do 54304 set_way 1494 24 4 0,2,1,0 4
-4 KH_P=w_high=1.5,scan_top=1,r_init=0.12,r_cut=0.6,ni=50,strikes=2,pool=8,step_mm=0.4,win=0.2,win_ni=15,win_pool=8,nen_wait=80,build=0.5 KH_C=101101221000000211120 so_do 228 one_way 1079 24 4 2,1,1,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_near=5,r_min=0.02,strikes=2,pool=50,win_pool=8,build=0.85 KH_C=210112110102111211112 so_do 228 free 1442 24 4 1,1,0,1 4
-4 KH_P=w_high=1.5,scan_top=1,r_min=0.2,ni=50,strikes=2,step_mm=2.5,win=0.2,win_pool=8,nen_wait=20 KH_C=101101112001201211101 so_do Z80252 one_way 1630 24 4 1,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=5,scan_top=1,r_init=0.02,r_cut=0.6,ni=50,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,build=0.5 KH_C=210201021011112220210 so_do 228 free 1023 24 4 1,0,2,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=2,scan_top=3,r_init=0.02,r_min=0.2,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=102021012111110201012 so_do 228 set_way 1200 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=3.0,r_init=0.12,r_cut=0.6,ni=200,strikes=2,pool=8,win_lo=0.8,win_hi=2.0,build=0.85 KH_C=021111221200111101112 so_do 44720 set_way 1626 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,r_init=0.02,r_cut=0.35,ni=50,strikes=5,pool=50,step_mm=2.5,win_ni=60,win_pool=8,win_end=0.9,nen_wait=20 KH_C=011111001022212212101 so_do PPJ-QJM-002-100CT set_way 1039 24 4 1,1,1,2 4
-4 KH_P=w_decay=0.985,scan_top=1,r_cut=0.35,r_min=0.2,strikes=5,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0 KH_C=112101102121100101111 so_do 228 set_way 1141 24 4 1,1,0,2 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_top=1,r_init=0.12,r_min=0.2,ni=50,strikes=5,win_ni=60,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=210001212021112101121 so_do 282626 set_way 1357 24 4 0,0,2,0 4
-4 KH_P=w_high=1.5,scan_top=1,r_init=0.02,r_min=0.2,step_mm=0.4,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=20,build=0.85 KH_C=101101012111010220202 so_do IN51 set_way 1044 24 4 0,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_near=5,ni=200,step_mm=0.4,win_ni=15,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=210012111211010121112 so_do 232161 set_way 1009 24 4 0,0,2,0 4
-4 KH_P=scan=5,r_init=0.02,r_min=0.2,pool=50,step_mm=0.4,win=0.2,win_ni=15,win_pool=8,win_end=0.4,build=0.85 KH_C=111211012112000210112 so_do 54304 free 1376 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,r_init=0.12,ni=50,strikes=5,win=0.8,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8 KH_C=001111211021120022211 so_do 232161 set_way 1669 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,w_high=3.0,scan_top=1,scan_near=5,r_init=0.12,ni=200,step_mm=2.5,win=0.2,win_pool=8,win_lo=1.6,win_hi=4.5 KH_C=021102211211201221111 so_do 44720 one_way 1205 24 4 2,1,0,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,r_init=0.02,r_cut=0.6,r_min=0.02,pool=8,win=0.2,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=002111020110100201012 so_do PPJ-QJM-002-100CT one_way 1576 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=5,scan_top=1,scan_near=5,r_init=0.12,r_cut=0.35,ni=50,pool=50,win=0.2,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=20 KH_C=222202201012101000101 so_do 232161 one_way 1006 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=5,scan_top=1,scan_near=5,r_cut=0.35,r_min=0.02,strikes=5,pool=50,step_mm=2.5,win=0.8,win_ni=60,win_end=0.4,build=0.85 KH_C=202202100122222110112 so_do 232161 free 1671 24 4 2,2,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_init=0.12,r_cut=0.35,ni=50,strikes=2,step_mm=0.4,win=0.8,win_ni=60,win_pool=1,nen_wait=20 KH_C=012111201001022011101 so_do Z80252 one_way 1271 24 4 1,0,1,1 4
-4 KH_P=r_cut=0.6,strikes=5,win=0.2,win_pool=1,win_end=0.4 KH_C=111111121121101010111 so_do Z80252 set_way 1212 24 4 0,0,2,1 4
-4 KH_P=w_low=1.08,scan_top=1,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8 KH_C=011101111112002001211 so_do IN51 free 1586 24 4 1,0,1,0 4
-4 KH_P=r_init=0.12,r_min=0.02,ni=50,strikes=5,pool=8,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=20 KH_C=111111210020110220201 so_do V3207-BLUE set_way 1062 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,r_init=0.12,strikes=2,pool=50,win=0.8,win_pool=1,don=0.2,nen_wait=80 KH_C=210111211102121011021 so_do Z80252 one_way 1090 24 4 1,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=2,scan_top=3,r_cut=0.35,r_min=0.2,ni=200,pool=8,step_mm=2.5,nen_wait=80,build=0.5 KH_C=212021102210211111120 so_do 232161 one_way 1487 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=2,r_cut=0.6,r_min=0.2,ni=200,strikes=2,step_mm=2.5,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.4 KH_C=212011122201221120111 so_do 9968 one_way 1409 24 4 0,3,3,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_top=3,r_init=0.02,r_cut=0.35,win=0.2,don=0.8,nen_wait=20 KH_C=012121001111101111201 so_do 9968 set_way 1590 24 4 1,1,1,1 4
-4 KH_P=scan_top=1,step_mm=0.4,don=0.2,nen_wait=20,build=0.85 KH_C=111101111111011111002 so_do 228 set_way 1680 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,r_init=0.12,strikes=5,pool=50,step_mm=0.4,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,nen_wait=80,build=0.5 KH_C=011111211122010120020 so_do IN51 free 1286 24 4 1,0,1,0 4
-4 KH_P=w_low=1.4,scan=5,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.02,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=211212220111111100111 so_do 228 free 1503 24 4 1,0,2,0 4
-4 KH_P=w_high=3.0,r_cut=0.6,strikes=5,step_mm=2.5,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=121111121121200101012 so_do PPJ-QJM-002-100CT set_way 1158 24 4 2,2,2,1 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=2,scan_near=5,r_init=0.02,r_cut=0.6,ni=50,pool=8,step_mm=2.5,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,nen_wait=20 KH_C=100012021010210102001 so_do 54304 free 1076 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,r_init=0.02,r_min=0.2,strikes=5,pool=8,step_mm=0.4,win_ni=60,win_end=0.4,don=0.2,build=0.5 KH_C=011111012120012110010 so_do Z80252 free 1454 24 4 2,2,0,0 4
-4 KH_P=w_decay=0.985,scan=2,scan_near=5,r_init=0.02,pool=50,don=0.2,nen_wait=80 KH_C=112012011112111111021 so_do 282626 set_way 1717 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,r_init=0.02,r_cut=0.35,r_min=0.02,pool=8,step_mm=2.5,win=0.8,win_ni=60,nen_wait=20,build=0.85 KH_C=201211000110222111102 so_do 228 one_way 1259 24 4 2,1,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,r_init=0.12,r_min=0.02,ni=200,strikes=5,step_mm=0.4,win=0.8,win_ni=60,win_lo=1.6,win_hi=4.5,don=0.2,build=0.85 KH_C=022111210221022121012 so_do IN51 free 1706 24 4 1,0,1,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=5,scan_top=3,scan_near=5,r_init=0.02,r_cut=0.35,r_min=0.2,ni=200,strikes=5,pool=50,step_mm=2.5,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20 KH_C=022222002222210222101 so_do Z80252 one_way 1151 24 4 1,0,1,1 4
-4 KH_P=scan=5,r_init=0.02,ni=200,pool=8,step_mm=2.5,win=0.8,win_pool=1 KH_C=111211011210221011111 so_do V3207-BLUE set_way 1483 24 4 0,1,2,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,r_init=0.12,ni=50,step_mm=2.5,win=0.2,win_pool=8,don=0.8 KH_C=201211211011201211211 so_do V3207-BLUE one_way 1240 24 4 0,1,0,1 4
-4 KH_P=w_low=1.08,scan=5,r_init=0.02,r_cut=0.6,r_min=0.2,ni=200,win_ni=15,win_end=0.9,don=0.2,build=0.5 KH_C=011211022211110112010 so_do IN51 one_way 1582 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,scan=5,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.02,ni=200,strikes=5,step_mm=2.5,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=011201000221211200211 so_do 232161 one_way 1486 24 4 1,1,1,0 4
-4 KH_P=scan=5,r_init=0.12,r_cut=0.35,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=111211201111111121112 so_do 9968 one_way 1708 24 4 2,2,2,2 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=2,scan_top=1,win=0.2,win_ni=60,win_pool=1,build=0.85 KH_C=201001111111102011112 so_do 44720 set_way 1447 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=5,ni=50,strikes=2,step_mm=0.4,win=0.8,win_ni=60,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.85 KH_C=021211111001022121122 so_do 9968 one_way 1048 24 4 2,2,2,2 4
-4 KH_P=w_low=1.4,scan_top=1,scan_near=5,ni=50,strikes=2,pool=50,win_end=0.4,don=0.2,nen_wait=20 KH_C=211102111002111110001 so_do V3207-BLUE one_way 1180 24 4 0,1,0,1 4
-4 KH_P=w_high=1.5,scan=2,scan_top=1,r_init=0.12,r_min=0.02,ni=50,strikes=2,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,nen_wait=80 KH_C=101001210001121102021 so_do Z80252 set_way 1513 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,r_init=0.02,ni=50,step_mm=2.5,win_ni=15,win_pool=1,don=0.2 KH_C=210111011011210011011 so_do IN51 one_way 1043 24 4 2,0,0,0 4
-4 KH_P=w_high=1.5,step_mm=2.5,win_ni=60,win_pool=8,win_end=0.9,don=0.8 KH_C=101111111111212212211 so_do 9968 one_way 1709 24 4 0,3,3,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan_top=1,scan_near=5,r_cut=0.35,pool=8,step_mm=0.4,win_end=0.9,nen_wait=20,build=0.5 KH_C=221102101110011112100 so_do 228 one_way 1438 24 4 1,2,1,1 4
-4 KH_P=w_high=1.5,r_cut=0.35,r_min=0.2,ni=50,strikes=5,step_mm=0.4,win_ni=60,win_end=0.9,don=0.8,nen_wait=80,build=0.5 KH_C=101111102021012112220 so_do 44720 one_way 1024 24 4 2,2,2,1 4
-4 KH_P=w_high=1.5,scan=2,r_min=0.2,step_mm=2.5,build=0.5 KH_C=101011112111211111110 so_do 232161 free 1251 24 4 2,2,0,0 4
-4 KH_P=w_high=3.0,r_cut=0.6,r_min=0.2,pool=50,win_pool=1,win_end=0.9,don=0.2,nen_wait=20 KH_C=121111122112111012001 so_do 9968 set_way 1291 24 4 0,2,2,0 4
-4 KH_P=scan_top=1,r_cut=0.35,r_min=0.02,ni=50,pool=50,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0,nen_wait=80,build=0.5 KH_C=111101100012001101120 so_do 44720 set_way 1086 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,scan_top=1,r_init=0.12,ni=200,strikes=5,pool=50,win_ni=15,win_pool=8,nen_wait=20 KH_C=211101211222110211101 so_do 282626 free 1239 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan_top=3,scan_near=5,ni=200,strikes=5,win_ni=60,win_pool=1,don=0.2,build=0.85 KH_C=200122111221112011012 so_do PPJ-QJM-002-100CT one_way 1216 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=2,scan_top=3,scan_near=5,r_init=0.02,r_cut=0.35,r_min=0.2,strikes=2,pool=50,win=0.2,win_ni=60,win_end=0.9,don=0.8,nen_wait=20 KH_C=202022002102102112201 so_do 9968 one_way 1289 24 4 0,3,3,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_top=1,r_cut=0.6,pool=50,step_mm=2.5,win=0.8,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20,build=0.5 KH_C=002101121112221101200 so_do Z80252 free 1155 24 4 0,0,3,0 4
-4 KH_P=w_low=1.08,scan=2,r_init=0.12,pool=50,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,nen_wait=20 KH_C=011011211112100102001 so_do IN51 set_way 1105 24 4 1,0,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=5,scan_near=5,r_cut=0.35,win=0.2,don=0.8 KH_C=022212101111101111211 so_do 228 one_way 1378 24 4 1,2,1,1 4
-4 KH_P=w_low=1.08,scan=2,r_cut=0.6,r_min=0.2,strikes=2,step_mm=2.5,win_ni=60 KH_C=011011122101212111111 so_do 282626 set_way 1657 24 4 0,0,2,0 4
-4 KH_P=scan_top=3,r_cut=0.6,r_min=0.2,ni=50,strikes=2,pool=8,step_mm=0.4,win=0.8,win_ni=15,don=0.2,nen_wait=20 KH_C=111121122000020111001 so_do 44720 free 1688 24 4 4,4,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan_near=5,win=0.2,win_pool=1,don=0.2 KH_C=102112111111101011011 so_do V3207-BLUE one_way 1420 24 4 0,1,0,1 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=5,r_cut=0.35,r_min=0.02,ni=50,strikes=2,win=0.8,win_ni=15,win_pool=8,win_end=0.4,nen_wait=80,build=0.5 KH_C=221211100001120210120 so_do PPJ-QJM-002-100CT free 1641 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,scan=2,r_min=0.2,strikes=2,pool=8,win=0.2,win_ni=15,win_lo=1.6,win_hi=4.5,don=0.2 KH_C=011011112100100121011 so_do IN51 free 1406 24 4 1,0,1,0 4
-4 KH_P=w_decay=0.985,scan=2,r_init=0.12,r_cut=0.35,ni=200,strikes=2,step_mm=2.5,win_lo=1.6,win_hi=4.5,don=0.2 KH_C=112011201201211121011 so_do 44720 one_way 1685 24 4 2,1,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan=2,r_cut=0.6,r_min=0.2,strikes=5,win=0.8,win_ni=60,win_end=0.4,don=0.8 KH_C=010011122121122110211 so_do 228 free 1563 24 4 1,0,2,0 4
-4 KH_P=w_low=1.4,scan=5,scan_top=1,r_init=0.02,strikes=5,step_mm=2.5,win=0.8,don=0.8,build=0.5 KH_C=211201011121221111210 so_do 282626 set_way 1476 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=5,scan_top=3,scan_near=5,r_init=0.12,ni=200,win_ni=60,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=012222211211112101011 so_do 54304 free 1437 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.9,scan=5,scan_top=3,r_init=0.02,r_min=0.2,ni=200,pool=50,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2 KH_C=110221012212112120011 so_do 282626 one_way 1354 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=2,r_init=0.02,r_cut=0.35,r_min=0.02,ni=200,step_mm=0.4,win=0.8,win_ni=60,win_end=0.4,don=0.8 KH_C=012011000211022110211 so_do 232161 free 1371 24 4 2,2,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan_top=1,r_cut=0.6,r_min=0.02,step_mm=2.5,win_pool=1,nen_wait=20 KH_C=220101120111211011101 so_do 282626 one_way 1535 24 4 0,1,1,1 4
-4 KH_P=w_decay=0.9,scan=5,scan_top=1,r_init=0.12,r_cut=0.35,r_min=0.2,strikes=5,win=0.2,win_ni=15,build=0.5 KH_C=110201202121100111110 so_do 44720 one_way 1025 24 4 2,1,0,0 4
-4 KH_P=w_low=1.08,scan=5,scan_top=3,r_cut=0.6,ni=50,win_ni=15,win_end=0.9,don=0.2,nen_wait=80 KH_C=011221121011110112021 so_do PPJ-QJM-002-100CT free 1640 24 4 2,2,3,1 4
-4 KH_P=scan=2,scan_top=3,r_init=0.12,r_cut=0.35,r_min=0.2,pool=8,step_mm=2.5,win=0.2,win_end=0.9 KH_C=111021202110201112111 so_do 54304 one_way 1553 24 4 0,0,1,2 4
-4 KH_P=w_high=1.5,scan=2,scan_top=3,scan_near=5,r_cut=0.35,r_min=0.02,ni=50,strikes=5,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=80,build=0.85 KH_C=101022100021111221022 so_do Z80252 free 1095 24 4 0,0,3,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=5,scan_top=1,r_init=0.12,ni=200,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.9,build=0.5 KH_C=120201211212002122110 so_do IN51 free 1227 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,scan=2,r_init=0.12,ni=50,pool=50,step_mm=2.5,win=0.2,don=0.8,nen_wait=80,build=0.5 KH_C=211011211012201111220 so_do V3207-BLUE set_way 1482 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan_near=5,r_cut=0.35,ni=200,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=80 KH_C=220112101211101122121 so_do V3207-BLUE set_way 1182 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,r_init=0.02,r_cut=0.35,ni=50,strikes=5,step_mm=2.5,win=0.8,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,build=0.5 KH_C=211111001021220200210 so_do PPJ-QJM-002-100CT free 1341 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=2,r_init=0.12,r_cut=0.35,strikes=2,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.9 KH_C=022011201101121122111 so_do 9968 set_way 1530 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,r_init=0.12,r_cut=0.35,r_min=0.02,strikes=5,pool=50,don=0.2,build=0.5 KH_C=211111200122111111010 so_do 282626 set_way 1176 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,scan_near=5,strikes=2,step_mm=0.4,win_end=0.4,build=0.85 KH_C=011112111101011110112 so_do 228 set_way 1260 24 4 1,1,1,0 4
-4 KH_P=scan_top=1,r_min=0.02,strikes=2,pool=50,step_mm=2.5,win_pool=1,don=0.2,build=0.5 KH_C=111101110102211011010 so_do 54304 set_way 1134 24 4 0,2,1,0 4
-4 KH_P=w_low=1.4,scan=5,r_init=0.12,r_min=0.2,step_mm=2.5,win_ni=15,don=0.2,build=0.5 KH_C=211211212111210111010 so_do 54304 one_way 1433 24 4 0,0,1,2 4
-4 KH_P=w_low=1.4,w_high=3.0,r_min=0.2,strikes=2,step_mm=0.4,win=0.2,win_pool=8,win_end=0.4,don=0.2,nen_wait=80 KH_C=221111112101001210021 so_do 228 one_way 1019 24 4 2,1,1,1 4
-4 KH_P=w_high=1.5,scan=5,r_cut=0.6,strikes=2,win_pool=8,build=0.5 KH_C=101211121101111211110 so_do IN51 one_way 1162 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=5,scan_top=1,scan_near=5,r_cut=0.6,ni=50,step_mm=0.4,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,nen_wait=20 KH_C=012202121011001120001 so_do 228 free 1142 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.2,ni=200,strikes=5,step_mm=0.4,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=80,build=0.85 KH_C=012101002221011102122 so_do 282626 free 1179 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan=5,scan_top=1,pool=8,step_mm=2.5,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=220201111110211201011 so_do 9968 free 1472 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,scan_top=3,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.2,ni=50,strikes=2,pool=50,step_mm=2.5,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8 KH_C=121122222002211022211 so_do Z80252 one_way 1511 24 4 1,0,1,1 4
-4 KH_P=w_low=1.4,scan=2,scan_top=3,r_cut=0.6,r_min=0.2,ni=50,strikes=2,pool=50,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2 KH_C=211021122002110122011 so_do 282626 one_way 1715 24 4 0,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,scan_top=1,r_cut=0.35,r_min=0.02,pool=50,win_pool=8,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=120001100112111221101 so_do Z80252 free 1215 24 4 0,0,3,0 4
-4 KH_P=w_low=1.4,r_init=0.02,r_cut=0.6,ni=50,pool=8,win=0.2,win_pool=8 KH_C=211111021010101211111 so_do 228 free 1322 24 4 1,1,0,1 4
-4 KH_P=scan=2,scan_top=1,scan_near=5,ni=50,win_pool=8,don=0.8,nen_wait=80 KH_C=111002111011111211221 so_do PPJ-QJM-002-100CT set_way 1279 24 4 1,1,1,2 4
-4 KH_P=w_low=1.08,w_decay=0.9,r_init=0.02,r_cut=0.35,strikes=2,pool=8,step_mm=2.5,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=010111001100211101012 so_do 54304 set_way 1374 24 4 0,2,1,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=1,r_init=0.02,r_min=0.02,ni=200,strikes=2,step_mm=2.5,win_pool=1,win_end=0.4,build=0.5 KH_C=100101010201211010110 so_do 54304 free 1017 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_top=3,r_cut=0.6,r_min=0.2,strikes=5,pool=8,step_mm=0.4,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,nen_wait=80,build=0.85 KH_C=210021122120000101122 so_do IN51 set_way 1644 24 4 0,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan=5,r_init=0.02,strikes=2,pool=50,step_mm=2.5,win=0.2,win_pool=1,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=000211011102201001110 so_do IN51 one_way 1163 24 4 2,0,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan_top=1,r_min=0.02,ni=50,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=20,build=0.85 KH_C=102101110011110021002 so_do 54304 set_way 1314 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_top=3,r_cut=0.6,ni=200,strikes=5,step_mm=0.4,win_end=0.9,don=0.8,nen_wait=20 KH_C=012121121221011112201 so_do PPJ-QJM-002-100CT set_way 1099 24 4 1,1,1,2 4
-4 KH_P=w_low=1.08,scan=5,scan_top=3,r_cut=0.6,r_min=0.02,strikes=2,win=0.8,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=80 KH_C=011221120101122000221 so_do 232161 set_way 1068 24 4 2,2,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=5,scan_top=1,r_cut=0.35,r_min=0.02,ni=50,strikes=2,pool=50,step_mm=0.4,win_ni=15,win_end=0.4 KH_C=210201100002010110111 so_do 282626 one_way 1714 24 4 2,2,1,1 4
-4 KH_P=w_decay=0.9,scan_top=1,r_cut=0.35,pool=8,step_mm=0.4,win=0.2,win_pool=1,don=0.8,nen_wait=80,build=0.5 KH_C=110101101110001011220 so_do Z80252 free 1274 24 4 2,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_top=3,ni=200,win=0.2,win_ni=60,win_pool=1,nen_wait=80 KH_C=210121111211102011121 so_do 54304 one_way 1493 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,r_init=0.12,r_cut=0.6,pool=50,don=0.2,build=0.5 KH_C=022111221112111111010 so_do PPJ-QJM-002-100CT one_way 1636 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,r_init=0.12,ni=200,strikes=5,pool=8,win_ni=15,win_lo=1.6,win_hi=4.5,don=0.8,build=0.85 KH_C=211111211220110121212 so_do 44720 free 1029 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=3,r_init=0.12,r_min=0.02,ni=200,step_mm=2.5,win_ni=15,win_end=0.4,build=0.5 KH_C=022121210211210110110 so_do PPJ-QJM-002-100CT one_way 1577 24 4 3,0,3,0 4
-4 KH_P=w_decay=0.9,r_init=0.02,r_cut=0.6,step_mm=0.4,win=0.8,build=0.5 KH_C=110111021111021111110 so_do 228 free 1562 24 4 1,1,0,1 4
-4 KH_P=scan_top=3,r_init=0.12,win=0.8,win_ni=15,win_end=0.9,don=0.8,nen_wait=80 KH_C=111121211111120112221 so_do IN51 set_way 1404 24 4 0,1,1,0 4
-4 KH_P=w_high=1.5,r_min=0.2,step_mm=2.5,win_pool=8,don=0.8 KH_C=101111112111211211211 so_do PPJ-QJM-002-100CT free 1521 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,r_init=0.02,r_cut=0.35,r_min=0.02,ni=50,pool=50,step_mm=0.4,win_ni=60,win_pool=8,win_end=0.4,nen_wait=20,build=0.85 KH_C=011111000012012210102 so_do PPJ-QJM-002-100CT set_way 1578 24 4 2,2,2,1 4
-4 KH_P=w_decay=0.985,scan=5,scan_top=3,r_min=0.02,strikes=2,win_pool=1,don=0.2 KH_C=112221110101111011011 so_do 228 one_way 1558 24 4 1,2,1,1 4
-4 KH_P=w_high=1.5,scan_top=3,r_init=0.12,r_cut=0.6,pool=8,win=0.8,win_end=0.9,don=0.8 KH_C=101121221110121112211 so_do 232161 set_way 1069 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,scan=2,ni=50,pool=8,step_mm=0.4,win=0.8,nen_wait=20 KH_C=211011111010021111101 so_do V3207-BLUE one_way 1120 24 4 0,1,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=5,scan_top=3,r_init=0.02,r_cut=0.6,r_min=0.02,ni=200,pool=50,step_mm=2.5,win_pool=8,win_end=0.9,build=0.5 KH_C=210221020212211212110 so_do 54304 one_way 1313 24 4 0,0,1,2 4
-4 KH_P=w_decay=0.9,scan_top=3,scan_near=5,r_cut=0.35,strikes=2,pool=50,step_mm=0.4,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20,build=0.85 KH_C=110122101102001122102 so_do Z80252 one_way 1210 24 4 1,2,0,0 4
-4 KH_P=w_high=1.5,scan=5,r_init=0.02,strikes=2,pool=50,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.85 KH_C=101211011102111121122 so_do 44720 set_way 1686 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=5,scan_near=5,r_init=0.02,r_cut=0.35,strikes=2,pool=50,win_ni=15,win_pool=1,nen_wait=20 KH_C=012212001102110011101 so_do 54304 free 1136 24 4 0,2,1,0 4
-4 KH_P=w_high=1.5,scan_top=3,r_cut=0.35,r_min=0.2,ni=200,pool=50,win=0.2,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=20,build=0.5 KH_C=101121102212102021100 so_do 44720 set_way 1387 24 4 0,0,5,0 4
-4 KH_P=w_decay=0.985,r_init=0.12,r_cut=0.6,ni=50,strikes=2,pool=8,step_mm=0.4,win_pool=1,win_end=0.4,don=0.2,build=0.85 KH_C=112111221000011010012 so_do 228 free 1263 24 4 1,0,2,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_top=3,r_min=0.2,pool=8,step_mm=2.5,win=0.2,win_ni=15,win_end=0.4,nen_wait=80,build=0.85 KH_C=001121112110200110122 so_do 232161 one_way 1366 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan_top=3,r_init=0.02,build=0.85 KH_C=000121011111111111112 so_do V3207-BLUE set_way 1543 24 4 0,1,2,1 4
-4 KH_P=w_low=1.08,scan=2,r_init=0.12,r_cut=0.35,r_min=0.2,ni=200,strikes=5,step_mm=2.5,win=0.2,win_ni=15,win_pool=1,don=0.2,nen_wait=20 KH_C=011011202221200011001 so_do 282626 one_way 1534 24 4 2,2,1,1 4
-4 KH_P=scan_top=3,r_init=0.12,r_min=0.2,ni=50,win=0.8,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=20 KH_C=111121212011121101001 so_do IN51 free 1347 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_min=0.02,ni=200,strikes=5,step_mm=2.5,win=0.8,win_ni=60,win_pool=8,win_end=0.9,don=0.8 KH_C=212111110221222212211 so_do 44720 free 1509 24 4 0,0,5,0 4
-4 KH_P=w_decay=0.985,scan=2,scan_top=3,scan_near=5,r_init=0.02,r_cut=0.35,r_min=0.2,strikes=5,pool=50,step_mm=2.5,win=0.2,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5 KH_C=112022002122202021111 so_do Z80252 set_way 1453 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan=5,scan_top=3,ni=200,strikes=2,win_ni=15,nen_wait=20 KH_C=220221111201110111101 so_do 9968 free 1172 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,r_init=0.12,r_min=0.2,strikes=2,win=0.2,win_ni=60,win_pool=1,win_end=0.9 KH_C=022111212101102012111 so_do V3207-BLUE one_way 1421 24 4 1,0,1,0 4
-4 KH_P=scan=5,scan_near=5,r_init=0.12,r_cut=0.6,strikes=2,pool=50,win_lo=1.6,win_hi=4.5 KH_C=111212221102111121111 so_do 228 set_way 1321 24 4 1,1,0,2 4
-4 KH_P=w_decay=0.9,r_cut=0.35,strikes=5,win=0.8,win_end=0.9 KH_C=110111101121121112111 so_do PPJ-QJM-002-100CT one_way 1456 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,scan_top=1,r_cut=0.35,win=0.2,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.8 KH_C=211101101111102221211 so_do Z80252 one_way 1030 24 4 1,2,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,scan_top=1,r_init=0.02,r_cut=0.6,r_min=0.2,ni=50,pool=8,win=0.2,win_ni=15,win_end=0.4,nen_wait=80,build=0.85 KH_C=201201022010100110122 so_do 232161 set_way 1368 24 4 2,2,0,1 4
-4 KH_P=scan=2,scan_top=1,r_min=0.02,ni=200,step_mm=2.5,win=0.2,win_ni=60,win_pool=1,win_end=0.9,don=0.2 KH_C=111001110211202012011 so_do Z80252 set_way 1392 24 4 0,0,2,1 4
-4 KH_P=w_high=1.5,scan=2,strikes=2,step_mm=2.5,win=0.2,win_pool=8,win_end=0.9,build=0.5 KH_C=101011111101201212110 so_do 228 set_way 1560 24 4 1,1,1,0 4
-4 KH_P=w_high=3.0,scan=5,r_init=0.02,r_cut=0.35,r_min=0.02,ni=200,strikes=5,pool=8,win_ni=15,nen_wait=80,build=0.5 KH_C=121211000220110111120 so_do V3207-BLUE free 1425 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,r_init=0.12,r_min=0.02,don=0.8,nen_wait=20 KH_C=020111210111111111201 so_do 232161 one_way 1666 24 4 1,1,1,0 4
-4 KH_P=w_high=1.5,scan=2,scan_top=1,r_init=0.02,r_cut=0.35,ni=50,strikes=2,pool=8,step_mm=0.4,win=0.2,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=20 KH_C=101001001000002100201 so_do V3207-BLUE set_way 1603 24 4 0,1,2,1 4
-4 KH_P=w_low=1.4,scan=5,r_init=0.02,ni=200,strikes=5,win_pool=8,win_end=0.9,nen_wait=20 KH_C=211211011221111212101 so_do 232161 set_way 1488 24 4 2,2,0,1 4
-4 KH_P=w_low=1.4,scan=5,scan_top=1,r_min=0.2,strikes=5,pool=8,win=0.2,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=80 KH_C=211201112120102122121 so_do 232161 set_way 1608 24 4 2,2,0,1 4
-4 KH_P=w_high=1.5,scan=2,r_init=0.12,r_cut=0.6,r_min=0.2,strikes=5,pool=8,step_mm=0.4,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.85 KH_C=101011222120011121122 so_do IN51 free 1647 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=5,r_init=0.12,r_cut=0.35,win=0.8,win_pool=1,win_end=0.4,don=0.2,build=0.85 KH_C=202211201111121010012 so_do Z80252 set_way 1572 24 4 0,0,2,1 4
-4 KH_P=w_low=1.4,r_init=0.02,ni=200,strikes=2,pool=8,step_mm=2.5,win_ni=60,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20 KH_C=211111011200212121201 so_do 282626 set_way 1597 24 4 0,0,2,0 4
-4 KH_P=scan=2,scan_top=1,scan_near=5,r_cut=0.35,r_min=0.02,ni=50,strikes=5,pool=8,win_ni=60,win_end=0.9,don=0.2,build=0.85 KH_C=111002100020112112012 so_do PPJ-QJM-002-100CT set_way 1278 24 4 2,2,2,1 4
-4 KH_P=w_high=3.0,scan_top=3,scan_near=5,r_init=0.02,r_cut=0.6,r_min=0.02,pool=8,step_mm=0.4,win=0.8,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=121122020110020201101 so_do 232161 set_way 1548 24 4 2,2,0,1 4
-4 KH_P=scan_top=3,r_init=0.02,r_min=0.2,pool=50,step_mm=0.4,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8 KH_C=111121012112011002211 so_do PPJ-QJM-002-100CT one_way 1517 24 4 3,0,3,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,strikes=5,pool=50,win_pool=8,win_end=0.4,don=0.8,nen_wait=80,build=0.85 KH_C=222111111122111210222 so_do 232161 set_way 1609 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=2,scan_top=1,r_init=0.02,ni=50,strikes=5,pool=8,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,build=0.85 KH_C=001001011020111000012 so_do 282626 free 1059 24 4 0,0,2,0 4
-4 KH_P=w_decay=0.985,scan=5,scan_top=3,r_init=0.12,win_ni=15,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20 KH_C=112221211111110101201 so_do 44720 set_way 1627 24 4 0,0,5,0 4
-4 KH_P=w_decay=0.9,r_init=0.02,r_cut=0.35,ni=200,win=0.8,win_ni=15,win_pool=8,don=0.2 KH_C=110111001211120211011 so_do 44720 one_way 1084 24 4 2,2,2,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=2,r_init=0.12,r_cut=0.6,r_min=0.02,strikes=5,step_mm=0.4,win_pool=8,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=122011220121011201121 so_do 44720 set_way 1567 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan=2,r_init=0.02,r_cut=0.6,strikes=5,step_mm=2.5,win=0.2,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.5 KH_C=000011021121201102110 so_do 228 free 1323 24 4 1,0,2,0 4
-4 KH_P=w_high=3.0,scan=5,scan_top=1,r_init=0.12,strikes=2,step_mm=0.4,win_end=0.9,nen_wait=80,build=0.5 KH_C=121201211101011112120 so_do 282626 free 1358 24 4 2,2,1,1 4
-4 KH_P=w_decay=0.9,scan=5,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.2,ni=50,strikes=5,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=110212222021001101121 so_do 232161 free 1670 24 4 2,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,step_mm=0.4,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=20,build=0.85 KH_C=000111111111021120202 so_do IN51 set_way 1224 24 4 0,1,1,0 4
-4 KH_P=w_low=1.08,scan_top=3,r_init=0.12,r_cut=0.6,ni=200,pool=8,win=0.2,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=011121221210101101011 so_do 9968 set_way 1290 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,strikes=5,pool=8,step_mm=0.4,win_ni=60,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=80 KH_C=001112200120012121021 so_do V3207-BLUE set_way 1003 24 4 0,1,2,1 4
-4 KH_P=w_high=3.0,scan=2,r_cut=0.6,r_min=0.02,strikes=5,step_mm=2.5,win=0.8,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,build=0.85 KH_C=121011120121221222112 so_do 54304 set_way 1434 24 4 0,2,1,0 4
-4 KH_P=w_decay=0.9,scan=2,r_init=0.12,ni=50,pool=8,step_mm=2.5,win_pool=8,win_end=0.9,don=0.8,build=0.85 KH_C=110011211010211212212 so_do 44720 one_way 1144 24 4 2,2,2,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,r_init=0.12,r_cut=0.6,step_mm=2.5,win=0.8,win_ni=60 KH_C=022111221111222111111 so_do IN51 set_way 1705 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_top=3,scan_near=5,r_init=0.12,r_min=0.02,win_ni=15,win_lo=1.6,win_hi=4.5 KH_C=210122210111110121111 so_do V3207-BLUE free 1484 24 4 1,1,1,0 4
-4 KH_P=w_decay=0.985,scan_top=1,r_min=0.2,pool=8,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8 KH_C=112101112110101120211 so_do 54304 one_way 1253 24 4 0,0,1,2 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan=2,scan_top=3,r_cut=0.35,r_min=0.2,ni=50,strikes=2,pool=8,step_mm=0.4,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.85 KH_C=220021102000010120112 so_do 228 one_way 1078 24 4 1,2,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan=2,scan_top=3,scan_near=5,r_init=0.12,r_cut=0.35,strikes=2,pool=50,step_mm=0.4,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=000022201102012001121 so_do 44720 one_way 1444 24 4 2,2,2,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,r_cut=0.6,ni=50,strikes=5,step_mm=0.4,win=0.8,win_ni=15,win_lo=0.8,win_hi=2.0,don=0.2,build=0.5 KH_C=102111121021020101010 so_do 232161 one_way 1246 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_top=1,r_cut=0.6,r_min=0.02,pool=50,win_ni=60,win_end=0.9,don=0.8,nen_wait=20 KH_C=210001120112112112201 so_do 228 one_way 1679 24 4 2,1,1,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan_top=1,r_cut=0.6,pool=8,step_mm=2.5,win=0.2,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=80 KH_C=102101121110201202121 so_do 54304 free 1496 24 4 0,2,1,0 4
-4 KH_P=w_high=3.0,scan=2,scan_top=1,r_min=0.02,ni=200,pool=50,step_mm=2.5,win=0.8,win_ni=60 KH_C=121001110212222111111 so_do 44720 one_way 1265 24 4 2,1,0,0 4
-4 KH_P=scan=2,r_init=0.02,ni=200,pool=50,step_mm=0.4,nen_wait=80 KH_C=111011011212011111121 so_do 228 set_way 1381 24 4 1,1,0,2 4
-4 KH_P=w_low=1.08,w_decay=0.9,r_init=0.12,ni=50,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=20 KH_C=010111211011112100101 so_do 228 free 1502 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,scan_top=3,r_min=0.2,pool=50,win_ni=60,win_pool=1 KH_C=021121112112112011111 so_do V3207-BLUE set_way 1302 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,strikes=2,pool=8,step_mm=0.4,win=0.8,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.85 KH_C=120112200100020120112 so_do Z80252 set_way 1152 24 4 0,0,2,1 4
-4 KH_P=w_low=1.4,r_min=0.2,strikes=5,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=211111112121112001012 so_do 9968 one_way 1169 24 4 0,3,3,0 4
-4 KH_P=w_decay=0.985,scan=5,r_init=0.02,step_mm=2.5,win=0.2,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20 KH_C=112211011111201220101 so_do 44720 free 1089 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=2,scan_near=5,r_init=0.12,r_min=0.2,ni=50,pool=50,win_ni=15,win_pool=1,win_end=0.4 KH_C=201012212012110010111 so_do 44720 free 1449 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_init=0.02,r_cut=0.35,r_min=0.02,strikes=5,win=0.2,build=0.85 KH_C=212111000121101111112 so_do 232161 free 1011 24 4 2,2,0,0 4
-4 KH_P=w_high=3.0,scan=5,scan_top=3,r_cut=0.35,pool=50,win=0.2,win_pool=8,win_end=0.4,nen_wait=80 KH_C=121221101112101210121 so_do 9968 one_way 1109 24 4 0,3,3,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=2,scan_top=1,ni=50,strikes=5,pool=8,step_mm=0.4,win=0.2,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=80,build=0.5 KH_C=202001111020000001220 so_do 232161 one_way 1186 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,r_init=0.02,r_min=0.2,ni=50,strikes=2,pool=50,win=0.2,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=001111012002101001011 so_do 54304 set_way 1194 24 4 0,2,1,0 4
-4 KH_P=scan_near=5,r_cut=0.35,strikes=5,don=0.2,nen_wait=80,build=0.85 KH_C=111112101121111111022 so_do 54304 one_way 1132 24 4 1,1,0,0 4
-4 KH_P=scan=5,scan_near=5,r_cut=0.35,r_min=0.02,strikes=2,pool=8,win=0.2,win_ni=15,don=0.2,nen_wait=80,build=0.85 KH_C=111212100100100111022 so_do 282626 one_way 1115 24 4 0,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,r_init=0.12,r_cut=0.35,r_min=0.2,win_end=0.4,don=0.2,nen_wait=80 KH_C=120111202111111110021 so_do Z80252 one_way 1091 24 4 1,0,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan=5,r_init=0.12,r_cut=0.6,ni=200,strikes=5,step_mm=2.5,win=0.2,win_ni=60,win_pool=8,win_end=0.9 KH_C=020211221221202212111 so_do 44720 one_way 1564 24 4 2,2,2,1 4
-4 KH_P=scan=2,scan_top=1,strikes=5,pool=50,win=0.2,win_pool=1,win_end=0.9,don=0.8,nen_wait=20 KH_C=111001111122101012201 so_do PPJ-QJM-002-100CT free 1280 24 4 2,2,3,1 4
-4 KH_P=w_low=1.4,scan=2,r_min=0.02,ni=200,win=0.2,win_pool=8,nen_wait=20,build=0.85 KH_C=211011110211101211102 so_do V3207-BLUE free 1005 24 4 0,0,1,2 4
-4 KH_P=w_low=1.4,scan=5,r_init=0.12,r_cut=0.35,ni=50,strikes=5,pool=50,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=211211201022110200211 so_do 228 free 1623 24 4 1,0,2,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,scan_top=3,r_min=0.02,ni=50,strikes=2,step_mm=2.5,win=0.8,don=0.8,build=0.85 KH_C=120021110001221111212 so_do 54304 one_way 1673 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,scan=5,scan_near=5,r_init=0.12,r_min=0.02,strikes=2,pool=8,win_ni=15,win_pool=1,build=0.5 KH_C=011212210100110011110 so_do 44720 one_way 1325 24 4 2,1,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=2,scan_top=1,r_init=0.02,ni=200,step_mm=2.5,win=0.8,win_pool=1,build=0.85 KH_C=100001011211221011112 so_do 9968 free 1352 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_cut=0.6,strikes=2,pool=8,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,build=0.85 KH_C=212111121100111001212 so_do 228 free 1382 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=5,scan_top=1,ni=50,win=0.2,win_pool=8,don=0.8,nen_wait=80,build=0.5 KH_C=021201111011101211220 so_do Z80252 set_way 1153 24 4 2,0,0,0 4
-4 KH_P=w_high=1.5,r_init=0.02,r_cut=0.6,ni=200,strikes=5,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=20,build=0.5 KH_C=101111021221111000100 so_do PPJ-QJM-002-100CT set_way 1219 24 4 1,1,1,2 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=2,scan_top=3,r_cut=0.35,r_min=0.2,ni=200,strikes=2,pool=8,win_end=0.4,don=0.8,build=0.85 KH_C=222021102200111110212 so_do 232161 one_way 1067 24 4 1,0,0,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_top=1,scan_near=5,r_init=0.02,r_min=0.2,ni=200,strikes=5,pool=50,win=0.2,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=120102012222101201011 so_do V3207-BLUE free 1364 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan_top=3,r_init=0.12,r_min=0.2,strikes=2,pool=50,step_mm=0.4,win_pool=1,nen_wait=80,build=0.5 KH_C=212121212102011011120 so_do 9968 one_way 1649 24 4 0,3,3,0 4
-4 KH_P=scan=5,scan_top=1,r_init=0.12,r_min=0.2,pool=8,win_ni=60,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=111201212110112121101 so_do IN51 set_way 1345 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,ni=50,strikes=5,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,nen_wait=80 KH_C=211111111021110200021 so_do IN51 one_way 1042 24 4 0,2,1,0 4
-4 KH_P=w_decay=0.985,scan=2,r_init=0.12,strikes=2,step_mm=2.5,win=0.2,win_pool=8,don=0.2,nen_wait=80,build=0.5 KH_C=112011211101201211020 so_do 54304 free 1677 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,scan=5,scan_top=1,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,ni=200,win=0.8,win_pool=8,don=0.8,nen_wait=20 KH_C=011202200211121211201 so_do 282626 one_way 1295 24 4 0,1,1,1 4
-4 KH_P=w_low=1.4,scan_near=5,r_min=0.2,ni=200,strikes=2,win=0.8,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.2,build=0.85 KH_C=211112112201121221012 so_do 9968 free 1173 24 4 0,2,2,0 4
-4 KH_P=w_low=1.4,scan=2,scan_top=1,r_init=0.12,r_cut=0.6,r_min=0.02,strikes=5,pool=50,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.9 KH_C=211001220122101122111 so_do 54304 set_way 1674 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan=5,scan_top=1,scan_near=5,r_cut=0.6,r_min=0.02,step_mm=2.5,win=0.2,win_pool=1,win_lo=1.6,win_hi=4.5,build=0.5 KH_C=000202120111201021110 so_do 9968 one_way 1469 24 4 0,3,3,0 4
-4 KH_P=w_high=3.0,r_init=0.12,r_cut=0.35,r_min=0.2,pool=8,step_mm=2.5,win=0.8,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,build=0.85 KH_C=121111202110220002012 so_do IN51 one_way 1403 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.9,scan=5,r_init=0.12,r_cut=0.6,ni=50,pool=8,win=0.8,win_pool=1,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=110211221010121001110 so_do 282626 free 1118 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan=5,strikes=5,step_mm=0.4,win=0.8,win_pool=1,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=200211111121021001110 so_do 54304 one_way 1613 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan=5,scan_top=3,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,win=0.8,win_pool=8,don=0.2,nen_wait=20,build=0.85 KH_C=002222200111121211002 so_do 232161 one_way 1547 24 4 1,0,0,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan_near=5,r_min=0.2,step_mm=2.5,win_ni=60,win_lo=0.8,win_hi=2.0,nen_wait=80,build=0.5 KH_C=102112112111212101120 so_do 282626 set_way 1417 24 4 0,0,2,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,r_init=0.02,r_cut=0.6,step_mm=0.4,win=0.2,win_pool=8,build=0.85 KH_C=102111021111001211112 so_do 44720 set_way 1687 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,w_high=3.0,r_min=0.02,pool=50,win=0.2,build=0.5 KH_C=221111110112101111110 so_do IN51 one_way 1282 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=5,r_cut=0.6,ni=50,pool=50,step_mm=0.4,win=0.8,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20 KH_C=012211121012021020101 so_do 44720 set_way 1507 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,ni=200,strikes=2,step_mm=2.5,don=0.8,nen_wait=20,build=0.5 KH_C=011111111201211111200 so_do Z80252 free 1635 24 4 0,0,3,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan=5,scan_top=3,ni=200,strikes=5,step_mm=0.4,win=0.2,win_pool=1,win_end=0.4 KH_C=220221111221001010111 so_do 44720 one_way 1565 24 4 2,1,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=1,r_min=0.02,pool=50,step_mm=0.4,win_pool=8,win_end=0.9,nen_wait=20,build=0.5 KH_C=110001110112011212100 so_do PPJ-QJM-002-100CT set_way 1639 24 4 1,1,1,2 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan=2,r_min=0.02,ni=50,strikes=5,step_mm=2.5,win=0.8,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.2 KH_C=002011110021221021011 so_do 228 one_way 1198 24 4 1,2,1,1 4
-4 KH_P=w_high=3.0,pool=8,step_mm=0.4,win=0.2,win_ni=60,win_pool=1,win_end=0.9,don=0.8,nen_wait=80 KH_C=121111111110002012221 so_do V3207-BLUE one_way 1121 24 4 1,0,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_cut=0.35,ni=200,strikes=5,pool=50,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,build=0.5 KH_C=212111101222111100210 so_do PPJ-QJM-002-100CT one_way 1696 24 4 0,4,0,2 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_min=0.2,ni=200,strikes=2,step_mm=0.4,win=0.8,win_end=0.4,don=0.2,nen_wait=80 KH_C=012111112201021110021 so_do 54304 free 1616 24 4 0,2,1,0 4
-4 KH_P=scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.02,strikes=2,win=0.8,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20 KH_C=111112220101121222101 so_do 282626 set_way 1416 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,scan=5,scan_near=5,r_init=0.02,r_cut=0.6,win=0.8,win_ni=15,win_lo=1.6,win_hi=4.5,nen_wait=20,build=0.5 KH_C=011212021111120121100 so_do IN51 one_way 1222 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=1,r_init=0.12,r_cut=0.6,r_min=0.02,ni=50,step_mm=0.4,win_ni=60,win_pool=8,win_end=0.9,nen_wait=80,build=0.5 KH_C=022101220011012212120 so_do IN51 one_way 1463 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=1,r_cut=0.6,strikes=2,win=0.2,win_ni=60,win_end=0.4,build=0.5 KH_C=110001121101102110110 so_do 9968 one_way 1408 24 4 2,2,2,2 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=2,r_cut=0.35,step_mm=0.4,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=102011101111010201011 so_do 9968 one_way 1588 24 4 2,2,2,2 4
-4 KH_P=scan=2,scan_top=1,ni=50,strikes=2,win=0.2,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=20,build=0.5 KH_C=111001111001101102100 so_do IN51 free 1407 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,scan_top=1,r_init=0.02,r_min=0.2,pool=8,win=0.8,win_ni=60,don=0.8,build=0.5 KH_C=211101012110122111210 so_do 44720 one_way 1625 24 4 2,1,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,r_init=0.12,r_cut=0.35,strikes=5,step_mm=2.5,win_ni=15,win_lo=0.8,win_hi=2.0,don=0.8,build=0.85 KH_C=210011201121210101212 so_do 54304 free 1257 24 4 2,0,0,0 4
-4 KH_P=scan_top=1,r_init=0.02,r_cut=0.6,r_min=0.02,win=0.8,win_ni=15,win_end=0.4,don=0.2,nen_wait=80 KH_C=111101020111120110021 so_do 232161 set_way 1369 24 4 0,0,2,0 4
-4 KH_P=scan=2,r_cut=0.6,r_min=0.02,pool=50,step_mm=0.4,win=0.2,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,nen_wait=20,build=0.5 KH_C=111011120112000022200 so_do 228 free 1682 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_top=3,r_init=0.02,step_mm=0.4,win=0.2,win_ni=60,win_pool=8,win_end=0.4,nen_wait=80,build=0.85 KH_C=012121011111002210122 so_do 282626 free 1418 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan=5,scan_top=3,scan_near=5,ni=200,strikes=5,step_mm=0.4 KH_C=010222111221011111111 so_do PPJ-QJM-002-100CT free 1041 24 4 1,1,0,1 4
-4 KH_P=scan_top=3,r_cut=0.35,r_min=0.02,pool=50,step_mm=2.5,win=0.2,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.5 KH_C=111121100112200221120 so_do V3207-BLUE free 1065 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_decay=0.9,r_cut=0.6,ni=50,win=0.2,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=80,build=0.5 KH_C=010111121011101121020 so_do V3207-BLUE one_way 1060 24 4 0,1,0,1 4
-4 KH_P=w_low=1.08,scan=5,scan_near=5,r_cut=0.35,r_min=0.02,pool=50,win_pool=8,win_end=0.9,nen_wait=20,build=0.5 KH_C=011212100112111212100 so_do 232161 free 1430 24 4 2,1,1,0 4
-4 KH_P=w_decay=0.985,r_min=0.2,ni=200,pool=50,win_ni=15,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=112111112212110101110 so_do 44720 free 1628 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan_near=5,r_cut=0.35,r_min=0.2,pool=50,step_mm=0.4,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,nen_wait=20 KH_C=202112102112000102001 so_do PPJ-QJM-002-100CT set_way 1518 24 4 2,2,2,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_top=1,r_init=0.12,ni=200,strikes=5,step_mm=2.5,win_ni=15,win_pool=1,nen_wait=80 KH_C=210001211221210011121 so_do PPJ-QJM-002-100CT one_way 1337 24 4 3,0,3,0 4
-4 KH_P=w_decay=0.985,r_init=0.12,r_cut=0.35,r_min=0.2,strikes=2,pool=8,step_mm=2.5,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.85 KH_C=112111202100221120112 so_do 44720 free 1028 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=3,scan_near=5,r_min=0.02,strikes=5,step_mm=2.5,win_ni=15,nen_wait=80 KH_C=022122110121210111121 so_do IN51 set_way 1524 24 4 0,1,1,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=5,scan_top=3,strikes=2,pool=8,win=0.8,win_pool=1,win_lo=0.8,win_hi=2.0 KH_C=222221111100121001111 so_do IN51 free 1587 24 4 0,2,0,0 4
-4 KH_P=w_low=1.08,scan=5,scan_top=1,r_cut=0.6,ni=200,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=011201121211121100211 so_do 228 set_way 1261 24 4 1,1,0,2 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_cut=0.6,r_min=0.2,win=0.2,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=80,build=0.5 KH_C=120112122111101102120 so_do 232161 one_way 1607 24 4 1,0,0,1 4
-4 KH_P=w_high=1.5,w_decay=0.9,r_cut=0.6,r_min=0.02,ni=200,strikes=2,pool=8,step_mm=2.5,win=0.2,win_ni=15,nen_wait=80 KH_C=100111120200200111121 so_do 232161 set_way 1128 24 4 2,2,0,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=2,scan_near=5,r_min=0.02,pool=50,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=102012110112111000111 so_do PPJ-QJM-002-100CT set_way 1159 24 4 1,1,1,2 4
-4 KH_P=w_high=3.0,r_init=0.12,r_cut=0.6,ni=200,step_mm=2.5,win=0.2,win_ni=15,win_end=0.4,don=0.2,build=0.85 KH_C=121111221211200110012 so_do 228 one_way 1499 24 4 2,1,1,1 4
-4 KH_P=scan=2,scan_top=1,scan_near=5,r_init=0.02,r_cut=0.35,r_min=0.2,step_mm=2.5,win=0.8,win_end=0.9,nen_wait=80,build=0.5 KH_C=111002002111221112120 so_do 54304 one_way 1013 24 4 0,0,1,2 4
-4 KH_P=w_low=1.4,w_decay=0.9,r_init=0.02,ni=50,step_mm=2.5,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=20,build=0.85 KH_C=210111011011212100202 so_do V3207-BLUE free 1125 24 4 0,0,1,2 4
-4 KH_P=w_high=1.5,scan_top=3,r_cut=0.35,pool=50,win_ni=15,don=0.2,nen_wait=80 KH_C=101121101112110111021 so_do V3207-BLUE set_way 1542 24 4 1,1,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_near=5,strikes=5,step_mm=2.5,don=0.8,build=0.85 KH_C=201112111121211111212 so_do 232161 free 1370 24 4 2,1,1,0 4
-4 KH_P=w_decay=0.985,scan_near=5,ni=200,strikes=5,win_ni=60,win_end=0.4,build=0.85 KH_C=112112111221112110112 so_do IN51 free 1466 24 4 1,0,1,0 4
-4 KH_P=w_high=3.0,scan_top=3,r_init=0.12,r_cut=0.6,r_min=0.2,pool=8,win_ni=60,win_end=0.4,build=0.85 KH_C=121121222110112110112 so_do IN51 one_way 1642 24 4 0,2,1,0 4
-4 KH_P=scan_near=5,r_min=0.2,pool=50,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=80 KH_C=111112112112111101021 so_do 228 set_way 1140 24 4 1,1,1,0 4
-4 KH_P=w_decay=0.985,scan=2,r_min=0.02,ni=200,strikes=2,win=0.2,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,nen_wait=20 KH_C=112011110201102102201 so_do 44720 one_way 1384 24 4 2,2,2,1 4
-4 KH_P=w_high=3.0,scan=5,scan_near=5,r_init=0.12,ni=200,strikes=5,step_mm=0.4,win=0.2,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=121212211221002200111 so_do PPJ-QJM-002-100CT set_way 1339 24 4 1,1,1,2 4
-4 KH_P=w_low=1.4,scan=5,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.2,strikes=2,step_mm=0.4,win_pool=1,don=0.8,build=0.85 KH_C=211212202101011011212 so_do V3207-BLUE one_way 1300 24 4 0,1,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_top=1,scan_near=5,ni=50,strikes=5,pool=50,step_mm=2.5,win=0.2,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=20,build=0.85 KH_C=210002111022200220202 so_do 54304 free 1196 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,r_cut=0.6,r_min=0.02,pool=8,step_mm=2.5,win=0.2,nen_wait=20 KH_C=001211120110201111101 so_do Z80252 free 1695 24 4 0,0,3,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan_near=5,r_min=0.2,strikes=5,pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20 KH_C=020112112120111120101 so_do PPJ-QJM-002-100CT one_way 1096 24 4 0,4,0,2 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,r_init=0.12,r_cut=0.35,r_min=0.2,ni=200,strikes=2,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,build=0.5 KH_C=220111202201110021110 so_do 232161 one_way 1367 24 4 1,0,0,1 4
-4 KH_P=w_high=3.0,scan=2,scan_top=3,scan_near=5,strikes=5,pool=8,step_mm=0.4,win=0.8,win_ni=15,win_pool=1,win_end=0.4 KH_C=121022111120020010111 so_do 228 free 1203 24 4 1,0,2,0 4
-4 KH_P=scan_near=5,r_min=0.2,ni=50,win=0.2,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=111112112011101121112 so_do 228 one_way 1618 24 4 1,2,1,1 4
-4 KH_P=w_high=1.5,scan=5,scan_top=3,r_init=0.02,step_mm=2.5,win=0.8,win_ni=60,win_pool=8 KH_C=101221011111222211111 so_do IN51 set_way 1704 24 4 0,1,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_top=3,r_init=0.02,r_cut=0.35,r_min=0.02,ni=200,strikes=5 KH_C=201121000221111111111 so_do V3207-BLUE set_way 1243 24 4 0,1,2,1 4
-4 KH_P=scan=5,r_init=0.02,r_cut=0.35,r_min=0.02,ni=200,win=0.8,win_pool=1,win_end=0.4,don=0.8,nen_wait=20 KH_C=111211000211121010201 so_do Z80252 one_way 1390 24 4 1,2,0,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_top=1,r_init=0.12,strikes=2,pool=50,win=0.2,win_pool=1,don=0.2,nen_wait=80,build=0.5 KH_C=001101211102101011020 so_do PPJ-QJM-002-100CT set_way 1338 24 4 2,2,2,1 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_top=3,r_init=0.12,r_cut=0.35,ni=200,win=0.2,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=100221201211102001101 so_do Z80252 free 1395 24 4 0,0,3,0 4
-4 KH_P=r_init=0.02,r_cut=0.35,r_min=0.2,ni=50,win=0.8,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9 KH_C=111111002011120022111 so_do Z80252 set_way 1092 24 4 0,0,2,1 4
-4 KH_P=w_low=1.4,w_high=3.0,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.2,strikes=2,step_mm=2.5,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=221101002101222101012 so_do 228 one_way 1139 24 4 2,1,1,1 4
-4 KH_P=r_cut=0.35,r_min=0.02,ni=200,strikes=2,pool=50,win=0.2,win_ni=15,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20 KH_C=111111100202100101201 so_do IN51 set_way 1165 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.2,pool=50,step_mm=0.4,win_pool=1,win_end=0.9,don=0.8,nen_wait=20 KH_C=212212202112011012201 so_do 9968 free 1653 24 4 0,2,2,0 4
-4 KH_P=scan=2,r_cut=0.35,ni=50,step_mm=0.4,win_end=0.9 KH_C=111011101011011112111 so_do Z80252 set_way 1393 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=2,scan_top=3,scan_near=5,r_cut=0.6,strikes=5,pool=50,step_mm=0.4,win=0.2,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,nen_wait=80 KH_C=221022121122001022221 so_do 9968 one_way 1468 24 4 2,2,2,2 4
-4 KH_P=scan_top=1,ni=200,strikes=5,step_mm=0.4,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,nen_wait=20 KH_C=111101111221012100001 so_do 9968 free 1053 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=5,scan_top=3,scan_near=5,r_init=0.02,r_cut=0.6,ni=200,step_mm=2.5,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=021222021211222100211 so_do Z80252 free 1275 24 4 0,0,3,0 4
-4 KH_P=w_decay=0.985,scan=2,r_init=0.02,r_min=0.2,strikes=2,pool=8,step_mm=0.4,win=0.8,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=112011012100022201121 so_do Z80252 set_way 1213 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,scan=5,strikes=2,step_mm=0.4,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=20,build=0.85 KH_C=211211111101010001102 so_do 282626 set_way 1177 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,w_high=3.0,r_cut=0.35,pool=8,step_mm=0.4,win=0.2,win_ni=15,win_pool=1,build=0.5 KH_C=021111101110000011110 so_do 44720 one_way 1264 24 4 2,2,2,1 4
-4 KH_P=w_high=3.0,scan=5,scan_top=3,scan_near=5,r_cut=0.6,ni=50,win=0.8,win_pool=1,build=0.85 KH_C=121222121011121011112 so_do 228 set_way 1081 24 4 1,1,0,2 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=5,scan_top=3,r_init=0.12,r_cut=0.6,step_mm=2.5,win_ni=15,win_pool=8,nen_wait=20 KH_C=122221221111210211101 so_do Z80252 one_way 1631 24 4 1,0,1,1 4
-4 KH_P=w_high=1.5,scan=2,r_cut=0.35,r_min=0.02,strikes=2,pool=50,win=0.8,win_ni=15,win_end=0.9 KH_C=101011100102120112111 so_do PPJ-QJM-002-100CT set_way 1098 24 4 2,2,2,1 4
-4 KH_P=w_decay=0.9,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.02,ni=50,win_ni=60,don=0.8 KH_C=110101000011112111211 so_do 282626 one_way 1595 24 4 0,1,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan_top=1,r_min=0.2,strikes=2,pool=8,win_pool=8,win_end=0.9,don=0.2 KH_C=000101112100111212011 so_do 44720 one_way 1445 24 4 2,1,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,ni=50,strikes=2,win=0.2,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.5 KH_C=210112200001101121120 so_do V3207-BLUE one_way 1601 24 4 1,0,1,0 4
-4 KH_P=scan_near=5,r_init=0.12,r_cut=0.6,step_mm=2.5,win=0.2,win_ni=60,win_end=0.4,don=0.8,build=0.85 KH_C=111112221111202110212 so_do Z80252 one_way 1570 24 4 1,2,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=2,scan_top=3,r_init=0.12,r_min=0.02,ni=200,pool=50,step_mm=2.5,win=0.2,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8 KH_C=201021210212202120211 so_do 44720 one_way 1385 24 4 2,1,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=3,r_init=0.02,r_cut=0.35,r_min=0.02,ni=200,strikes=5,pool=8,step_mm=2.5,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.9,build=0.5 KH_C=100121000220201122110 so_do 9968 set_way 1650 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=5,scan_top=1,r_init=0.12,strikes=5,pool=8,win_lo=0.8,win_hi=2.0,don=0.8,build=0.85 KH_C=120201211120111101212 so_do 44720 free 1088 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,r_min=0.2,ni=200,pool=8,step_mm=2.5,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20,build=0.85 KH_C=211111112210211221202 so_do 9968 one_way 1529 24 4 0,3,3,0 4
-4 KH_P=w_high=3.0,w_decay=0.985,r_cut=0.6,ni=50,strikes=2,pool=8,step_mm=2.5,win=0.2,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=122111121000202221112 so_do 232161 free 1610 24 4 2,1,1,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan_top=3,ni=200,pool=50,nen_wait=20,build=0.5 KH_C=010121111212111111100 so_do 9968 free 1293 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_high=3.0,r_min=0.2,ni=50,strikes=2,step_mm=0.4,don=0.2,nen_wait=20,build=0.85 KH_C=021111112001011111002 so_do 282626 free 1719 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,r_init=0.12,strikes=2,step_mm=2.5,win=0.2,win_ni=60,win_end=0.9,build=0.85 KH_C=211111211101202112112 so_do 282626 set_way 1596 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=2,scan_top=1,r_init=0.02,r_cut=0.35,ni=200,strikes=5,pool=50,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20 KH_C=222001001222110221201 so_do PPJ-QJM-002-100CT set_way 1638 24 4 2,2,2,1 4
-4 KH_P=w_decay=0.985,scan=2,scan_near=5,r_init=0.12,strikes=2,pool=50,step_mm=2.5,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.8 KH_C=112012211102211021211 so_do 232161 one_way 1066 24 4 1,1,1,0 4
-4 KH_P=w_high=3.0,scan=2,r_cut=0.35,pool=8,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20 KH_C=121011101110111220101 so_do 54304 free 1497 24 4 2,0,0,0 4
-4 KH_P=scan=5,scan_top=3,strikes=5,pool=50,win_ni=60,win_end=0.9,build=0.85 KH_C=111221111122112112112 so_do 9968 set_way 1111 24 4 0,2,2,0 4
-4 KH_P=w_low=1.4,w_high=1.5,r_init=0.02,r_cut=0.35,ni=50,strikes=2,pool=8,win_ni=15,win_pool=8,win_end=0.4 KH_C=201111001000110210111 so_do 9968 set_way 1231 24 4 0,2,2,0 4
-4 KH_P=scan_top=3,scan_near=5,r_init=0.02,strikes=2,step_mm=0.4,win_ni=60,win_end=0.9,build=0.5 KH_C=111122011101012112110 so_do 44720 free 1328 24 4 4,4,0,0 4
-4 KH_P=w_high=1.5,scan=2,scan_top=1,r_cut=0.35,r_min=0.2,pool=8,win=0.8,don=0.8,nen_wait=20,build=0.85 KH_C=101001102110121111202 so_do 232161 set_way 1309 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,scan=5,scan_top=3,r_init=0.02,step_mm=2.5,win_ni=60,win_pool=1,don=0.2,nen_wait=80,build=0.85 KH_C=211221011111212011022 so_do 232161 free 1551 24 4 2,2,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,scan_near=5,r_min=0.2,pool=50,win_ni=60,win_pool=1,win_end=0.4,don=0.8,nen_wait=80 KH_C=120012112112112010221 so_do Z80252 set_way 1273 24 4 2,0,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,r_cut=0.35,r_min=0.02,strikes=2,win=0.2,win_end=0.9 KH_C=120011100101101112111 so_do 232161 free 1071 24 4 2,2,0,0 4
-4 KH_P=w_high=1.5,scan=2,r_min=0.2,ni=50,step_mm=0.4,win=0.8,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.5 KH_C=101011112011020202110 so_do 44720 free 1448 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_top=1,scan_near=5,r_cut=0.6,r_min=0.2,pool=8,win=0.8,win_ni=15,win_pool=8,win_end=0.9,don=0.8 KH_C=001102122110120212211 so_do 228 one_way 1498 24 4 1,2,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,scan_top=1,r_init=0.02,ni=200,strikes=2,win=0.2,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,build=0.85 KH_C=201201011201100120212 so_do V3207-BLUE one_way 1061 24 4 1,0,1,0 4
-4 KH_P=w_high=3.0,r_init=0.02,pool=50,win_ni=15,win_pool=8,win_end=0.4,nen_wait=80,build=0.5 KH_C=121111011112110210120 so_do 228 free 1083 24 4 1,0,2,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan=5,r_init=0.02,r_cut=0.35,r_min=0.2,step_mm=0.4,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,nen_wait=20,build=0.85 KH_C=020211002111012100102 so_do 228 one_way 1619 24 4 2,1,1,1 4
-4 KH_P=scan=2,r_cut=0.6,ni=50,win_ni=15,don=0.8,nen_wait=20 KH_C=111011121011110111201 so_do IN51 free 1646 24 4 1,0,1,0 4
-4 KH_P=w_decay=0.9,scan_top=3,scan_near=5,r_cut=0.6,r_min=0.02,strikes=5,step_mm=2.5,win_ni=15 KH_C=110122120121210111111 so_do 282626 set_way 1116 24 4 2,2,1,1 4
-4 KH_P=w_decay=0.985,scan_top=3,r_init=0.12,pool=50,step_mm=2.5,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,build=0.85 KH_C=112121211112212202212 so_do 44720 free 1388 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=5,r_init=0.02,r_cut=0.6,r_min=0.02,pool=8,win=0.2,win_ni=60,win_pool=1,win_end=0.4,nen_wait=80,build=0.5 KH_C=221211020110102010120 so_do Z80252 free 1214 24 4 2,2,0,0 4
-4 KH_P=w_decay=0.985,scan_top=3,r_init=0.12,r_cut=0.6,ni=200,strikes=2,step_mm=0.4,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.8 KH_C=112121221201010221211 so_do 282626 free 1299 24 4 0,0,2,0 4
-4 KH_P=scan=5,scan_top=1,r_cut=0.6,r_min=0.2,ni=200,strikes=2,pool=8,step_mm=2.5,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20 KH_C=111201122200221122101 so_do 228 one_way 1258 24 4 1,2,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,r_cut=0.35,r_min=0.02,ni=200,strikes=5,pool=50,step_mm=2.5,win=0.8,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0 KH_C=221111100222220001111 so_do PPJ-QJM-002-100CT set_way 1458 24 4 2,2,2,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_top=1,r_cut=0.6,r_min=0.2,ni=200,strikes=2,pool=8,step_mm=0.4,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=20,build=0.85 KH_C=012101122200011001002 so_do PPJ-QJM-002-100CT one_way 1097 24 4 3,0,3,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_top=3,r_cut=0.6,strikes=5,pool=8,step_mm=2.5,win_ni=60,win_lo=0.8,win_hi=2.0 KH_C=002121121120212101111 so_do 232161 free 1431 24 4 2,2,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=3,r_cut=0.35,strikes=2,step_mm=0.4,win=0.8,win_ni=60,nen_wait=80 KH_C=100121101101022111121 so_do PPJ-QJM-002-100CT one_way 1336 24 4 0,4,0,2 4
-4 KH_P=r_init=0.12,r_cut=0.6,r_min=0.2,ni=50,pool=8,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8 KH_C=111111222010001102211 so_do 232161 set_way 1248 24 4 2,2,0,1 4
-4 KH_P=w_low=1.4,w_high=3.0,r_cut=0.35,ni=200,pool=50,win=0.2,win_ni=15,win_pool=8,nen_wait=80,build=0.85 KH_C=221111101212100211122 so_do V3207-BLUE set_way 1002 24 4 1,1,1,1 4
-4 KH_P=w_decay=0.985,scan=2,scan_near=5,r_init=0.02,strikes=5,pool=8,win_ni=60,win_pool=8,win_end=0.9 KH_C=112012011120112212111 so_do 54304 set_way 1254 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,scan_top=3,scan_near=5,r_min=0.02,ni=50,win=0.2,win_ni=15,win_pool=1,build=0.85 KH_C=011122110011100011112 so_do 44720 free 1209 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,r_init=0.12,ni=200,pool=8,step_mm=0.4,win_ni=15,don=0.8 KH_C=210111211210010111211 so_do Z80252 one_way 1211 24 4 1,0,1,1 4
-4 KH_P=w_high=3.0,r_cut=0.35,r_min=0.02,win=0.8,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20 KH_C=121111100111122222101 so_do IN51 set_way 1285 24 4 1,0,0,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_init=0.02,r_cut=0.6,r_min=0.2,pool=50,win_end=0.9,nen_wait=80,build=0.5 KH_C=012111022112111112120 so_do V3207-BLUE set_way 1303 24 4 0,1,2,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_init=0.12,pool=8,win=0.2,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=012111211110101021101 so_do 44720 free 1689 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan=2,scan_top=1,ni=50,strikes=2,pool=50,win=0.8,don=0.2,build=0.85 KH_C=010001111002121111012 so_do 282626 set_way 1537 24 4 0,0,2,0 4
-4 KH_P=scan_top=1,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.2,strikes=2,step_mm=2.5,win_end=0.9,don=0.8 KH_C=111102222101211112211 so_do 44720 free 1268 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,r_cut=0.6,strikes=2,pool=8,step_mm=2.5,win_ni=60,win_pool=1,build=0.5 KH_C=020111121100212011110 so_do 9968 free 1292 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,scan_top=3,scan_near=5,r_cut=0.35,pool=50,step_mm=0.4,win_ni=60,win_lo=1.6,win_hi=4.5,nen_wait=20,build=0.85 KH_C=121122101112012121102 so_do Z80252 one_way 1330 24 4 1,2,0,0 4
-4 KH_P=scan_top=3,r_cut=0.6,r_min=0.2,strikes=2,step_mm=0.4,win=0.8,win_end=0.4,don=0.2,nen_wait=80,build=0.5 KH_C=111121122101021110020 so_do 232161 free 1250 24 4 2,1,1,0 4
-4 KH_P=w_low=1.08,r_min=0.2,strikes=2,step_mm=2.5,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.5 KH_C=011111112101212021120 so_do 44720 set_way 1147 24 4 0,0,5,0 4
-4 KH_P=w_decay=0.9,scan=5,r_cut=0.6,r_min=0.02,win_ni=15,nen_wait=20 KH_C=110211120111110111101 so_do 228 set_way 1020 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_near=5,r_cut=0.6,r_min=0.2,step_mm=0.4,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=012112122111010201101 so_do 232161 free 1550 24 4 2,1,1,0 4
-4 KH_P=w_high=3.0,scan_top=1,r_cut=0.35,ni=200,strikes=5,win_pool=8,win_end=0.9,don=0.8,nen_wait=20 KH_C=121101101221111212201 so_do PPJ-QJM-002-100CT free 1461 24 4 1,1,0,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=5,scan_top=1,r_min=0.02,step_mm=0.4,win=0.8,win_pool=8,win_end=0.9,don=0.2,build=0.85 KH_C=120201110111021212012 so_do 9968 one_way 1108 24 4 2,2,2,2 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=5,r_cut=0.6,ni=200,strikes=5,pool=8,win=0.2,win_ni=60 KH_C=012211121220102111111 so_do 228 one_way 1379 24 4 2,1,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan=5,scan_near=5,r_cut=0.35,step_mm=0.4,win_ni=15,win_pool=8,nen_wait=20,build=0.5 KH_C=000212101111010211100 so_do PPJ-QJM-002-100CT free 1161 24 4 1,1,0,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan_top=1,r_init=0.02,r_min=0.2,nen_wait=80,build=0.5 KH_C=122101012111111111120 so_do PPJ-QJM-002-100CT one_way 1157 24 4 3,0,3,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=2,scan_top=1,r_init=0.02,r_cut=0.6,ni=50,strikes=5,pool=50,win=0.2,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=212001021022102100211 so_do 282626 one_way 1235 24 4 0,1,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,r_cut=0.35,r_min=0.02,strikes=5,pool=50,step_mm=0.4,win=0.8,win_ni=60,don=0.8 KH_C=221111100122022111211 so_do 44720 set_way 1206 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.9,scan=2,scan_top=3,r_init=0.02,r_cut=0.35,ni=50,strikes=5,pool=50,win=0.2,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,build=0.5 KH_C=010021001022101002010 so_do V3207-BLUE one_way 1361 24 4 1,0,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_top=3,r_init=0.12,strikes=2,win=0.8,win_ni=15,win_end=0.9,build=0.85 KH_C=001121211101120112112 so_do V3207-BLUE free 1124 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=2,scan_top=1,r_min=0.02,strikes=2,win_pool=8,nen_wait=80,build=0.85 KH_C=001001110101111211122 so_do 54304 one_way 1432 24 4 1,1,0,0 4
-4 KH_P=r_init=0.02,r_cut=0.6,r_min=0.02,strikes=2,step_mm=0.4,win_ni=15,win_lo=0.8,win_hi=2.0,don=0.2,build=0.5 KH_C=111111020101010101010 so_do V3207-BLUE one_way 1241 24 4 1,0,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=2,scan_top=1,r_init=0.02,r_cut=0.35,r_min=0.02,ni=50,step_mm=0.4,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20,build=0.5 KH_C=201001000011012201200 so_do 232161 set_way 1489 24 4 0,0,2,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,r_init=0.12,r_min=0.02,ni=50,strikes=2,pool=50,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.9 KH_C=001211210002121102111 so_do IN51 free 1527 24 4 0,2,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=3,r_cut=0.6,r_min=0.2,strikes=5,pool=50,win=0.8,don=0.2,nen_wait=20,build=0.85 KH_C=110021122122121111002 so_do PPJ-QJM-002-100CT free 1220 24 4 2,2,3,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,r_min=0.02,ni=50,strikes=5,pool=50,step_mm=0.4,win_ni=60,win_pool=1,nen_wait=20 KH_C=220111110022012011101 so_do PPJ-QJM-002-100CT free 1221 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=2,scan_top=1,scan_near=5,r_cut=0.6,ni=200,pool=8,step_mm=2.5,win=0.8,win_ni=60,win_pool=1,nen_wait=20 KH_C=021002121210222011101 so_do 232161 free 1010 24 4 2,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_cut=0.35,pool=8,step_mm=2.5,win_ni=60,win_end=0.9,don=0.2 KH_C=212111101110212112011 so_do 44720 set_way 1267 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,scan_top=1,scan_near=5,r_min=0.2,ni=50,pool=50,step_mm=2.5,win_ni=60,win_end=0.4,nen_wait=80 KH_C=212202112012212110121 so_do 228 free 1443 24 4 1,0,2,0 4
-4 KH_P=w_decay=0.9,scan=5,scan_top=3,r_init=0.02,r_min=0.2,ni=200,win=0.8,win_end=0.4,build=0.5 KH_C=110221012211121110110 so_do Z80252 one_way 1150 24 4 1,2,0,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_top=3,r_init=0.02,r_min=0.2,pool=50,win=0.8,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,build=0.85 KH_C=001121012112121000012 so_do PPJ-QJM-002-100CT one_way 1397 24 4 3,0,3,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,r_init=0.02,r_min=0.02,don=0.8 KH_C=210111010111111111211 so_do 232161 set_way 1008 24 4 2,2,0,1 4
-4 KH_P=w_low=1.4,scan_near=5,r_init=0.12,strikes=2,pool=50,win_pool=1,don=0.2,nen_wait=80,build=0.85 KH_C=211112211102111011022 so_do 54304 free 1556 24 4 0,2,1,0 4
-4 KH_P=w_high=3.0,scan_near=5,r_init=0.12,strikes=5,pool=8,step_mm=0.4,win_ni=60,win_lo=0.8,win_hi=2.0,build=0.85 KH_C=121112211120012101112 so_do Z80252 one_way 1691 24 4 1,0,1,1 4
-4 KH_P=w_high=1.5,scan=5,scan_near=5,r_min=0.2,ni=50,step_mm=2.5,win=0.8,win_ni=15,win_end=0.9,don=0.8,build=0.5 KH_C=101212112011220112210 so_do IN51 set_way 1045 24 4 1,0,0,1 4
-4 KH_P=r_init=0.12,strikes=2,step_mm=0.4,win=0.2,win_ni=15,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20,build=0.85 KH_C=111111211101000121202 so_do 228 one_way 1018 24 4 1,2,1,1 4
-4 KH_P=scan=5,scan_top=1,ni=200,win_pool=1,win_end=0.9 KH_C=111201111211111012111 so_do 282626 free 1479 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,scan_top=3,ni=50,strikes=2,pool=50,win=0.8,win_pool=8,don=0.2,build=0.85 KH_C=201221111002121211012 so_do 44720 one_way 1505 24 4 2,1,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan_top=1,r_cut=0.35,ni=200,strikes=5,build=0.5 KH_C=220101101221111111110 so_do V3207-BLUE free 1365 24 4 0,0,1,2 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=5,scan_top=3,r_cut=0.6,r_min=0.02,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=20 KH_C=102221120111111001001 so_do V3207-BLUE one_way 1541 24 4 1,0,1,0 4
-4 KH_P=w_decay=0.985,r_cut=0.35,r_min=0.2,ni=50,strikes=2,pool=50,step_mm=2.5,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,build=0.5 KH_C=112111102002211022210 so_do 232161 one_way 1606 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=2,scan_top=3,r_init=0.12,r_min=0.02,ni=200,pool=50,step_mm=0.4,win=0.8,win_ni=15,don=0.2 KH_C=212021210212020111011 so_do 282626 one_way 1414 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,r_init=0.02,r_cut=0.35,ni=50,pool=50,step_mm=0.4,win=0.8,win_ni=15,don=0.2,build=0.85 KH_C=202111001012020111012 so_do 228 set_way 1021 24 4 1,1,0,2 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=3,scan_near=5,r_min=0.02,ni=50,strikes=2,pool=8,step_mm=2.5,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2 KH_C=100122110000211100011 so_do 282626 one_way 1055 24 4 0,1,1,1 4
-4 KH_P=scan=2,scan_top=1,scan_near=5,r_init=0.02,strikes=2,pool=50,step_mm=2.5,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5 KH_C=111002011102212221111 so_do 282626 one_way 1175 24 4 0,1,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=1,r_init=0.12,ni=50,step_mm=2.5,win_pool=8,win_end=0.9,nen_wait=20 KH_C=022101211011211212101 so_do 54304 set_way 1074 24 4 0,2,1,0 4
-4 KH_P=ni=50,win=0.8,win_ni=15,don=0.8 KH_C=111111111011120111211 so_do 54304 set_way 1195 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,scan_top=3,r_cut=0.35,r_min=0.02,strikes=2,pool=50,win=0.2,win_pool=8,win_end=0.9,nen_wait=80,build=0.85 KH_C=211121100102101212122 so_do 44720 free 1508 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan_top=1,r_init=0.02,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.85 KH_C=210101011111112020112 so_do 44720 free 1149 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_top=3,r_init=0.12,r_min=0.2,win=0.2,win_ni=15,don=0.2 KH_C=002121212111100111011 so_do PPJ-QJM-002-100CT free 1400 24 4 2,2,3,1 4
-4 KH_P=w_decay=0.9,scan=2,r_min=0.02,ni=200,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=110011110211111121101 so_do 282626 one_way 1655 24 4 0,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,r_init=0.12,r_min=0.2,pool=8,step_mm=2.5,win_ni=60,win_pool=8,don=0.2,nen_wait=80,build=0.85 KH_C=122111212110212211022 so_do V3207-BLUE one_way 1540 24 4 0,1,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,r_init=0.12,strikes=5,win_ni=60,win_lo=1.6,win_hi=4.5 KH_C=212211211121112121111 so_do 282626 one_way 1474 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=80 KH_C=201211111111110201021 so_do 44720 set_way 1207 24 4 0,0,5,0 4
-4 KH_P=w_low=1.4,scan=2,scan_near=5,r_cut=0.6,strikes=5,step_mm=2.5,win=0.2,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,build=0.85 KH_C=211012121121200202212 so_do 282626 set_way 1296 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan=2,r_cut=0.35,r_min=0.02,ni=200,step_mm=2.5,win_ni=60,win_pool=8,win_end=0.9,nen_wait=20 KH_C=020011100211212212101 so_do IN51 one_way 1402 24 4 0,2,1,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,r_init=0.12,r_cut=0.6,r_min=0.2,strikes=5,win=0.8,win_ni=15,win_pool=1,win_end=0.4 KH_C=222111222121120010111 so_do PPJ-QJM-002-100CT free 1281 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan_top=1,r_init=0.02,step_mm=0.4,win=0.2,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=000101011111000001121 so_do 44720 free 1208 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,scan_top=1,r_init=0.02,r_cut=0.35,ni=50,strikes=5,pool=8,step_mm=0.4,win=0.2,win_pool=1,don=0.8,nen_wait=80 KH_C=212201001020001011221 so_do IN51 free 1346 24 4 1,0,1,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=5,r_cut=0.35,r_min=0.2,ni=200,step_mm=0.4,win=0.8,win_ni=60,win_pool=1,win_end=0.4,nen_wait=80 KH_C=102211102211022010121 so_do 228 free 1082 24 4 1,1,0,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan_top=1,r_init=0.12,r_cut=0.6,ni=200,strikes=5,step_mm=2.5,win=0.8,win_ni=15,win_pool=1,don=0.8,build=0.5 KH_C=122101221221220011210 so_do 9968 one_way 1049 24 4 0,3,3,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,r_init=0.02,r_cut=0.6,r_min=0.2,ni=200,pool=50,win=0.2,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20,build=0.5 KH_C=120011022212100120100 so_do 44720 set_way 1386 24 4 4,4,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=1,r_init=0.12,r_cut=0.6,r_min=0.2,pool=50,win=0.8,win_ni=15,win_lo=1.6,win_hi=4.5 KH_C=110001222112120121111 so_do 282626 free 1718 24 4 2,2,1,1 4
-4 KH_P=w_high=1.5,scan=5,scan_top=3,r_cut=0.35,r_min=0.2,strikes=2,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20,build=0.5 KH_C=101221102101112001200 so_do 54304 one_way 1012 24 4 1,1,0,0 4
-4 KH_P=w_low=1.4,r_init=0.12,r_min=0.02,strikes=2,pool=8,step_mm=2.5,win_end=0.9 KH_C=211111210100211112111 so_do Z80252 one_way 1571 24 4 1,0,1,1 4
-4 KH_P=w_high=1.5,scan=5,scan_top=3,r_init=0.12,strikes=2,pool=50,step_mm=2.5,win=0.2,win_ni=15,win_pool=8,win_end=0.4,build=0.85 KH_C=101221211102200210112 so_do 54304 free 1377 24 4 2,0,0,0 4
-4 KH_P=scan=5,scan_top=3,scan_near=5,ni=50,pool=8,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,nen_wait=20,build=0.85 KH_C=111222111010111102202 so_do 54304 set_way 1555 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=2,scan_top=3,r_init=0.12,r_cut=0.35,strikes=5,step_mm=0.4,win_pool=1,don=0.2,nen_wait=20,build=0.5 KH_C=201021201121011011000 so_do Z80252 one_way 1391 24 4 1,0,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_top=3,scan_near=5,r_cut=0.35,strikes=5,step_mm=0.4,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=80 KH_C=201122101121011100221 so_do IN51 set_way 1525 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,w_high=3.0,scan_top=3,scan_near=5,r_min=0.2,step_mm=0.4,win_ni=15,win_pool=8,win_end=0.9,build=0.85 KH_C=221122112111010212112 so_do PPJ-QJM-002-100CT one_way 1396 24 4 0,4,0,2 4
-4 KH_P=w_high=1.5,scan_top=3,scan_near=5,r_cut=0.6,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=80,build=0.5 KH_C=101122121111121120120 so_do 282626 set_way 1356 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,r_init=0.02,pool=8,win_ni=15,win_end=0.9,don=0.8 KH_C=211111011110110112211 so_do 9968 set_way 1531 24 4 0,2,2,0 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=2,r_init=0.02,r_min=0.02,pool=8,step_mm=0.4,win=0.2,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=80 KH_C=122011010110001101221 so_do 282626 set_way 1656 24 4 2,2,1,1 4
-4 KH_P=scan_top=3,ni=50,step_mm=0.4,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,build=0.5 KH_C=111121111011022100110 so_do 9968 free 1532 24 4 1,1,1,1 4
-4 KH_P=scan=2,scan_near=5,r_init=0.12,r_cut=0.35,strikes=2,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,don=0.2,nen_wait=80 KH_C=111012201101122101021 so_do 9968 one_way 1168 24 4 2,2,2,2 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,r_cut=0.6,build=0.85 KH_C=200111121111111111112 so_do 232161 set_way 1549 24 4 0,0,2,0 4
-4 KH_P=scan_top=3,r_init=0.02,r_min=0.2,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_end=0.9,don=0.2,nen_wait=20 KH_C=111121012112002112001 so_do PPJ-QJM-002-100CT free 1040 24 4 2,2,3,1 4
-4 KH_P=w_low=1.4,scan=2,scan_top=1,r_init=0.02,ni=50,pool=8,win_end=0.9,don=0.2,build=0.5 KH_C=211001011010111112010 so_do IN51 free 1707 24 4 0,2,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=3,r_init=0.12,ni=50,strikes=2,pool=8,win=0.2,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=20 KH_C=110021211000100000201 so_do 9968 one_way 1528 24 4 2,2,2,2 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan_top=3,scan_near=5,r_min=0.02,pool=8,win=0.2,win_ni=15,win_end=0.9,nen_wait=20 KH_C=222122110110100112101 so_do 9968 set_way 1471 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan_top=3,r_init=0.12,r_min=0.02,strikes=2,pool=8,win=0.8,win_pool=1,win_end=0.9,don=0.2,nen_wait=80 KH_C=000121210100121012021 so_do 44720 set_way 1446 24 4 4,4,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_cut=0.35,r_min=0.02,ni=50,strikes=5,step_mm=2.5,win_ni=60,win_end=0.9,build=0.5 KH_C=012111100021212112110 so_do IN51 set_way 1284 24 4 0,1,1,0 4
-4 KH_P=w_decay=0.9,r_init=0.12,r_min=0.2,ni=50,win=0.2,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=110111212011101000111 so_do V3207-BLUE set_way 1362 24 4 1,1,1,1 4
-4 KH_P=w_decay=0.9,scan=2,scan_near=5,ni=50,strikes=2,pool=50,win=0.2,win_ni=60,win_pool=8,win_end=0.4 KH_C=110012111002102210111 so_do IN51 free 1467 24 4 0,2,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan_near=5,r_init=0.02,r_cut=0.6,r_min=0.2,ni=200,step_mm=2.5,win=0.8,win_pool=1,win_end=0.9,nen_wait=20,build=0.5 KH_C=222112022211221012100 so_do Z80252 set_way 1272 24 4 0,0,2,1 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_near=5,r_init=0.12,strikes=5,step_mm=0.4,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9 KH_C=001112211121011222111 so_do 44720 set_way 1506 24 4 4,4,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,r_cut=0.6,ni=50,pool=8,win=0.2,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=20,build=0.85 KH_C=120111121010100021102 so_do PPJ-QJM-002-100CT free 1401 24 4 1,1,0,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.02,ni=200,step_mm=2.5,win=0.8,win_ni=15,win_lo=0.8,win_hi=2.0,nen_wait=20,build=0.5 KH_C=120112220211220101100 so_do 9968 set_way 1710 24 4 1,1,1,1 4
-4 KH_P=w_high=1.5,scan=2,r_min=0.02,ni=200,pool=50,win=0.2,win_ni=60,don=0.2 KH_C=101011110212102111011 so_do 282626 free 1539 24 4 0,0,2,0 4
-4 KH_P=w_decay=0.9,scan=2,r_init=0.02,r_cut=0.6,r_min=0.2,ni=200,strikes=2,pool=8,win=0.8,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=110011022200121101110 so_do V3207-BLUE free 1244 24 4 1,1,1,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=3,r_cut=0.35,strikes=2,pool=50,win=0.2,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,build=0.85 KH_C=100121101102101120012 so_do 228 set_way 1620 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,scan=2,r_init=0.02,r_min=0.02,pool=8,step_mm=2.5,win=0.2,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,nen_wait=80 KH_C=011011010110201102021 so_do Z80252 set_way 1692 24 4 0,0,2,1 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=5,scan_top=1,scan_near=5,r_init=0.02,r_cut=0.35,r_min=0.02,ni=50,step_mm=2.5,win=0.2,win_end=0.9,don=0.8,nen_wait=20 KH_C=120202000011201112201 so_do Z80252 one_way 1451 24 4 1,0,1,1 4
-4 KH_P=w_high=3.0,r_cut=0.35,r_min=0.2,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=80 KH_C=121111102112002022121 so_do PPJ-QJM-002-100CT free 1101 24 4 1,1,0,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=5,scan_top=3,r_cut=0.6,r_min=0.02,pool=50,step_mm=0.4,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=222221120112021100111 so_do 54304 free 1617 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=2,scan_top=1,scan_near=5,r_cut=0.6,strikes=2,pool=8,win=0.8,win_ni=15 KH_C=212002121100120111111 so_do IN51 free 1046 24 4 1,0,1,0 4
-4 KH_P=w_decay=0.985,strikes=2,pool=8,step_mm=2.5,win=0.2,don=0.2,nen_wait=80,build=0.85 KH_C=112111111100201111022 so_do V3207-BLUE free 1664 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan_near=5,r_init=0.02,r_cut=0.6,strikes=2,pool=50,step_mm=0.4,win=0.8,win_pool=8,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=000112021102021201121 so_do 9968 free 1473 24 4 0,2,2,0 4
-4 KH_P=scan_near=5,r_cut=0.35,ni=50,pool=8,step_mm=2.5,win=0.8,win_ni=60,win_end=0.4,don=0.8,nen_wait=20 KH_C=111112101010222110201 so_do 9968 set_way 1711 24 4 0,2,2,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan_top=1,strikes=2,step_mm=0.4,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=20,build=0.85 KH_C=221101111101011121202 so_do 54304 one_way 1133 24 4 0,0,1,2 4
-4 KH_P=w_decay=0.9,scan=2,r_init=0.02,strikes=5,step_mm=0.4,win=0.2,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4 KH_C=110011011121002220111 so_do V3207-BLUE free 1604 24 4 1,1,1,0 4
-4 KH_P=w_high=3.0,scan=2,r_init=0.02,r_cut=0.6,r_min=0.02,pool=50,step_mm=0.4,win=0.2,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=121011020112001121101 so_do V3207-BLUE set_way 1422 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=5,r_init=0.12,r_cut=0.6,r_min=0.2,pool=8,step_mm=0.4,win_pool=1,don=0.2,nen_wait=20 KH_C=022211222110011011001 so_do V3207-BLUE free 1605 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,scan_top=1,r_min=0.2,strikes=5,pool=8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2 KH_C=011101112120112100011 so_do 54304 one_way 1672 24 4 1,1,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_cut=0.35,r_min=0.02,win_ni=60 KH_C=120112100111112111111 so_do 232161 set_way 1428 24 4 2,2,0,1 4
-4 KH_P=scan=5,scan_near=5,r_cut=0.6,ni=50,win=0.8,win_lo=1.6,win_hi=4.5,win_end=0.9 KH_C=111212121011121122111 so_do V3207-BLUE set_way 1063 24 4 0,1,2,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=5,r_cut=0.6,strikes=5,pool=8,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=20,build=0.85 KH_C=210211121120111000202 so_do IN51 one_way 1343 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,scan=2,scan_near=5,r_cut=0.6,r_min=0.02,strikes=2,step_mm=2.5,win=0.2,win_end=0.9,nen_wait=80,build=0.85 KH_C=211012120101201112122 so_do Z80252 set_way 1452 24 4 0,0,2,1 4
-4 KH_P=w_decay=0.985,r_cut=0.6,strikes=2,step_mm=0.4,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=112111121101012221101 so_do 9968 one_way 1228 24 4 2,2,2,2 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,r_cut=0.35,r_min=0.2,strikes=5,step_mm=2.5,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.8,build=0.85 KH_C=001211102121210021212 so_do V3207-BLUE free 1485 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=5,r_min=0.02,pool=8,step_mm=2.5,win=0.2,win_pool=8,nen_wait=80,build=0.5 KH_C=021211110110201211120 so_do 282626 one_way 1114 24 4 2,2,1,1 4
-4 KH_P=w_decay=0.985,scan=5,r_init=0.12,r_cut=0.35,strikes=5,step_mm=2.5,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,nen_wait=80 KH_C=112211201121210221121 so_do 282626 one_way 1594 24 4 2,2,1,1 4
-4 KH_P=w_high=1.5,scan_top=1,r_init=0.02,r_cut=0.6,r_min=0.2,ni=50,win=0.8,win_end=0.9,nen_wait=20 KH_C=101101022011121112101 so_do Z80252 free 1394 24 4 2,2,0,0 4
-4 KH_P=scan=2,r_init=0.12,r_cut=0.6,r_min=0.2,step_mm=0.4,win_ni=60,nen_wait=20 KH_C=111011222111012111101 so_do 228 free 1202 24 4 1,1,0,1 4
-4 KH_P=w_high=1.5,r_init=0.12,r_cut=0.6,r_min=0.02,ni=50,strikes=5,pool=50,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.5 KH_C=101111220022111002110 so_do V3207-BLUE set_way 1122 24 4 1,1,1,1 4
-4 KH_P=scan_top=1,r_cut=0.6,ni=50,strikes=2,pool=8,win_pool=8,win_end=0.4,build=0.5 KH_C=111101121000111210110 so_do IN51 one_way 1522 24 4 0,2,1,0 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,r_init=0.02,r_cut=0.35,r_min=0.02,ni=50,pool=8,win=0.8,win_ni=60,nen_wait=80 KH_C=220111000010122111121 so_do 9968 free 1712 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_near=5,pool=8,win=0.8,win_end=0.4,don=0.2,nen_wait=80,build=0.5 KH_C=012112111110121110020 so_do PPJ-QJM-002-100CT set_way 1699 24 4 1,1,1,2 4
-4 KH_P=w_high=3.0,r_cut=0.6,r_min=0.02,strikes=5,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2 KH_C=121111120121111102011 so_do 54304 free 1137 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_init=0.12,r_min=0.2,ni=50,pool=50,step_mm=0.4,win_ni=60,win_pool=1,win_end=0.9,don=0.2 KH_C=012111212012012012011 so_do 232161 one_way 1247 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=2,scan_top=1,r_init=0.02,r_min=0.2,ni=50,pool=50,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.85 KH_C=210001012012112002112 so_do PPJ-QJM-002-100CT one_way 1037 24 4 3,0,3,0 4
-4 KH_P=strikes=2,pool=8,win=0.2,win_pool=1,build=0.85 KH_C=111111111100101011112 so_do IN51 set_way 1585 24 4 1,0,0,1 4
-4 KH_P=w_high=3.0,win_lo=0.8,win_hi=2.0,don=0.2,build=0.85 KH_C=121111111111111101012 so_do V3207-BLUE free 1064 24 4 1,1,1,0 4
-4 KH_P=w_decay=0.985,scan=5,scan_top=3,r_cut=0.35,r_min=0.2,ni=200,strikes=5,win=0.8,win_pool=8,win_end=0.4,nen_wait=20 KH_C=112221102221121210101 so_do 44720 set_way 1026 24 4 4,4,0,0 4
-4 KH_P=w_decay=0.9,scan=5,r_cut=0.35,ni=50,strikes=2,pool=50,step_mm=0.4,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=20 KH_C=110211101002021102101 so_do V3207-BLUE free 1185 24 4 0,0,1,2 4
-4 KH_P=w_low=1.4,w_high=1.5,scan_top=1,win=0.8,don=0.2 KH_C=201101111111121111011 so_do 9968 free 1533 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,r_min=0.02,ni=200,win=0.8,win_pool=1,win_end=0.4 KH_C=002111110211121010111 so_do PPJ-QJM-002-100CT set_way 1399 24 4 1,1,1,2 4
-4 KH_P=scan_top=3,scan_near=5,step_mm=0.4,win_end=0.4,build=0.85 KH_C=111122111111011110112 so_do IN51 one_way 1703 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,r_init=0.02,r_cut=0.35,ni=50,strikes=5,step_mm=2.5,win_end=0.4 KH_C=001211001021211110111 so_do V3207-BLUE set_way 1602 24 4 1,1,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=2,scan_near=5,r_cut=0.35,ni=200,pool=50,win=0.2,win_ni=15,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=80 KH_C=022012101212100121221 so_do 9968 free 1233 24 4 0,2,2,0 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan_near=5,r_cut=0.35,r_min=0.2,strikes=5,pool=8,win=0.2,win_ni=15,win_pool=1,build=0.85 KH_C=122112102120100011112 so_do V3207-BLUE one_way 1660 24 4 0,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=3,scan_near=5,r_init=0.02,ni=200,pool=8,win=0.8,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,build=0.85 KH_C=022122011210120022212 so_do IN51 free 1167 24 4 0,2,0,0 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=1,r_cut=0.35,r_min=0.2,ni=50,strikes=2,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8,nen_wait=80 KH_C=110001102001111000221 so_do 282626 one_way 1415 24 4 0,1,1,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=5,r_cut=0.6,pool=50,win=0.8,win_ni=60,win_pool=8,win_end=0.4,nen_wait=20 KH_C=102211121112122210101 so_do V3207-BLUE one_way 1661 24 4 1,0,1,0 4
-4 KH_P=w_low=1.08,w_high=3.0,ni=200,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.9,build=0.5 KH_C=021111111211111202110 so_do 9968 set_way 1351 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,scan_top=3,step_mm=0.4,win_ni=60,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=011121111111012101121 so_do 54304 set_way 1675 24 4 2,0,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_near=5,ni=200,strikes=5,pool=50,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,build=0.85 KH_C=100212111222122100112 so_do Z80252 set_way 1573 24 4 2,0,0,0 4
-4 KH_P=w_high=1.5,scan=5,r_init=0.12,r_cut=0.6,r_min=0.2,ni=50,pool=8,step_mm=2.5,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=20 KH_C=101211222010221102101 so_do V3207-BLUE free 1545 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_near=5,r_cut=0.6,ni=50,win=0.2,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.4,build=0.85 KH_C=002112121011100000112 so_do PPJ-QJM-002-100CT set_way 1579 24 4 1,1,1,2 4
-4 KH_P=w_decay=0.985,scan=5,scan_near=5,ni=200,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.8,nen_wait=80,build=0.85 KH_C=112212111211111122222 so_do 54304 set_way 1554 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.02,step_mm=2.5,win_lo=0.8,win_hi=2.0,nen_wait=80 KH_C=011112220111211101121 so_do IN51 one_way 1702 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_near=5,ni=200,win_ni=60,win_lo=1.6,win_hi=4.5 KH_C=002112111211112121111 so_do IN51 set_way 1225 24 4 1,0,0,1 4
-4 KH_P=w_low=1.08,scan_top=1,r_init=0.12,r_cut=0.35,pool=50,win=0.2,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2,nen_wait=80,build=0.85 KH_C=011101201112102122022 so_do PPJ-QJM-002-100CT free 1581 24 4 1,1,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.9,scan_top=3,scan_near=5,ni=200,pool=8,win=0.8,don=0.2,nen_wait=20 KH_C=020122111210121111001 so_do PPJ-QJM-002-100CT free 1520 24 4 2,2,3,1 4
-4 KH_P=w_low=1.08,scan_near=5,r_init=0.12,r_min=0.2,pool=50,step_mm=0.4,win_ni=60,win_pool=8,nen_wait=80,build=0.5 KH_C=011112212112012211120 so_do IN51 one_way 1523 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan_top=3,ni=200,strikes=2,pool=50,step_mm=0.4,win=0.2,win_ni=15,win_pool=8,don=0.2 KH_C=012121111202000211011 so_do V3207-BLUE one_way 1360 24 4 0,1,0,1 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan=5,scan_top=3,scan_near=5,r_cut=0.35,ni=200,win_pool=1,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8 KH_C=212222101211111002211 so_do Z80252 one_way 1690 24 4 1,2,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=5,scan_top=1,r_min=0.02,strikes=5,step_mm=0.4,win=0.8,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.9,nen_wait=20,build=0.5 KH_C=122201110121021022100 so_do 228 one_way 1318 24 4 1,2,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.9,scan_near=5,r_min=0.02,ni=50,pool=50,win_pool=8,don=0.2,nen_wait=80 KH_C=000112110012111211021 so_do Z80252 set_way 1033 24 4 2,0,0,0 4
-4 KH_P=scan_top=3,r_init=0.02,r_min=0.02,win=0.2,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=111121010111102201011 so_do 228 set_way 1440 24 4 1,1,1,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_near=5,r_init=0.12,strikes=2,pool=8,step_mm=0.4,win=0.8,win_ni=60,win_pool=1,don=0.2,nen_wait=80,build=0.85 KH_C=120112211100022011022 so_do 282626 free 1119 24 4 0,0,2,0 4
-4 KH_P=w_high=3.0,scan=5,r_init=0.12,ni=200,strikes=2,step_mm=0.4,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,nen_wait=80 KH_C=121211211201012100021 so_do 44720 free 1568 24 4 4,4,0,0 4
-4 KH_P=w_decay=0.9,r_cut=0.6,ni=200,strikes=2,pool=8,win=0.8,win_end=0.4,don=0.2,nen_wait=20,build=0.85 KH_C=110111121200121110002 so_do 282626 one_way 1294 24 4 2,2,1,1 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_top=3,r_min=0.02,ni=200,pool=8,step_mm=2.5,win=0.2,win_lo=1.6,win_hi=4.5,don=0.8 KH_C=100221110210201121211 so_do IN51 free 1047 24 4 0,2,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,r_min=0.2,ni=50,strikes=2,pool=8,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=80,build=0.85 KH_C=100111112000110001122 so_do V3207-BLUE set_way 1363 24 4 0,1,2,1 4
-4 KH_P=w_high=1.5,scan_near=5,r_init=0.12,pool=8,win=0.2,win_ni=60,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=80,build=0.5 KH_C=101112211110102001220 so_do PPJ-QJM-002-100CT free 1160 24 4 2,2,3,1 4
-4 KH_P=w_low=1.08,w_high=3.0,scan_near=5,r_init=0.02,strikes=2,pool=8,step_mm=2.5,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=021112011100212221101 so_do PPJ-QJM-002-100CT free 1701 24 4 1,1,0,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan_top=3,r_cut=0.35,r_min=0.2,strikes=2,win=0.2,win_pool=1,win_end=0.4,nen_wait=20,build=0.85 KH_C=222121102101101010102 so_do V3207-BLUE free 1245 24 4 0,0,1,2 4
-4 KH_P=w_low=1.08,w_high=3.0,scan=5,scan_top=3,r_min=0.02,strikes=2,step_mm=2.5,win=0.8,win_ni=60,win_pool=1,nen_wait=80 KH_C=021221110101222011121 so_do Z80252 set_way 1512 24 4 0,0,2,1 4
-4 KH_P=scan=2,r_init=0.12,r_cut=0.35,r_min=0.2,ni=200,pool=8,step_mm=0.4,win=0.8,don=0.8 KH_C=111011202210021111211 so_do IN51 one_way 1583 24 4 2,0,0,0 4
-4 KH_P=w_decay=0.9,r_cut=0.6,ni=50,strikes=5,pool=50,win_ni=15,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.85 KH_C=110111121022110121122 so_do 232161 one_way 1307 24 4 1,0,0,1 4
-4 KH_P=w_low=1.08,w_high=3.0,ni=200,strikes=5,step_mm=2.5,win_ni=60 KH_C=021111111221212111111 so_do 232161 free 1490 24 4 2,1,1,0 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=5,scan_top=3,r_cut=0.6,r_min=0.2,ni=50,step_mm=2.5,don=0.2,nen_wait=80 KH_C=201221122011211111021 so_do 282626 one_way 1654 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_decay=0.985,scan=2,scan_top=1,r_min=0.2,step_mm=2.5,win=0.2,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.2,nen_wait=20 KH_C=012001112111201100001 so_do IN51 free 1106 24 4 1,0,1,0 4
-4 KH_P=w_low=1.08,scan=5,r_cut=0.35,r_min=0.02,pool=8,step_mm=2.5,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,build=0.5 KH_C=011211100110210120110 so_do Z80252 free 1335 24 4 0,0,3,0 4
-4 KH_P=r_min=0.2,ni=50,pool=50,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.2,nen_wait=20 KH_C=111111112012110021001 so_do Z80252 free 1514 24 4 2,2,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,r_cut=0.6,r_min=0.2,ni=50,pool=8,win=0.8,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,don=0.8,build=0.5 KH_C=221111122010122221210 so_do 232161 set_way 1668 24 4 2,2,0,1 4
-4 KH_P=w_low=1.08,scan_top=1,scan_near=5,r_init=0.02,r_min=0.02,ni=50,strikes=2,pool=8,win_pool=1,win_end=0.4,nen_wait=20 KH_C=011102010000111010101 so_do 282626 free 1538 24 4 2,2,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.985,scan=2,scan_top=1,scan_near=5,ni=200,strikes=2,win=0.2,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,build=0.5 KH_C=222002111201100001110 so_do 282626 free 1058 24 4 2,2,1,1 4
-4 KH_P=scan_near=5,r_init=0.02,r_min=0.02,ni=200,strikes=2,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2,nen_wait=80 KH_C=111112010202002220021 so_do 54304 free 1077 24 4 2,0,0,0 4
-4 KH_P=scan=5,scan_top=3,ni=50,step_mm=2.5,win=0.8,don=0.8,nen_wait=20 KH_C=111221111011221111201 so_do Z80252 free 1154 24 4 2,2,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,scan_top=1,r_cut=0.6,strikes=2,pool=50,win=0.2,win_pool=1,win_end=0.9,don=0.2,nen_wait=80 KH_C=212101121102101012021 so_do 9968 free 1592 24 4 1,1,1,1 4
-4 KH_P=w_high=1.5,scan=5,r_cut=0.6,r_min=0.02,ni=50,pool=8,step_mm=0.4,win_ni=15,win_pool=1 KH_C=101211120010010011111 so_do 232161 one_way 1187 24 4 1,0,0,1 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan_top=3,r_min=0.2,pool=50,win_pool=1,win_lo=1.6,win_hi=4.5,nen_wait=80,build=0.5 KH_C=102121112112111021120 so_do 228 set_way 1201 24 4 1,1,0,2 4
-4 KH_P=w_low=1.08,r_min=0.02,strikes=2,pool=8,win=0.8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=011111110100121100211 so_do 232161 free 1190 24 4 2,1,1,0 4
-4 KH_P=w_low=1.4,w_decay=0.9,scan=5,scan_near=5,r_init=0.12,r_cut=0.35,ni=50,strikes=2,step_mm=2.5,win=0.8,win_pool=1,don=0.2,nen_wait=80 KH_C=210212201001221011021 so_do 9968 free 1593 24 4 0,2,2,0 4
-4 KH_P=w_high=3.0,scan=2,scan_top=3,r_init=0.12,win_ni=60,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2 KH_C=121021211111112222011 so_do 232161 one_way 1546 24 4 1,1,1,0 4
-4 KH_P=w_low=1.4,r_init=0.02,r_cut=0.35,r_min=0.2,ni=50,step_mm=2.5,win=0.2,win_lo=0.8,win_hi=2.0 KH_C=211111002011201101111 so_do 54304 set_way 1375 24 4 2,0,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,ni=50,strikes=2,win=0.8,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=120111111001120201011 so_do V3207-BLUE one_way 1181 24 4 1,0,1,0 4
-4 KH_P=w_high=1.5,scan_top=3,scan_near=5,strikes=5,pool=50,step_mm=2.5,win_ni=60,win_end=0.4,nen_wait=80 KH_C=101122111122212110121 so_do PPJ-QJM-002-100CT set_way 1698 24 4 2,2,2,1 4
-4 KH_P=w_low=1.4,w_high=3.0,w_decay=0.9,scan=5,scan_top=3,r_cut=0.6,ni=50,pool=50,win=0.8,don=0.2,nen_wait=20,build=0.5 KH_C=220221121012121111000 so_do 228 one_way 1439 24 4 2,1,1,1 4
-4 KH_P=w_decay=0.985,scan=5,r_cut=0.35,r_min=0.2,strikes=2,win_lo=1.6,win_hi=4.5,win_end=0.9 KH_C=112211102101111122111 so_do PPJ-QJM-002-100CT set_way 1218 24 4 2,2,2,1 4
-4 KH_P=w_high=1.5,scan=5,scan_top=1,r_min=0.2,ni=50,step_mm=0.4,win_ni=60,win_pool=1,win_end=0.4,nen_wait=20 KH_C=101201112011012010101 so_do 44720 free 1329 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,w_high=3.0,r_init=0.02,ni=200,strikes=5,pool=50,step_mm=2.5,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.8,nen_wait=80,build=0.5 KH_C=021111011222210102220 so_do Z80252 one_way 1031 24 4 1,0,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,scan=2,r_init=0.12,r_min=0.02,pool=8,win_ni=15,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=80 KH_C=201011210110110001221 so_do V3207-BLUE one_way 1001 24 4 1,0,1,0 4
-4 KH_P=w_high=1.5,scan=5,scan_top=3,r_init=0.02,r_cut=0.6,r_min=0.02,ni=50,strikes=5,pool=8,step_mm=0.4,win=0.8,win_end=0.9,don=0.2,nen_wait=80,build=0.85 KH_C=101221020020021112022 so_do Z80252 one_way 1331 24 4 1,0,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan_top=1,r_cut=0.35,r_min=0.2,step_mm=2.5,win_pool=1,win_lo=0.8,win_hi=2.0,nen_wait=20 KH_C=122101102111211001101 so_do 228 set_way 1561 24 4 1,1,0,2 4
-4 KH_P=w_low=1.4,scan=2,r_init=0.12,r_cut=0.6,r_min=0.02,strikes=5,step_mm=2.5,win_ni=15,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.2 KH_C=211011220121210120011 so_do 282626 one_way 1174 24 4 2,2,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=5,r_init=0.02,r_min=0.2,strikes=2,win=0.2,win_pool=1,win_end=0.4 KH_C=122211012101101010111 so_do PPJ-QJM-002-100CT one_way 1516 24 4 0,4,0,2 4
-4 KH_P=w_decay=0.9,r_cut=0.6,r_min=0.02,strikes=5,pool=8,step_mm=2.5,win_pool=8,win_end=0.9,nen_wait=20 KH_C=110111120120211212101 so_do 54304 one_way 1612 24 4 1,1,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=5,scan_top=3,scan_near=5,r_min=0.02,ni=50,win=0.8,win_pool=8,don=0.2,nen_wait=80 KH_C=221222110011121211021 so_do V3207-BLUE one_way 1481 24 4 1,0,1,0 4
-4 KH_P=w_high=3.0,r_cut=0.6,ni=200,strikes=5,win_ni=60,don=0.8,build=0.5 KH_C=121111121221112111210 so_do 44720 set_way 1326 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan=5,scan_near=5,r_init=0.02,r_min=0.02,pool=50,step_mm=0.4,win=0.8,win_ni=60,win_pool=1,nen_wait=80,build=0.85 KH_C=200212010112022011122 so_do 54304 set_way 1435 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=2,r_cut=0.6,r_min=0.2,win=0.2,win_ni=15,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,don=0.8 KH_C=001011122111100200211 so_do 228 one_way 1559 24 4 2,1,1,1 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=5,scan_top=1,pool=8,step_mm=0.4,win_lo=0.8,win_hi=2.0,don=0.2 KH_C=221201111110011101011 so_do 44720 free 1389 24 4 0,0,5,0 4
-4 KH_P=w_low=1.08,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,strikes=2,step_mm=2.5,win_pool=1,don=0.8,nen_wait=80 KH_C=011112200101211011221 so_do IN51 set_way 1465 24 4 1,0,0,1 4
-4 KH_P=w_decay=0.985,scan_top=1,r_cut=0.6,r_min=0.2,pool=50,step_mm=2.5,win=0.8,win_end=0.4,nen_wait=80,build=0.5 KH_C=112101122112221110120 so_do 232161 one_way 1427 24 4 1,0,0,1 4
-4 KH_P=w_low=1.4,scan=5,r_cut=0.35,win=0.8,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=80,build=0.5 KH_C=211211101111121020120 so_do 282626 one_way 1234 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=3,r_cut=0.35,pool=8,win_ni=15,win_end=0.4 KH_C=022121101110110110111 so_do 54304 free 1256 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,scan_top=1,r_cut=0.35,r_min=0.02,ni=200,strikes=5,win=0.2,win_ni=60,win_pool=1,win_end=0.9,nen_wait=80,build=0.85 KH_C=001201100221102012122 so_do 9968 one_way 1648 24 4 2,2,2,2 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan_top=1,r_init=0.12,pool=50,step_mm=0.4,win=0.8,don=0.8,build=0.85 KH_C=100101211112021111212 so_do IN51 one_way 1223 24 4 2,0,0,0 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan=5,scan_top=3,r_min=0.02,ni=200,win_ni=60,win_pool=1,don=0.2,build=0.5 KH_C=122221110211112011010 so_do 54304 free 1436 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,w_high=1.5,w_decay=0.985,scan_top=3,r_cut=0.6,r_min=0.2,ni=200,pool=50,step_mm=0.4,win=0.2,win_ni=60,win_end=0.4,don=0.8 KH_C=002121122212002110211 so_do Z80252 set_way 1333 24 4 2,0,0,0 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.9,scan_near=5,r_init=0.12,r_cut=0.6,r_min=0.02,ni=50,strikes=5,step_mm=2.5,win_ni=60,win_pool=8,win_end=0.4,don=0.8,nen_wait=80,build=0.5 KH_C=200112220021212210220 so_do V3207-BLUE free 1184 24 4 1,1,1,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=5,scan_top=3,r_init=0.12,r_cut=0.6,ni=200,pool=8,don=0.8,nen_wait=80,build=0.85 KH_C=022221221210111111222 so_do PPJ-QJM-002-100CT free 1340 24 4 2,2,3,1 4
-4 KH_P=w_low=1.08,w_high=1.5,scan_top=1,r_cut=0.35,ni=50,win=0.2,win_ni=60,win_pool=8,don=0.2,nen_wait=80,build=0.5 KH_C=001101101011102211020 so_do 54304 set_way 1135 24 4 2,0,0,0 4
-4 KH_P=scan=2,r_init=0.02,ni=50,build=0.85 KH_C=111011011011111111112 so_do 228 set_way 1681 24 4 1,1,0,2 4
-4 KH_P=w_low=1.08,scan_top=3,strikes=5,pool=50,win_ni=15,win_pool=8 KH_C=011121111122110211111 so_do 282626 set_way 1117 24 4 0,0,2,0 4
-4 KH_P=scan=2,ni=200,step_mm=2.5,win=0.8,win_end=0.4,build=0.85 KH_C=111011111211221110112 so_do 9968 free 1113 24 4 0,2,2,0 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan_top=3,r_init=0.02,r_min=0.2,ni=50,strikes=5,step_mm=2.5,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,don=0.8 KH_C=022121012021222101211 so_do 232161 set_way 1429 24 4 0,0,2,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan=2,scan_top=1,r_cut=0.6,r_min=0.2,ni=50,strikes=5,pool=8,step_mm=0.4,win_lo=0.8,win_hi=2.0,win_end=0.9,nen_wait=80 KH_C=120001122020011102121 so_do 44720 one_way 1085 24 4 2,1,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_cut=0.35,r_min=0.2,ni=50,strikes=5,pool=50,step_mm=2.5,win=0.2,win_ni=60,win_end=0.4,build=0.5 KH_C=212111102022202110110 so_do 282626 set_way 1056 24 4 2,2,1,1 4
-4 KH_P=w_low=1.08,w_high=1.5,scan=5,scan_top=3,r_min=0.2,pool=50,step_mm=0.4,win_ni=60,win_lo=1.6,win_hi=4.5,don=0.2,build=0.5 KH_C=001221112112012121010 so_do Z80252 free 1034 24 4 2,2,0,0 4
-4 KH_P=r_init=0.12,r_min=0.2,ni=50,strikes=5,step_mm=0.4,win=0.8,win_ni=15,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.9,don=0.2,nen_wait=20 KH_C=111111212021020222001 so_do 282626 free 1419 24 4 0,0,2,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=2,scan_near=5,ni=50,strikes=5,win=0.2,win_pool=1,win_lo=0.8,win_hi=2.0,don=0.8 KH_C=221012111021101001211 so_do 228 one_way 1319 24 4 2,1,1,1 4
-4 KH_P=w_decay=0.9,scan=2,scan_top=1,r_init=0.12,r_cut=0.6,r_min=0.2,strikes=2,pool=50,win=0.2,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,nen_wait=80,build=0.5 KH_C=110001222102102120220 so_do 9968 one_way 1288 24 4 2,2,2,2 4
-4 KH_P=w_low=1.08,w_high=3.0,w_decay=0.985,scan=5,r_min=0.2,ni=200,pool=8,step_mm=2.5,win=0.8,win_ni=60,nen_wait=80,build=0.85 KH_C=022211112210222111122 so_do IN51 one_way 1102 24 4 0,2,1,0 4
-4 KH_P=w_low=1.08,scan=2,scan_near=5,r_init=0.12,r_cut=0.35,r_min=0.02,strikes=2,pool=50,win=0.8,win_ni=60,win_lo=1.6,win_hi=4.5,build=0.85 KH_C=011012200102122121112 so_do 228 set_way 1441 24 4 1,1,0,2 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=2,scan_top=3,r_min=0.2,ni=50,pool=8,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.2,build=0.5 KH_C=202021112010112201010 so_do 232161 one_way 1426 24 4 1,1,1,0 4
-4 KH_P=w_decay=0.985,scan_top=1,r_init=0.12,r_cut=0.6,r_min=0.02,ni=50,strikes=2,win=0.8,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2,nen_wait=20 KH_C=112101220001122102001 so_do 9968 set_way 1470 24 4 1,1,1,1 4
-4 KH_P=w_high=3.0,w_decay=0.985,scan_top=1,scan_near=5,r_init=0.02,strikes=2,pool=50,win=0.8,win_ni=15,win_pool=8,nen_wait=80,build=0.85 KH_C=122102011102120211122 so_do Z80252 one_way 1510 24 4 1,2,0,0 4
-4 KH_P=w_decay=0.985,scan=2,scan_top=3,scan_near=5,r_init=0.12,r_min=0.02,ni=200,strikes=2,win_ni=60,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2 KH_C=112022210201112102011 so_do 228 one_way 1678 24 4 1,2,1,1 4
-4 KH_P=w_low=1.4,w_high=1.5,w_decay=0.985,scan=5,scan_top=1,r_init=0.02,r_cut=0.6,ni=50,strikes=2,pool=50,win=0.2,win_lo=1.6,win_hi=4.5 KH_C=202201021002101121111 so_do 282626 free 1658 24 4 2,2,1,1 4
-4 KH_P=scan_top=1,r_min=0.2,strikes=5,pool=50,win_ni=15,win_lo=1.6,win_hi=4.5,nen_wait=20 KH_C=111101112122110121101 so_do 232161 free 1130 24 4 2,1,1,0 4
-4 KH_P=w_high=3.0,w_decay=0.9,scan_top=1,r_init=0.12,r_min=0.2,strikes=5,pool=8,win=0.8,win_end=0.9,don=0.8 KH_C=120101212120121112211 so_do 44720 set_way 1266 24 4 4,4,0,0 4
-4 KH_P=w_low=1.4,w_high=3.0,scan=2,r_init=0.02,r_cut=0.6,ni=200,pool=50,win_ni=60,win_pool=1,win_end=0.9,build=0.85 KH_C=221011021212112012112 so_do 54304 one_way 1252 24 4 1,1,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.985,scan=5,r_init=0.02,r_cut=0.6,ni=50,step_mm=2.5,win_end=0.4,build=0.85 KH_C=102211021011211110112 so_do 54304 one_way 1312 24 4 1,1,0,0 4
-4 KH_P=w_low=1.4,w_decay=0.985,r_init=0.12,r_cut=0.6,ni=50,win=0.2,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4,build=0.5 KH_C=212111221011101200110 so_do 54304 set_way 1315 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,w_decay=0.985,r_init=0.02,r_min=0.2,step_mm=2.5,win_end=0.9,don=0.8,build=0.5 KH_C=012111012111211112210 so_do PPJ-QJM-002-100CT one_way 1637 24 4 3,0,3,0 4
-4 KH_P=w_high=3.0,scan_top=1,r_init=0.12,pool=8,win=0.8,win_ni=15,win_pool=1,win_lo=1.6,win_hi=4.5,don=0.8,nen_wait=80,build=0.85 KH_C=121101211110120021222 so_do Z80252 free 1455 24 4 0,0,3,0 4
-4 KH_P=scan=2,r_cut=0.35,r_min=0.02,ni=200,pool=8,step_mm=2.5,win_ni=60,win_pool=1,win_lo=1.6,win_hi=4.5,win_end=0.4,don=0.8,build=0.5 KH_C=111011100210212020210 so_do 228 free 1383 24 4 1,0,2,0 4
-4 KH_P=w_low=1.08,scan=2,scan_top=3,scan_near=5,r_init=0.02,ni=200,strikes=5,pool=8,step_mm=0.4,win_pool=8,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=20 KH_C=011022011220011220101 so_do 54304 set_way 1615 24 4 2,0,0,0 4
-4 KH_P=w_low=1.08,scan=2,r_init=0.12,r_cut=0.6,r_min=0.2,ni=50,pool=50,win_ni=15,win_lo=0.8,win_hi=2.0,win_end=0.9,don=0.2 KH_C=011011222012110102011 so_do Z80252 one_way 1450 24 4 1,2,0,0 4
-4 KH_P=w_high=1.5,w_decay=0.9,scan=5,scan_top=3,r_init=0.12,r_min=0.02,step_mm=0.4,win_ni=60,win_lo=1.6,win_hi=4.5,win_end=0.4,nen_wait=80 KH_C=100221210111012120121 so_do PPJ-QJM-002-100CT one_way 1457 24 4 3,0,3,0 4
-4 KH_P=w_high=1.5,scan=2,scan_top=1,ni=50,strikes=5,step_mm=0.4,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,win_end=0.4 KH_C=101001111021012200111 so_do IN51 set_way 1164 24 4 0,1,1,0 4
-4 KH_P=w_high=3.0,r_init=0.12,strikes=2,pool=50,win_ni=60,win_pool=8,win_lo=0.8,win_hi=2.0,don=0.8,nen_wait=20 KH_C=121111211102112201201 so_do Z80252 free 1035 24 4 0,0,3,0 4
+4 KH_C=t4 so_do V3207-BLUE one_way 700 24 4 0,1,0,1 4
+4 KH_C=t4 so_do V3207-BLUE one_way 701 24 4 1,0,1,0 4
+4 KH_C=t4 so_do V3207-BLUE set_way 700 24 4 1,1,1,1 4
+4 KH_C=t4 so_do V3207-BLUE set_way 701 24 4 0,1,2,1 4
+4 KH_C=t4 so_do V3207-BLUE free 700 24 4 1,1,1,0 4
+4 KH_C=t4 so_do V3207-BLUE free 701 24 4 0,0,1,2 4
+4 KH_C=t4 so_do 232161 one_way 700 24 4 1,1,1,0 4
+4 KH_C=t4 so_do 232161 one_way 701 24 4 1,0,0,1 4
+4 KH_C=t4 so_do 232161 set_way 700 24 4 2,2,0,1 4
+4 KH_C=t4 so_do 232161 set_way 701 24 4 0,0,2,0 4
+4 KH_C=t4 so_do 232161 free 700 24 4 2,1,1,0 4
+4 KH_C=t4 so_do 232161 free 701 24 4 2,2,0,0 4
+4 KH_C=t4 so_do 54304 one_way 700 24 4 1,1,0,0 4
+4 KH_C=t4 so_do 54304 one_way 701 24 4 0,0,1,2 4
+4 KH_C=t4 so_do 54304 set_way 700 24 4 0,2,1,0 4
+4 KH_C=t4 so_do 54304 set_way 701 24 4 2,0,0,0 4
+4 KH_C=t4 so_do 54304 free 700 24 4 0,2,1,0 4
+4 KH_C=t4 so_do 54304 free 701 24 4 2,0,0,0 4
+2 KH_C=t2 so_do V3207-BLUE one_way 700 48 2 0,1,0,1 4
+2 KH_C=t2 so_do V3207-BLUE one_way 701 48 2 1,0,1,0 4
+2 KH_C=t2 so_do V3207-BLUE set_way 700 48 2 1,1,1,1 4
+2 KH_C=t2 so_do V3207-BLUE set_way 701 48 2 0,1,2,1 4
+2 KH_C=t2 so_do V3207-BLUE free 700 48 2 1,1,1,0 4
+2 KH_C=t2 so_do V3207-BLUE free 701 48 2 0,0,1,2 4
+2 KH_C=t2 so_do 232161 one_way 700 48 2 1,1,1,0 4
+2 KH_C=t2 so_do 232161 one_way 701 48 2 1,0,0,1 4
+2 KH_C=t2 so_do 232161 set_way 700 48 2 2,2,0,1 4
+2 KH_C=t2 so_do 232161 set_way 701 48 2 0,0,2,0 4
+2 KH_C=t2 so_do 232161 free 700 48 2 2,1,1,0 4
+2 KH_C=t2 so_do 232161 free 701 48 2 2,2,0,0 4
+2 KH_C=t2 so_do 54304 one_way 700 48 2 1,1,0,0 4
+2 KH_C=t2 so_do 54304 one_way 701 48 2 0,0,1,2 4
+2 KH_C=t2 so_do 54304 set_way 700 48 2 0,2,1,0 4
+2 KH_C=t2 so_do 54304 set_way 701 48 2 2,0,0,0 4
+2 KH_C=t2 so_do 54304 free 700 48 2 0,2,1,0 4
+2 KH_C=t2 so_do 54304 free 701 48 2 2,0,0,0 4
+1 KH_C=t1 so_do V3207-BLUE one_way 700 96 1 0,1,0,1 4
+1 KH_C=t1 so_do V3207-BLUE one_way 701 96 1 1,0,1,0 4
+1 KH_C=t1 so_do V3207-BLUE set_way 700 96 1 1,1,1,1 4
+1 KH_C=t1 so_do V3207-BLUE set_way 701 96 1 0,1,2,1 4
+1 KH_C=t1 so_do V3207-BLUE free 700 96 1 1,1,1,0 4
+1 KH_C=t1 so_do V3207-BLUE free 701 96 1 0,0,1,2 4
+1 KH_C=t1 so_do 232161 one_way 700 96 1 1,1,1,0 4
+1 KH_C=t1 so_do 232161 one_way 701 96 1 1,0,0,1 4
+1 KH_C=t1 so_do 232161 set_way 700 96 1 2,2,0,1 4
+1 KH_C=t1 so_do 232161 set_way 701 96 1 0,0,2,0 4
+1 KH_C=t1 so_do 232161 free 700 96 1 2,1,1,0 4
+1 KH_C=t1 so_do 232161 free 701 96 1 2,2,0,0 4
+1 KH_C=t1 so_do 54304 one_way 700 96 1 1,1,0,0 4
+1 KH_C=t1 so_do 54304 one_way 701 96 1 0,0,1,2 4
+1 KH_C=t1 so_do 54304 set_way 700 96 1 0,2,1,0 4
+1 KH_C=t1 so_do 54304 set_way 701 96 1 2,0,0,0 4
+1 KH_C=t1 so_do 54304 free 700 96 1 0,2,1,0 4
+1 KH_C=t1 so_do 54304 free 701 96 1 2,0,0,0 4
+4 KH_C=t4 so_do 228 one_way 700 24 4 1,2,1,1 4
+4 KH_C=t4 so_do 228 one_way 701 24 4 2,1,1,1 4
+4 KH_C=t4 so_do 228 set_way 700 24 4 1,1,1,0 4
+4 KH_C=t4 so_do 228 set_way 701 24 4 1,1,0,2 4
+4 KH_C=t4 so_do 228 free 700 24 4 1,1,0,1 4
+4 KH_C=t4 so_do 228 free 701 24 4 1,0,2,0 4
+4 KH_C=t4 so_do 44720 one_way 700 24 4 2,2,2,1 4
+4 KH_C=t4 so_do 44720 one_way 701 24 4 2,1,0,0 4
+4 KH_C=t4 so_do 44720 set_way 700 24 4 4,4,0,0 4
+4 KH_C=t4 so_do 44720 set_way 701 24 4 0,0,5,0 4
+4 KH_C=t4 so_do 44720 free 700 24 4 4,4,0,0 4
+4 KH_C=t4 so_do 44720 free 701 24 4 0,0,5,0 4
+4 KH_C=t4 so_do Z80252 one_way 700 24 4 1,2,0,0 4
+4 KH_C=t4 so_do Z80252 one_way 701 24 4 1,0,1,1 4
+4 KH_C=t4 so_do Z80252 set_way 700 24 4 0,0,2,1 4
+4 KH_C=t4 so_do Z80252 set_way 701 24 4 2,0,0,0 4
+4 KH_C=t4 so_do Z80252 free 700 24 4 2,2,0,0 4
+4 KH_C=t4 so_do Z80252 free 701 24 4 0,0,3,0 4
+2 KH_C=t2 so_do 228 one_way 700 48 2 1,2,1,1 4
+2 KH_C=t2 so_do 228 one_way 701 48 2 2,1,1,1 4
+2 KH_C=t2 so_do 228 set_way 700 48 2 1,1,1,0 4
+2 KH_C=t2 so_do 228 set_way 701 48 2 1,1,0,2 4
+2 KH_C=t2 so_do 228 free 700 48 2 1,1,0,1 4
+2 KH_C=t2 so_do 228 free 701 48 2 1,0,2,0 4
+2 KH_C=t2 so_do 44720 one_way 700 48 2 2,2,2,1 4
+2 KH_C=t2 so_do 44720 one_way 701 48 2 2,1,0,0 4
+2 KH_C=t2 so_do 44720 set_way 700 48 2 4,4,0,0 4
+2 KH_C=t2 so_do 44720 set_way 701 48 2 0,0,5,0 4
+2 KH_C=t2 so_do 44720 free 700 48 2 4,4,0,0 4
+2 KH_C=t2 so_do 44720 free 701 48 2 0,0,5,0 4
+2 KH_C=t2 so_do Z80252 one_way 700 48 2 1,2,0,0 4
+2 KH_C=t2 so_do Z80252 one_way 701 48 2 1,0,1,1 4
+2 KH_C=t2 so_do Z80252 set_way 700 48 2 0,0,2,1 4
+2 KH_C=t2 so_do Z80252 set_way 701 48 2 2,0,0,0 4
+2 KH_C=t2 so_do Z80252 free 700 48 2 2,2,0,0 4
+2 KH_C=t2 so_do Z80252 free 701 48 2 0,0,3,0 4
+1 KH_C=t1 so_do 228 one_way 700 96 1 1,2,1,1 4
+1 KH_C=t1 so_do 228 one_way 701 96 1 2,1,1,1 4
+1 KH_C=t1 so_do 228 set_way 700 96 1 1,1,1,0 4
+1 KH_C=t1 so_do 228 set_way 701 96 1 1,1,0,2 4
+1 KH_C=t1 so_do 228 free 700 96 1 1,1,0,1 4
+1 KH_C=t1 so_do 228 free 701 96 1 1,0,2,0 4
+1 KH_C=t1 so_do 44720 one_way 700 96 1 2,2,2,1 4
+1 KH_C=t1 so_do 44720 one_way 701 96 1 2,1,0,0 4
+1 KH_C=t1 so_do 44720 set_way 700 96 1 4,4,0,0 4
+1 KH_C=t1 so_do 44720 set_way 701 96 1 0,0,5,0 4
+1 KH_C=t1 so_do 44720 free 700 96 1 4,4,0,0 4
+1 KH_C=t1 so_do 44720 free 701 96 1 0,0,5,0 4
+1 KH_C=t1 so_do Z80252 one_way 700 96 1 1,2,0,0 4
+1 KH_C=t1 so_do Z80252 one_way 701 96 1 1,0,1,1 4
+1 KH_C=t1 so_do Z80252 set_way 700 96 1 0,0,2,1 4
+1 KH_C=t1 so_do Z80252 set_way 701 96 1 2,0,0,0 4
+1 KH_C=t1 so_do Z80252 free 700 96 1 2,2,0,0 4
+1 KH_C=t1 so_do Z80252 free 701 96 1 0,0,3,0 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 700 24 4 0,4,0,2 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 701 24 4 3,0,3,0 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 700 24 4 2,2,2,1 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 701 24 4 1,1,1,2 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT free 700 24 4 2,2,3,1 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT free 701 24 4 1,1,0,1 4
+4 KH_C=t4 so_do IN51 one_way 700 24 4 0,2,1,0 4
+4 KH_C=t4 so_do IN51 one_way 701 24 4 2,0,0,0 4
+4 KH_C=t4 so_do IN51 set_way 700 24 4 0,1,1,0 4
+4 KH_C=t4 so_do IN51 set_way 701 24 4 1,0,0,1 4
+4 KH_C=t4 so_do IN51 free 700 24 4 1,0,1,0 4
+4 KH_C=t4 so_do IN51 free 701 24 4 0,2,0,0 4
+4 KH_C=t4 so_do 9968 one_way 700 24 4 2,2,2,2 4
+4 KH_C=t4 so_do 9968 one_way 701 24 4 0,3,3,0 4
+4 KH_C=t4 so_do 9968 set_way 700 24 4 1,1,1,1 4
+4 KH_C=t4 so_do 9968 set_way 701 24 4 0,2,2,0 4
+4 KH_C=t4 so_do 9968 free 700 24 4 1,1,1,1 4
+4 KH_C=t4 so_do 9968 free 701 24 4 0,2,2,0 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 700 48 2 0,4,0,2 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 701 48 2 3,0,3,0 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 700 48 2 2,2,2,1 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 701 48 2 1,1,1,2 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT free 700 48 2 2,2,3,1 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT free 701 48 2 1,1,0,1 4
+2 KH_C=t2 so_do IN51 one_way 700 48 2 0,2,1,0 4
+2 KH_C=t2 so_do IN51 one_way 701 48 2 2,0,0,0 4
+2 KH_C=t2 so_do IN51 set_way 700 48 2 0,1,1,0 4
+2 KH_C=t2 so_do IN51 set_way 701 48 2 1,0,0,1 4
+2 KH_C=t2 so_do IN51 free 700 48 2 1,0,1,0 4
+2 KH_C=t2 so_do IN51 free 701 48 2 0,2,0,0 4
+2 KH_C=t2 so_do 9968 one_way 700 48 2 2,2,2,2 4
+2 KH_C=t2 so_do 9968 one_way 701 48 2 0,3,3,0 4
+2 KH_C=t2 so_do 9968 set_way 700 48 2 1,1,1,1 4
+2 KH_C=t2 so_do 9968 set_way 701 48 2 0,2,2,0 4
+2 KH_C=t2 so_do 9968 free 700 48 2 1,1,1,1 4
+2 KH_C=t2 so_do 9968 free 701 48 2 0,2,2,0 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 700 96 1 0,4,0,2 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 701 96 1 3,0,3,0 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 700 96 1 2,2,2,1 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 701 96 1 1,1,1,2 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT free 700 96 1 2,2,3,1 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT free 701 96 1 1,1,0,1 4
+1 KH_C=t1 so_do IN51 one_way 700 96 1 0,2,1,0 4
+1 KH_C=t1 so_do IN51 one_way 701 96 1 2,0,0,0 4
+1 KH_C=t1 so_do IN51 set_way 700 96 1 0,1,1,0 4
+1 KH_C=t1 so_do IN51 set_way 701 96 1 1,0,0,1 4
+1 KH_C=t1 so_do IN51 free 700 96 1 1,0,1,0 4
+1 KH_C=t1 so_do IN51 free 701 96 1 0,2,0,0 4
+1 KH_C=t1 so_do 9968 one_way 700 96 1 2,2,2,2 4
+1 KH_C=t1 so_do 9968 one_way 701 96 1 0,3,3,0 4
+1 KH_C=t1 so_do 9968 set_way 700 96 1 1,1,1,1 4
+1 KH_C=t1 so_do 9968 set_way 701 96 1 0,2,2,0 4
+1 KH_C=t1 so_do 9968 free 700 96 1 1,1,1,1 4
+1 KH_C=t1 so_do 9968 free 701 96 1 0,2,2,0 4
+4 KH_C=t4 so_do 282626 one_way 700 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 one_way 701 24 4 0,1,1,1 4
+4 KH_C=t4 so_do 282626 set_way 700 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 set_way 701 24 4 0,0,2,0 4
+4 KH_C=t4 so_do 282626 free 700 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 free 701 24 4 0,0,2,0 4
+4 KH_C=t4 so_do V3207-BLUE one_way 800 24 4 0,1,0,1 4
+4 KH_C=t4 so_do V3207-BLUE one_way 801 24 4 1,0,1,0 4
+4 KH_C=t4 so_do V3207-BLUE set_way 800 24 4 1,1,1,1 4
+4 KH_C=t4 so_do V3207-BLUE set_way 801 24 4 0,1,2,1 4
+4 KH_C=t4 so_do V3207-BLUE free 800 24 4 1,1,1,0 4
+4 KH_C=t4 so_do V3207-BLUE free 801 24 4 0,0,1,2 4
+4 KH_C=t4 so_do 232161 one_way 800 24 4 1,1,1,0 4
+4 KH_C=t4 so_do 232161 one_way 801 24 4 1,0,0,1 4
+4 KH_C=t4 so_do 232161 set_way 800 24 4 2,2,0,1 4
+4 KH_C=t4 so_do 232161 set_way 801 24 4 0,0,2,0 4
+4 KH_C=t4 so_do 232161 free 800 24 4 2,1,1,0 4
+4 KH_C=t4 so_do 232161 free 801 24 4 2,2,0,0 4
+2 KH_C=t2 so_do 282626 one_way 700 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 one_way 701 48 2 0,1,1,1 4
+2 KH_C=t2 so_do 282626 set_way 700 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 set_way 701 48 2 0,0,2,0 4
+2 KH_C=t2 so_do 282626 free 700 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 free 701 48 2 0,0,2,0 4
+2 KH_C=t2 so_do V3207-BLUE one_way 800 48 2 0,1,0,1 4
+2 KH_C=t2 so_do V3207-BLUE one_way 801 48 2 1,0,1,0 4
+2 KH_C=t2 so_do V3207-BLUE set_way 800 48 2 1,1,1,1 4
+2 KH_C=t2 so_do V3207-BLUE set_way 801 48 2 0,1,2,1 4
+2 KH_C=t2 so_do V3207-BLUE free 800 48 2 1,1,1,0 4
+2 KH_C=t2 so_do V3207-BLUE free 801 48 2 0,0,1,2 4
+2 KH_C=t2 so_do 232161 one_way 800 48 2 1,1,1,0 4
+2 KH_C=t2 so_do 232161 one_way 801 48 2 1,0,0,1 4
+2 KH_C=t2 so_do 232161 set_way 800 48 2 2,2,0,1 4
+2 KH_C=t2 so_do 232161 set_way 801 48 2 0,0,2,0 4
+2 KH_C=t2 so_do 232161 free 800 48 2 2,1,1,0 4
+2 KH_C=t2 so_do 232161 free 801 48 2 2,2,0,0 4
+1 KH_C=t1 so_do 282626 one_way 700 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 one_way 701 96 1 0,1,1,1 4
+1 KH_C=t1 so_do 282626 set_way 700 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 set_way 701 96 1 0,0,2,0 4
+1 KH_C=t1 so_do 282626 free 700 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 free 701 96 1 0,0,2,0 4
+1 KH_C=t1 so_do V3207-BLUE one_way 800 96 1 0,1,0,1 4
+1 KH_C=t1 so_do V3207-BLUE one_way 801 96 1 1,0,1,0 4
+1 KH_C=t1 so_do V3207-BLUE set_way 800 96 1 1,1,1,1 4
+1 KH_C=t1 so_do V3207-BLUE set_way 801 96 1 0,1,2,1 4
+1 KH_C=t1 so_do V3207-BLUE free 800 96 1 1,1,1,0 4
+1 KH_C=t1 so_do V3207-BLUE free 801 96 1 0,0,1,2 4
+1 KH_C=t1 so_do 232161 one_way 800 96 1 1,1,1,0 4
+1 KH_C=t1 so_do 232161 one_way 801 96 1 1,0,0,1 4
+1 KH_C=t1 so_do 232161 set_way 800 96 1 2,2,0,1 4
+1 KH_C=t1 so_do 232161 set_way 801 96 1 0,0,2,0 4
+1 KH_C=t1 so_do 232161 free 800 96 1 2,1,1,0 4
+1 KH_C=t1 so_do 232161 free 801 96 1 2,2,0,0 4
+4 KH_C=t4 so_do 54304 one_way 800 24 4 1,1,0,0 4
+4 KH_C=t4 so_do 54304 one_way 801 24 4 0,0,1,2 4
+4 KH_C=t4 so_do 54304 set_way 800 24 4 0,2,1,0 4
+4 KH_C=t4 so_do 54304 set_way 801 24 4 2,0,0,0 4
+4 KH_C=t4 so_do 54304 free 800 24 4 0,2,1,0 4
+4 KH_C=t4 so_do 54304 free 801 24 4 2,0,0,0 4
+4 KH_C=t4 so_do 228 one_way 800 24 4 1,2,1,1 4
+4 KH_C=t4 so_do 228 one_way 801 24 4 2,1,1,1 4
+4 KH_C=t4 so_do 228 set_way 800 24 4 1,1,1,0 4
+4 KH_C=t4 so_do 228 set_way 801 24 4 1,1,0,2 4
+4 KH_C=t4 so_do 228 free 800 24 4 1,1,0,1 4
+4 KH_C=t4 so_do 228 free 801 24 4 1,0,2,0 4
+4 KH_C=t4 so_do 44720 one_way 800 24 4 2,2,2,1 4
+4 KH_C=t4 so_do 44720 one_way 801 24 4 2,1,0,0 4
+4 KH_C=t4 so_do 44720 set_way 800 24 4 4,4,0,0 4
+4 KH_C=t4 so_do 44720 set_way 801 24 4 0,0,5,0 4
+4 KH_C=t4 so_do 44720 free 800 24 4 4,4,0,0 4
+4 KH_C=t4 so_do 44720 free 801 24 4 0,0,5,0 4
+2 KH_C=t2 so_do 54304 one_way 800 48 2 1,1,0,0 4
+2 KH_C=t2 so_do 54304 one_way 801 48 2 0,0,1,2 4
+2 KH_C=t2 so_do 54304 set_way 800 48 2 0,2,1,0 4
+2 KH_C=t2 so_do 54304 set_way 801 48 2 2,0,0,0 4
+2 KH_C=t2 so_do 54304 free 800 48 2 0,2,1,0 4
+2 KH_C=t2 so_do 54304 free 801 48 2 2,0,0,0 4
+2 KH_C=t2 so_do 228 one_way 800 48 2 1,2,1,1 4
+2 KH_C=t2 so_do 228 one_way 801 48 2 2,1,1,1 4
+2 KH_C=t2 so_do 228 set_way 800 48 2 1,1,1,0 4
+2 KH_C=t2 so_do 228 set_way 801 48 2 1,1,0,2 4
+2 KH_C=t2 so_do 228 free 800 48 2 1,1,0,1 4
+2 KH_C=t2 so_do 228 free 801 48 2 1,0,2,0 4
+2 KH_C=t2 so_do 44720 one_way 800 48 2 2,2,2,1 4
+2 KH_C=t2 so_do 44720 one_way 801 48 2 2,1,0,0 4
+2 KH_C=t2 so_do 44720 set_way 800 48 2 4,4,0,0 4
+2 KH_C=t2 so_do 44720 set_way 801 48 2 0,0,5,0 4
+2 KH_C=t2 so_do 44720 free 800 48 2 4,4,0,0 4
+2 KH_C=t2 so_do 44720 free 801 48 2 0,0,5,0 4
+1 KH_C=t1 so_do 54304 one_way 800 96 1 1,1,0,0 4
+1 KH_C=t1 so_do 54304 one_way 801 96 1 0,0,1,2 4
+1 KH_C=t1 so_do 54304 set_way 800 96 1 0,2,1,0 4
+1 KH_C=t1 so_do 54304 set_way 801 96 1 2,0,0,0 4
+1 KH_C=t1 so_do 54304 free 800 96 1 0,2,1,0 4
+1 KH_C=t1 so_do 54304 free 801 96 1 2,0,0,0 4
+1 KH_C=t1 so_do 228 one_way 800 96 1 1,2,1,1 4
+1 KH_C=t1 so_do 228 one_way 801 96 1 2,1,1,1 4
+1 KH_C=t1 so_do 228 set_way 800 96 1 1,1,1,0 4
+1 KH_C=t1 so_do 228 set_way 801 96 1 1,1,0,2 4
+1 KH_C=t1 so_do 228 free 800 96 1 1,1,0,1 4
+1 KH_C=t1 so_do 228 free 801 96 1 1,0,2,0 4
+1 KH_C=t1 so_do 44720 one_way 800 96 1 2,2,2,1 4
+1 KH_C=t1 so_do 44720 one_way 801 96 1 2,1,0,0 4
+1 KH_C=t1 so_do 44720 set_way 800 96 1 4,4,0,0 4
+1 KH_C=t1 so_do 44720 set_way 801 96 1 0,0,5,0 4
+1 KH_C=t1 so_do 44720 free 800 96 1 4,4,0,0 4
+1 KH_C=t1 so_do 44720 free 801 96 1 0,0,5,0 4
+4 KH_C=t4 so_do Z80252 one_way 800 24 4 1,2,0,0 4
+4 KH_C=t4 so_do Z80252 one_way 801 24 4 1,0,1,1 4
+4 KH_C=t4 so_do Z80252 set_way 800 24 4 0,0,2,1 4
+4 KH_C=t4 so_do Z80252 set_way 801 24 4 2,0,0,0 4
+4 KH_C=t4 so_do Z80252 free 800 24 4 2,2,0,0 4
+4 KH_C=t4 so_do Z80252 free 801 24 4 0,0,3,0 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 800 24 4 0,4,0,2 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 801 24 4 3,0,3,0 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 800 24 4 2,2,2,1 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 801 24 4 1,1,1,2 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT free 800 24 4 2,2,3,1 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT free 801 24 4 1,1,0,1 4
+4 KH_C=t4 so_do IN51 one_way 800 24 4 0,2,1,0 4
+4 KH_C=t4 so_do IN51 one_way 801 24 4 2,0,0,0 4
+4 KH_C=t4 so_do IN51 set_way 800 24 4 0,1,1,0 4
+4 KH_C=t4 so_do IN51 set_way 801 24 4 1,0,0,1 4
+4 KH_C=t4 so_do IN51 free 800 24 4 1,0,1,0 4
+4 KH_C=t4 so_do IN51 free 801 24 4 0,2,0,0 4
+2 KH_C=t2 so_do Z80252 one_way 800 48 2 1,2,0,0 4
+2 KH_C=t2 so_do Z80252 one_way 801 48 2 1,0,1,1 4
+2 KH_C=t2 so_do Z80252 set_way 800 48 2 0,0,2,1 4
+2 KH_C=t2 so_do Z80252 set_way 801 48 2 2,0,0,0 4
+2 KH_C=t2 so_do Z80252 free 800 48 2 2,2,0,0 4
+2 KH_C=t2 so_do Z80252 free 801 48 2 0,0,3,0 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 800 48 2 0,4,0,2 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 801 48 2 3,0,3,0 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 800 48 2 2,2,2,1 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 801 48 2 1,1,1,2 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT free 800 48 2 2,2,3,1 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT free 801 48 2 1,1,0,1 4
+2 KH_C=t2 so_do IN51 one_way 800 48 2 0,2,1,0 4
+2 KH_C=t2 so_do IN51 one_way 801 48 2 2,0,0,0 4
+2 KH_C=t2 so_do IN51 set_way 800 48 2 0,1,1,0 4
+2 KH_C=t2 so_do IN51 set_way 801 48 2 1,0,0,1 4
+2 KH_C=t2 so_do IN51 free 800 48 2 1,0,1,0 4
+2 KH_C=t2 so_do IN51 free 801 48 2 0,2,0,0 4
+1 KH_C=t1 so_do Z80252 one_way 800 96 1 1,2,0,0 4
+1 KH_C=t1 so_do Z80252 one_way 801 96 1 1,0,1,1 4
+1 KH_C=t1 so_do Z80252 set_way 800 96 1 0,0,2,1 4
+1 KH_C=t1 so_do Z80252 set_way 801 96 1 2,0,0,0 4
+1 KH_C=t1 so_do Z80252 free 800 96 1 2,2,0,0 4
+1 KH_C=t1 so_do Z80252 free 801 96 1 0,0,3,0 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 800 96 1 0,4,0,2 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 801 96 1 3,0,3,0 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 800 96 1 2,2,2,1 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 801 96 1 1,1,1,2 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT free 800 96 1 2,2,3,1 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT free 801 96 1 1,1,0,1 4
+1 KH_C=t1 so_do IN51 one_way 800 96 1 0,2,1,0 4
+1 KH_C=t1 so_do IN51 one_way 801 96 1 2,0,0,0 4
+1 KH_C=t1 so_do IN51 set_way 800 96 1 0,1,1,0 4
+1 KH_C=t1 so_do IN51 set_way 801 96 1 1,0,0,1 4
+1 KH_C=t1 so_do IN51 free 800 96 1 1,0,1,0 4
+1 KH_C=t1 so_do IN51 free 801 96 1 0,2,0,0 4
+4 KH_C=t4 so_do 9968 one_way 800 24 4 2,2,2,2 4
+4 KH_C=t4 so_do 9968 one_way 801 24 4 0,3,3,0 4
+4 KH_C=t4 so_do 9968 set_way 800 24 4 1,1,1,1 4
+4 KH_C=t4 so_do 9968 set_way 801 24 4 0,2,2,0 4
+4 KH_C=t4 so_do 9968 free 800 24 4 1,1,1,1 4
+4 KH_C=t4 so_do 9968 free 801 24 4 0,2,2,0 4
+4 KH_C=t4 so_do 282626 one_way 800 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 one_way 801 24 4 0,1,1,1 4
+4 KH_C=t4 so_do 282626 set_way 800 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 set_way 801 24 4 0,0,2,0 4
+4 KH_C=t4 so_do 282626 free 800 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 free 801 24 4 0,0,2,0 4
+4 KH_C=t4 so_do V3207-BLUE one_way 900 24 4 0,1,0,1 4
+4 KH_C=t4 so_do V3207-BLUE one_way 901 24 4 1,0,1,0 4
+4 KH_C=t4 so_do V3207-BLUE set_way 900 24 4 1,1,1,1 4
+4 KH_C=t4 so_do V3207-BLUE set_way 901 24 4 0,1,2,1 4
+4 KH_C=t4 so_do V3207-BLUE free 900 24 4 1,1,1,0 4
+4 KH_C=t4 so_do V3207-BLUE free 901 24 4 0,0,1,2 4
+2 KH_C=t2 so_do 9968 one_way 800 48 2 2,2,2,2 4
+2 KH_C=t2 so_do 9968 one_way 801 48 2 0,3,3,0 4
+2 KH_C=t2 so_do 9968 set_way 800 48 2 1,1,1,1 4
+2 KH_C=t2 so_do 9968 set_way 801 48 2 0,2,2,0 4
+2 KH_C=t2 so_do 9968 free 800 48 2 1,1,1,1 4
+2 KH_C=t2 so_do 9968 free 801 48 2 0,2,2,0 4
+2 KH_C=t2 so_do 282626 one_way 800 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 one_way 801 48 2 0,1,1,1 4
+2 KH_C=t2 so_do 282626 set_way 800 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 set_way 801 48 2 0,0,2,0 4
+2 KH_C=t2 so_do 282626 free 800 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 free 801 48 2 0,0,2,0 4
+2 KH_C=t2 so_do V3207-BLUE one_way 900 48 2 0,1,0,1 4
+2 KH_C=t2 so_do V3207-BLUE one_way 901 48 2 1,0,1,0 4
+2 KH_C=t2 so_do V3207-BLUE set_way 900 48 2 1,1,1,1 4
+2 KH_C=t2 so_do V3207-BLUE set_way 901 48 2 0,1,2,1 4
+2 KH_C=t2 so_do V3207-BLUE free 900 48 2 1,1,1,0 4
+2 KH_C=t2 so_do V3207-BLUE free 901 48 2 0,0,1,2 4
+1 KH_C=t1 so_do 9968 one_way 800 96 1 2,2,2,2 4
+1 KH_C=t1 so_do 9968 one_way 801 96 1 0,3,3,0 4
+1 KH_C=t1 so_do 9968 set_way 800 96 1 1,1,1,1 4
+1 KH_C=t1 so_do 9968 set_way 801 96 1 0,2,2,0 4
+1 KH_C=t1 so_do 9968 free 800 96 1 1,1,1,1 4
+1 KH_C=t1 so_do 9968 free 801 96 1 0,2,2,0 4
+1 KH_C=t1 so_do 282626 one_way 800 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 one_way 801 96 1 0,1,1,1 4
+1 KH_C=t1 so_do 282626 set_way 800 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 set_way 801 96 1 0,0,2,0 4
+1 KH_C=t1 so_do 282626 free 800 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 free 801 96 1 0,0,2,0 4
+1 KH_C=t1 so_do V3207-BLUE one_way 900 96 1 0,1,0,1 4
+1 KH_C=t1 so_do V3207-BLUE one_way 901 96 1 1,0,1,0 4
+1 KH_C=t1 so_do V3207-BLUE set_way 900 96 1 1,1,1,1 4
+1 KH_C=t1 so_do V3207-BLUE set_way 901 96 1 0,1,2,1 4
+1 KH_C=t1 so_do V3207-BLUE free 900 96 1 1,1,1,0 4
+1 KH_C=t1 so_do V3207-BLUE free 901 96 1 0,0,1,2 4
+4 KH_C=t4 so_do 232161 one_way 900 24 4 1,1,1,0 4
+4 KH_C=t4 so_do 232161 one_way 901 24 4 1,0,0,1 4
+4 KH_C=t4 so_do 232161 set_way 900 24 4 2,2,0,1 4
+4 KH_C=t4 so_do 232161 set_way 901 24 4 0,0,2,0 4
+4 KH_C=t4 so_do 232161 free 900 24 4 2,1,1,0 4
+4 KH_C=t4 so_do 232161 free 901 24 4 2,2,0,0 4
+4 KH_C=t4 so_do 54304 one_way 900 24 4 1,1,0,0 4
+4 KH_C=t4 so_do 54304 one_way 901 24 4 0,0,1,2 4
+4 KH_C=t4 so_do 54304 set_way 900 24 4 0,2,1,0 4
+4 KH_C=t4 so_do 54304 set_way 901 24 4 2,0,0,0 4
+4 KH_C=t4 so_do 54304 free 900 24 4 0,2,1,0 4
+4 KH_C=t4 so_do 54304 free 901 24 4 2,0,0,0 4
+4 KH_C=t4 so_do 228 one_way 900 24 4 1,2,1,1 4
+4 KH_C=t4 so_do 228 one_way 901 24 4 2,1,1,1 4
+4 KH_C=t4 so_do 228 set_way 900 24 4 1,1,1,0 4
+4 KH_C=t4 so_do 228 set_way 901 24 4 1,1,0,2 4
+4 KH_C=t4 so_do 228 free 900 24 4 1,1,0,1 4
+4 KH_C=t4 so_do 228 free 901 24 4 1,0,2,0 4
+2 KH_C=t2 so_do 232161 one_way 900 48 2 1,1,1,0 4
+2 KH_C=t2 so_do 232161 one_way 901 48 2 1,0,0,1 4
+2 KH_C=t2 so_do 232161 set_way 900 48 2 2,2,0,1 4
+2 KH_C=t2 so_do 232161 set_way 901 48 2 0,0,2,0 4
+2 KH_C=t2 so_do 232161 free 900 48 2 2,1,1,0 4
+2 KH_C=t2 so_do 232161 free 901 48 2 2,2,0,0 4
+2 KH_C=t2 so_do 54304 one_way 900 48 2 1,1,0,0 4
+2 KH_C=t2 so_do 54304 one_way 901 48 2 0,0,1,2 4
+2 KH_C=t2 so_do 54304 set_way 900 48 2 0,2,1,0 4
+2 KH_C=t2 so_do 54304 set_way 901 48 2 2,0,0,0 4
+2 KH_C=t2 so_do 54304 free 900 48 2 0,2,1,0 4
+2 KH_C=t2 so_do 54304 free 901 48 2 2,0,0,0 4
+2 KH_C=t2 so_do 228 one_way 900 48 2 1,2,1,1 4
+2 KH_C=t2 so_do 228 one_way 901 48 2 2,1,1,1 4
+2 KH_C=t2 so_do 228 set_way 900 48 2 1,1,1,0 4
+2 KH_C=t2 so_do 228 set_way 901 48 2 1,1,0,2 4
+2 KH_C=t2 so_do 228 free 900 48 2 1,1,0,1 4
+2 KH_C=t2 so_do 228 free 901 48 2 1,0,2,0 4
+1 KH_C=t1 so_do 232161 one_way 900 96 1 1,1,1,0 4
+1 KH_C=t1 so_do 232161 one_way 901 96 1 1,0,0,1 4
+1 KH_C=t1 so_do 232161 set_way 900 96 1 2,2,0,1 4
+1 KH_C=t1 so_do 232161 set_way 901 96 1 0,0,2,0 4
+1 KH_C=t1 so_do 232161 free 900 96 1 2,1,1,0 4
+1 KH_C=t1 so_do 232161 free 901 96 1 2,2,0,0 4
+1 KH_C=t1 so_do 54304 one_way 900 96 1 1,1,0,0 4
+1 KH_C=t1 so_do 54304 one_way 901 96 1 0,0,1,2 4
+1 KH_C=t1 so_do 54304 set_way 900 96 1 0,2,1,0 4
+1 KH_C=t1 so_do 54304 set_way 901 96 1 2,0,0,0 4
+1 KH_C=t1 so_do 54304 free 900 96 1 0,2,1,0 4
+1 KH_C=t1 so_do 54304 free 901 96 1 2,0,0,0 4
+1 KH_C=t1 so_do 228 one_way 900 96 1 1,2,1,1 4
+1 KH_C=t1 so_do 228 one_way 901 96 1 2,1,1,1 4
+1 KH_C=t1 so_do 228 set_way 900 96 1 1,1,1,0 4
+1 KH_C=t1 so_do 228 set_way 901 96 1 1,1,0,2 4
+1 KH_C=t1 so_do 228 free 900 96 1 1,1,0,1 4
+1 KH_C=t1 so_do 228 free 901 96 1 1,0,2,0 4
+4 KH_C=t4 so_do 44720 one_way 900 24 4 2,2,2,1 4
+4 KH_C=t4 so_do 44720 one_way 901 24 4 2,1,0,0 4
+4 KH_C=t4 so_do 44720 set_way 900 24 4 4,4,0,0 4
+4 KH_C=t4 so_do 44720 set_way 901 24 4 0,0,5,0 4
+4 KH_C=t4 so_do 44720 free 900 24 4 4,4,0,0 4
+4 KH_C=t4 so_do 44720 free 901 24 4 0,0,5,0 4
+4 KH_C=t4 so_do Z80252 one_way 900 24 4 1,2,0,0 4
+4 KH_C=t4 so_do Z80252 one_way 901 24 4 1,0,1,1 4
+4 KH_C=t4 so_do Z80252 set_way 900 24 4 0,0,2,1 4
+4 KH_C=t4 so_do Z80252 set_way 901 24 4 2,0,0,0 4
+4 KH_C=t4 so_do Z80252 free 900 24 4 2,2,0,0 4
+4 KH_C=t4 so_do Z80252 free 901 24 4 0,0,3,0 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 900 24 4 0,4,0,2 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 901 24 4 3,0,3,0 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 900 24 4 2,2,2,1 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 901 24 4 1,1,1,2 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT free 900 24 4 2,2,3,1 4
+4 KH_C=t4 so_do PPJ-QJM-002-100CT free 901 24 4 1,1,0,1 4
+2 KH_C=t2 so_do 44720 one_way 900 48 2 2,2,2,1 4
+2 KH_C=t2 so_do 44720 one_way 901 48 2 2,1,0,0 4
+2 KH_C=t2 so_do 44720 set_way 900 48 2 4,4,0,0 4
+2 KH_C=t2 so_do 44720 set_way 901 48 2 0,0,5,0 4
+2 KH_C=t2 so_do 44720 free 900 48 2 4,4,0,0 4
+2 KH_C=t2 so_do 44720 free 901 48 2 0,0,5,0 4
+2 KH_C=t2 so_do Z80252 one_way 900 48 2 1,2,0,0 4
+2 KH_C=t2 so_do Z80252 one_way 901 48 2 1,0,1,1 4
+2 KH_C=t2 so_do Z80252 set_way 900 48 2 0,0,2,1 4
+2 KH_C=t2 so_do Z80252 set_way 901 48 2 2,0,0,0 4
+2 KH_C=t2 so_do Z80252 free 900 48 2 2,2,0,0 4
+2 KH_C=t2 so_do Z80252 free 901 48 2 0,0,3,0 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 900 48 2 0,4,0,2 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 901 48 2 3,0,3,0 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 900 48 2 2,2,2,1 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 901 48 2 1,1,1,2 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT free 900 48 2 2,2,3,1 4
+2 KH_C=t2 so_do PPJ-QJM-002-100CT free 901 48 2 1,1,0,1 4
+1 KH_C=t1 so_do 44720 one_way 900 96 1 2,2,2,1 4
+1 KH_C=t1 so_do 44720 one_way 901 96 1 2,1,0,0 4
+1 KH_C=t1 so_do 44720 set_way 900 96 1 4,4,0,0 4
+1 KH_C=t1 so_do 44720 set_way 901 96 1 0,0,5,0 4
+1 KH_C=t1 so_do 44720 free 900 96 1 4,4,0,0 4
+1 KH_C=t1 so_do 44720 free 901 96 1 0,0,5,0 4
+1 KH_C=t1 so_do Z80252 one_way 900 96 1 1,2,0,0 4
+1 KH_C=t1 so_do Z80252 one_way 901 96 1 1,0,1,1 4
+1 KH_C=t1 so_do Z80252 set_way 900 96 1 0,0,2,1 4
+1 KH_C=t1 so_do Z80252 set_way 901 96 1 2,0,0,0 4
+1 KH_C=t1 so_do Z80252 free 900 96 1 2,2,0,0 4
+1 KH_C=t1 so_do Z80252 free 901 96 1 0,0,3,0 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 900 96 1 0,4,0,2 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 901 96 1 3,0,3,0 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 900 96 1 2,2,2,1 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 901 96 1 1,1,1,2 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT free 900 96 1 2,2,3,1 4
+1 KH_C=t1 so_do PPJ-QJM-002-100CT free 901 96 1 1,1,0,1 4
+4 KH_C=t4 so_do IN51 one_way 900 24 4 0,2,1,0 4
+4 KH_C=t4 so_do IN51 one_way 901 24 4 2,0,0,0 4
+4 KH_C=t4 so_do IN51 set_way 900 24 4 0,1,1,0 4
+4 KH_C=t4 so_do IN51 set_way 901 24 4 1,0,0,1 4
+4 KH_C=t4 so_do IN51 free 900 24 4 1,0,1,0 4
+4 KH_C=t4 so_do IN51 free 901 24 4 0,2,0,0 4
+4 KH_C=t4 so_do 9968 one_way 900 24 4 2,2,2,2 4
+4 KH_C=t4 so_do 9968 one_way 901 24 4 0,3,3,0 4
+4 KH_C=t4 so_do 9968 set_way 900 24 4 1,1,1,1 4
+4 KH_C=t4 so_do 9968 set_way 901 24 4 0,2,2,0 4
+4 KH_C=t4 so_do 9968 free 900 24 4 1,1,1,1 4
+4 KH_C=t4 so_do 9968 free 901 24 4 0,2,2,0 4
+4 KH_C=t4 so_do 282626 one_way 900 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 one_way 901 24 4 0,1,1,1 4
+4 KH_C=t4 so_do 282626 set_way 900 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 set_way 901 24 4 0,0,2,0 4
+4 KH_C=t4 so_do 282626 free 900 24 4 2,2,1,1 4
+4 KH_C=t4 so_do 282626 free 901 24 4 0,0,2,0 4
+2 KH_C=t2 so_do IN51 one_way 900 48 2 0,2,1,0 4
+2 KH_C=t2 so_do IN51 one_way 901 48 2 2,0,0,0 4
+2 KH_C=t2 so_do IN51 set_way 900 48 2 0,1,1,0 4
+2 KH_C=t2 so_do IN51 set_way 901 48 2 1,0,0,1 4
+2 KH_C=t2 so_do IN51 free 900 48 2 1,0,1,0 4
+2 KH_C=t2 so_do IN51 free 901 48 2 0,2,0,0 4
+2 KH_C=t2 so_do 9968 one_way 900 48 2 2,2,2,2 4
+2 KH_C=t2 so_do 9968 one_way 901 48 2 0,3,3,0 4
+2 KH_C=t2 so_do 9968 set_way 900 48 2 1,1,1,1 4
+2 KH_C=t2 so_do 9968 set_way 901 48 2 0,2,2,0 4
+2 KH_C=t2 so_do 9968 free 900 48 2 1,1,1,1 4
+2 KH_C=t2 so_do 9968 free 901 48 2 0,2,2,0 4
+2 KH_C=t2 so_do 282626 one_way 900 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 one_way 901 48 2 0,1,1,1 4
+2 KH_C=t2 so_do 282626 set_way 900 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 set_way 901 48 2 0,0,2,0 4
+2 KH_C=t2 so_do 282626 free 900 48 2 2,2,1,1 4
+2 KH_C=t2 so_do 282626 free 901 48 2 0,0,2,0 4
+1 KH_C=t1 so_do IN51 one_way 900 96 1 0,2,1,0 4
+1 KH_C=t1 so_do IN51 one_way 901 96 1 2,0,0,0 4
+1 KH_C=t1 so_do IN51 set_way 900 96 1 0,1,1,0 4
+1 KH_C=t1 so_do IN51 set_way 901 96 1 1,0,0,1 4
+1 KH_C=t1 so_do IN51 free 900 96 1 1,0,1,0 4
+1 KH_C=t1 so_do IN51 free 901 96 1 0,2,0,0 4
+1 KH_C=t1 so_do 9968 one_way 900 96 1 2,2,2,2 4
+1 KH_C=t1 so_do 9968 one_way 901 96 1 0,3,3,0 4
+1 KH_C=t1 so_do 9968 set_way 900 96 1 1,1,1,1 4
+1 KH_C=t1 so_do 9968 set_way 901 96 1 0,2,2,0 4
+1 KH_C=t1 so_do 9968 free 900 96 1 1,1,1,1 4
+1 KH_C=t1 so_do 9968 free 901 96 1 0,2,2,0 4
+1 KH_C=t1 so_do 282626 one_way 900 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 one_way 901 96 1 0,1,1,1 4
+1 KH_C=t1 so_do 282626 set_way 900 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 set_way 901 96 1 0,0,2,0 4
+1 KH_C=t1 so_do 282626 free 900 96 1 2,2,1,1 4
+1 KH_C=t1 so_do 282626 free 901 96 1 0,0,2,0 4

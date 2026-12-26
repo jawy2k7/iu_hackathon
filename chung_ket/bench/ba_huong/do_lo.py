@@ -31,7 +31,7 @@ def chay(i, dong, nhan):
 
 
 cua = [(i, x) for i, x in enumerate(viec) if i % MAY == phan]
-for so in (1, 4):
+for so in (1, 2, 4):
     q = Queue()
     for i, x in cua:
         if int(x[0]) == so:
@@ -45,6 +45,6 @@ for so in (1, 4):
                 return
             chay(i, x, nhan)
 
-    nhan = [str(k) for k in range(4)] if so == 1 else ["0,1,2,3"]
+    nhan = {1: ["0", "1", "2", "3"], 2: ["0,1", "2,3"], 4: ["0,1,2,3"]}[so]
     with ThreadPoolExecutor(len(nhan)) as ex:
         list(ex.map(tho, nhan))
