@@ -26,15 +26,15 @@ jobs:
           python-version: "3.13"
       - name: Dựng
         run: |
-          mkdir web && git archive origin/ck/web-jawy2k7 giac_so_do solver_cpp solver_cpp_giac src | tar x -C web
-          mkdir goc && git archive 0a29384 chung_ket/data | tar x -C goc
-          sh web/solver_cpp/build.sh > dung.txt 2>&1 || { cat dung.txt; exit 1; }
+          mkdir web_cu && git archive origin/ck/web-jawy2k7 giac_so_do solver_cpp solver_cpp_giac src | tar x -C web_cu
+          mkdir de_goc && git archive 0a29384 chung_ket/data | tar x -C de_goc
+          sh web_cu/solver_cpp/build.sh > dung.txt 2>&1 || { cat dung.txt; exit 1; }
           pip install -q ezdxf ortools shapely numpy
           lscpu | grep "Model name"
       - name: Đo
         run: |
-          cd web/giac_so_do
+          cd web_cu/giac_so_do
           for d in ${{ matrix.de }}; do
-            for h in moi_bo tu_do mot_chieu; do python ../../chung_ket/bench/web_cu/web_cu.py ../../goc/chung_ket/data/$d.json $h 6 8; done
-            python ../../chung_ket/bench/web_cu/web_cu.py ../../goc/chung_ket/data/$d.json moi_bo 15 40
+            for h in moi_bo tu_do mot_chieu; do python ../../chung_ket/bench/web_cu/web_cu.py ../../de_goc/chung_ket/data/$d.json $h 6 8; done
+            python ../../chung_ket/bench/web_cu/web_cu.py ../../de_goc/chung_ket/data/$d.json moi_bo 15 40
           done

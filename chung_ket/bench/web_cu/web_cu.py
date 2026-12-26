@@ -25,3 +25,4 @@ try:
 except Exception as e:
     kq = [None, False, None, round(time.time() - t, 1), repr(e)[:200]]
 print("KQ", json.dumps(["web", ["ke", Path(f).stem, {"tu_do": "free", "moi_bo": "set_way", "mot_chieu": "one_way"}[huong], giay, lan], kq], ensure_ascii=False), flush=True)
+# chạy lại sau khi đổi tên thư mục
