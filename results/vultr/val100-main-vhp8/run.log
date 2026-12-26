@@ -1,0 +1,71 @@
+Hit:1 http://ubuntu.mirror.constant.com noble InRelease
+Get:2 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Get:3 http://ubuntu.mirror.constant.com noble-updates InRelease [126 kB]
+Get:4 http://ubuntu.mirror.constant.com noble-backports InRelease [126 kB]
+Get:5 http://ubuntu.mirror.constant.com noble-updates/main amd64 Packages [1,597 kB]
+Get:6 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1,318 kB]
+Get:7 http://ubuntu.mirror.constant.com noble-updates/main Translation-en [336 kB]
+Get:8 http://ubuntu.mirror.constant.com noble-updates/main amd64 Components [189 kB]
+Get:9 http://ubuntu.mirror.constant.com noble-updates/restricted amd64 Packages [2,151 kB]
+Get:10 http://ubuntu.mirror.constant.com noble-updates/restricted Translation-en [488 kB]
+Get:11 http://ubuntu.mirror.constant.com noble-updates/universe amd64 Packages [1,760 kB]
+Get:12 http://ubuntu.mirror.constant.com noble-updates/universe Translation-en [365 kB]
+Get:13 http://ubuntu.mirror.constant.com noble-updates/universe amd64 Components [389 kB]
+Get:14 http://ubuntu.mirror.constant.com noble-updates/multiverse Translation-en [15.2 kB]
+Get:15 http://ubuntu.mirror.constant.com noble-updates/multiverse amd64 Components [940 B]
+Get:16 http://ubuntu.mirror.constant.com noble-backports/main amd64 Packages [64.9 kB]
+Get:17 http://ubuntu.mirror.constant.com noble-backports/main amd64 Components [5,744 B]
+Get:18 http://ubuntu.mirror.constant.com noble-backports/universe amd64 Packages [34.8 kB]
+Get:19 http://ubuntu.mirror.constant.com noble-backports/universe amd64 Components [12.6 kB]
+Get:20 http://security.ubuntu.com/ubuntu noble-security/main Translation-en [261 kB]
+Get:21 http://security.ubuntu.com/ubuntu noble-security/main amd64 Components [55.0 kB]
+Get:22 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [1,983 kB]
+Get:23 http://security.ubuntu.com/ubuntu noble-security/restricted Translation-en [453 kB]
+Get:24 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1,292 kB]
+Get:25 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Components [76.9 kB]
+Fetched 13.2 MB in 6s (2,070 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+git is already the newest version (1:2.43.0-1ubuntu7.5).
+git set to manually installed.
+build-essential is already the newest version (12.10ubuntu1).
+ca-certificates is already the newest version (20261130ubuntu0.24.04.1).
+ca-certificates set to manually installed.
+openssh-client is already the newest version (1:9.6p1-3ubuntu13.20).
+openssh-client set to manually installed.
+The following additional packages will be installed:
+  libcurl3t64-gnutls libcurl4t64
+The following packages will be upgraded:
+  curl libcurl3t64-gnutls libcurl4t64
+3 upgraded, 0 newly installed, 0 to remove and 31 not upgraded.
+Need to get 908 kB of archives.
+After this operation, 0 B of additional disk space will be used.
+Get:1 http://ubuntu.mirror.constant.com noble-updates/main amd64 curl amd64 8.5.0-2ubuntu10.17 [226 kB]
+Get:2 http://ubuntu.mirror.constant.com noble-updates/main amd64 libcurl4t64 amd64 8.5.0-2ubuntu10.17 [345 kB]
+Get:3 http://ubuntu.mirror.constant.com noble-updates/main amd64 libcurl3t64-gnutls amd64 8.5.0-2ubuntu10.17 [337 kB]
+Fetched 908 kB in 2s (486 kB/s)
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 93522 files and directories currently installed.)
+Preparing to unpack .../curl_8.5.0-2ubuntu10.17_amd64.deb ...
+Unpacking curl (8.5.0-2ubuntu10.17) over (8.5.0-2ubuntu10.16) ...
+Preparing to unpack .../libcurl4t64_8.5.0-2ubuntu10.17_amd64.deb ...
+Unpacking libcurl4t64:amd64 (8.5.0-2ubuntu10.17) over (8.5.0-2ubuntu10.16) ...
+Preparing to unpack .../libcurl3t64-gnutls_8.5.0-2ubuntu10.17_amd64.deb ...
+Unpacking libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.17) over (8.5.0-2ubuntu10.16) ...
+Setting up libcurl4t64:amd64 (8.5.0-2ubuntu10.17) ...
+Setting up libcurl3t64-gnutls:amd64 (8.5.0-2ubuntu10.17) ...
+Setting up curl (8.5.0-2ubuntu10.17) ...
+Processing triggers for man-db (2.12.0-4build2) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.13) ...
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+ systemctl restart packagekit.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
