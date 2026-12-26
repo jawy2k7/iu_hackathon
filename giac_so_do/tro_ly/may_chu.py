@@ -185,6 +185,19 @@ class MayChu(web_app.GiacHTTPServer):
                 print("HOI" if i == 0 else "  +", dong[i:i + 160], flush=True)
 
 
+def lay_web_moi(kho: Path, nhanh: str = "ck/web-jawy2k7") -> bool:
+    """Bản demo trên máy thuê: lấy phần web mới nhất của đội. Trả về True nếu có đổi, khi đó phải khởi động lại để nạp mã mới."""
+    git = lambda *a: subprocess.run(["git", "-C", str(kho), *a], capture_output=True, text=True, timeout=60)  # noqa: E731
+    if git("fetch", "-q", "--depth", "1", "origin", nhanh).returncode:
+        return False
+    if not git("diff", "--name-only", "FETCH_HEAD", "--", "giac_so_do/web", "giac_so_do/giac").stdout.strip():
+        return False
+    ma = git("rev-parse", "--short", "FETCH_HEAD").stdout.strip()
+    ok = git("checkout", "-q", "FETCH_HEAD", "--", "giac_so_do/web", "giac_so_do/giac").returncode == 0
+    print(f"WEB MOI {ma}: {'đã lấy' if ok else 'lấy hỏng'}", flush=True)
+    return ok
+
+
 def kiem_duong_dan(tep: Path) -> None:
     """Chờ tới khi đường dẫn tạm của cloudflared (ghi trong `tep`) vào được từ ngoài, rồi in ra. Web có mật khẩu nên 401 là đạt."""
     loi = "chưa có địa chỉ"
@@ -213,6 +226,10 @@ def main() -> int:
     mk = os.environ.get("MAT_KHAU_DEMO", "")
     if a.host not in ("127.0.0.1", "localhost") and not mk:
         ap.error("mở ra ngoài thì phải đặt MAT_KHAU_DEMO")
+    if DUONG_TAM.exists() and "DA_LAY_WEB" not in os.environ:
+        os.environ["DA_LAY_WEB"] = "1"
+        if lay_web_moi(THU_MUC.parents[1]):
+            os.execv(sys.executable, [sys.executable, "-u", "-m", "tro_ly.may_chu", *sys.argv[1:]])
     s = MayChu((a.host, a.port), mk, a.nhat_ky)
     print(f"Web kèm trợ lý: http://{a.host}:{s.server_address[1]}  (mô hình: {khung.DIA_CHI})", flush=True)
     phien_cu = THU_MUC.parents[2] / "phien.pkl"

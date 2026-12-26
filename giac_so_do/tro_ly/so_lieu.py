@@ -9,7 +9,9 @@ from collections import Counter
 from typing import Any, Mapping, Sequence
 
 from giac.erp import xuat_bao_gia_erp
+from giac.giac import dinh_dat, hinh_theo_ma
 from giac.hinh_hoc import dien_tich
+from giac.phan_tich import tinh_vung_noi_vai
 
 TEN_HUONG = {"mot_chieu": "Tất cả 1 chiều", "moi_bo": "Mỗi bộ 1 chiều", "tu_do": "Tự do (xoay 180°)"}
 TEN_GIOI_HAN = {"lop_toi_da": "so_lop_toi_da_mot_ban", "ao_toi_da": "so_bo_toi_da_mot_so_do", "dai_toi_da": "chieu_dai_ban_mm"}
@@ -56,6 +58,7 @@ def tom_tat(phien: Any) -> dict[str, Any]:
     lon, nho = max(ds, key=lambda s: s["hieu_suat_pct"]), min(ds, key=lambda s: s["hieu_suat_pct"])
     huong = de.get("huong")
     return {
+        "đang mở": "một sơ đồ theo tỷ lệ người dùng tự nhập, trải 1 lớp; không phải kế hoạch cho cả đơn" if de.get("ty_le") else "kế hoạch cho cả đơn",
         "don_hang": {
             "kho_vai_mm": W, "che_do_huong": TEN_HUONG.get(huong, cfg.che_do_canh_soi),
             "so_luong_tung_co": {sach(c, 8): int(n) for c, n in cfg.don_hang.items()}, "tong_san_pham": int(erp["tong_ao_dat"]),
@@ -72,8 +75,9 @@ def tom_tat(phien: Any) -> dict[str, Any]:
             "cat_dung_so_luong_tung_co": all(v["du"] == 0 for v in erp["chi_tiet_size"].values()),
             "kiem_dinh": "đạt" if erp["hop_le"] else f"chưa đạt, {erp['so_loi']} lỗi",
         },
-        "chi_phi_du_toan": {"tong_dong": round(float(erp["tong_chi_phi_dong"])), "moi_san_pham_dong": round(float(erp["chi_phi_moi_ao_dong"])),
-                            "gia_vai_gia_dinh_dong_moi_m": int(cfg.gia_vai), "chi_phi_moi_ban_gia_dinh_dong": int(cfg.chi_phi_ban)},
+        # Đề không cho giá và trang không hiện chi phí khi chạy từ file đề, nên chỉ đưa vào ở đường nhập DXF
+        **({} if de else {"chi_phi_du_toan": {"tong_dong": round(float(erp["tong_chi_phi_dong"])), "moi_san_pham_dong": round(float(erp["chi_phi_moi_ao_dong"])),
+                                              "gia_vai_dong_moi_m": int(cfg.gia_vai), "chi_phi_moi_ban_dong": int(cfg.chi_phi_ban)}}),
         "cac_so_do": ds,
         "noi_bat": {
             "dai_nhat": ten(max(ds, key=lambda s: s["dai_m"])), "ngan_nhat": ten(min(ds, key=lambda s: s["dai_m"])),
@@ -95,6 +99,19 @@ def chi_tiet_so_do(phien: Any, stt: int) -> dict[str, Any]:
             "ban_con_thua_m": round((float(phien.cfg_chay.dai_toi_da) - sd.dai) / 1000, 3), "nhan_xet": nhan_xet(tt, s)}
 
 
+def diem_noi_vai(phien: Any, stt: int) -> dict[str, Any]:
+    """Các vị trí nên nối vải của một sơ đồ, cùng cách tính với ô Điểm nối vải trên trang."""
+    if not 1 <= stt <= len(phien.ds_ty_le):
+        return {"loi": f"Đơn này chỉ có sơ đồ 1 đến {len(phien.ds_ty_le)}"}
+    with phien.lock:
+        sd = phien.da_giac[phien.ds_ty_le[stt - 1]]
+    hinh = hinh_theo_ma(phien.rap_cat)
+    kq = tinh_vung_noi_vai([(v.ma, dinh_dat(hinh[v.ma], v)) for v in sd.vi_tri], sd.dai, float(phien.cfg_chay.kho_vai))["goi_y"]
+    return {"so_do": stt, "sơ đồ dài (m)": round(sd.dai / 1000, 3), "tốt nhất": "vị trí số 1", "gợi ý": [
+        {"số": g["thu_tu"], "cách đầu sơ đồ (m)": round(g["x_noi_mm"] / 1000, 2), "đoạn gối cần chồng (cm)": round(g["do_rong_goi_mm"] / 10, 1), "số mảnh bị vạch cắt qua": g["so_manh_cat_qua"],
+         "khe sạch, không cắt qua mảnh nào": g["sach_hoan_toan"]} for g in kq]}
+
+
 def nhan_xet(tt: Mapping[str, Any], s: Mapping[str, Any]) -> list[str]:
     """Vài lý do có căn cứ cho hiệu suất của một sơ đồ. Chỉ nêu điều đọc được từ số liệu."""
     chung, ra = tt["ket_qua"]["hieu_suat_trung_binh_pct"], []
@@ -111,7 +128,7 @@ def nhan_xet(tt: Mapping[str, Any], s: Mapping[str, Any]) -> list[str]:
 def vi_du(phien: Any, chu_de: str) -> str | None:
     """Ví dụ bằng số của đơn đang mở cho một chủ đề trong `kien_thuc.py`; None nếu chủ đề không cần ví dụ."""
     tt = tom_tat(phien)
-    k, don, gh, cp = tt["ket_qua"], tt["don_hang"], tt["gioi_han"], tt["chi_phi_du_toan"]
+    k, don, gh, cp = tt["ket_qua"], tt["don_hang"], tt["gioi_han"], tt.get("chi_phi_du_toan")
     s = max(tt["cac_so_do"], key=lambda x: x["tong_vai_m"])
     W, vai, hs = don["kho_vai_mm"] / 1000, k["tong_vai_m"], k["hieu_suat_trung_binh_pct"]
     m2 = s["dai_m"] * W
@@ -130,8 +147,10 @@ def vi_du(phien: Any, chu_de: str) -> str | None:
                     f"Sơ đồ {s['so_do']} dùng nhiều vải nhất ({vn(s['tong_vai_m'])} m), nên cải thiện sơ đồ này lợi nhất. "
                     + ("Đơn đang ở chế độ Tự do, là mức thoáng nhất rồi, nên cách 3 không áp dụng được nữa." if don["che_do_huong"] == TEN_HUONG["tu_do"]
                        else f"Đơn đang ở chế độ {don['che_do_huong']}, nên cách 3 còn dùng được nếu loại vải cho phép."),
-        "chi_phi": f"{vn(vai)} m nhân {vn(cp['gia_vai_gia_dinh_dong_moi_m'])} đồng, cộng {k['tong_so_ban_trai']} bàn nhân {vn(cp['chi_phi_moi_ban_gia_dinh_dong'])} đồng, "
-                   f"ra {vn(cp['tong_dong'])} đồng, tức {vn(cp['moi_san_pham_dong'])} đồng mỗi sản phẩm.",
+        "chi_phi": f"{vn(vai)} m nhân {vn(cp['gia_vai_dong_moi_m'])} đồng, cộng {k['tong_so_ban_trai']} bàn nhân {vn(cp['chi_phi_moi_ban_dong'])} đồng, "
+                   f"ra {vn(cp['tong_dong'])} đồng, tức {vn(cp['moi_san_pham_dong'])} đồng mỗi sản phẩm." if cp else
+                   f"Đơn này dùng {vn(vai)} m vải và {k['tong_so_ban_trai']} bàn. Lấy {vn(vai)} nhân giá một mét vải, cộng {k['tong_so_ban_trai']} nhân chi phí một bàn của xưởng. "
+                   f"Thử với giá giả sử 60.000 đồng mỗi mét và 500.000 đồng mỗi bàn: {vn(round(vai * 60000 + k['tong_so_ban_trai'] * 500000))} đồng.",
         "kiem_tra": f"Đơn đang mở: {k['kiem_dinh']}.",
         "dau_vao": f"Đơn đang mở có khổ vải {vn(don['kho_vai_mm'])} mm, " + ", ".join(f"cỡ {c} {vn(n)} cái" for c, n in don["so_luong_tung_co"].items())
                    + f", {don['so_loai_chi_tiet']} loại chi tiết.",
@@ -210,7 +229,7 @@ def so_lan_tinh(ds_phien: Sequence[Any]) -> dict[str, Any]:
     thoang = {ten: i for i, ten in enumerate(TEN_HUONG.values())}
     nguoc = [x for x in cung if thoang.get(x["che_do_huong"], 0) > thoang.get(it["che_do_huong"], 0) and x["tong_vai_m"] > it["tong_vai_m"]]
     y_nghia = {"giải thích": f"Lần {nguoc[0]['lan']} có hướng tự do hơn lần {it['lan']} mà lại tốn vải hơn. Lý do là máy chưa tìm được cách xếp tốt trong thời gian ngắn, không phải vì chế độ đó "
-                             f"kém hơn: mọi cách xếp của lần {it['lan']} cũng hợp lệ ở lần {nguoc[0]['lan']}. Nên tăng thời gian tính ở mục 04 rồi chạy lại, hoặc dùng luôn kết quả lần {it['lan']}."} if nguoc else {}
+                             f"kém hơn: mọi cách xếp của lần {it['lan']} cũng hợp lệ ở lần {nguoc[0]['lan']}. Nên tăng thời gian tính ở mục Thời gian tính rồi chạy lại, hoặc dùng luôn kết quả lần {it['lan']}."} if nguoc else {}
     return {"cac_lan": ra, **y_nghia, "cung_don_it_vai_nhat": f"Lần {it['lan']} ({it['che_do_huong']})",
             "ton_them_so_voi_it_nhat_m": {f"Lần {x['lan']} ({x['che_do_huong']})": round(x["tong_vai_m"] - it["tong_vai_m"], 2) for x in cung if x is not it}}
 

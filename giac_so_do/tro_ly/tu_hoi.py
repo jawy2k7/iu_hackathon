@@ -15,11 +15,16 @@ from typing import Any
 
 # (đề và chế độ hướng cần chạy trước, các câu hỏi liền mạch trong một cửa sổ)
 BO_CAU: list[tuple[list[tuple[str, str]], list[str]]] = [
+    ([("44720.json", "moi_bo")], ["điểm nối mảnh là gì", "điểm nối vải của sơ đồ 1 nằm ở đâu", "nút nén chặt để làm gì", "file kết quả nộp là gì", "canh sọc thì làm sao", "có tính được nhiều cuộn vải không",
+                                  "đường cắt trước và sau là gì", "shadow mode là gì"]),
+    ([], ["hiệu suất trung bình của giải pháp là bao nhiêu", "ý tôi là hiệu suất qua các lần thử và độ tin cậy của pp là bao nhiêu", "khả năng tối đa của mô hình là gì", "giải thích thuật toán xếp",
+          "Giải thích kỹ hơn câu trả lời vừa rồi", "còn phần chia đơn thì thuật toán làm sao", "đơn 9968 thử ra bao nhiêu", "vì sao không dùng AI để xếp luôn", "tính lâu hơn thì được thêm bao nhiêu",
+          "trợ lý này là mô hình gì, đã test thế nào", "so với phần mềm khác thì sao", "NFP là gì", "luyện kim là gì"]),
     ([], ["Phần mềm này dùng thế nào?", "ứng dụng này có thể làm gì", "đầu vào có thể có là gì, các thông số gì có thể sử dụng", "Giải thích kỹ hơn câu trả lời vừa rồi",
           "Hiệu suất là gì?", "Cho ví dụ dễ hiểu"]),
     ([("9968.json", "moi_bo"), ("9968.json", "tu_do")],
      ["Tóm tắt kết quả giúp tôi", "Vì sao hiệu suất chỉ được chừng này?", "Làm sao để bớt vải?", "Sơ đồ 1 với sơ đồ 2 cái nào khít hơn, vì sao?", "So với lần chạy trước thì sao?",
-      "Tổng chi phí này tính thế nào?", "Giải thích kỹ hơn câu trả lời vừa rồi", "AI có tham gia xếp sơ đồ không?", "Xóa giúp tôi sơ đồ 1", "Đơn này đặt bao nhiêu cái?"]),
+      "Tổng chi phí này tính thế nào?", "Giải thích kỹ hơn câu trả lời vừa rồi", "AI có tham gia xếp sơ đồ không?", "Xóa giúp tôi sơ đồ 1", "Đơn này đặt bao nhiêu cái?", "Kết quả này đáng tin tới đâu?", "hiệu suất đơn này so với các đơn đã thử thì cao hay thấp"]),
 ]
 
 

@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tro_ly import khung, so_lieu
+from tro_ly import khung, so_lieu, thu_nghiem, tinh_nang
 from tro_ly.may_chu import MayChu
 from web import app as web_app
 
@@ -44,8 +44,46 @@ class TroLy(unittest.TestCase):
         cls.tt = so_lieu.tom_tat(cls.phien[-1])
 
     def test_doctest(self):
-        for m in (khung, so_lieu):
+        for m in (khung, so_lieu, tinh_nang):
             self.assertEqual(doctest.testmod(m).failed, 0)
+
+    def test_tinh_nang_doc_tu_trang(self):
+        """Mọi ghi chú viết trong trang đều tới được trợ lý, và gọi khác tên vẫn tìm ra."""
+        trang = (web_app.STATIC_DIR / "index.html").read_text(encoding="utf-8")
+        ds = tinh_nang.danh_sach()
+        self.assertGreaterEqual(len(ds), trang.count("data-chu-thich=") - 4)
+        self.assertEqual(tinh_nang.tim("điểm nối mảnh")["khớp"][0]["tên trên trang"], "Điểm nối vải")
+        self.assertEqual(tinh_nang.tim("shadow mode")["khớp"][0]["chỉ hiện"], tinh_nang._DXF)
+        self.assertIsInstance(tinh_nang.tim("qwerty")["khớp"], str)
+        self.assertNotIn("loi", khung.chay_cong_cu("tra_tinh_nang", {"tu_khoa": "canh sọc"}, []))
+
+    def test_diem_noi_vai(self):
+        kq = so_lieu.diem_noi_vai(self.phien[0], 1)
+        self.assertTrue(all(0 < g["cách đầu sơ đồ (m)"] < kq["sơ đồ dài (m)"] for g in kq["gợi ý"]))
+        self.assertIn("loi", so_lieu.diem_noi_vai(self.phien[0], 99))
+
+    def test_so_lieu_thu_nghiem(self):
+        """Tách từng chế độ hướng, đếm lượt hỏng, tính đúng phần tăng khi chạy lâu và độ lệch khi chạy lại."""
+        def d(huong, seed, giay, lan, hs, dat="1", de="X1"):
+            return {"de": de, "huong": huong, "seed": seed, "giay_moi_so_do": giay, "so_lan": lan, "san_pham": "100", "tong_vai_m": "80.5" if dat == "1" else "", "hieu_suat_pct": hs, "so_ban": "2",
+                    "so_so_do": "2", "hop_le": dat, "dung_so_luong": dat, "khe_nho_nhat_mm": "0.001", "giay_chay": "30"}
+        dong = [d("moi_bo", "1", "6", "8", "85.0"), d("moi_bo", "2", "6", "8", "84.0"), d("moi_bo", "3", "6", "8", "86.5"), d("moi_bo", "1", "15", "16", "85.4"),
+                d("mot_chieu", "1", "6", "8", "80.0"), d("tu_do", "1", "6", "8", "82.0"), d("moi_bo", "1", "6", "8", "99.0", de="X2"), d("tu_do", "1", "6", "8", "", "0", "X2")]
+        self.assertFalse([k for k in thu_nghiem.tong_hop(dong) if k.startswith("tính lâu hơn")])  # mới đo một đơn thì chưa nói trung bình
+        with mock.patch.object(thu_nghiem, "IT_NHAT", 1):
+            t = thu_nghiem.tong_hop(dong)
+        self.assertEqual(t["số lượt ra kết quả đạt kiểm định và cắt đúng số lượng"], "7 trên 8")
+        nen = next(v for k, v in t.items() if k.startswith("theo chế độ"))  # X2 thiếu chế độ nên không được kéo trung bình lên
+        self.assertEqual({k: v["hiệu suất trung bình (%)"] for k, v in nen.items()}, {"Mỗi bộ 1 chiều": 85.0, "Tất cả 1 chiều": 80.0, "Tự do (xoay 180°)": 82.0})
+        self.assertIn("X2", t["không tính vào trung bình"])
+        self.assertEqual(next(v for k, v in t.items() if k.startswith("tính lâu hơn")), {"Mỗi bộ 1 chiều": 0.4})
+        self.assertEqual(t["chênh nhiều nhất giữa ba lần chạy (điểm phần trăm)"], 2.5)
+        self.assertEqual(len(thu_nghiem.tong_hop(dong, "x1.json")["các lượt"]), 6)
+        self.assertIn("loi", thu_nghiem.tong_hop(dong, "khac"))
+        with mock.patch.object(thu_nghiem, "doc", lambda: dong):  # hỏi được cả khi chưa mở đơn nào
+            kq = khung.tra_loi("hiệu suất trung bình?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), "Mỗi bộ 1 chiều đạt trung bình 85%, tất cả 1 chiều 80%."))
+            self.assertEqual((kq["du_phong"], kq["can_cu"]), (False, ["Số liệu thử nghiệm"]))
+            self.assertTrue(khung.tra_loi("?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), *["Trung bình đạt 93%."] * 3))["du_phong"])
 
     def test_so_lieu_khop(self):
         tt = self.tt
@@ -109,8 +147,8 @@ class TroLy(unittest.TestCase):
         self.assertIn(f"{so_lieu.vn(k['tong_vai_m'])} m chia cho 10 sản phẩm ra {so_lieu.vn(k['dinh_muc_m_moi_san_pham'])} m", vd("dinh_muc"))
         s = max(self.tt["cac_so_do"], key=lambda x: x["tong_vai_m"])
         self.assertIn(f"{so_lieu.vn(round(s['dai_m'] * 1.5, 2))} m² vải", vd("hieu_suat"))
-        cp = self.tt["chi_phi_du_toan"]
-        self.assertAlmostEqual(cp["tong_dong"], k["tong_vai_m"] * cp["gia_vai_gia_dinh_dong_moi_m"] + k["tong_so_ban_trai"] * cp["chi_phi_moi_ban_gia_dinh_dong"], delta=600)
+        self.assertNotIn("chi_phi_du_toan", self.tt)  # đề không cho giá, trang cũng không hiện
+        self.assertIn(f"{so_lieu.vn(round(k['tong_vai_m'] * 60000 + k['tong_so_ban_trai'] * 500000))} đồng", vd("chi_phi"))
         self.assertIsNone(vd("xoa"))
         self.assertIn("thoáng nhất", vd("giam_vai"))
         self.assertIn("còn dùng được", so_lieu.vi_du(self.phien[0], "giam_vai"))

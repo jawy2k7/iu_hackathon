@@ -4,8 +4,8 @@
   const phien = []; // các lần tính trong cửa sổ này, lần đang mở đứng cuối
   const cuaSo = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   const GOI_Y = {
-    chua: ["Phần mềm này làm được gì?", "Hướng dẫn tôi chạy một đơn", "Ba chế độ hướng khác nhau ra sao?"],
-    co: ["Tóm tắt kết quả giúp tôi", "Vì sao hiệu suất chỉ được chừng này?", "Sơ đồ nào tốn vải nhất?", "Làm sao để bớt vải?"],
+    chua: ["Phần mềm này làm được gì?", "Hướng dẫn tôi chạy một đơn", "Đã thử trên bao nhiêu đơn, kết quả ra sao?", "Thuật toán xếp hoạt động thế nào?", "Hiệu suất tối đa được bao nhiêu?"],
+    co: ["Tóm tắt kết quả giúp tôi", "Vì sao hiệu suất chỉ được chừng này?", "Làm sao để bớt vải?", "Thuật toán ra kết quả này thế nào?", "Kết quả này đáng tin tới đâu?"],
   };
   const ghiLai = "nhatKy" in document.currentScript.dataset; // máy chủ đang bật chế độ ghi câu hỏi
   let dangHoi = false;
