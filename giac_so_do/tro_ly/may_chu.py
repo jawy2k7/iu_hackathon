@@ -1,0 +1,151 @@
+"""Web demo kèm trợ lý AI. Bọc ngoài `web.app`, không sửa file nào của web.
+
+Chạy (trong giac_so_do/, cần máy chủ mô hình ở TRO_LY_URL):
+    uv run python -m tro_ly.may_chu --port 8765
+Mở ra ngoài thì đặt MAT_KHAU_DEMO để hỏi mật khẩu trước khi vào.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hmac
+import os
+import sys
+import threading
+import time
+from collections import OrderedDict
+from http import HTTPStatus
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+from web import app as web_app
+
+from . import khung, so_lieu
+
+THU_MUC = Path(__file__).resolve().parent
+TINH = {"/tro-ly/tro_ly.js": "application/javascript; charset=utf-8", "/tro-ly/tro_ly.css": "text/css; charset=utf-8"}
+CHEN = b'<link rel="stylesheet" href="/tro-ly/tro_ly.css" />\n<script src="/tro-ly/tro_ly.js" defer%s></script>\n</body>'
+MOI_PHUT = 12  # số câu mỗi phút của một cửa sổ
+
+
+class XuLy(web_app.GiacRequestHandler):
+    """Thêm khung chat vào trang chính và API `/api/tro-ly`; mọi đường dẫn khác giữ nguyên của web."""
+
+    server: "MayChu"
+
+    def _duoc_vao(self) -> bool:
+        mk = self.server.mat_khau
+        if not mk:
+            return True
+        ma = self.headers.get("Authorization", "")
+        try:
+            dung = ma.startswith("Basic ") and hmac.compare_digest(base64.b64decode(ma[6:]).split(b":", 1)[-1], mk.encode())
+        except ValueError:
+            dung = False
+        if not dung:
+            self.close_connection = True
+            self._gui_bytes(HTTPStatus.UNAUTHORIZED, "Cần mật khẩu".encode(), "text/plain; charset=utf-8", {"WWW-Authenticate": 'Basic realm="demo"'})
+        return dung
+
+    def do_GET(self) -> None:
+        if not self._duoc_vao():
+            return
+        d = urlsplit(self.path).path
+        if d in ("/", "/index.html"):
+            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % (b" data-nhat-ky" if self.server.nhat_ky else b"")), "text/html; charset=utf-8")
+        elif d in TINH:
+            self._gui_bytes(HTTPStatus.OK, (THU_MUC / d.rsplit("/", 1)[1]).read_bytes(), TINH[d])
+        else:
+            super().do_GET()
+
+    def do_POST(self) -> None:
+        if not self._duoc_vao():
+            return
+        if urlsplit(self.path).path != "/api/tro-ly":
+            super().do_POST()
+            return
+        try:
+            self._gui_json(HTTPStatus.OK, self._tro_ly(self._doc_json()))
+        except web_app.LoiYeuCau as e:
+            self._gui_json(e.status, {"loi": e.thong_bao})
+        except Exception as e:  # không đưa chi tiết lỗi ra trang
+            sys.stderr.write(f"trợ lý lỗi: {e!r}\n")
+            self._gui_json(HTTPStatus.BAD_GATEWAY, {"loi": "Trợ lý đang bận hoặc chưa sẵn sàng. Phần còn lại của trang vẫn dùng bình thường, bạn thử hỏi lại sau."})
+
+    def _tro_ly(self, d: dict[str, Any]) -> dict[str, Any]:
+        hoi, cua_so, cac_ma = d.get("hoi"), d.get("cua_so"), d.get("phien", [])
+        if not isinstance(hoi, str) or not hoi.strip():
+            raise web_app.LoiYeuCau("Bạn chưa nhập câu hỏi")
+        if len(hoi) > khung.HOI_DAI_NHAT:
+            raise web_app.LoiYeuCau(f"Câu hỏi dài quá {khung.HOI_DAI_NHAT} ký tự, bạn hỏi ngắn lại giúp")
+        if not isinstance(cua_so, str) or not 16 <= len(cua_so) <= 64 or not isinstance(cac_ma, list) or not all(isinstance(m, str) for m in cac_ma):
+            raise web_app.LoiYeuCau("Yêu cầu không hợp lệ")
+        ht, khoa = self.server.lay_hoi_thoai(cua_so)
+        ds = [p for m in cac_ma[-5:] if (p := self.server.kho_phien.lay(m)) is not None]
+        t = time.monotonic()
+        with khoa:  # một cửa sổ hỏi lần lượt để giữ đúng mạch
+            kq = khung.tra_loi(hoi.strip(), ds, ht, khung.goi_mo_hinh)
+        kq["giay"] = round(time.monotonic() - t, 1)
+        kq["so_lieu_goc"] = _so_goc(ds[-1]) if ds else []
+        self.server.ghi(f"{kq['giay']} s, sửa {kq['so_lan_sua']}, dự phòng {kq['du_phong']} | {hoi.strip()!r} => {kq['tra_loi']!r}")
+        return kq
+
+
+def _so_goc(phien: Any) -> list[list[str]]:
+    """Vài số chính lấy thẳng từ bộ tính, hiện cạnh câu trả lời để người dùng tự đối chiếu."""
+    vn = lambda x, le: f"{x:,.{le}f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+    k = so_lieu.tom_tat(phien)["ket_qua"]
+    return [["Tổng vải", f"{vn(k['tong_vai_m'], 2)} m"], ["Định mức", f"{vn(k['dinh_muc_m_moi_san_pham'], 3)} m/sản phẩm"], ["Hiệu suất trung bình", f"{vn(k['hieu_suat_trung_binh_pct'], 2)}%"],
+            ["Số sơ đồ", str(k["so_so_do_khac_nhau"])], ["Số bàn trải", str(k["tong_so_ban_trai"])], ["Kiểm định", k["kiem_dinh"]]]
+
+
+class MayChu(web_app.GiacHTTPServer):
+    def __init__(self, dia_chi: tuple[str, int], mat_khau: str = "", nhat_ky: bool = False) -> None:
+        self.mat_khau, self.nhat_ky = mat_khau, nhat_ky
+        self._ht: OrderedDict[str, tuple[khung.HoiThoai, threading.Lock, list[float]]] = OrderedDict()
+        self._khoa = threading.Lock()
+        super().__init__(dia_chi, XuLy, quiet=True)
+
+    def lay_hoi_thoai(self, ma: str) -> tuple[khung.HoiThoai, threading.Lock]:
+        """Hội thoại của một cửa sổ (giữ 200 cái gần nhất), kèm giới hạn số câu mỗi phút."""
+        with self._khoa:
+            ht, khoa, luc = self._ht.setdefault(ma, (khung.HoiThoai(), threading.Lock(), []))
+            self._ht.move_to_end(ma)
+            while len(self._ht) > 200:
+                self._ht.popitem(last=False)
+            now = time.monotonic()
+            luc[:] = [x for x in luc if now - x < 60]
+            if len(luc) >= MOI_PHUT:
+                raise web_app.LoiYeuCau("Bạn hỏi hơi nhanh, chờ một chút rồi hỏi tiếp nhé", HTTPStatus.TOO_MANY_REQUESTS)
+            luc.append(now)
+            return ht, khoa
+
+    def ghi(self, dong: str) -> None:
+        if self.nhat_ky:
+            for i in range(0, len(dong), 160):  # nhật ký máy thuê cắt dòng dài
+                print("HOI" if i == 0 else "  +", dong[i:i + 160], flush=True)
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Web demo kèm trợ lý AI hỏi đáp")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--nhat-ky", action="store_true", help="in câu hỏi và câu trả lời ra màn hình, chỉ dùng khi thử")
+    a = ap.parse_args()
+    mk = os.environ.get("MAT_KHAU_DEMO", "")
+    if a.host not in ("127.0.0.1", "localhost") and not mk:
+        ap.error("mở ra ngoài thì phải đặt MAT_KHAU_DEMO")
+    s = MayChu((a.host, a.port), mk, a.nhat_ky)
+    print(f"Web kèm trợ lý: http://{a.host}:{s.server_address[1]}  (mô hình: {khung.DIA_CHI})", flush=True)
+    try:
+        s.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        s.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
