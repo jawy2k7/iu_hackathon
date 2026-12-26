@@ -1,14 +1,6 @@
-free cu 9182c2d -
-free ghep - -
-free xoay_rieng - - --loose-build
-free tap4 - TAP=4
-free xoay_tap4 - TAP=4 --loose-build
-free xoay_tap2_lau - TAP=2,TAP_PHAN=0.1 --loose-build
-set_way cu 9182c2d -
-set_way ghep - -
-set_way tap4 - TAP=4
-set_way tap2_lau - TAP=2,TAP_PHAN=0.1
-one_way cu 9182c2d -
-one_way ghep - -
-one_way tap4 - TAP=4
-one_way tap2_lau - TAP=2,TAP_PHAN=0.1
+free cu e326a56 -
+free bang_chung - -
+set_way cu e326a56 -
+set_way bang_chung - -
+one_way cu e326a56 -
+one_way bang_chung - -

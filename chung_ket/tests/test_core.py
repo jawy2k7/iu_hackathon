@@ -193,6 +193,23 @@ def test_old_core_agrees_with_checker(mode):
     assert min(v[1] for it in m.items for v in it.vertices(p)) >= 5 - 0.001
 
 
+def test_shared_tables_are_reused_and_removed():
+    """Lượt giác sau đọc lại bảng va chạm của lượt trước, tệp hỏng thì tự dựng lại; thư mục mất cùng với đơn."""
+    p = parse(json.loads((ROOT / "data" / "228.json").read_text()))
+    assert SoDoJob(p, {"S": 1}, Settings("set_way"), 1).result().items
+    folder = Path(p._tables.name)
+    files = {f.name: f.read_bytes() for f in folder.iterdir()}
+    assert files
+    for name in files:
+        (folder / name).write_bytes(files[name][:50])
+    m = SoDoJob(p, {"S": 1}, Settings("set_way"), 1).result()
+    assert not check_marker(p, m.items, Settings("set_way"))
+    assert any((folder / name).read_bytes() == data for name, data in files.items())
+    p._tables.cleanup()
+    assert not folder.exists()
+    assert SoDoJob(p, {"S": 1}, Settings("set_way"), 1).result().items
+
+
 # ---- bám sát lời đề: chế độ hướng, góc riêng, ba phương án, báo cáo ----
 EXAMPLE = {"W": 1500, "order": {"S": 60, "M": 30}, "pieces": [
     {"id": "R1", "size": "S", "quantity": 1, "vertices": [[0, 0], [60, 0], [60, 80], [0, 80]]},

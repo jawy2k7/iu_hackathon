@@ -10,12 +10,17 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <vector>
 
 #include "geom.hpp"
 
 // Khe lớn nhất mà bảng trả lời đúng; phải đặt trước khi dựng bảng (so_do.cpp nới ra khi đơn cần khe lớn hơn 1 mm).
 inline double kMaxGap = 1.05;
+
+// Thư mục chứa bảng dùng chung giữa các tiến trình giác cùng một đơn; rỗng: mỗi tiến trình tự dựng.
+inline std::string gNfpDir;
+inline bool gNfpSave = true;  // false: chỉ đọc, không ghi thêm
 
 struct AxisTemplate;
 struct Instance;
@@ -106,6 +111,8 @@ class Nfp {
     }
   }
   const void* slice_address(int axis, double k) const { return &one_[axis][static_cast<int>(k)]; }
+  bool save(const std::string& path) const;
+  bool load(const std::string& path, bool root);
   int n_edges() const { return static_cast<int>(edges_.size()); }
 
  private:

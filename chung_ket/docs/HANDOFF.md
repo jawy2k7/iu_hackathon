@@ -9,7 +9,29 @@ Cập nhật 26/12, nhánh `ck/loi-giac-tu-do`.
   - **Bốn bản xếp hàng đầu** rồi dồn giờ cho bản tốt nhất (`SA_DAU` trong `solver_cpp/src/hang.cpp`).
 - Tắt từng cách để đo: `python tools/solve.py data/228.json --off breed,press,fill`, và biến môi trường `SA_DAU=1`.
 
-## Số đo
+- **Kế hoạch tập trung vào một hoặc hai sơ đồ dài** và **bảng va chạm sắp lại** từ `ck/loi-tuki-hop-nhat` (`9c3ab93`): xem `LOI_HOP_NHAT.md`.
+
+- **Bảng va chạm dùng chung giữa các lần giác** (`33f423c`): +0,02 ± 0,09 điểm qua 48 cặp, giữ vì đỡ tính lặp.
+- **Chế độ tự do: xoay riêng từ lúc dựng và phá quanh hốc lớn** (`4bd738b`): bật cả hai +0,29 ± 0,19 điểm qua 16 cặp với giới hạn khổ 1450, bàn 8 m, 80 lớp. Từng ý riêng lẻ chỉ +0,07 ± 0,16 và +0,03 ± 0,15.
+- Sau khi lấy mã mới phải chạy lại `sh build.sh`, nếu không lõi cũ làm hiệu suất tụt 5 đến 8 điểm.
+
+## Số đo với khổ 1450 mm, bàn 8 m, 80 lớp
+Khe 0, biên 0, 11 file BTC, 154/154 lượt hợp lệ. Trung bình 11 file, 300 giây (1 lần chạy): `free` 88,56 (`4bd738b`), `set_way` 87,87 và `one_way` 86,14 (`cc644f4`; `4bd738b` chỉ đổi chế độ tự do). Bảng từng file: `ket_qua/gioi_han_1450_8m_80lop/README.md`, từng lượt chạy: `ket_qua/so_lieu.csv`.
+
+`dev3-105-pcs` tụt từ khoảng 95 xuống 84: chi tiết THANL cao 485,8 mm, ba hàng cần 1457,4 mm nên không vừa khổ 1450. Bỏ file này ra, trung bình 10 file còn lại gần như bằng lượt không giới hạn (tự do 88,99 so với 88,70, mỗi bộ một chiều 88,22 so với 88,48, một chiều 86,38 so với 86,10; mã lõi hai lượt khác nhau, 1 lần chạy).
+
+## Số đo không giới hạn, mã `9c3ab93`
+Lượt 51939855047, mã lõi `9c3ab93`: 11 file BTC, ba chế độ, 60 giây (2 seed) và 300 giây (1 seed), 99/99 hợp lệ. Trung bình 11 file:
+
+| Chế độ | `42be98d`, 60 giây | `9c3ab93`, 60 giây | `9c3ab93`, 300 giây |
+|---|---|---|---|
+| `free` | 88,54 | 88,58 | 89,38 |
+| `set_way` | 87,91 | 88,29 | 89,09 |
+| `one_way` | 85,91 | 86,52 | 86,92 |
+
+Từng file ở `ket_qua/README.md`. Hai cột đầu đo ở hai lượt khác nhau, chưa ghép cặp trên cùng máy.
+
+## Số đo của `42be98d`
 Lượt 51920483750 trên GitHub: 14 file `train/`, 3 seed, đặt 60 giây, so với `47ffd03`, 0 lỗi.
 
 | Chế độ | Bản cũ | Bản mới | Chênh (điểm) | File tốt hơn |
@@ -40,6 +62,8 @@ Lượt 51921890146: 11 file BTC, mỗi file một máy GitHub, 0 lỗi. Hiệu 
 Nên chạy 5 phút khi ra số nộp: +1,05 điểm so với 60 giây.
 
 ## Đã thử và bỏ
+- Lượt 51938303040, 4 file BTC, 3 seed, 60 giây, ghép cặp cùng máy so với `9c3ab93`, 108/108 lượt đạt: sơ đồ dài không chia hết thì luyện cả đơn thay vì lặp khối (nhánh `ck/loi-giac-lap-du`), `free` -0,14 ± 0,22, `set_way` +0,02 ± 0,13, `one_way` -0,09 ± 0,12; `--loose-build` ở `free` +0,20 ± 0,16, dưới mốc 0,3 điểm nên để tắt.
+- Lập kế hoạch theo họ sơ đồ (mỗi khuôn đi kèm một bản đổi cỡ): -0,09 ± 0,16, 6 cặp.
 - Lượt 51908121944: 9 cách chỉnh (`--loose-build`, `--cycle`, ngưỡng đổi lõi...), tốt nhất +0,105 điểm, trong mức nhiễu.
 - Lõi `ck/loi-tuki` (`0e19ffb`), 6 mã, 3 bộ mỗi sơ đồ, 8 giây, 1 luồng, chênh so với lõi này: `one_way` -0,07 (5 seed), `set_way` +0,05 (6 seed, không xếp hàng) và -0,55 (2 seed, tự chọn), `free` -0,73 (2 seed, không xếp hàng) và +0,04 (2 seed, tự chọn). Không ghép.
 - Ép từng đoạn ở chế độ tự do (`--win 0.5`): -0,55 điểm (3 seed). Không bật.

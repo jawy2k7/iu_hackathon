@@ -5,6 +5,7 @@ import json
 import math
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -163,11 +164,16 @@ def _old_core() -> Path:
     """Bản biên dịch PGO nhanh hơn, nên dùng khi có; không thì dùng bản thường."""
     base, ext = ROOT.parent / "solver_cpp" / "bin", ".exe" if os.name == "nt" else ""
     fast = base / f"nest_pgo{ext}"
-    return fast if fast.exists() else base / f"nest{ext}"
+    core = fast if fast.exists() else base / f"nest{ext}"
+    newest = max((f.stat().st_mtime for f in (base.parent / "src").glob("*.*pp")), default=0)
+    if core.exists() and core.stat().st_mtime < newest:  # lõi cũ không hiểu cờ mới nên mọi lượt giác bằng lõi này đều hỏng, mất vài điểm hiệu suất
+        print("LƯU Ý: lõi giác cũ hơn mã nguồn, hãy chạy lại chung_ket/build.sh.", file=sys.stderr)
+    return core
 
 
 SO_DO = Path(os.environ.get("SO_DO") or _old_core())
 LOOSE = ("--quet", "3", "--phat-can", "1")  # xoay riêng từng chi tiết: bật quét NFP và phạt căn như hai chế độ kia
+HOLES = ("--pha-hoc", "2")  # tự do: khi kẹt thì kéo chi tiết khác vào quanh hốc trống lớn rồi gỡ lại
 SO_DO_MODE = {"one_way": "mot_chieu", "set_way": "moi_bo", "free": "manh_180"}
 
 
@@ -205,6 +211,22 @@ def _raw_layout(problem: Problem, st: Settings, start: Marker, kinds: dict[int, 
     return "\n".join(rows) + "\n"
 
 
+SHARED_LIMIT = 10_000  # cặp mảnh (khoảng 40 KB mỗi cặp): quá mức này thì chỉ đọc, không ghi thêm
+_shared_lock = threading.Lock()
+
+
+def shared_tables(problem: Problem) -> tuple[str, ...]:
+    """Cờ cho các lần giác của cùng một đơn dùng chung bảng va chạm, khỏi dựng lại (mất 7 đến 14% giờ CPU). Thư mục tự xóa cùng `problem`."""
+    try:
+        with _shared_lock:
+            if "_tables" not in vars(problem):
+                problem._tables = tempfile.TemporaryDirectory(prefix="bang", ignore_cleanup_errors=True)
+        full = len(os.listdir(problem._tables.name)) >= SHARED_LIMIT
+        return ("--bang", problem._tables.name, *(("--bang-ghi", "0") if full else ()))
+    except OSError:  # đĩa đầy hoặc thư mục tạm bị dọn: mỗi lần giác tự dựng như cũ
+        return ()
+
+
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
@@ -225,12 +247,15 @@ class SoDoJob:
         src.write_text(json.dumps(don))
         if way == "free":
             extra = (*LOOSE, *extra)
+        if st.mode == "free" and not st.pins:
+            extra = (*extra, *HOLES)
         if start:
             kinds = [int(p["id"]) for size in don["sizes"] for p in size["pieces"]]
             raw = src.with_name("tho.txt")
             raw.write_text(_raw_layout(problem, st, start, {k: i for i, k in enumerate(kinds)}, way))
             extra = (*extra, "--load-start", str(raw))
-        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet", *extra],
+        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet",
+                                      *shared_tables(problem), *extra],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         self.thread = threading.Thread(target=self._wait, daemon=True)
         self.thread.start()
