@@ -184,6 +184,7 @@ class Planner:
         self.cycle = ("rows", "press", "loose") if self.can_loosen else ("rows", "press")
         self.breed = True  # đổi cỡ vài bộ của sơ đồ khít nhất để có sơ đồ mới (breed.py)
         self.press = True  # sơ đồ ngắn: ép tiếp bằng lõi so-do
+        self.focus = True  # thử kế hoạch chỉ gồm một hoặc hai sơ đồ dài (team.py, _tap_trung)
         self.fill = True  # giác tiếp sơ đồ ngắn trong lúc bộ chọn kế hoạch đang tính
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
         self.workers = workers or os.cpu_count() or 2

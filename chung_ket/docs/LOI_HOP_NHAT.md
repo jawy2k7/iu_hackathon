@@ -4,7 +4,7 @@ Cập nhật 26/12, nhánh `ck/loi-tuki-hop-nhat`, tách từ `ck/loi-giac-tu-do
 
 ## Khác gì so với `ck/loi-giac-tu-do`
 - `solver_cpp/`: lấy lõi giác của `ck/loi-tuki` (`0e19ffb`), giữ đủ các thay đổi của `42be98d` (bốn bản xếp hàng đầu, ép tiếp dùng hết giờ dư, gỡ chồng trước khi ép).
-- `app/team.py`: thêm kế hoạch tập trung vào một hoặc hai sơ đồ dài. Mặc định **tắt**, bật bằng biến môi trường `TAP=4`.
+- `app/team.py`: thêm kế hoạch tập trung vào một hoặc hai sơ đồ dài. Đã **bật mặc định** (4 sơ đồ thử) sau lượt đo 60 giây bên dưới; tắt bằng `--off focus`.
 - `solver_cpp/README_SO_DO.md`: cách biên dịch và định dạng vào, ra của `nest so-do`.
 - Không đổi mặc định nào khác. Kết quả trong `ket_qua/` vẫn là của lõi `42be98d`, chưa chạy lại.
 
@@ -13,7 +13,7 @@ Từ thư mục `chung_ket/`, sau `pip install -r requirements.txt` và `sh buil
 
     python tools/solve.py data/228.json --time 300 --mode set_way --out ra
     python tools/solve.py data/228.json --time 300 --mode free --loose-build --out ra
-    TAP=4 python tools/solve.py data/228.json --time 300 --mode free --out ra
+    python tools/solve.py data/228.json --time 60 --off focus
 
 ## Số đo
 11 file BTC, 300 giây, 4 luồng, 2 seed, cùng một máy, 278 lượt, 0 lượt không đạt. Hiệu suất gộp theo vải của 10 file (không tính `dev3-105-pcs`):

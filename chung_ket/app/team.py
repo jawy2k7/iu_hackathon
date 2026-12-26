@@ -8,7 +8,6 @@ giác thật, đo lại rồi chọn lại, sau đó dồn giờ cho các sơ đ
 from __future__ import annotations
 
 import math
-import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +28,7 @@ ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng the
 BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
 MIN_RUN = 2.0
 BREED_GAIN = 0.0005  # đoán bớt được ít hơn chừng này phần vải thì khỏi đổi cỡ
+FOCUS = 4  # số sơ đồ dài giác thử cho kế hoạch tập trung
 FILL = 1.5  # giây mỗi lượt giác chen vào lúc bộ chọn kế hoạch đang tính
 
 
@@ -145,8 +145,8 @@ class TeamLoop(old.Lap):
         self._chon_cot()
         try:
             if 4 * min(self.dai(self.vec(s, 1)) for s in range(self.S)) < self.D and self.cd["max_bo"] > 3:
-                if os.environ.get("TAP"):
-                    self._tap_trung(int(os.environ["TAP"]))
+                if self.pl.focus:
+                    self._tap_trung(FOCUS)
                 den = (1 - self.pl.share[0] - self.pl.share[1]) * self.quy
                 self._vong_ml(den) if self.ml else self._vong_tron(den)
         finally:
@@ -223,7 +223,7 @@ class TeamLoop(old.Lap):
                 break
         for v in todo[:k]:
             self.da_thu.add(v)
-            self.nhan(v, self.nest_one(v, float(os.environ.get("TAP_PHAN", 0.03)) * self.quy, 1.0, 5))
+            self.nhan(v, self.nest_one(v, 0.03 * self.quy, 1.0, 5))
         self.tinh_noi()
         self._chon_cot()
         self.tam(self)
