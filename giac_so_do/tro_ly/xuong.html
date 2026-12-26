@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yêu cầu may từ khách</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/tro-ly/ban_le.css" />
+</head>
+<body class="bl">
+  <header class="bl-dau">
+    <div class="bl-rong">
+      <strong>Yêu cầu may từ khách</strong>
+      <nav aria-label="Trang khác"><a href="/bao-gia">Trang báo giá cho khách</a><a href="/">Công cụ xếp chi tiết</a></nav>
+    </div>
+  </header>
+  <main class="bl-rong">
+    <div class="bl-mo">
+      <h1>Khách đang cần xưởng may</h1>
+      <p>Số mét vải đã được phần mềm xếp thử. Bạn báo giá trọn gói mỗi cái; khách chọn xưởng nào thì xưởng đó mới thấy tên và liên hệ.</p>
+    </div>
+    <div class="hang"><button type="button" class="nut" id="lam-moi">Tải lại danh sách</button><span class="nho">Bản thử: chưa có tài khoản, ai vào trang cũng xem được danh sách này.</span></div>
+    <p class="loi" id="loi" role="alert" hidden></p>
+    <div id="ds" class="ds" aria-live="polite"></div>
+  </main>
+  <script src="/tro-ly/ban_le_chung.js"></script>
+  <script src="/tro-ly/xuong.js"></script>
+</body>
+</html>

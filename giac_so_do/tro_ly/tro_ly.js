@@ -175,4 +175,24 @@
   o.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); nhap.requestSubmit(); } });
   tin.append(the("div", "tl-dap", "Chào bạn, mình là trợ lý AI. Mình giải thích kết quả đang mở và cách dùng trang này."));
   veGoiY();
+
+  // Lối sang trang báo giá cho người bán hàng nhỏ, và mở đơn khách gửi (/?don=MÃ) như thể người dùng tự chọn file.
+  const thanhTren = document.querySelector(".topbar-actions");
+  for (const [chu, duong] of [["Báo giá nhanh", "/bao-gia"], ["Yêu cầu từ khách", "/xuong"]]) {
+    const a = the("a", "btn btn-sm btn-topbar", chu);
+    a.href = duong;
+    thanhTren?.append(a);
+  }
+  const thamSo = new URLSearchParams(location.search), don = thamSo.get("don"), oFile = document.getElementById("de-file");
+  if (don && oFile) {
+    fetch(`/api/xuong/de/${encodeURIComponent(don)}`).then(async (r) => {
+      if (!r.ok) throw new Error((await r.json()).loi);
+      const dt = new DataTransfer();
+      dt.items.add(new File([await r.text()], `yeu_cau_${don}.json`, { type: "application/json" }));
+      oFile.files = dt.files;
+      oFile.dispatchEvent(new Event("change", { bubbles: true }));
+      const huong = document.getElementById("de-huong");
+      if (huong && thamSo.has("mot-chieu")) { huong.value = "mot_chieu"; huong.dispatchEvent(new Event("change", { bubbles: true })); }
+    }).catch((e) => { mo(true); tin.append(the("div", "tl-dap", `Chưa mở được yêu cầu ${don}: ${e.message}`)); });
+  }
 })();

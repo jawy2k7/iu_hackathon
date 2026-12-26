@@ -276,6 +276,15 @@ def goi_mo_hinh(tin: list[dict[str, Any]], cong_cu: list[dict[str, Any]]) -> dic
         return json.load(x)["choices"][0]["message"]
 
 
+def dang_chay() -> bool:
+    """Máy chủ mô hình có đang sẵn sàng không."""
+    try:
+        with urllib.request.urlopen(f"{DIA_CHI}/health", timeout=2) as x:
+            return x.status == 200
+    except OSError:
+        return False
+
+
 def tra_loi(hoi: str, ds_phien: Sequence[Any], ht: HoiThoai, goi: Callable[..., dict[str, Any]] = goi_mo_hinh, mat_phien: bool = False) -> dict[str, Any]:
     """Trả lời một câu. `mat_phien`: trang đang hiện kết quả mà máy chủ không còn giữ. Trả về {"tra_loi", "can_cu", "du_phong", "so_lan_sua"}."""
     ma = ds_phien[-1].session_id if ds_phien else None

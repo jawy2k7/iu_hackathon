@@ -31,10 +31,15 @@ from urllib.parse import urlsplit
 
 from web import app as web_app
 
-from . import khung, so_lieu
+from . import bao_gia, cho_xuong, dien_ho, khung, so_lieu
 
 THU_MUC = Path(__file__).resolve().parent
-TINH = {"/tro-ly/tro_ly.js": "application/javascript; charset=utf-8", "/tro-ly/tro_ly.css": "text/css; charset=utf-8"}
+_JS, _CSS, _HTML = "application/javascript; charset=utf-8", "text/css; charset=utf-8", "text/html; charset=utf-8"
+TINH = {"/tro-ly/tro_ly.js": _JS, "/tro-ly/tro_ly.css": _CSS, "/tro-ly/ban_le_chung.js": _JS, "/tro-ly/ban_le.js": _JS, "/tro-ly/xuong.js": _JS, "/tro-ly/ban_le.css": _CSS}
+TRANG = {"/bao-gia": "ban_le.html", "/xuong": "xuong.html"}  # trang cho người bán hàng nhỏ và cho xưởng
+BAN_LE = {"/api/ban-le/nhan-rap": bao_gia.nhan_rap, "/api/ban-le/tinh-vai": bao_gia.tinh_vai, "/api/ban-le/tinh-tien": bao_gia.tinh_tien,
+          "/api/ban-le/gui": cho_xuong.gui, "/api/ban-le/cua-toi": cho_xuong.cua_toi, "/api/ban-le/chon": cho_xuong.chon, "/api/ban-le/xoa": cho_xuong.xoa,
+          "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he}
 CHEN = b'<link rel="stylesheet" href="/tro-ly/tro_ly.css" />\n<script src="/tro-ly/tro_ly.js" defer%s></script>\n</body>'
 # Các lượt tính lâu của web. Đường dẫn tạm ngắt mọi yêu cầu quá 100 giây, nên ở bản demo trang gửi việc rồi hỏi lại định kỳ
 VIEC_LAU = {"/api/plan", "/api/pareto", "/api/precosting", "/api/pin-renest", "/api/optimize-marker", "/api/plan/multi-roll", "/api/plan/multi-fabric", "/api/shadow-compare"}
@@ -76,6 +81,17 @@ class XuLy(web_app.GiacRequestHandler):
             self._gui_json(HTTPStatus.OK, {"mat": True} if v is None else {"xong": v["xong"], "ma": v.get("ma"), "than": v.get("than")})
         elif d in TINH:
             self._gui_bytes(HTTPStatus.OK, (THU_MUC / d.rsplit("/", 1)[1]).read_bytes(), TINH[d])
+        elif d in TRANG:
+            self._gui_bytes(HTTPStatus.OK, (THU_MUC / TRANG[d]).read_bytes(), _HTML)
+        elif d == "/api/ban-le/danh-muc":
+            self._gui_json(HTTPStatus.OK, {"rap": bao_gia.rap_co_san(), "vai": bao_gia.loai_vai(), "ai": khung.dang_chay()})
+        elif d == "/api/xuong/danh-sach":
+            self._gui_json(HTTPStatus.OK, {"yeu_cau": cho_xuong.danh_sach()})
+        elif d.startswith("/api/xuong/de/"):
+            try:
+                self._gui_json(HTTPStatus.OK, cho_xuong.file_de(d.rsplit("/", 1)[1]))
+            except web_app.LoiYeuCau as e:
+                self._gui_json(HTTPStatus.NOT_FOUND, {"loi": e.thong_bao})
         else:
             super().do_GET()
 
@@ -83,16 +99,17 @@ class XuLy(web_app.GiacRequestHandler):
         if not self._duoc_vao():
             return
         d = urlsplit(self.path).path
-        if d not in ("/api/tro-ly", "/api/tro-ly/viec"):
+        lam = {"/api/tro-ly": self._tro_ly, "/api/tro-ly/viec": self._nhan_viec, "/api/ban-le/dien-ho": self._dien_ho, **BAN_LE}.get(d)
+        if lam is None:
             super().do_POST()
             return
         try:
-            self._gui_json(HTTPStatus.OK, self._tro_ly(self._doc_json()) if d == "/api/tro-ly" else self._nhan_viec(self._doc_json()))
+            self._gui_json(HTTPStatus.OK, lam(self._doc_json()))
         except web_app.LoiYeuCau as e:
             self._gui_json(e.status, {"loi": e.thong_bao})
         except Exception as e:  # không đưa chi tiết lỗi ra trang
             sys.stderr.write(f"trợ lý lỗi: {e!r}\n")
-            self._gui_json(HTTPStatus.BAD_GATEWAY, {"loi": "Trợ lý đang bận hoặc chưa sẵn sàng. Phần còn lại của trang vẫn dùng bình thường, bạn thử hỏi lại sau."})
+            self._gui_json(HTTPStatus.BAD_GATEWAY, {"loi": "Máy chủ gặp lỗi khi xử lý, bạn thử lại sau." if d in BAN_LE else "Trợ lý đang bận hoặc chưa sẵn sàng. Phần còn lại của trang vẫn dùng bình thường, bạn thử hỏi lại sau."})
 
     def _nhan_viec(self, d: dict[str, Any]) -> dict[str, Any]:
         """Nhận một lượt tính lâu, trả mã việc ngay; kết quả lấy ở GET /api/tro-ly/viec/<mã>."""
@@ -101,13 +118,28 @@ class XuLy(web_app.GiacRequestHandler):
             raise web_app.LoiYeuCau("Yêu cầu không hợp lệ")
         return {"viec": self.server.chay_viec(duong, than)}
 
+    @staticmethod
+    def _kiem_cau(cau: Any, cua_so: Any) -> None:
+        if not isinstance(cau, str) or not cau.strip():
+            raise web_app.LoiYeuCau("Bạn chưa nhập câu hỏi")
+        if len(cau) > khung.HOI_DAI_NHAT:
+            raise web_app.LoiYeuCau(f"Câu hỏi dài quá {khung.HOI_DAI_NHAT} ký tự, bạn hỏi ngắn lại giúp")
+        if not isinstance(cua_so, str) or not 16 <= len(cua_so) <= 64:
+            raise web_app.LoiYeuCau("Yêu cầu không hợp lệ")
+
+    def _dien_ho(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Đổi một câu nói thành đề nghị điền biểu mẫu báo giá. Không đổi gì cho tới khi người dùng đồng ý trên trang."""
+        self._kiem_cau(d.get("cau"), d.get("cua_so"))
+        self.server.lay_hoi_thoai(d["cua_so"])  # chỉ để giới hạn số câu mỗi phút
+        t = time.monotonic()
+        kq = dien_ho.de_nghi(d["cau"].strip(), d.get("dang_co"), d.get("luot"), d.get("ket_qua"))
+        self.server.ghi(f"điền hộ {time.monotonic() - t:.1f} s | {d['cau'].strip()!r} => {kq!r}")
+        return kq
+
     def _tro_ly(self, d: dict[str, Any]) -> dict[str, Any]:
         hoi, cua_so, cac_ma = d.get("hoi"), d.get("cua_so"), d.get("phien", [])
-        if not isinstance(hoi, str) or not hoi.strip():
-            raise web_app.LoiYeuCau("Bạn chưa nhập câu hỏi")
-        if len(hoi) > khung.HOI_DAI_NHAT:
-            raise web_app.LoiYeuCau(f"Câu hỏi dài quá {khung.HOI_DAI_NHAT} ký tự, bạn hỏi ngắn lại giúp")
-        if not isinstance(cua_so, str) or not 16 <= len(cua_so) <= 64 or not isinstance(cac_ma, list) or not all(isinstance(m, str) for m in cac_ma):
+        self._kiem_cau(hoi, cua_so)
+        if not isinstance(cac_ma, list) or not all(isinstance(m, str) for m in cac_ma):
             raise web_app.LoiYeuCau("Yêu cầu không hợp lệ")
         ht, khoa = self.server.lay_hoi_thoai(cua_so)
         ds = [p for m in cac_ma[-5:] if (p := self.server.kho_phien.lay(m)) is not None]
@@ -272,7 +304,7 @@ def main() -> int:
         if not da_hoi.exists() or da_hoi.read_text() != ma:
             da_hoi.write_text(ma)
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
-        thu, ban = DUONG_TAM.with_name("da_thu_ra_lenh.txt"), hashlib.sha256((THU_MUC / "thu_ra_lenh.py").read_bytes()).hexdigest()
+        thu, ban = DUONG_TAM.with_name("da_thu_ra_lenh.txt"), hashlib.sha256(b"".join((THU_MUC / x).read_bytes() for x in ("thu_ra_lenh.py", "dien_ho.py"))).hexdigest()
         if not thu.exists() or thu.read_text() != ban:
             thu.write_text(ban)
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.thu_ra_lenh"])
