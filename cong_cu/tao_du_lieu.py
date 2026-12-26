@@ -17,7 +17,7 @@ CO = ("S", "M", "L", "XL")
 TEST = {"54304", "PPJ-QJM-002-100CT", "V3207-BLUE"}  # rập của ba mã này không bao giờ vào train
 QUAN = {"228", "232161", "282626", "44720", "9968", "PPJ-QJM-002-100CT", "V3207-BLUE"}
 DICH_M2 = 900
-SO_FILE = {"train": {"don": 5, "bien": 13}, "test": {"don": 4, "bien": 8}}  # số file cho mỗi mã gốc
+SO_FILE = {"train": {"don": 1, "bien": 1}, "test": {"don": 2, "bien": 2}}  # số file cho mỗi mã gốc
 
 
 # ---------- hình học ----------
