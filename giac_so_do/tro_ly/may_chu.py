@@ -123,6 +123,7 @@ class MayChu(web_app.GiacHTTPServer):
         if tep.exists():
             for d in pickle.loads(tep.read_bytes()):  # tệp do chính `cat_phien` ghi trên máy này
                 self.kho_phien.luu(web_app.PhienLamViec(**d))
+            print(f"giữ lại {len(self.kho_phien._du_lieu)} kết quả từ lần mở trước", flush=True)
             tep.unlink()
 
     def lay_hoi_thoai(self, ma: str) -> tuple[khung.HoiThoai, threading.Lock]:

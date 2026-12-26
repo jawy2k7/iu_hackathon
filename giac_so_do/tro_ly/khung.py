@@ -4,6 +4,7 @@ Mô hình chỉ diễn đạt. Số liệu do `so_lieu.py` tính; cách dùng ph
 """
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -170,6 +171,19 @@ def so_la(chu: str, nguon: set[float]) -> list[str]:
     return [_MAU_SO.match(chu, vt)[0] for doc, vt in cho if not any(abs(v - w) <= 0.5 * 10 ** -le * 1.001 + 0.011 for v, le in doc for w in dan)]
 
 
+def viet_so(chu: str, nguon: set[float]) -> str:
+    """Đổi dấu chấm thập phân sang dấu phẩy cho thống nhất, không đụng dấu chấm ngăn hàng nghìn.
+
+    >>> viet_so("81.16% và 0.936 m, dài 1.936 m, 60.000 đồng, 9,8 m", {81.16, 0.936, 1.936, 60000.0})
+    '81,16% và 0,936 m, dài 1,936 m, 60.000 đồng, 9,8 m'
+    """
+    def doi(m: re.Match[str]) -> str:
+        nguyen, le = m[1], m[2]
+        thap_phan = len(le) != 3 or nguyen == "0" or (float(f"{nguyen}.{le}") in nguon and float(nguyen + le) not in nguon)
+        return f"{nguyen},{le}" if thap_phan else m[0]
+    return re.sub(r"(?<![\w.,])(\d+)\.(\d+)(?![\d]|[.,]\d)", doi, chu)
+
+
 _LAM_ROI = re.compile(r"(?:tôi|mình|em|tớ|hệ thống)\s+(?:vừa\s+|đã\s+)+(?:xóa|xoá|sửa|đổi|chạy|tính lại|gửi|khóa|khoá|xuất|in|lưu|cập nhật|đặt)\b", re.I)
 
 
@@ -275,8 +289,10 @@ def tra_loi(hoi: str, ds_phien: Sequence[Any], ht: HoiThoai, goi: Callable[..., 
             continue
         nhap = (m.get("content") or "").strip()
         loi = loi_cau(nhap, nguon | moi) or doi_chieu(nhap, tt)
+        if loi is None and sua == 0 and any(difflib.SequenceMatcher(None, nhap, d, autojunk=False).ratio() > 0.85 for h, d in ht.luot[-2:] if h != hoi):
+            loi = "Câu này gần như lặp lại câu trả lời trước. Người dùng cần thêm: giải nghĩa từng phần, nêu vì sao, hoặc đi qua ví dụ từng bước; tra thêm chủ đề liên quan nếu cần."
         if loi is None:
-            chu, du_phong = nhap, False
+            chu, du_phong = viet_so(nhap, nguon | moi), False
             break
         sua += 1
         if sua > SO_LAN_SUA:

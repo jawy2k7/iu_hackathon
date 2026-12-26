@@ -80,6 +80,12 @@ class TroLy(unittest.TestCase):
                      "Sơ đồ 1 không phải sơ đồ có hiệu suất thấp nhất.", "Sơ đồ 1 tốn vải nhất."):
             self.assertIsNone(khung.doi_chieu(dung, tt), dung)
 
+    def test_lap_cau_cu_bi_nhac(self):
+        ht, cu = khung.HoiThoai(), "Định mức là số mét vải trung bình để may một sản phẩm."
+        khung.tra_loi("định mức là gì", self.phien, ht, gia(cu))
+        moi = "Nói cách khác, xưởng lấy số này nhân với số áo cần may để biết phải mua bao nhiêu vải."
+        self.assertEqual(khung.tra_loi("kỹ hơn", self.phien, ht, gia(cu, moi))["tra_loi"], moi)
+
     def test_noi_da_lam_bi_chan(self):
         self.assertIsNotNone(khung.loi_cau("Mình đã xóa đơn này rồi.", set()))
         self.assertIsNotNone(khung.loi_cau("Xem tong_vai_m nhé.", set()))
