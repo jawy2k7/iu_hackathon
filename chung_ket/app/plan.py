@@ -28,6 +28,7 @@ FEW = 60  # đơn ít cỡ: tổng số cách phối vừa bàn cắt không qu�
 MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
 RETRY = 0.3  # giây cho lõi nester giác lại khi lõi so-do hỏng một sơ đồ
 MIN_LENGTH = 300  # mm vải; sơ đồ có diện tích rập ngắn hơn mức này thường không lấp đủ khổ
+LOOSE_FROM = 6.0  # giây một luồng; lượt ngắn hơn mà cho từng chi tiết xoay riêng thì kém dựng theo bộ
 DEFAULT_PLIES = 100  # số lớp dùng khi người dùng để trống; không ảnh hưởng tới lượng vải
 
 
@@ -182,6 +183,8 @@ class Planner:
         self.can_loosen = st.mode == "free" and not st.pins
         self.loose_build = False  # để đo: chế độ tự do cho lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng
         self.cycle = ("rows", "press", "loose") if self.can_loosen else ("rows", "press")
+        self.duel = False  # để đo: hai lõi thi nhau ở lượt đầu của mỗi sơ đồ dài, lõi thắng nhận các lượt sau
+        self.short_mix = False  # để đo: chế độ tự do, sơ đồ ngắn mở đầu theo bộ, lượt dài thì xoay riêng
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
         self.workers = workers or os.cpu_count() or 2
         self.on_change = on_change
@@ -414,7 +417,8 @@ class Planner:
             old_core = self.cores == "so_do"
             warm = warm and not old_core
         if old_core:
-            job = SoDoJob(self.p, ratio, self.st, secs, seed, loose=self.loose_build)
+            loose = self.loose_build or (self.short_mix and self.can_loosen and secs >= LOOSE_FROM)
+            job = SoDoJob(self.p, ratio, self.st, secs, seed, loose=loose)
         else:
             job = NestJob(self.p, ratio, self.st, secs, seed, c.marker.items if warm else None, c.marker.length if warm else 0.0)
         while job.running():
@@ -437,6 +441,8 @@ class Planner:
 
     def _old_core_turn(self, run: int) -> bool:
         """Hai lõi thay nhau để đổi cách tìm. Lõi so-do mở đầu, riêng chế độ tự do thì lõi nester: đo 8 sơ đồ ngắn hơn 0,4 điểm."""
+        if self.st.mode == "free" and self.short_mix:
+            return run % 6 in (1, 4)
         return run % 3 == 2 if self.st.mode == "free" and not self.loose_build else run % 3 != 0
 
     def _loose(self, ratio: tuple[int, ...], m: Marker | None) -> bool:

@@ -4,7 +4,7 @@ name: Do chung ket
 
 on:
   push:
-    branches: [chung-ket-nang-cap]
+    branches: [chung-ket-nang-cap, "ck/loi-giac*"]
     paths: [chung_ket/bench/jobs.json, .github/workflows/do-chung-ket.yml]
 
 permissions:

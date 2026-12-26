@@ -7,8 +7,10 @@ giác thật, đo lại rồi chọn lại, sau đó dồn giờ cho các sơ đ
 """
 from __future__ import annotations
 
+import math
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
@@ -24,6 +26,7 @@ JOIN = 0.001  # mm chừa giữa hai khối nối đuôi, để sai số làm tr
 ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
 BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
 MIN_RUN = 2.0
+CLEAR = 0.003  # hai lõi chênh nhau trung bình dưới mức này thì coi như ngang nhau
 
 
 def mixed(m: Marker) -> bool:
@@ -44,6 +47,7 @@ class TeamLoop(old.Lap):
         self.drafts: dict[tuple, Marker] = {}  # bản ngắn nhất của từng sơ đồ, kể cả bản còn dài hơn bàn cắt
         self.jobs: set = set()
         self.guard = threading.Lock()
+        self.scores: list[float] = []  # mỗi lần hai lõi thi nhau: log(dài của nester / dài của so-do)
         old_chon.KHE = planner.st.gap + JOIN
         ml = None
         if planner.ml:  # mô hình cây học sẵn của đội (nhánh ml-ke-hoach) đoán sơ đồ nào sẽ khít trước khi giác thật
@@ -71,11 +75,11 @@ class TeamLoop(old.Lap):
         self.wait(job, giay + 3)
         return self.keep(v, job.marker)
 
-    def nest_new(self, v, giay, seed, luong=None):
+    def nest_new(self, v, giay, seed, luong=None, fresh=False):
         """Lõi nester: mỗi luồng một lượt với seed riêng, một nửa đi tiếp từ bản đang có."""
         p, st = self.pl.p, self.pl.st
         ratio = {s: n for s, n in zip(p.sizes, v) if n}
-        cur = self.drafts.get(v)
+        cur = None if fresh else self.drafts.get(v)
         jobs = [NestJob(p, ratio, st, giay, seed * 101 + k, *((cur.items, cur.length) if cur and k % 2 == 0 else ())) for k in range(luong or self.luong)]
         for j in jobs:
             self.wait(j, giay + 1)
@@ -149,13 +153,29 @@ class TeamLoop(old.Lap):
         lan[v], gio[v] = n + 1, gio.get(v, 0.0) + giay
         self.da_thu.add(v)
         kind = self.pl.cycle[n % len(self.pl.cycle)]
-        if kind == "nester":
+        if self.pl.duel and n == 0 and self.luong >= 2:
+            k = self.face_off(v, giay)
+        elif kind == "nester" or self.pl.duel and self.lead() < -CLEAR:
             k = self.nest_new(v, giay, 10 + n)
         else:
-            flags = {"rows": ROWS, "blocks": BLOCKS}.get(kind)
-            k = self.nest_one(v, giay, 1.0, 10 + n, tiep=kind in ("press", "loose"), flags=flags, loose=kind == "loose")
+            flags = {"rows": ROWS, "turn": ROWS, "blocks": BLOCKS}.get(kind)
+            k = self.nest_one(v, giay, 1.0, 10 + n, tiep=kind in ("press", "loose"), flags=flags, loose=kind in ("loose", "turn"))
         if self.nhan(v, k):
             self.tam(self)
+
+    def lead(self) -> float:
+        """Âm: tính trên cả đơn, lõi nester đang cho sơ đồ ngắn hơn lõi so-do."""
+        return sum(self.scores) / len(self.scores) if self.scores else 0.0
+
+    def face_off(self, v, giay):
+        """Mỗi lõi một nửa số luồng, cùng số giây, cùng dựng từ đầu. Mã nào hợp lõi nào thì cộng dồn qua các sơ đồ mới rõ."""
+        with ThreadPoolExecutor(2) as ex:
+            old_core = ex.submit(self.nest_one, v, giay, 0.5, 10, False, ROWS)
+            new_core = ex.submit(self.nest_new, v, giay, 10, self.luong - self.luong // 2, True)
+            a, b = old_core.result(), new_core.result()
+        if a and b:
+            self.scores.append(math.log(b["length"] / a["length"]))
+        return min((k for k in (a, b) if k), key=lambda k: k["length"], default=None)
 
     def _phuong_an_khac(self, *a):
         """Bản cũ tìm thêm phương án hơn kém một lần cắt; ở đây các phương án khác chọn từ kho cột nên bỏ."""

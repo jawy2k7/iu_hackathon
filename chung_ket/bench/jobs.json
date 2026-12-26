@@ -1,19 +1,17 @@
 [
-  {"name": "ban_moi", "files": "train/*.json", "seeds": 3, "ways": {
-    "cu":       {"ref": "8378b90", "seconds": 66, "args": "tools/old_plan.py --nest {root}/solver_cpp/bin/nest_pgo"},
-    "moi":      {"seconds": 60, "args": "tools/solve.py"},
-    "khong_ml": {"seconds": 60, "args": "tools/solve.py --no-ml"}}},
-  {"name": "tu_do", "files": "train/*.json", "seeds": 2, "ways": {
-    "theo_bo":    {"seconds": 60, "args": "tools/solve.py --mode set_way"},
-    "truoc":      {"ref": "08ef4cf", "seconds": 60, "args": "tools/solve.py --mode free"},
-    "nester":     {"seconds": 60, "args": "tools/solve.py --mode free"},
-    "nester_dai": {"seconds": 60, "args": "tools/solve.py --mode free --cycle rows,nester"}}},
-  {"name": "thoi_gian", "files": "train/*.json", "seeds": 1, "ways": {
-    "1_phut": {"seconds": 60,  "args": "tools/solve.py"},
-    "2_phut": {"seconds": 120, "args": "tools/solve.py"},
-    "5_phut": {"seconds": 300, "args": "tools/solve.py"}}},
-  {"name": "mot_chieu", "files": "train/*.json", "seeds": 1, "ways": {
-    "ban_10m": {"seconds": 60, "args": "tools/solve.py --mode one_way --table 10000"},
-    "ban_15m": {"seconds": 60, "args": "tools/solve.py --mode one_way --table 15000"},
-    "ban_20m": {"seconds": 60, "args": "tools/solve.py --mode one_way --table 20000"}}}
+  {"name": "tu_do", "files": "train/*.json", "seeds": 3, "ways": {
+    "nen":          {"seconds": 60, "args": "tools/solve.py --mode free"},
+    "xoay_rieng":   {"seconds": 60, "args": "tools/solve.py --mode free --cycle turn,press"},
+    "mo_dau_bo":    {"seconds": 60, "args": "tools/solve.py --mode free --short-mix"},
+    "ca_hai":       {"seconds": 60, "args": "tools/solve.py --mode free --cycle turn,press --short-mix"}}},
+  {"name": "mot_chieu", "files": "train/*.json", "seeds": 3, "ways": {
+    "nen":          {"seconds": 60, "args": "tools/solve.py --mode one_way"},
+    "thi_dau":      {"seconds": 60, "args": "tools/solve.py --mode one_way --duel"},
+    "ban_20m":      {"seconds": 60, "args": "tools/solve.py --mode one_way --table 20000"},
+    "ca_hai":       {"seconds": 60, "args": "tools/solve.py --mode one_way --table 20000 --duel"}}},
+  {"name": "moi_bo", "files": "train/*.json", "seeds": 3, "ways": {
+    "nen":          {"seconds": 60, "args": "tools/solve.py"},
+    "ban_20m":      {"seconds": 60, "args": "tools/solve.py --table 20000"},
+    "bot_ngan":     {"seconds": 60, "args": "tools/solve.py --share 0.12,0.15"},
+    "hai_dung":     {"seconds": 60, "args": "tools/solve.py --cycle rows,rows,press"}}}
 ]
