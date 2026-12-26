@@ -348,6 +348,10 @@ void Nfp::make_slices() {
       }
     }
     start_.push_back(static_cast<uint16_t>(span_.size()));
+    for (int k = 0; k < kSlices; ++k) {
+      const uint16_t* st = &start_[static_cast<size_t>(axis * (kSlices + 1) + k)];
+      one_[axis][k] = st[1] - st[0] == 1 ? span_[st[0]] : std::array<float, 2>{1.0f, 0.0f};
+    }
   }
   float top = 0;
   for (const Cell& c : cells_) top = std::max(top, c.c00);
@@ -440,7 +444,22 @@ const Nfp& NfpTable::make(int a, int b) const {
   };
   const Nfp* p = build().release();
   if (!p->ok()) ++bad_;
-  auto put = [&](int u, int v) { view_[static_cast<size_t>(u) * n_ + v].nfp.store(p, std::memory_order_release); };
+  auto put = [&](int u, int v) {
+    View& w = view_[static_cast<size_t>(u) * n_ + v];
+    if (w.nfp.load(std::memory_order_relaxed)) return;  // cặp tự trùng với cặp đại diện: đã công bố, không ghi lại
+    w.x0 = p->x0_;
+    w.y0 = p->y0_;
+    w.inv = p->inv_;
+    w.nx = p->nx_;
+    w.ny = p->ny_;
+    w.cells = p->ok() ? p->cells_.data() : nullptr;
+    for (int k = 0; k < 2; ++k) {
+      w.s0[k] = p->s0_[k];
+      w.sinv[k] = p->sinv_[k];
+    }
+    w.scale = p->scale_;
+    w.nfp.store(p, std::memory_order_release);
+  };
   put(a, b);
   put(b, a);
   if (twin_[a] >= 0 && twin_[b] >= 0) {

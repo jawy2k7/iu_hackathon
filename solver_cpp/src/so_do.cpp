@@ -9,6 +9,7 @@
 #include "so_do.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -970,6 +971,7 @@ struct Opts {
   int nen = 2;            // nén đồng loạt bằng QP (nen_xoay.hpp)
   std::string save_best;  // ghi bản vẽ cuối cùng, lần chạy sau đọc bằng --load-start để ép tiếp
   std::string save_start, load_start;  // ghi / đọc bản vẽ ban đầu, để so các cách ép trên cùng một xuất phát
+  int fix_ni = 25;        // như ni, cho bước gỡ chồng của bản nạp vào
   double win = -1.0;      // phần thời gian của bước ép dành cho "mỗi luồng ép một đoạn" (0: tắt; < 0: tự chọn)
   double win_lo = 1.2, win_hi = 3.0;  // bề rộng đoạn, tính theo mảnh dài nhất
   double win_end = 0.7;   // xác suất chọn đoạn ở một trong hai đầu bản vẽ
@@ -1240,6 +1242,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
         double big = 0;
         for (const Item& it : R.items) big += inst.types[it.type].area;
         std::lock_guard<std::mutex> lk(mx);
+        if (k == 0 && !a.save_start.empty()) save_items(a.save_start, 1, R.len, R.items);
         std::printf("%d %.1f %.3f %.3f %lld\n", k, R.len, 100 * total / inst.W / R.len, 100 * big / inst.W / R.len, R.evals);
       });
     for (auto& th : pool) th.join();
@@ -1308,6 +1311,38 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
     fi >> s.copies >> s.len;
     while (fi >> it.type >> it.pose.th >> it.pose.x >> it.pose.y) s.items.push_back(it);
     starts.assign(1, s);
+    // Bản vào có thể còn chồng (đổi cỡ một bộ, hoặc của lõi khác): gỡ hết chồng trước, không thì mọi bước ép sau đều hỏng.
+    const Deadline fix = after(0.6 * left_s(dl));
+    std::vector<Start> fixed(threads);
+    std::atomic<int> level{1 << 30};
+    SearchParams F = P;  // thà nới thêm vài mm rồi ép lại còn hơn cố gỡ mãi ở một chiều dài
+    F.sep_no_improve = a.fix_ni;
+    F.sep_strikes = 1;
+    parallel([&](int k) {
+      for (int step = 0; step < 40 && step < level && !fix.expired(); ++step) {
+        const double grow = 1 + 0.003 * step * (1 + 0.1 * step);
+        Layout L(inst, s.len * grow + 1e-6);
+        std::vector<Item> its = s.items;
+        Placed g;
+        for (Item& i : its) {
+          const PieceType& t = inst.types[i.type];
+          i.pose.x *= grow;
+          transform_shape(t, i.pose, g);
+          i.pose.x += std::max(0.0, 1e-3 - g.box.x0) - std::max(0.0, g.box.x1 - L.strip + 1e-3);
+          i.pose.y += std::max(0.0, 1e-3 - g.box.y0) - std::max(0.0, g.box.y1 - inst.W + 1e-3);
+        }
+        L.rebuild(its, L.strip);
+        Searcher S(inst, F, a.seed * 4099ULL + 13ULL * k + step, fix);
+        if (L.n_pairs() > 0 && !S.separate(L)) continue;
+        fixed[k].items = L.items;
+        fixed[k].len = L.strip;
+        for (int v = level; step < v && !level.compare_exchange_weak(v, step);) {}
+        return;
+      }
+    });
+    const Start& f = *std::min_element(fixed.begin(), fixed.end(), [](const Start& x, const Start& y) { return x.len < y.len; });
+    log("gỡ bản vào: %.1f -> %.1f", s.len, f.len);
+    if (!f.items.empty()) starts.assign(1, f);
   } else if (a.coop) starts = coop_starts(o, pr, P, a.seed, jobs, dl1, parallel);
   else parallel([&](int k) {
     const uint64_t seed = a.seed * 1000003ULL + 17ULL * k;
@@ -1440,6 +1475,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--save-start") a.save_start = val();
     else if (k == "--save-best") a.save_best = val();
     else if (k == "--load-start") a.load_start = val();
+    else if (k == "--go-ni") a.fix_ni = std::atoi(val());
     else if (k == "--win") a.win = std::atof(val());
     else if (k == "--win-lo") a.win_lo = std::atof(val());
     else if (k == "--win-hi") a.win_hi = std::atof(val());

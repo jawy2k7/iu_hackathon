@@ -1,0 +1,51 @@
+# Sàng nhanh các cách chạy cả đơn trên 4 file BTC, 2 seed, 60 giây. Mọi cách của cùng một file, seed và chế độ chạy trên cùng một máy.
+# Chạy khi sửa chung_ket/bench/sang.txt: mỗi dòng gồm chế độ, tên, commit (- là bản hiện tại), biến môi trường (- là không có), tham số thêm.
+name: Do sang
+
+on:
+  push:
+    branches: ["ck/loi-giac*"]
+    paths: [chung_ket/bench/sang.txt]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: do-sang
+  cancel-in-progress: true
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [free, set_way, one_way]
+        file: ["228", "9968", "44720", IN51]
+        seed: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Cài thư viện, biên dịch lõi
+        run: |
+          pip install -q -r chung_ket/requirements.txt
+          sh chung_ket/build.sh
+          for ref in $(awk '$1 == "${{ matrix.mode }}" && $3 != "-" {print $3}' chung_ket/bench/sang.txt | sort -u); do
+            git worktree add -q --detach "../ref_$ref" "$ref" && sh "../ref_$ref/chung_ket/build.sh"
+          done
+      - name: Chạy
+        run: |
+          goc="$PWD"
+          while read -r che ten ref bien them; do
+            [ "$che" = "${{ matrix.mode }}" ] || continue
+            noi="$goc"; [ "$ref" = "-" ] || noi="$goc/../ref_$ref"
+            [ "$bien" = "-" ] && bien=""
+            cd "$noi/chung_ket"
+            ra=$(env $(echo "$bien" | tr ',' ' ') python tools/solve.py "data/${{ matrix.file }}.json" --time 60 --seed ${{ matrix.seed }} --mode "$che" $them < /dev/null | head -1)
+            echo "SANG|$che|$ten|${{ matrix.file }}|${{ matrix.seed }}|$ra"
+          done < chung_ket/bench/sang.txt

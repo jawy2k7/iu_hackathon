@@ -1,0 +1,50 @@
+# Bàn giao: lõi giác sơ đồ
+
+Cập nhật 26/12, nhánh `ck/loi-giac-tu-do`.
+
+## Đã chốt
+- Ba cách mới, bật sẵn, không cần tham số nào:
+  - **Đổi cỡ rồi ép tiếp** (`app/breed.py`): đổi cỡ vài bộ trong sơ đồ khít nhất rồi ép, thay vì giác lại từ đầu.
+  - **Ép sơ đồ ngắn bằng lõi so-do lúc CPU rảnh** (`_fill` trong `app/team.py`, `press` trong `app/plan.py`).
+  - **Bốn bản xếp hàng đầu** rồi dồn giờ cho bản tốt nhất (`SA_DAU` trong `solver_cpp/src/hang.cpp`).
+- Tắt từng cách để đo: `python tools/solve.py data/228.json --off breed,press,fill`, và biến môi trường `SA_DAU=1`.
+
+## Số đo
+Lượt 51920483750 trên GitHub: 14 file `train/`, 3 seed, đặt 60 giây, so với `47ffd03`, 0 lỗi.
+
+| Chế độ | Bản cũ | Bản mới | Chênh (điểm) | File tốt hơn |
+|---|---|---|---|---|
+| `set_way` | 87,164% | 87,527% | +0,361 | 11/14 |
+| `free` | 87,470% | 88,257% | +0,767 | 14/14 |
+| `one_way` | 84,813% | 85,437% | +0,632 | 13/14 |
+
+Tắt từng cách ở `set_way`: bỏ đổi cỡ còn +0,232; bỏ ép ranh còn +0,300; bỏ bốn bản đầu là +0,477. Chênh giữa các dòng này nhỏ, chưa đủ để nói cách nào có hại.
+
+Lượt 51921890146: 11 file BTC, mỗi file một máy GitHub, 0 lỗi. Hiệu suất (%), chế độ `set_way` trừ hai cột cuối. Cột 60 giây là trung bình 2 seed, các cột khác 1 seed.
+
+| File | Cũ 60 s | Mới 60 s | Mới 300 s | Mét vải 300 s | Sơ đồ | Bàn trải | `free` 60 s | `one_way` 60 s |
+|---|---|---|---|---|---|---|---|---|
+| 228 | 83,89 | 84,08 | 85,54 | 701,0 | 4 | 5 | 85,27 | 77,27 |
+| 232161 | 86,07 | 86,79 | 87,38 | 685,5 | 6 | 7 | 87,46 | 84,80 |
+| 282626 | 89,61 | 89,90 | 90,55 | 664,1 | 4 | 4 | 90,26 | 89,07 |
+| 44720 | 88,06 | 88,59 | 89,59 | 672,7 | 5 | 6 | 89,49 | 89,19 |
+| 54304 | 87,66 | 87,98 | 89,12 | 670,8 | 4 | 5 | 88,56 | 87,18 |
+| 9968 | 81,61 | 82,47 | 85,24 | 766,7 | 4 | 4 | 83,74 | 76,70 |
+| IN51 | 88,59 | 89,69 | 90,18 | 670,0 | 5 | 6 | 89,83 | 87,38 |
+| PPJ-QJM-002-100CT | 87,15 | 87,20 | 88,59 | 675,5 | 6 | 7 | 88,00 | 84,96 |
+| V3207-BLUE | 84,63 | 85,11 | 85,24 | 704,5 | 4 | 7 | 85,44 | 83,67 |
+| Z80252 | 89,92 | 90,10 | 90,61 | 664,1 | 5 | 8 | 90,74 | 89,62 |
+| dev3-105-pcs | 95,15 | 95,15 | 95,21 | 39,4 | 3 | 3 | 95,15 | 95,15 |
+| **Gộp theo vải** | 86,65 | 87,12 | 88,17 | 6914,3 | | | 87,83 | 84,73 |
+
+Nên chạy 5 phút khi ra số nộp: +1,05 điểm so với 60 giây.
+
+## Đã thử và bỏ
+- Lượt 51908121944: 9 cách chỉnh (`--loose-build`, `--cycle`, ngưỡng đổi lõi...), tốt nhất +0,105 điểm, trong mức nhiễu.
+- Lõi `ck/loi-tuki` (`0e19ffb`), 6 mã, 3 bộ mỗi sơ đồ, 8 giây, 1 luồng, chênh so với lõi này: `one_way` -0,07 (5 seed), `set_way` +0,05 (6 seed, không xếp hàng) và -0,55 (2 seed, tự chọn), `free` -0,73 (2 seed, không xếp hàng) và +0,04 (2 seed, tự chọn). Không ghép.
+- Ép từng đoạn ở chế độ tự do (`--win 0.5`): -0,55 điểm (3 seed). Không bật.
+
+## Nhờ kiểm
+1. Vòng hợp lệ trên đúng commit này: 10 ca `kho/` và 11 file BTC, ba chế độ.
+2. Đơn lớn đặt `--time 60` có khi chạy tới 62 đến 63 giây. Nếu nơi chấm cắt cứng thời gian thì đặt thấp hơn vài giây.
+3. Lượt có ghim góc (`--pin`) và khóa vị trí chưa được đo riêng với ba cách mới.

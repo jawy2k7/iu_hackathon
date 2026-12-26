@@ -1,0 +1,14 @@
+[
+  {"name": "moi_bo", "files": "train/*.json", "seeds": 3, "ways": {
+    "cu":            {"seconds": 60, "ref": "47ffd03", "args": "tools/solve.py"},
+    "ca_ba":         {"seconds": 60, "args": "tools/solve.py"},
+    "bo_doi_co":     {"seconds": 60, "args": "tools/solve.py --off breed"},
+    "bo_ep_ranh":    {"seconds": 60, "args": "tools/solve.py --off press,fill"},
+    "bo_4_ban_dau":  {"seconds": 60, "env": {"SA_DAU": "1"}, "args": "tools/solve.py"}}},
+  {"name": "tu_do", "files": "train/*.json", "seeds": 3, "ways": {
+    "cu":            {"seconds": 60, "ref": "47ffd03", "args": "tools/solve.py --mode free"},
+    "ca_ba":         {"seconds": 60, "args": "tools/solve.py --mode free"}}},
+  {"name": "mot_chieu", "files": "train/*.json", "seeds": 3, "ways": {
+    "cu":            {"seconds": 60, "ref": "47ffd03", "args": "tools/solve.py --mode one_way"},
+    "ca_ba":         {"seconds": 60, "args": "tools/solve.py --mode one_way"}}}
+]
