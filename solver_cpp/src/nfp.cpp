@@ -2,6 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <random>
 #include <stdexcept>
 
 #include "layout.hpp"
@@ -409,6 +413,79 @@ NfpTable::~NfpTable() {
     if (same_[k] == k) delete view_[k].get();
 }
 
+// Bảng dùng chung giữa các lần giác của cùng một đơn: mỗi cặp một file trong gNfpDir, tên là mã băm của mọi thứ quyết định nội dung.
+namespace {
+struct Hash {
+  uint64_t a = 14695981039346656037ULL, b = 0x9E3779B97F4A7C15ULL;
+  void add(const void* p, size_t n) {
+    const auto* c = static_cast<const unsigned char*>(p);
+    for (uint64_t w; n > 0; c += std::min<size_t>(n, 8), n -= std::min<size_t>(n, 8)) {
+      w = 0;
+      std::memcpy(&w, c, std::min<size_t>(n, 8));
+      a = (a ^ w) * 1099511628211ULL;
+      a ^= a >> 32;
+      b = (b + w) * 0xFF51AFD7ED558CCDULL;
+      b ^= b >> 29;
+    }
+  }
+  template <class T>
+  void add(const T& v) { add(&v, sizeof v); }
+  void add(const AxisTemplate& t) {
+    add(t.pts.size());
+    add(t.pts.data(), t.pts.size() * sizeof(Vec));
+    add(t.poles.size());
+    add(t.poles.data(), t.poles.size() * sizeof(Pole));
+    add(t.n_poles);
+    add(t.px, sizeof t.px);
+    add(t.py, sizeof t.py);
+    add(t.pr, sizeof t.pr);
+    add(t.box);
+  }
+};
+}  // namespace
+
+bool Nfp::save(const std::string& path) const {
+  const std::string tmp = path + "." + std::to_string(reinterpret_cast<uintptr_t>(this)) + "." + std::to_string(std::random_device{}());
+  {
+    std::ofstream f(tmp, std::ios::binary);
+    const uint32_t n[5] = {static_cast<uint32_t>(cells_.size()), static_cast<uint32_t>(idx_.size()), static_cast<uint32_t>(edges_.size()),
+                           static_cast<uint32_t>(start_.size()), static_cast<uint32_t>(span_.size())};
+    auto put = [&](const void* p, size_t k) { f.write(static_cast<const char*>(p), static_cast<std::streamsize>(k)); };
+    put(n, sizeof n);
+    put(&x0_, sizeof x0_), put(&y0_, sizeof y0_), put(&inv_, sizeof inv_), put(&size_, sizeof size_), put(&nx_, sizeof nx_), put(&ny_, sizeof ny_);
+    put(s0_, sizeof s0_), put(sinv_, sizeof sinv_), put(&scale_, sizeof scale_), put(one_, sizeof one_);
+    put(cells_.data(), cells_.size() * sizeof(Cell)), put(idx_.data(), idx_.size() * sizeof idx_[0]), put(edges_.data(), edges_.size() * sizeof(Edge));
+    put(start_.data(), start_.size() * sizeof start_[0]), put(span_.data(), span_.size() * sizeof span_[0]);
+    f.close();
+    if (!f) {
+      std::remove(tmp.c_str());
+      return false;
+    }
+  }
+  if (std::rename(tmp.c_str(), path.c_str()) == 0) return true;
+  std::remove(tmp.c_str());  // Windows: tiến trình khác vừa ghi xong cùng cặp
+  return false;
+}
+
+bool Nfp::load(const std::string& path, bool root) {
+  std::FILE* f = std::fopen(path.c_str(), "rb");
+  if (!f) return false;
+  bool good = true;
+  auto get = [&](void* p, size_t k) { good = good && (k == 0 || std::fread(p, 1, k, f) == k); };
+  uint32_t n[5] = {};
+  get(n, sizeof n);
+  if (good) {
+    cells_.resize(n[0]), idx_.resize(n[1]), edges_.resize(n[2]), start_.resize(n[3]), span_.resize(n[4]);
+    get(&x0_, sizeof x0_), get(&y0_, sizeof y0_), get(&inv_, sizeof inv_), get(&size_, sizeof size_), get(&nx_, sizeof nx_), get(&ny_, sizeof ny_);
+    get(s0_, sizeof s0_), get(sinv_, sizeof sinv_), get(&scale_, sizeof scale_), get(one_, sizeof one_);
+    get(cells_.data(), cells_.size() * sizeof(Cell)), get(idx_.data(), idx_.size() * sizeof idx_[0]), get(edges_.data(), edges_.size() * sizeof(Edge));
+    get(start_.data(), start_.size() * sizeof start_[0]), get(span_.data(), span_.size() * sizeof span_[0]);
+  }
+  std::fclose(f);
+  root_ = root;
+  return good;
+}
+
 const Nfp& NfpTable::make(int a, int b) const {
   const size_t key = same_[static_cast<size_t>(a) * n_ + b];
   a = static_cast<int>(key / n_);
@@ -427,6 +504,16 @@ const Nfp& NfpTable::make(int a, int b) const {
   const double k_size = root_ ? pair_size(pa, pb) : 1.0;
   auto build = [&]() -> std::unique_ptr<const Nfp> {
     if (built_.fetch_add(1) >= kMaxPairs) return std::make_unique<const Nfp>();
+    std::string file;
+    if (!gNfpDir.empty()) {
+      Hash h;
+      h.add(*pa.tmpl), h.add(*pb.tmpl), h.add(kGap), h.add(kMaxGap), h.add(root_), h.add(k_size);
+      char name[40];
+      std::snprintf(name, sizeof name, "/%016llx%016llx", static_cast<unsigned long long>(h.a), static_cast<unsigned long long>(h.b));
+      file = gNfpDir + name;
+      auto old = std::make_unique<Nfp>();
+      if (old->load(file, root_)) return old;
+    }
     auto f = std::make_unique<const Nfp>(pa.tmpl->pts, pb.tmpl->pts, [&](double tx, double ty, double step, int n, float* out) {
       overlap_proxy_row(*pa.tmpl, *pb.tmpl, kGap, tx, ty, step, n, out);
       for (int k = 0; k < n; ++k) out[k] *= static_cast<float>(k_size);
@@ -440,6 +527,7 @@ const Nfp& NfpTable::make(int a, int b) const {
       const int r = f->query(tx, ty, kGap);
       if (r >= 0 && (r == 1) != conflict(pa, pb, kGap)) return std::make_unique<const Nfp>();
     }
+    if (gNfpSave && !file.empty() && f->ok()) f->save(file);
     return f;
   };
   const Nfp* p = build().release();

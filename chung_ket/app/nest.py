@@ -205,6 +205,22 @@ def _raw_layout(problem: Problem, st: Settings, start: Marker, kinds: dict[int, 
     return "\n".join(rows) + "\n"
 
 
+SHARED_LIMIT = 10_000  # cặp mảnh (khoảng 40 KB mỗi cặp): quá mức này thì chỉ đọc, không ghi thêm
+_shared_lock = threading.Lock()
+
+
+def shared_tables(problem: Problem) -> tuple[str, ...]:
+    """Cờ cho các lần giác của cùng một đơn dùng chung bảng va chạm, khỏi dựng lại (mất 7 đến 14% giờ CPU). Thư mục tự xóa cùng `problem`."""
+    try:
+        with _shared_lock:
+            if "_tables" not in vars(problem):
+                problem._tables = tempfile.TemporaryDirectory(prefix="bang", ignore_cleanup_errors=True)
+        full = len(os.listdir(problem._tables.name)) >= SHARED_LIMIT
+        return ("--bang", problem._tables.name, *(("--bang-ghi", "0") if full else ()))
+    except OSError:  # đĩa đầy hoặc thư mục tạm bị dọn: mỗi lần giác tự dựng như cũ
+        return ()
+
+
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
@@ -230,7 +246,8 @@ class SoDoJob:
             raw = src.with_name("tho.txt")
             raw.write_text(_raw_layout(problem, st, start, {k: i for i, k in enumerate(kinds)}, way))
             extra = (*extra, "--load-start", str(raw))
-        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet", *extra],
+        self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet",
+                                      *shared_tables(problem), *extra],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
         self.thread = threading.Thread(target=self._wait, daemon=True)
         self.thread.start()

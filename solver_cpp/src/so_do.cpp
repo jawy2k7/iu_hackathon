@@ -1494,6 +1494,8 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--phat-can") a.root = std::atoi(val());
     else if (k == "--chi-cot") a.only_columns = true;
     else if (k == "--gom") a.gather = std::atof(val());
+    else if (k == "--bang") gNfpDir = val();
+    else if (k == "--bang-ghi") gNfpSave = std::atoi(val()) != 0;
     else if (k == "--hang") a.hang = std::atoi(val());
     else if (k == "--hang-dai") a.hang_len = std::atof(val());
     else if (k == "--hang-nho") a.hang_small = std::atof(val());

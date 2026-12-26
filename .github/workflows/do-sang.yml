@@ -1,4 +1,4 @@
-# Sàng nhanh các cách chạy cả đơn trên 4 file BTC, 2 seed, 60 giây. Mọi cách của cùng một file, seed và chế độ chạy trên cùng một máy.
+# Sàng nhanh các cách chạy cả đơn trên 4 file BTC, 4 seed, 60 giây. Mọi cách của cùng một file, seed và chế độ chạy trên cùng một máy.
 # Chạy khi sửa chung_ket/bench/sang.txt: mỗi dòng gồm chế độ, tên, commit (- là bản hiện tại), biến môi trường (- là không có), tham số thêm.
 name: Do sang
 
@@ -23,7 +23,7 @@ jobs:
       matrix:
         mode: [free, set_way, one_way]
         file: ["228", "9968", "44720", IN51]
-        seed: [1, 2]
+        seed: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
         with:
