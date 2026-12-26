@@ -1,540 +1,276 @@
-4 KH_C=t4 so_do V3207-BLUE one_way 700 24 4 0,1,0,1 4
-4 KH_C=t4 so_do V3207-BLUE one_way 701 24 4 1,0,1,0 4
-4 KH_C=t4 so_do V3207-BLUE set_way 700 24 4 1,1,1,1 4
-4 KH_C=t4 so_do V3207-BLUE set_way 701 24 4 0,1,2,1 4
-4 KH_C=t4 so_do V3207-BLUE free 700 24 4 1,1,1,0 4
-4 KH_C=t4 so_do V3207-BLUE free 701 24 4 0,0,1,2 4
-4 KH_C=t4 so_do 232161 one_way 700 24 4 1,1,1,0 4
-4 KH_C=t4 so_do 232161 one_way 701 24 4 1,0,0,1 4
-4 KH_C=t4 so_do 232161 set_way 700 24 4 2,2,0,1 4
-4 KH_C=t4 so_do 232161 set_way 701 24 4 0,0,2,0 4
-4 KH_C=t4 so_do 232161 free 700 24 4 2,1,1,0 4
-4 KH_C=t4 so_do 232161 free 701 24 4 2,2,0,0 4
-4 KH_C=t4 so_do 54304 one_way 700 24 4 1,1,0,0 4
-4 KH_C=t4 so_do 54304 one_way 701 24 4 0,0,1,2 4
-4 KH_C=t4 so_do 54304 set_way 700 24 4 0,2,1,0 4
-4 KH_C=t4 so_do 54304 set_way 701 24 4 2,0,0,0 4
-4 KH_C=t4 so_do 54304 free 700 24 4 0,2,1,0 4
-4 KH_C=t4 so_do 54304 free 701 24 4 2,0,0,0 4
-2 KH_C=t2 so_do V3207-BLUE one_way 700 48 2 0,1,0,1 4
-2 KH_C=t2 so_do V3207-BLUE one_way 701 48 2 1,0,1,0 4
-2 KH_C=t2 so_do V3207-BLUE set_way 700 48 2 1,1,1,1 4
-2 KH_C=t2 so_do V3207-BLUE set_way 701 48 2 0,1,2,1 4
-2 KH_C=t2 so_do V3207-BLUE free 700 48 2 1,1,1,0 4
-2 KH_C=t2 so_do V3207-BLUE free 701 48 2 0,0,1,2 4
-2 KH_C=t2 so_do 232161 one_way 700 48 2 1,1,1,0 4
-2 KH_C=t2 so_do 232161 one_way 701 48 2 1,0,0,1 4
-2 KH_C=t2 so_do 232161 set_way 700 48 2 2,2,0,1 4
-2 KH_C=t2 so_do 232161 set_way 701 48 2 0,0,2,0 4
-2 KH_C=t2 so_do 232161 free 700 48 2 2,1,1,0 4
-2 KH_C=t2 so_do 232161 free 701 48 2 2,2,0,0 4
-2 KH_C=t2 so_do 54304 one_way 700 48 2 1,1,0,0 4
-2 KH_C=t2 so_do 54304 one_way 701 48 2 0,0,1,2 4
-2 KH_C=t2 so_do 54304 set_way 700 48 2 0,2,1,0 4
-2 KH_C=t2 so_do 54304 set_way 701 48 2 2,0,0,0 4
-2 KH_C=t2 so_do 54304 free 700 48 2 0,2,1,0 4
-2 KH_C=t2 so_do 54304 free 701 48 2 2,0,0,0 4
-1 KH_C=t1 so_do V3207-BLUE one_way 700 96 1 0,1,0,1 4
-1 KH_C=t1 so_do V3207-BLUE one_way 701 96 1 1,0,1,0 4
-1 KH_C=t1 so_do V3207-BLUE set_way 700 96 1 1,1,1,1 4
-1 KH_C=t1 so_do V3207-BLUE set_way 701 96 1 0,1,2,1 4
-1 KH_C=t1 so_do V3207-BLUE free 700 96 1 1,1,1,0 4
-1 KH_C=t1 so_do V3207-BLUE free 701 96 1 0,0,1,2 4
-1 KH_C=t1 so_do 232161 one_way 700 96 1 1,1,1,0 4
-1 KH_C=t1 so_do 232161 one_way 701 96 1 1,0,0,1 4
-1 KH_C=t1 so_do 232161 set_way 700 96 1 2,2,0,1 4
-1 KH_C=t1 so_do 232161 set_way 701 96 1 0,0,2,0 4
-1 KH_C=t1 so_do 232161 free 700 96 1 2,1,1,0 4
-1 KH_C=t1 so_do 232161 free 701 96 1 2,2,0,0 4
-1 KH_C=t1 so_do 54304 one_way 700 96 1 1,1,0,0 4
-1 KH_C=t1 so_do 54304 one_way 701 96 1 0,0,1,2 4
-1 KH_C=t1 so_do 54304 set_way 700 96 1 0,2,1,0 4
-1 KH_C=t1 so_do 54304 set_way 701 96 1 2,0,0,0 4
-1 KH_C=t1 so_do 54304 free 700 96 1 0,2,1,0 4
-1 KH_C=t1 so_do 54304 free 701 96 1 2,0,0,0 4
-4 KH_C=t4 so_do 228 one_way 700 24 4 1,2,1,1 4
-4 KH_C=t4 so_do 228 one_way 701 24 4 2,1,1,1 4
-4 KH_C=t4 so_do 228 set_way 700 24 4 1,1,1,0 4
-4 KH_C=t4 so_do 228 set_way 701 24 4 1,1,0,2 4
-4 KH_C=t4 so_do 228 free 700 24 4 1,1,0,1 4
-4 KH_C=t4 so_do 228 free 701 24 4 1,0,2,0 4
-4 KH_C=t4 so_do 44720 one_way 700 24 4 2,2,2,1 4
-4 KH_C=t4 so_do 44720 one_way 701 24 4 2,1,0,0 4
-4 KH_C=t4 so_do 44720 set_way 700 24 4 4,4,0,0 4
-4 KH_C=t4 so_do 44720 set_way 701 24 4 0,0,5,0 4
-4 KH_C=t4 so_do 44720 free 700 24 4 4,4,0,0 4
-4 KH_C=t4 so_do 44720 free 701 24 4 0,0,5,0 4
-4 KH_C=t4 so_do Z80252 one_way 700 24 4 1,2,0,0 4
-4 KH_C=t4 so_do Z80252 one_way 701 24 4 1,0,1,1 4
-4 KH_C=t4 so_do Z80252 set_way 700 24 4 0,0,2,1 4
-4 KH_C=t4 so_do Z80252 set_way 701 24 4 2,0,0,0 4
-4 KH_C=t4 so_do Z80252 free 700 24 4 2,2,0,0 4
-4 KH_C=t4 so_do Z80252 free 701 24 4 0,0,3,0 4
-2 KH_C=t2 so_do 228 one_way 700 48 2 1,2,1,1 4
-2 KH_C=t2 so_do 228 one_way 701 48 2 2,1,1,1 4
-2 KH_C=t2 so_do 228 set_way 700 48 2 1,1,1,0 4
-2 KH_C=t2 so_do 228 set_way 701 48 2 1,1,0,2 4
-2 KH_C=t2 so_do 228 free 700 48 2 1,1,0,1 4
-2 KH_C=t2 so_do 228 free 701 48 2 1,0,2,0 4
-2 KH_C=t2 so_do 44720 one_way 700 48 2 2,2,2,1 4
-2 KH_C=t2 so_do 44720 one_way 701 48 2 2,1,0,0 4
-2 KH_C=t2 so_do 44720 set_way 700 48 2 4,4,0,0 4
-2 KH_C=t2 so_do 44720 set_way 701 48 2 0,0,5,0 4
-2 KH_C=t2 so_do 44720 free 700 48 2 4,4,0,0 4
-2 KH_C=t2 so_do 44720 free 701 48 2 0,0,5,0 4
-2 KH_C=t2 so_do Z80252 one_way 700 48 2 1,2,0,0 4
-2 KH_C=t2 so_do Z80252 one_way 701 48 2 1,0,1,1 4
-2 KH_C=t2 so_do Z80252 set_way 700 48 2 0,0,2,1 4
-2 KH_C=t2 so_do Z80252 set_way 701 48 2 2,0,0,0 4
-2 KH_C=t2 so_do Z80252 free 700 48 2 2,2,0,0 4
-2 KH_C=t2 so_do Z80252 free 701 48 2 0,0,3,0 4
-1 KH_C=t1 so_do 228 one_way 700 96 1 1,2,1,1 4
-1 KH_C=t1 so_do 228 one_way 701 96 1 2,1,1,1 4
-1 KH_C=t1 so_do 228 set_way 700 96 1 1,1,1,0 4
-1 KH_C=t1 so_do 228 set_way 701 96 1 1,1,0,2 4
-1 KH_C=t1 so_do 228 free 700 96 1 1,1,0,1 4
-1 KH_C=t1 so_do 228 free 701 96 1 1,0,2,0 4
-1 KH_C=t1 so_do 44720 one_way 700 96 1 2,2,2,1 4
-1 KH_C=t1 so_do 44720 one_way 701 96 1 2,1,0,0 4
-1 KH_C=t1 so_do 44720 set_way 700 96 1 4,4,0,0 4
-1 KH_C=t1 so_do 44720 set_way 701 96 1 0,0,5,0 4
-1 KH_C=t1 so_do 44720 free 700 96 1 4,4,0,0 4
-1 KH_C=t1 so_do 44720 free 701 96 1 0,0,5,0 4
-1 KH_C=t1 so_do Z80252 one_way 700 96 1 1,2,0,0 4
-1 KH_C=t1 so_do Z80252 one_way 701 96 1 1,0,1,1 4
-1 KH_C=t1 so_do Z80252 set_way 700 96 1 0,0,2,1 4
-1 KH_C=t1 so_do Z80252 set_way 701 96 1 2,0,0,0 4
-1 KH_C=t1 so_do Z80252 free 700 96 1 2,2,0,0 4
-1 KH_C=t1 so_do Z80252 free 701 96 1 0,0,3,0 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 700 24 4 0,4,0,2 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 701 24 4 3,0,3,0 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 700 24 4 2,2,2,1 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 701 24 4 1,1,1,2 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT free 700 24 4 2,2,3,1 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT free 701 24 4 1,1,0,1 4
-4 KH_C=t4 so_do IN51 one_way 700 24 4 0,2,1,0 4
-4 KH_C=t4 so_do IN51 one_way 701 24 4 2,0,0,0 4
-4 KH_C=t4 so_do IN51 set_way 700 24 4 0,1,1,0 4
-4 KH_C=t4 so_do IN51 set_way 701 24 4 1,0,0,1 4
-4 KH_C=t4 so_do IN51 free 700 24 4 1,0,1,0 4
-4 KH_C=t4 so_do IN51 free 701 24 4 0,2,0,0 4
-4 KH_C=t4 so_do 9968 one_way 700 24 4 2,2,2,2 4
-4 KH_C=t4 so_do 9968 one_way 701 24 4 0,3,3,0 4
-4 KH_C=t4 so_do 9968 set_way 700 24 4 1,1,1,1 4
-4 KH_C=t4 so_do 9968 set_way 701 24 4 0,2,2,0 4
-4 KH_C=t4 so_do 9968 free 700 24 4 1,1,1,1 4
-4 KH_C=t4 so_do 9968 free 701 24 4 0,2,2,0 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 700 48 2 0,4,0,2 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 701 48 2 3,0,3,0 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 700 48 2 2,2,2,1 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 701 48 2 1,1,1,2 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT free 700 48 2 2,2,3,1 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT free 701 48 2 1,1,0,1 4
-2 KH_C=t2 so_do IN51 one_way 700 48 2 0,2,1,0 4
-2 KH_C=t2 so_do IN51 one_way 701 48 2 2,0,0,0 4
-2 KH_C=t2 so_do IN51 set_way 700 48 2 0,1,1,0 4
-2 KH_C=t2 so_do IN51 set_way 701 48 2 1,0,0,1 4
-2 KH_C=t2 so_do IN51 free 700 48 2 1,0,1,0 4
-2 KH_C=t2 so_do IN51 free 701 48 2 0,2,0,0 4
-2 KH_C=t2 so_do 9968 one_way 700 48 2 2,2,2,2 4
-2 KH_C=t2 so_do 9968 one_way 701 48 2 0,3,3,0 4
-2 KH_C=t2 so_do 9968 set_way 700 48 2 1,1,1,1 4
-2 KH_C=t2 so_do 9968 set_way 701 48 2 0,2,2,0 4
-2 KH_C=t2 so_do 9968 free 700 48 2 1,1,1,1 4
-2 KH_C=t2 so_do 9968 free 701 48 2 0,2,2,0 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 700 96 1 0,4,0,2 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 701 96 1 3,0,3,0 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 700 96 1 2,2,2,1 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 701 96 1 1,1,1,2 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT free 700 96 1 2,2,3,1 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT free 701 96 1 1,1,0,1 4
-1 KH_C=t1 so_do IN51 one_way 700 96 1 0,2,1,0 4
-1 KH_C=t1 so_do IN51 one_way 701 96 1 2,0,0,0 4
-1 KH_C=t1 so_do IN51 set_way 700 96 1 0,1,1,0 4
-1 KH_C=t1 so_do IN51 set_way 701 96 1 1,0,0,1 4
-1 KH_C=t1 so_do IN51 free 700 96 1 1,0,1,0 4
-1 KH_C=t1 so_do IN51 free 701 96 1 0,2,0,0 4
-1 KH_C=t1 so_do 9968 one_way 700 96 1 2,2,2,2 4
-1 KH_C=t1 so_do 9968 one_way 701 96 1 0,3,3,0 4
-1 KH_C=t1 so_do 9968 set_way 700 96 1 1,1,1,1 4
-1 KH_C=t1 so_do 9968 set_way 701 96 1 0,2,2,0 4
-1 KH_C=t1 so_do 9968 free 700 96 1 1,1,1,1 4
-1 KH_C=t1 so_do 9968 free 701 96 1 0,2,2,0 4
-4 KH_C=t4 so_do 282626 one_way 700 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 one_way 701 24 4 0,1,1,1 4
-4 KH_C=t4 so_do 282626 set_way 700 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 set_way 701 24 4 0,0,2,0 4
-4 KH_C=t4 so_do 282626 free 700 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 free 701 24 4 0,0,2,0 4
-4 KH_C=t4 so_do V3207-BLUE one_way 800 24 4 0,1,0,1 4
-4 KH_C=t4 so_do V3207-BLUE one_way 801 24 4 1,0,1,0 4
-4 KH_C=t4 so_do V3207-BLUE set_way 800 24 4 1,1,1,1 4
-4 KH_C=t4 so_do V3207-BLUE set_way 801 24 4 0,1,2,1 4
-4 KH_C=t4 so_do V3207-BLUE free 800 24 4 1,1,1,0 4
-4 KH_C=t4 so_do V3207-BLUE free 801 24 4 0,0,1,2 4
-4 KH_C=t4 so_do 232161 one_way 800 24 4 1,1,1,0 4
-4 KH_C=t4 so_do 232161 one_way 801 24 4 1,0,0,1 4
-4 KH_C=t4 so_do 232161 set_way 800 24 4 2,2,0,1 4
-4 KH_C=t4 so_do 232161 set_way 801 24 4 0,0,2,0 4
-4 KH_C=t4 so_do 232161 free 800 24 4 2,1,1,0 4
-4 KH_C=t4 so_do 232161 free 801 24 4 2,2,0,0 4
-2 KH_C=t2 so_do 282626 one_way 700 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 one_way 701 48 2 0,1,1,1 4
-2 KH_C=t2 so_do 282626 set_way 700 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 set_way 701 48 2 0,0,2,0 4
-2 KH_C=t2 so_do 282626 free 700 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 free 701 48 2 0,0,2,0 4
-2 KH_C=t2 so_do V3207-BLUE one_way 800 48 2 0,1,0,1 4
-2 KH_C=t2 so_do V3207-BLUE one_way 801 48 2 1,0,1,0 4
-2 KH_C=t2 so_do V3207-BLUE set_way 800 48 2 1,1,1,1 4
-2 KH_C=t2 so_do V3207-BLUE set_way 801 48 2 0,1,2,1 4
-2 KH_C=t2 so_do V3207-BLUE free 800 48 2 1,1,1,0 4
-2 KH_C=t2 so_do V3207-BLUE free 801 48 2 0,0,1,2 4
-2 KH_C=t2 so_do 232161 one_way 800 48 2 1,1,1,0 4
-2 KH_C=t2 so_do 232161 one_way 801 48 2 1,0,0,1 4
-2 KH_C=t2 so_do 232161 set_way 800 48 2 2,2,0,1 4
-2 KH_C=t2 so_do 232161 set_way 801 48 2 0,0,2,0 4
-2 KH_C=t2 so_do 232161 free 800 48 2 2,1,1,0 4
-2 KH_C=t2 so_do 232161 free 801 48 2 2,2,0,0 4
-1 KH_C=t1 so_do 282626 one_way 700 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 one_way 701 96 1 0,1,1,1 4
-1 KH_C=t1 so_do 282626 set_way 700 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 set_way 701 96 1 0,0,2,0 4
-1 KH_C=t1 so_do 282626 free 700 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 free 701 96 1 0,0,2,0 4
-1 KH_C=t1 so_do V3207-BLUE one_way 800 96 1 0,1,0,1 4
-1 KH_C=t1 so_do V3207-BLUE one_way 801 96 1 1,0,1,0 4
-1 KH_C=t1 so_do V3207-BLUE set_way 800 96 1 1,1,1,1 4
-1 KH_C=t1 so_do V3207-BLUE set_way 801 96 1 0,1,2,1 4
-1 KH_C=t1 so_do V3207-BLUE free 800 96 1 1,1,1,0 4
-1 KH_C=t1 so_do V3207-BLUE free 801 96 1 0,0,1,2 4
-1 KH_C=t1 so_do 232161 one_way 800 96 1 1,1,1,0 4
-1 KH_C=t1 so_do 232161 one_way 801 96 1 1,0,0,1 4
-1 KH_C=t1 so_do 232161 set_way 800 96 1 2,2,0,1 4
-1 KH_C=t1 so_do 232161 set_way 801 96 1 0,0,2,0 4
-1 KH_C=t1 so_do 232161 free 800 96 1 2,1,1,0 4
-1 KH_C=t1 so_do 232161 free 801 96 1 2,2,0,0 4
-4 KH_C=t4 so_do 54304 one_way 800 24 4 1,1,0,0 4
-4 KH_C=t4 so_do 54304 one_way 801 24 4 0,0,1,2 4
-4 KH_C=t4 so_do 54304 set_way 800 24 4 0,2,1,0 4
-4 KH_C=t4 so_do 54304 set_way 801 24 4 2,0,0,0 4
-4 KH_C=t4 so_do 54304 free 800 24 4 0,2,1,0 4
-4 KH_C=t4 so_do 54304 free 801 24 4 2,0,0,0 4
-4 KH_C=t4 so_do 228 one_way 800 24 4 1,2,1,1 4
-4 KH_C=t4 so_do 228 one_way 801 24 4 2,1,1,1 4
-4 KH_C=t4 so_do 228 set_way 800 24 4 1,1,1,0 4
-4 KH_C=t4 so_do 228 set_way 801 24 4 1,1,0,2 4
-4 KH_C=t4 so_do 228 free 800 24 4 1,1,0,1 4
-4 KH_C=t4 so_do 228 free 801 24 4 1,0,2,0 4
-4 KH_C=t4 so_do 44720 one_way 800 24 4 2,2,2,1 4
-4 KH_C=t4 so_do 44720 one_way 801 24 4 2,1,0,0 4
-4 KH_C=t4 so_do 44720 set_way 800 24 4 4,4,0,0 4
-4 KH_C=t4 so_do 44720 set_way 801 24 4 0,0,5,0 4
-4 KH_C=t4 so_do 44720 free 800 24 4 4,4,0,0 4
-4 KH_C=t4 so_do 44720 free 801 24 4 0,0,5,0 4
-2 KH_C=t2 so_do 54304 one_way 800 48 2 1,1,0,0 4
-2 KH_C=t2 so_do 54304 one_way 801 48 2 0,0,1,2 4
-2 KH_C=t2 so_do 54304 set_way 800 48 2 0,2,1,0 4
-2 KH_C=t2 so_do 54304 set_way 801 48 2 2,0,0,0 4
-2 KH_C=t2 so_do 54304 free 800 48 2 0,2,1,0 4
-2 KH_C=t2 so_do 54304 free 801 48 2 2,0,0,0 4
-2 KH_C=t2 so_do 228 one_way 800 48 2 1,2,1,1 4
-2 KH_C=t2 so_do 228 one_way 801 48 2 2,1,1,1 4
-2 KH_C=t2 so_do 228 set_way 800 48 2 1,1,1,0 4
-2 KH_C=t2 so_do 228 set_way 801 48 2 1,1,0,2 4
-2 KH_C=t2 so_do 228 free 800 48 2 1,1,0,1 4
-2 KH_C=t2 so_do 228 free 801 48 2 1,0,2,0 4
-2 KH_C=t2 so_do 44720 one_way 800 48 2 2,2,2,1 4
-2 KH_C=t2 so_do 44720 one_way 801 48 2 2,1,0,0 4
-2 KH_C=t2 so_do 44720 set_way 800 48 2 4,4,0,0 4
-2 KH_C=t2 so_do 44720 set_way 801 48 2 0,0,5,0 4
-2 KH_C=t2 so_do 44720 free 800 48 2 4,4,0,0 4
-2 KH_C=t2 so_do 44720 free 801 48 2 0,0,5,0 4
-1 KH_C=t1 so_do 54304 one_way 800 96 1 1,1,0,0 4
-1 KH_C=t1 so_do 54304 one_way 801 96 1 0,0,1,2 4
-1 KH_C=t1 so_do 54304 set_way 800 96 1 0,2,1,0 4
-1 KH_C=t1 so_do 54304 set_way 801 96 1 2,0,0,0 4
-1 KH_C=t1 so_do 54304 free 800 96 1 0,2,1,0 4
-1 KH_C=t1 so_do 54304 free 801 96 1 2,0,0,0 4
-1 KH_C=t1 so_do 228 one_way 800 96 1 1,2,1,1 4
-1 KH_C=t1 so_do 228 one_way 801 96 1 2,1,1,1 4
-1 KH_C=t1 so_do 228 set_way 800 96 1 1,1,1,0 4
-1 KH_C=t1 so_do 228 set_way 801 96 1 1,1,0,2 4
-1 KH_C=t1 so_do 228 free 800 96 1 1,1,0,1 4
-1 KH_C=t1 so_do 228 free 801 96 1 1,0,2,0 4
-1 KH_C=t1 so_do 44720 one_way 800 96 1 2,2,2,1 4
-1 KH_C=t1 so_do 44720 one_way 801 96 1 2,1,0,0 4
-1 KH_C=t1 so_do 44720 set_way 800 96 1 4,4,0,0 4
-1 KH_C=t1 so_do 44720 set_way 801 96 1 0,0,5,0 4
-1 KH_C=t1 so_do 44720 free 800 96 1 4,4,0,0 4
-1 KH_C=t1 so_do 44720 free 801 96 1 0,0,5,0 4
-4 KH_C=t4 so_do Z80252 one_way 800 24 4 1,2,0,0 4
-4 KH_C=t4 so_do Z80252 one_way 801 24 4 1,0,1,1 4
-4 KH_C=t4 so_do Z80252 set_way 800 24 4 0,0,2,1 4
-4 KH_C=t4 so_do Z80252 set_way 801 24 4 2,0,0,0 4
-4 KH_C=t4 so_do Z80252 free 800 24 4 2,2,0,0 4
-4 KH_C=t4 so_do Z80252 free 801 24 4 0,0,3,0 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 800 24 4 0,4,0,2 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 801 24 4 3,0,3,0 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 800 24 4 2,2,2,1 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 801 24 4 1,1,1,2 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT free 800 24 4 2,2,3,1 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT free 801 24 4 1,1,0,1 4
-4 KH_C=t4 so_do IN51 one_way 800 24 4 0,2,1,0 4
-4 KH_C=t4 so_do IN51 one_way 801 24 4 2,0,0,0 4
-4 KH_C=t4 so_do IN51 set_way 800 24 4 0,1,1,0 4
-4 KH_C=t4 so_do IN51 set_way 801 24 4 1,0,0,1 4
-4 KH_C=t4 so_do IN51 free 800 24 4 1,0,1,0 4
-4 KH_C=t4 so_do IN51 free 801 24 4 0,2,0,0 4
-2 KH_C=t2 so_do Z80252 one_way 800 48 2 1,2,0,0 4
-2 KH_C=t2 so_do Z80252 one_way 801 48 2 1,0,1,1 4
-2 KH_C=t2 so_do Z80252 set_way 800 48 2 0,0,2,1 4
-2 KH_C=t2 so_do Z80252 set_way 801 48 2 2,0,0,0 4
-2 KH_C=t2 so_do Z80252 free 800 48 2 2,2,0,0 4
-2 KH_C=t2 so_do Z80252 free 801 48 2 0,0,3,0 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 800 48 2 0,4,0,2 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 801 48 2 3,0,3,0 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 800 48 2 2,2,2,1 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 801 48 2 1,1,1,2 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT free 800 48 2 2,2,3,1 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT free 801 48 2 1,1,0,1 4
-2 KH_C=t2 so_do IN51 one_way 800 48 2 0,2,1,0 4
-2 KH_C=t2 so_do IN51 one_way 801 48 2 2,0,0,0 4
-2 KH_C=t2 so_do IN51 set_way 800 48 2 0,1,1,0 4
-2 KH_C=t2 so_do IN51 set_way 801 48 2 1,0,0,1 4
-2 KH_C=t2 so_do IN51 free 800 48 2 1,0,1,0 4
-2 KH_C=t2 so_do IN51 free 801 48 2 0,2,0,0 4
-1 KH_C=t1 so_do Z80252 one_way 800 96 1 1,2,0,0 4
-1 KH_C=t1 so_do Z80252 one_way 801 96 1 1,0,1,1 4
-1 KH_C=t1 so_do Z80252 set_way 800 96 1 0,0,2,1 4
-1 KH_C=t1 so_do Z80252 set_way 801 96 1 2,0,0,0 4
-1 KH_C=t1 so_do Z80252 free 800 96 1 2,2,0,0 4
-1 KH_C=t1 so_do Z80252 free 801 96 1 0,0,3,0 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 800 96 1 0,4,0,2 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 801 96 1 3,0,3,0 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 800 96 1 2,2,2,1 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 801 96 1 1,1,1,2 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT free 800 96 1 2,2,3,1 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT free 801 96 1 1,1,0,1 4
-1 KH_C=t1 so_do IN51 one_way 800 96 1 0,2,1,0 4
-1 KH_C=t1 so_do IN51 one_way 801 96 1 2,0,0,0 4
-1 KH_C=t1 so_do IN51 set_way 800 96 1 0,1,1,0 4
-1 KH_C=t1 so_do IN51 set_way 801 96 1 1,0,0,1 4
-1 KH_C=t1 so_do IN51 free 800 96 1 1,0,1,0 4
-1 KH_C=t1 so_do IN51 free 801 96 1 0,2,0,0 4
-4 KH_C=t4 so_do 9968 one_way 800 24 4 2,2,2,2 4
-4 KH_C=t4 so_do 9968 one_way 801 24 4 0,3,3,0 4
-4 KH_C=t4 so_do 9968 set_way 800 24 4 1,1,1,1 4
-4 KH_C=t4 so_do 9968 set_way 801 24 4 0,2,2,0 4
-4 KH_C=t4 so_do 9968 free 800 24 4 1,1,1,1 4
-4 KH_C=t4 so_do 9968 free 801 24 4 0,2,2,0 4
-4 KH_C=t4 so_do 282626 one_way 800 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 one_way 801 24 4 0,1,1,1 4
-4 KH_C=t4 so_do 282626 set_way 800 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 set_way 801 24 4 0,0,2,0 4
-4 KH_C=t4 so_do 282626 free 800 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 free 801 24 4 0,0,2,0 4
-4 KH_C=t4 so_do V3207-BLUE one_way 900 24 4 0,1,0,1 4
-4 KH_C=t4 so_do V3207-BLUE one_way 901 24 4 1,0,1,0 4
-4 KH_C=t4 so_do V3207-BLUE set_way 900 24 4 1,1,1,1 4
-4 KH_C=t4 so_do V3207-BLUE set_way 901 24 4 0,1,2,1 4
-4 KH_C=t4 so_do V3207-BLUE free 900 24 4 1,1,1,0 4
-4 KH_C=t4 so_do V3207-BLUE free 901 24 4 0,0,1,2 4
-2 KH_C=t2 so_do 9968 one_way 800 48 2 2,2,2,2 4
-2 KH_C=t2 so_do 9968 one_way 801 48 2 0,3,3,0 4
-2 KH_C=t2 so_do 9968 set_way 800 48 2 1,1,1,1 4
-2 KH_C=t2 so_do 9968 set_way 801 48 2 0,2,2,0 4
-2 KH_C=t2 so_do 9968 free 800 48 2 1,1,1,1 4
-2 KH_C=t2 so_do 9968 free 801 48 2 0,2,2,0 4
-2 KH_C=t2 so_do 282626 one_way 800 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 one_way 801 48 2 0,1,1,1 4
-2 KH_C=t2 so_do 282626 set_way 800 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 set_way 801 48 2 0,0,2,0 4
-2 KH_C=t2 so_do 282626 free 800 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 free 801 48 2 0,0,2,0 4
-2 KH_C=t2 so_do V3207-BLUE one_way 900 48 2 0,1,0,1 4
-2 KH_C=t2 so_do V3207-BLUE one_way 901 48 2 1,0,1,0 4
-2 KH_C=t2 so_do V3207-BLUE set_way 900 48 2 1,1,1,1 4
-2 KH_C=t2 so_do V3207-BLUE set_way 901 48 2 0,1,2,1 4
-2 KH_C=t2 so_do V3207-BLUE free 900 48 2 1,1,1,0 4
-2 KH_C=t2 so_do V3207-BLUE free 901 48 2 0,0,1,2 4
-1 KH_C=t1 so_do 9968 one_way 800 96 1 2,2,2,2 4
-1 KH_C=t1 so_do 9968 one_way 801 96 1 0,3,3,0 4
-1 KH_C=t1 so_do 9968 set_way 800 96 1 1,1,1,1 4
-1 KH_C=t1 so_do 9968 set_way 801 96 1 0,2,2,0 4
-1 KH_C=t1 so_do 9968 free 800 96 1 1,1,1,1 4
-1 KH_C=t1 so_do 9968 free 801 96 1 0,2,2,0 4
-1 KH_C=t1 so_do 282626 one_way 800 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 one_way 801 96 1 0,1,1,1 4
-1 KH_C=t1 so_do 282626 set_way 800 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 set_way 801 96 1 0,0,2,0 4
-1 KH_C=t1 so_do 282626 free 800 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 free 801 96 1 0,0,2,0 4
-1 KH_C=t1 so_do V3207-BLUE one_way 900 96 1 0,1,0,1 4
-1 KH_C=t1 so_do V3207-BLUE one_way 901 96 1 1,0,1,0 4
-1 KH_C=t1 so_do V3207-BLUE set_way 900 96 1 1,1,1,1 4
-1 KH_C=t1 so_do V3207-BLUE set_way 901 96 1 0,1,2,1 4
-1 KH_C=t1 so_do V3207-BLUE free 900 96 1 1,1,1,0 4
-1 KH_C=t1 so_do V3207-BLUE free 901 96 1 0,0,1,2 4
-4 KH_C=t4 so_do 232161 one_way 900 24 4 1,1,1,0 4
-4 KH_C=t4 so_do 232161 one_way 901 24 4 1,0,0,1 4
-4 KH_C=t4 so_do 232161 set_way 900 24 4 2,2,0,1 4
-4 KH_C=t4 so_do 232161 set_way 901 24 4 0,0,2,0 4
-4 KH_C=t4 so_do 232161 free 900 24 4 2,1,1,0 4
-4 KH_C=t4 so_do 232161 free 901 24 4 2,2,0,0 4
-4 KH_C=t4 so_do 54304 one_way 900 24 4 1,1,0,0 4
-4 KH_C=t4 so_do 54304 one_way 901 24 4 0,0,1,2 4
-4 KH_C=t4 so_do 54304 set_way 900 24 4 0,2,1,0 4
-4 KH_C=t4 so_do 54304 set_way 901 24 4 2,0,0,0 4
-4 KH_C=t4 so_do 54304 free 900 24 4 0,2,1,0 4
-4 KH_C=t4 so_do 54304 free 901 24 4 2,0,0,0 4
-4 KH_C=t4 so_do 228 one_way 900 24 4 1,2,1,1 4
-4 KH_C=t4 so_do 228 one_way 901 24 4 2,1,1,1 4
-4 KH_C=t4 so_do 228 set_way 900 24 4 1,1,1,0 4
-4 KH_C=t4 so_do 228 set_way 901 24 4 1,1,0,2 4
-4 KH_C=t4 so_do 228 free 900 24 4 1,1,0,1 4
-4 KH_C=t4 so_do 228 free 901 24 4 1,0,2,0 4
-2 KH_C=t2 so_do 232161 one_way 900 48 2 1,1,1,0 4
-2 KH_C=t2 so_do 232161 one_way 901 48 2 1,0,0,1 4
-2 KH_C=t2 so_do 232161 set_way 900 48 2 2,2,0,1 4
-2 KH_C=t2 so_do 232161 set_way 901 48 2 0,0,2,0 4
-2 KH_C=t2 so_do 232161 free 900 48 2 2,1,1,0 4
-2 KH_C=t2 so_do 232161 free 901 48 2 2,2,0,0 4
-2 KH_C=t2 so_do 54304 one_way 900 48 2 1,1,0,0 4
-2 KH_C=t2 so_do 54304 one_way 901 48 2 0,0,1,2 4
-2 KH_C=t2 so_do 54304 set_way 900 48 2 0,2,1,0 4
-2 KH_C=t2 so_do 54304 set_way 901 48 2 2,0,0,0 4
-2 KH_C=t2 so_do 54304 free 900 48 2 0,2,1,0 4
-2 KH_C=t2 so_do 54304 free 901 48 2 2,0,0,0 4
-2 KH_C=t2 so_do 228 one_way 900 48 2 1,2,1,1 4
-2 KH_C=t2 so_do 228 one_way 901 48 2 2,1,1,1 4
-2 KH_C=t2 so_do 228 set_way 900 48 2 1,1,1,0 4
-2 KH_C=t2 so_do 228 set_way 901 48 2 1,1,0,2 4
-2 KH_C=t2 so_do 228 free 900 48 2 1,1,0,1 4
-2 KH_C=t2 so_do 228 free 901 48 2 1,0,2,0 4
-1 KH_C=t1 so_do 232161 one_way 900 96 1 1,1,1,0 4
-1 KH_C=t1 so_do 232161 one_way 901 96 1 1,0,0,1 4
-1 KH_C=t1 so_do 232161 set_way 900 96 1 2,2,0,1 4
-1 KH_C=t1 so_do 232161 set_way 901 96 1 0,0,2,0 4
-1 KH_C=t1 so_do 232161 free 900 96 1 2,1,1,0 4
-1 KH_C=t1 so_do 232161 free 901 96 1 2,2,0,0 4
-1 KH_C=t1 so_do 54304 one_way 900 96 1 1,1,0,0 4
-1 KH_C=t1 so_do 54304 one_way 901 96 1 0,0,1,2 4
-1 KH_C=t1 so_do 54304 set_way 900 96 1 0,2,1,0 4
-1 KH_C=t1 so_do 54304 set_way 901 96 1 2,0,0,0 4
-1 KH_C=t1 so_do 54304 free 900 96 1 0,2,1,0 4
-1 KH_C=t1 so_do 54304 free 901 96 1 2,0,0,0 4
-1 KH_C=t1 so_do 228 one_way 900 96 1 1,2,1,1 4
-1 KH_C=t1 so_do 228 one_way 901 96 1 2,1,1,1 4
-1 KH_C=t1 so_do 228 set_way 900 96 1 1,1,1,0 4
-1 KH_C=t1 so_do 228 set_way 901 96 1 1,1,0,2 4
-1 KH_C=t1 so_do 228 free 900 96 1 1,1,0,1 4
-1 KH_C=t1 so_do 228 free 901 96 1 1,0,2,0 4
-4 KH_C=t4 so_do 44720 one_way 900 24 4 2,2,2,1 4
-4 KH_C=t4 so_do 44720 one_way 901 24 4 2,1,0,0 4
-4 KH_C=t4 so_do 44720 set_way 900 24 4 4,4,0,0 4
-4 KH_C=t4 so_do 44720 set_way 901 24 4 0,0,5,0 4
-4 KH_C=t4 so_do 44720 free 900 24 4 4,4,0,0 4
-4 KH_C=t4 so_do 44720 free 901 24 4 0,0,5,0 4
-4 KH_C=t4 so_do Z80252 one_way 900 24 4 1,2,0,0 4
-4 KH_C=t4 so_do Z80252 one_way 901 24 4 1,0,1,1 4
-4 KH_C=t4 so_do Z80252 set_way 900 24 4 0,0,2,1 4
-4 KH_C=t4 so_do Z80252 set_way 901 24 4 2,0,0,0 4
-4 KH_C=t4 so_do Z80252 free 900 24 4 2,2,0,0 4
-4 KH_C=t4 so_do Z80252 free 901 24 4 0,0,3,0 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 900 24 4 0,4,0,2 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT one_way 901 24 4 3,0,3,0 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 900 24 4 2,2,2,1 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT set_way 901 24 4 1,1,1,2 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT free 900 24 4 2,2,3,1 4
-4 KH_C=t4 so_do PPJ-QJM-002-100CT free 901 24 4 1,1,0,1 4
-2 KH_C=t2 so_do 44720 one_way 900 48 2 2,2,2,1 4
-2 KH_C=t2 so_do 44720 one_way 901 48 2 2,1,0,0 4
-2 KH_C=t2 so_do 44720 set_way 900 48 2 4,4,0,0 4
-2 KH_C=t2 so_do 44720 set_way 901 48 2 0,0,5,0 4
-2 KH_C=t2 so_do 44720 free 900 48 2 4,4,0,0 4
-2 KH_C=t2 so_do 44720 free 901 48 2 0,0,5,0 4
-2 KH_C=t2 so_do Z80252 one_way 900 48 2 1,2,0,0 4
-2 KH_C=t2 so_do Z80252 one_way 901 48 2 1,0,1,1 4
-2 KH_C=t2 so_do Z80252 set_way 900 48 2 0,0,2,1 4
-2 KH_C=t2 so_do Z80252 set_way 901 48 2 2,0,0,0 4
-2 KH_C=t2 so_do Z80252 free 900 48 2 2,2,0,0 4
-2 KH_C=t2 so_do Z80252 free 901 48 2 0,0,3,0 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 900 48 2 0,4,0,2 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT one_way 901 48 2 3,0,3,0 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 900 48 2 2,2,2,1 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT set_way 901 48 2 1,1,1,2 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT free 900 48 2 2,2,3,1 4
-2 KH_C=t2 so_do PPJ-QJM-002-100CT free 901 48 2 1,1,0,1 4
-1 KH_C=t1 so_do 44720 one_way 900 96 1 2,2,2,1 4
-1 KH_C=t1 so_do 44720 one_way 901 96 1 2,1,0,0 4
-1 KH_C=t1 so_do 44720 set_way 900 96 1 4,4,0,0 4
-1 KH_C=t1 so_do 44720 set_way 901 96 1 0,0,5,0 4
-1 KH_C=t1 so_do 44720 free 900 96 1 4,4,0,0 4
-1 KH_C=t1 so_do 44720 free 901 96 1 0,0,5,0 4
-1 KH_C=t1 so_do Z80252 one_way 900 96 1 1,2,0,0 4
-1 KH_C=t1 so_do Z80252 one_way 901 96 1 1,0,1,1 4
-1 KH_C=t1 so_do Z80252 set_way 900 96 1 0,0,2,1 4
-1 KH_C=t1 so_do Z80252 set_way 901 96 1 2,0,0,0 4
-1 KH_C=t1 so_do Z80252 free 900 96 1 2,2,0,0 4
-1 KH_C=t1 so_do Z80252 free 901 96 1 0,0,3,0 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 900 96 1 0,4,0,2 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT one_way 901 96 1 3,0,3,0 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 900 96 1 2,2,2,1 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT set_way 901 96 1 1,1,1,2 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT free 900 96 1 2,2,3,1 4
-1 KH_C=t1 so_do PPJ-QJM-002-100CT free 901 96 1 1,1,0,1 4
-4 KH_C=t4 so_do IN51 one_way 900 24 4 0,2,1,0 4
-4 KH_C=t4 so_do IN51 one_way 901 24 4 2,0,0,0 4
-4 KH_C=t4 so_do IN51 set_way 900 24 4 0,1,1,0 4
-4 KH_C=t4 so_do IN51 set_way 901 24 4 1,0,0,1 4
-4 KH_C=t4 so_do IN51 free 900 24 4 1,0,1,0 4
-4 KH_C=t4 so_do IN51 free 901 24 4 0,2,0,0 4
-4 KH_C=t4 so_do 9968 one_way 900 24 4 2,2,2,2 4
-4 KH_C=t4 so_do 9968 one_way 901 24 4 0,3,3,0 4
-4 KH_C=t4 so_do 9968 set_way 900 24 4 1,1,1,1 4
-4 KH_C=t4 so_do 9968 set_way 901 24 4 0,2,2,0 4
-4 KH_C=t4 so_do 9968 free 900 24 4 1,1,1,1 4
-4 KH_C=t4 so_do 9968 free 901 24 4 0,2,2,0 4
-4 KH_C=t4 so_do 282626 one_way 900 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 one_way 901 24 4 0,1,1,1 4
-4 KH_C=t4 so_do 282626 set_way 900 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 set_way 901 24 4 0,0,2,0 4
-4 KH_C=t4 so_do 282626 free 900 24 4 2,2,1,1 4
-4 KH_C=t4 so_do 282626 free 901 24 4 0,0,2,0 4
-2 KH_C=t2 so_do IN51 one_way 900 48 2 0,2,1,0 4
-2 KH_C=t2 so_do IN51 one_way 901 48 2 2,0,0,0 4
-2 KH_C=t2 so_do IN51 set_way 900 48 2 0,1,1,0 4
-2 KH_C=t2 so_do IN51 set_way 901 48 2 1,0,0,1 4
-2 KH_C=t2 so_do IN51 free 900 48 2 1,0,1,0 4
-2 KH_C=t2 so_do IN51 free 901 48 2 0,2,0,0 4
-2 KH_C=t2 so_do 9968 one_way 900 48 2 2,2,2,2 4
-2 KH_C=t2 so_do 9968 one_way 901 48 2 0,3,3,0 4
-2 KH_C=t2 so_do 9968 set_way 900 48 2 1,1,1,1 4
-2 KH_C=t2 so_do 9968 set_way 901 48 2 0,2,2,0 4
-2 KH_C=t2 so_do 9968 free 900 48 2 1,1,1,1 4
-2 KH_C=t2 so_do 9968 free 901 48 2 0,2,2,0 4
-2 KH_C=t2 so_do 282626 one_way 900 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 one_way 901 48 2 0,1,1,1 4
-2 KH_C=t2 so_do 282626 set_way 900 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 set_way 901 48 2 0,0,2,0 4
-2 KH_C=t2 so_do 282626 free 900 48 2 2,2,1,1 4
-2 KH_C=t2 so_do 282626 free 901 48 2 0,0,2,0 4
-1 KH_C=t1 so_do IN51 one_way 900 96 1 0,2,1,0 4
-1 KH_C=t1 so_do IN51 one_way 901 96 1 2,0,0,0 4
-1 KH_C=t1 so_do IN51 set_way 900 96 1 0,1,1,0 4
-1 KH_C=t1 so_do IN51 set_way 901 96 1 1,0,0,1 4
-1 KH_C=t1 so_do IN51 free 900 96 1 1,0,1,0 4
-1 KH_C=t1 so_do IN51 free 901 96 1 0,2,0,0 4
-1 KH_C=t1 so_do 9968 one_way 900 96 1 2,2,2,2 4
-1 KH_C=t1 so_do 9968 one_way 901 96 1 0,3,3,0 4
-1 KH_C=t1 so_do 9968 set_way 900 96 1 1,1,1,1 4
-1 KH_C=t1 so_do 9968 set_way 901 96 1 0,2,2,0 4
-1 KH_C=t1 so_do 9968 free 900 96 1 1,1,1,1 4
-1 KH_C=t1 so_do 9968 free 901 96 1 0,2,2,0 4
-1 KH_C=t1 so_do 282626 one_way 900 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 one_way 901 96 1 0,1,1,1 4
-1 KH_C=t1 so_do 282626 set_way 900 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 set_way 901 96 1 0,0,2,0 4
-1 KH_C=t1 so_do 282626 free 900 96 1 2,2,1,1 4
-1 KH_C=t1 so_do 282626 free 901 96 1 0,0,2,0 4
+4 so_do 282626 set_way 2004 24 4 2,1,1,0 4
+4 so_do 232161 free 1006 24 4 1,2,1,1 4
+4 so_do Z80252 free 2004 24 4 2,2,0,0 4
+4 so_do 282626 one_way 1004 24 4 2,1,1,0 4
+4 so_do 44720 free 1006 24 4 2,2,2,0 4
+4 so_do IN51 set_way 1006 24 4 2,2,2,0 4
+4 so_do 282626 set_way 1006 24 4 2,2,1,1 4
+4 so_do 282626 set_way 2006 24 4 2,2,1,1 4
+4 so_do 54304 set_way 2003 24 4 0,2,1,0 4
+4 so_do 54304 set_way 1004 24 4 2,1,1,0 4
+4 so_do 9968 one_way 1006 24 4 2,2,2,2 4
+4 so_do Z80252 one_way 2006 24 4 2,2,2,0 4
+4 so_do 232161 set_way 1004 24 4 2,1,1,0 4
+4 so_do V3207-BLUE free 2004 24 4 0,2,0,2 4
+4 so_do V3207-BLUE one_way 1003 24 4 0,1,1,1 4
+4 so_do 54304 one_way 1003 24 4 0,0,1,2 4
+4 so_do V3207-BLUE set_way 1003 24 4 0,1,1,1 4
+4 so_do 9968 free 1004 24 4 1,1,1,1 4
+4 so_do 228 one_way 1004 24 4 2,1,1,0 4
+4 so_do PPJ-QJM-002-100CT free 1004 24 4 1,2,1,0 4
+4 so_do 228 free 2003 24 4 1,1,0,1 4
+4 so_do Z80252 one_way 1003 24 4 1,2,0,0 4
+4 so_do 44720 free 2004 24 4 2,1,1,0 4
+4 so_do 232161 set_way 1006 24 4 2,2,0,1 4
+4 so_do V3207-BLUE free 1003 24 4 1,1,1,0 4
+4 so_do 228 one_way 1003 24 4 1,1,1,0 4
+4 so_do 232161 one_way 2003 24 4 1,1,1,0 4
+4 so_do V3207-BLUE free 2006 24 4 0,2,2,2 4
+4 so_do 232161 free 1003 24 4 0,0,1,2 4
+4 so_do 44720 one_way 2003 24 4 2,1,0,0 4
+4 so_do 44720 set_way 2006 24 4 2,2,2,0 4
+4 so_do IN51 free 1003 24 4 1,1,1,0 4
+4 so_do 44720 free 1004 24 4 2,1,1,0 4
+4 so_do 44720 set_way 2004 24 4 2,1,1,0 4
+4 so_do Z80252 free 2003 24 4 0,0,3,0 4
+4 so_do Z80252 one_way 2004 24 4 2,1,1,0 4
+4 so_do 54304 free 1006 24 4 2,2,2,0 4
+4 so_do 54304 one_way 1006 24 4 2,2,2,0 4
+4 so_do 9968 one_way 2003 24 4 1,1,1,0 4
+4 so_do 9968 one_way 1003 24 4 1,1,1,0 4
+4 so_do 228 one_way 2006 24 4 1,2,1,1 4
+4 so_do 232161 one_way 1004 24 4 2,1,1,0 4
+4 so_do 44720 set_way 1004 24 4 2,1,1,0 4
+4 so_do 228 set_way 1003 24 4 1,1,1,0 4
+4 so_do IN51 one_way 2004 24 4 2,1,1,0 4
+4 so_do Z80252 free 1003 24 4 0,0,3,0 4
+4 so_do Z80252 set_way 2003 24 4 0,0,2,1 4
+4 so_do IN51 set_way 1004 24 4 4,0,0,0 4
+4 so_do 282626 one_way 2004 24 4 2,1,1,0 4
+4 so_do Z80252 one_way 1004 24 4 2,1,1,0 4
+4 so_do IN51 one_way 1004 24 4 2,1,1,0 4
+4 so_do 9968 set_way 1006 24 4 2,2,2,0 4
+4 so_do V3207-BLUE one_way 2006 24 4 0,2,2,2 4
+4 so_do 9968 free 1003 24 4 1,1,1,0 4
+4 so_do 232161 free 2006 24 4 1,2,1,1 4
+4 so_do PPJ-QJM-002-100CT set_way 1003 24 4 1,0,1,1 4
+4 so_do 232161 free 2004 24 4 2,1,1,0 4
+4 so_do PPJ-QJM-002-100CT set_way 1004 24 4 1,2,1,0 4
+4 so_do IN51 set_way 2006 24 4 2,2,2,0 4
+4 so_do 9968 one_way 1004 24 4 0,2,2,0 4
+4 so_do PPJ-QJM-002-100CT set_way 2004 24 4 1,2,1,0 4
+4 so_do Z80252 one_way 1006 24 4 2,2,2,0 4
+4 so_do Z80252 one_way 2003 24 4 1,2,0,0 4
+4 so_do 54304 one_way 1004 24 4 2,1,1,0 4
+4 so_do IN51 free 1004 24 4 2,1,1,0 4
+4 so_do 232161 set_way 2003 24 4 3,0,0,0 4
+4 so_do 44720 one_way 2006 24 4 2,2,2,1 4
+4 so_do 9968 one_way 2004 24 4 0,2,2,0 4
+4 so_do PPJ-QJM-002-100CT set_way 2006 24 4 2,2,2,1 4
+4 so_do 228 free 1003 24 4 1,1,0,1 4
+4 so_do 282626 free 2004 24 4 2,1,1,0 4
+4 so_do 228 free 1006 24 4 2,2,2,0 4
+4 so_do 232161 one_way 1003 24 4 1,1,1,0 4
+4 so_do 44720 set_way 1006 24 4 2,2,2,0 4
+4 so_do V3207-BLUE free 2003 24 4 1,1,1,0 4
+4 so_do 44720 one_way 1006 24 4 2,2,2,1 4
+4 so_do 282626 set_way 1003 24 4 2,0,0,1 4
+4 so_do 54304 free 2004 24 4 2,2,0,0 4
+4 so_do 282626 one_way 1003 24 4 0,1,1,1 4
+4 so_do 54304 set_way 1006 24 4 2,2,2,0 4
+4 so_do 54304 set_way 1003 24 4 0,2,1,0 4
+4 so_do IN51 set_way 1003 24 4 1,1,1,0 4
+4 so_do 228 free 2006 24 4 2,2,2,0 4
+4 so_do 9968 set_way 2003 24 4 1,1,1,0 4
+4 so_do 282626 one_way 2006 24 4 2,2,1,1 4
+4 so_do 44720 free 1003 24 4 1,1,1,0 4
+4 so_do 282626 free 2003 24 4 0,1,1,1 4
+4 so_do 228 free 1004 24 4 2,1,1,0 4
+4 so_do 232161 free 2003 24 4 0,0,1,2 4
+4 so_do IN51 one_way 1006 24 4 2,2,2,0 4
+4 so_do 9968 set_way 1003 24 4 1,1,1,0 4
+4 so_do 282626 set_way 1004 24 4 2,1,1,0 4
+4 so_do 228 set_way 2006 24 4 2,2,2,0 4
+4 so_do 9968 free 2006 24 4 2,2,2,0 4
+4 so_do PPJ-QJM-002-100CT one_way 1006 24 4 0,4,0,2 4
+4 so_do 44720 set_way 2003 24 4 1,1,1,0 4
+4 so_do 228 set_way 1004 24 4 1,1,0,2 4
+4 so_do 228 one_way 2004 24 4 2,1,1,0 4
+4 so_do 282626 free 1003 24 4 0,1,1,1 4
+4 so_do PPJ-QJM-002-100CT set_way 1006 24 4 2,2,2,1 4
+4 so_do PPJ-QJM-002-100CT free 1006 24 4 2,2,3,1 4
+4 so_do 54304 set_way 2004 24 4 2,1,1,0 4
+4 so_do 232161 set_way 2004 24 4 2,1,1,0 4
+4 so_do 54304 set_way 2006 24 4 2,2,2,0 4
+4 so_do 9968 free 2003 24 4 1,1,1,0 4
+4 so_do 228 one_way 2003 24 4 1,1,1,0 4
+4 so_do 54304 free 1003 24 4 0,2,1,0 4
+4 so_do 54304 free 2003 24 4 0,2,1,0 4
+4 so_do 44720 one_way 2004 24 4 2,1,1,0 4
+4 so_do 282626 free 2006 24 4 2,2,1,1 4
+4 so_do IN51 free 1006 24 4 2,2,2,0 4
+4 so_do 232161 free 1004 24 4 2,1,1,0 4
+4 so_do PPJ-QJM-002-100CT free 2003 24 4 1,1,0,1 4
+4 so_do 54304 one_way 2003 24 4 0,0,1,2 4
+4 so_do PPJ-QJM-002-100CT free 2006 24 4 2,2,3,1 4
+4 so_do 232161 one_way 2006 24 4 2,2,2,0 4
+4 so_do PPJ-QJM-002-100CT one_way 2006 24 4 0,4,0,2 4
+4 so_do V3207-BLUE set_way 1004 24 4 1,1,1,1 4
+4 so_do IN51 set_way 2004 24 4 4,0,0,0 4
+4 so_do 54304 one_way 2004 24 4 2,1,1,0 4
+4 so_do 282626 set_way 2003 24 4 2,0,0,1 4
+4 so_do IN51 set_way 2003 24 4 1,1,1,0 4
+4 so_do 232161 set_way 2006 24 4 2,2,0,1 4
+4 so_do IN51 one_way 2006 24 4 2,2,2,0 4
+4 so_do 282626 one_way 1006 24 4 2,2,1,1 4
+4 so_do 54304 free 1004 24 4 2,2,0,0 4
+4 so_do V3207-BLUE free 1004 24 4 0,2,0,2 4
+4 so_do 54304 one_way 2006 24 4 2,2,2,0 4
+4 so_do 9968 set_way 1004 24 4 1,1,1,1 4
+4 so_do PPJ-QJM-002-100CT free 2004 24 4 1,2,1,0 4
+4 so_do 9968 one_way 2006 24 4 2,2,2,2 4
+4 so_do Z80252 set_way 2004 24 4 2,1,1,0 4
+4 so_do IN51 free 2004 24 4 2,1,1,0 4
+4 so_do Z80252 free 1006 24 4 2,2,2,0 4
+4 so_do 44720 free 2003 24 4 1,1,1,0 4
+4 so_do PPJ-QJM-002-100CT free 1003 24 4 1,1,0,1 4
+4 so_do Z80252 set_way 1006 24 4 2,2,2,0 4
+4 so_do 228 set_way 2004 24 4 1,1,0,2 4
+4 so_do 232161 set_way 1003 24 4 3,0,0,0 4
+4 so_do 9968 free 2004 24 4 1,1,1,1 4
+4 so_do 232161 one_way 1006 24 4 2,2,2,0 4
+4 so_do IN51 free 2006 24 4 2,2,2,0 4
+4 so_do V3207-BLUE one_way 1004 24 4 0,1,2,1 4
+4 so_do IN51 free 2003 24 4 1,1,1,0 4
+4 so_do V3207-BLUE set_way 2004 24 4 1,1,1,1 4
+4 so_do V3207-BLUE one_way 2004 24 4 0,1,2,1 4
+4 so_do 44720 one_way 1004 24 4 2,1,1,0 4
+4 so_do 228 set_way 2003 24 4 1,1,1,0 4
+4 so_do 54304 free 2006 24 4 2,2,2,0 4
+4 so_do 228 set_way 1006 24 4 2,2,2,0 4
+4 so_do 282626 free 1006 24 4 2,2,1,1 4
+4 so_do Z80252 set_way 1004 24 4 2,1,1,0 4
+4 so_do Z80252 set_way 1003 24 4 0,0,2,1 4
+4 so_do 9968 set_way 2004 24 4 1,1,1,1 4
+4 so_do PPJ-QJM-002-100CT set_way 2003 24 4 1,0,1,1 4
+4 so_do V3207-BLUE one_way 2003 24 4 0,1,1,1 4
+4 so_do Z80252 free 1004 24 4 2,2,0,0 4
+4 so_do 282626 free 1004 24 4 2,1,1,0 4
+4 so_do 9968 set_way 2006 24 4 2,2,2,0 4
+4 so_do Z80252 set_way 2006 24 4 2,2,2,0 4
+4 so_do PPJ-QJM-002-100CT one_way 1004 24 4 1,2,1,0 4
+4 so_do PPJ-QJM-002-100CT one_way 1003 24 4 1,0,1,1 4
+4 so_do Z80252 free 2006 24 4 2,2,2,0 4
+4 so_do 282626 one_way 2003 24 4 0,1,1,1 4
+4 so_do 44720 free 2006 24 4 2,2,2,0 4
+4 so_do PPJ-QJM-002-100CT one_way 2004 24 4 1,2,1,0 4
+4 so_do 44720 one_way 1003 24 4 2,1,0,0 4
+4 so_do IN51 one_way 1003 24 4 0,2,1,0 4
+4 so_do 228 free 2004 24 4 2,1,1,0 4
+4 so_do V3207-BLUE set_way 2006 24 4 0,2,2,2 4
+4 so_do 228 one_way 1006 24 4 1,2,1,1 4
+4 so_do V3207-BLUE free 1006 24 4 0,2,2,2 4
+4 so_do V3207-BLUE one_way 1006 24 4 0,2,2,2 4
+4 so_do IN51 one_way 2003 24 4 0,2,1,0 4
+4 so_do V3207-BLUE set_way 1006 24 4 0,2,2,2 4
+4 so_do 9968 free 1006 24 4 2,2,2,0 4
+4 so_do 232161 one_way 2004 24 4 2,1,1,0 4
+4 so_do PPJ-QJM-002-100CT one_way 2003 24 4 1,0,1,1 4
+4 so_do V3207-BLUE set_way 2003 24 4 0,1,1,1 4
+4 so_do 44720 set_way 1003 24 4 1,1,1,0 4
+1 mau 228 free 1 4 1,1,0,1 rows 4
+1 mau 228 free 1 4 1,1,0,1 blocks 4
+1 mau 228 free 1 4 1,1,1,0 rows 4
+1 mau 228 free 1 4 1,1,1,0 blocks 4
+1 mau 228 set_way 1 4 1,1,1,0 rows 4
+1 mau 228 set_way 1 4 1,1,1,0 blocks 4
+1 mau 228 one_way 1 4 1,1,1,0 rows 4
+1 mau 228 one_way 1 4 1,1,1,0 blocks 4
+1 mau 232161 free 1 4 1,1,1,0 rows 4
+1 mau 232161 free 1 4 1,1,1,0 blocks 4
+1 mau 232161 free 1 4 0,0,1,2 rows 4
+1 mau 232161 free 1 4 0,0,1,2 blocks 4
+1 mau 232161 set_way 1 4 1,1,1,0 rows 4
+1 mau 232161 set_way 1 4 1,1,1,0 blocks 4
+1 mau 232161 set_way 1 4 3,0,0,0 rows 4
+1 mau 232161 set_way 1 4 3,0,0,0 blocks 4
+1 mau 232161 one_way 1 4 1,1,1,0 rows 4
+1 mau 232161 one_way 1 4 1,1,1,0 blocks 4
+1 mau 282626 free 1 4 1,1,1,0 rows 4
+1 mau 282626 free 1 4 1,1,1,0 blocks 4
+1 mau 282626 free 1 4 0,1,1,1 rows 4
+1 mau 282626 free 1 4 0,1,1,1 blocks 4
+1 mau 282626 set_way 1 4 1,1,1,0 rows 4
+1 mau 282626 set_way 1 4 1,1,1,0 blocks 4
+1 mau 282626 set_way 1 4 2,0,0,1 rows 4
+1 mau 282626 set_way 1 4 2,0,0,1 blocks 4
+1 mau 282626 one_way 1 4 1,1,1,0 rows 4
+1 mau 282626 one_way 1 4 1,1,1,0 blocks 4
+1 mau 282626 one_way 1 4 0,1,1,1 rows 4
+1 mau 282626 one_way 1 4 0,1,1,1 blocks 4
+1 mau 44720 free 1 4 1,1,1,0 rows 4
+1 mau 44720 free 1 4 1,1,1,0 blocks 4
+1 mau 44720 set_way 1 4 1,1,1,0 rows 4
+1 mau 44720 set_way 1 4 1,1,1,0 blocks 4
+1 mau 44720 one_way 1 4 1,1,1,0 rows 4
+1 mau 44720 one_way 1 4 1,1,1,0 blocks 4
+1 mau 44720 one_way 1 4 2,1,0,0 rows 4
+1 mau 44720 one_way 1 4 2,1,0,0 blocks 4
+1 mau 54304 free 1 4 1,1,1,0 rows 4
+1 mau 54304 free 1 4 1,1,1,0 blocks 4
+1 mau 54304 free 1 4 0,2,1,0 rows 4
+1 mau 54304 free 1 4 0,2,1,0 blocks 4
+1 mau 54304 set_way 1 4 1,1,1,0 rows 4
+1 mau 54304 set_way 1 4 1,1,1,0 blocks 4
+1 mau 54304 set_way 1 4 0,2,1,0 rows 4
+1 mau 54304 set_way 1 4 0,2,1,0 blocks 4
+1 mau 54304 one_way 1 4 1,1,1,0 rows 4
+1 mau 54304 one_way 1 4 1,1,1,0 blocks 4
+1 mau 54304 one_way 1 4 0,0,1,2 rows 4
+1 mau 54304 one_way 1 4 0,0,1,2 blocks 4
+1 mau 9968 free 1 4 1,1,1,0 rows 4
+1 mau 9968 free 1 4 1,1,1,0 blocks 4
+1 mau 9968 set_way 1 4 1,1,1,0 rows 4
+1 mau 9968 set_way 1 4 1,1,1,0 blocks 4
+1 mau 9968 one_way 1 4 1,1,1,0 rows 4
+1 mau 9968 one_way 1 4 1,1,1,0 blocks 4
+1 mau IN51 free 1 4 1,1,1,0 rows 4
+1 mau IN51 free 1 4 1,1,1,0 blocks 4
+1 mau IN51 set_way 1 4 1,1,1,0 rows 4
+1 mau IN51 set_way 1 4 1,1,1,0 blocks 4
+1 mau IN51 one_way 1 4 1,1,1,0 rows 4
+1 mau IN51 one_way 1 4 1,1,1,0 blocks 4
+1 mau IN51 one_way 1 4 0,2,1,0 rows 4
+1 mau IN51 one_way 1 4 0,2,1,0 blocks 4
+1 mau PPJ-QJM-002-100CT free 1 4 1,1,0,1 rows 4
+1 mau PPJ-QJM-002-100CT free 1 4 1,1,0,1 blocks 4
+1 mau PPJ-QJM-002-100CT free 1 4 1,1,1,0 rows 4
+1 mau PPJ-QJM-002-100CT free 1 4 1,1,1,0 blocks 4
+1 mau PPJ-QJM-002-100CT set_way 1 4 1,1,1,0 rows 4
+1 mau PPJ-QJM-002-100CT set_way 1 4 1,1,1,0 blocks 4
+1 mau PPJ-QJM-002-100CT set_way 1 4 1,0,1,1 rows 4
+1 mau PPJ-QJM-002-100CT set_way 1 4 1,0,1,1 blocks 4
+1 mau PPJ-QJM-002-100CT one_way 1 4 1,1,1,0 rows 4
+1 mau PPJ-QJM-002-100CT one_way 1 4 1,1,1,0 blocks 4
+1 mau PPJ-QJM-002-100CT one_way 1 4 1,0,1,1 rows 4
+1 mau PPJ-QJM-002-100CT one_way 1 4 1,0,1,1 blocks 4
+1 mau V3207-BLUE free 1 4 1,1,1,0 rows 4
+1 mau V3207-BLUE free 1 4 1,1,1,0 blocks 4
+1 mau V3207-BLUE free 1 4 0,1,1,1 rows 4
+1 mau V3207-BLUE free 1 4 0,1,1,1 blocks 4
+1 mau V3207-BLUE set_way 1 4 0,1,1,1 rows 4
+1 mau V3207-BLUE set_way 1 4 0,1,1,1 blocks 4
+1 mau V3207-BLUE one_way 1 4 0,1,1,1 rows 4
+1 mau V3207-BLUE one_way 1 4 0,1,1,1 blocks 4
+1 mau Z80252 free 1 4 1,1,1,0 rows 4
+1 mau Z80252 free 1 4 1,1,1,0 blocks 4
+1 mau Z80252 free 1 4 0,0,3,0 rows 4
+1 mau Z80252 free 1 4 0,0,3,0 blocks 4
+1 mau Z80252 set_way 1 4 1,1,1,0 rows 4
+1 mau Z80252 set_way 1 4 1,1,1,0 blocks 4
+1 mau Z80252 set_way 1 4 0,0,2,1 rows 4
+1 mau Z80252 set_way 1 4 0,0,2,1 blocks 4
+1 mau Z80252 one_way 1 4 1,2,0,0 rows 4
+1 mau Z80252 one_way 1 4 1,2,0,0 blocks 4
+1 mau Z80252 one_way 1 4 1,1,1,0 rows 4
+1 mau Z80252 one_way 1 4 1,1,1,0 blocks 4
