@@ -40,6 +40,7 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 17 | Web demo cho người dùng thử (`web/`) | | 19/12 | ✅ | `uv run python web/server.py`: 4 phiên bản (thêm SPOON v2 của mihu, 4 luồng), đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh, tab Thuật toán có hoạt cảnh, tab Hướng dẫn; chia sẻ ra ngoài bằng `sh web/chia_se.sh`; nhánh `web-thuat-toan` |
 | 18 | Dùng lõi `so-do` mới cho `giac_so_do` (nhánh `claude/doi-loi`) | | 25/12 | ✅ | Đo ghép cặp trên Kaggle xong (12 mã × 3 seed, 1.008 lượt, 0 lỗi): lõi mới hơn `wave6` ở mọi chế độ, +1,6 đến +4,0 điểm độ phủ khi chạy 4 giây, +1,2 đến +3,7 khi chạy 15 giây, đều vượt 2 lần sai số. Mặc định đổi sang `nfp`; canh sọc, vùng lỗi vải và góc riêng từng chi tiết vẫn dùng `wave6` |
 | 19 | Kế hoạch cắt theo kho cuộn thật (`ke_hoach/kho_cuon.py`, nhánh `claude/kho-cuon`) | | 25/12 | ✅ | Kaggle 66 đơn, kho cuộn **giả lập**: chi phí −3,36% ± 0,17 so với lấy cuộn theo danh sách (rẻ hơn 62/62 đơn so được), −0,38% ± 0,15 so với lập kế hoạch trước rồi chia cuộn tối ưu. Còn cần danh sách cuộn thật của một xưởng |
+| 20 | Gói dùng lại phần tái lập ShapeShifter cho Vòng Chung kết (`TAI_SU_DUNG.md`) | | 26/12 | ✅ | `scripts/dong_goi_co_san.py` chép commit `d39d7cd` (lên GitHub 18:07 ngày 25/12) sang `co_san/` của repo mới; chạy thử trong thư mục trống 10/10 việc đạt. Chờ BTC trả lời về Điều 9.1 và 9.2 |
 
 ## Quyết định của team
 
@@ -181,3 +182,11 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   ![Ví dụ một đơn 19 cuộn](results/fig/kho_cuon_vi_du.png)
 - Vướng: kho cuộn khi đo là giả lập; xưởng có nối vải giữa lớp thì mức lợi so với lấy cuộn theo danh sách sẽ nhỏ hơn. Giá một lần cắt (8 m vải) và công cất lại cuộn dở (3 m) là số tạm.
 - Ngày mai: xin danh sách cuộn của một xưởng để kiểm lại.
+
+### 25/12 (tối) và 26/12 (sáng, nhánh `claude/kho-cuon`)
+- Đã làm:
+  - Gói dùng lại cho Vòng Chung kết: tài liệu `TAI_SU_DUNG.md`, script đóng gói kèm mã băm từng file, 10 ví dụ gọi từng chức năng.
+  - Thử trong thư mục trống: biên dịch hai lõi C++, cài gói, 10/10 ví dụ, hai web; 330 test của `giac_so_do` (5 bỏ qua) và 101 test của `ke_hoach` và lõi `so-do` đạt (1 bỏ qua).
+  - Sửa `test_phieu_trai_khop`: tính mốc hai lần nên hỏng 13/24 lượt khi máy bận, sửa xong đạt 24/24. Mã sản phẩm không đổi.
+- Vướng: các file này lên GitHub sau giờ khai mạc (08:00 ngày 26/12) nên không được coi là mã có sẵn theo Điều 9.2. Bản dùng lại được là `d39d7cd`. Điều 9.1 và 9.2 đọc chặt thì ngược nhau, cần BTC xác nhận.
+- Tiếp theo: hỏi BTC, tạo repo mới, chép `co_san/` thành một commit riêng rồi mới viết phần mới.

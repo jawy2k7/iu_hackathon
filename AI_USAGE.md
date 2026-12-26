@@ -102,6 +102,9 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 25/12/2026 | `ke_hoach/kho_cuon.py`, `tests/test_kho_cuon.py`, `benchmarks/kho_cuon/{do_kho,day_kaggle,ve,ve_cuon}.py`, `results/fig/kho_cuon{,_vi_du}.png` | Claude Code (Opus 5.6) | Sinh toàn bộ | Kế hoạch cắt theo kho cuộn thật: chọn sơ đồ và chia lớp cho từng cuộn (SCIP, CP-SAT trong OR-Tools), 17 test, phép đo ghép cặp 66 đơn trên Kaggle với kho cuộn giả lập | |
 | 25/12/2026 | `ke_hoach/{chay,don,dong_goi,gop,server,sua,xuat}.py`, `ke_hoach/static/{app,chung,nhap,phieu}.js`, `ke_hoach/static/{index.html,style.css}`, `.gitignore` | Claude Code (Opus 5.6) | Sinh một phần | Nối phần kho cuộn vào công cụ: nhập danh sách cuộn, phiếu trải (web, bản in, CSV), báo thiếu vải, tính lại khi cắt dở; sửa tay sơ đồ kiểm theo khổ của chính nó | |
 | 25/12/2026 | `ke_hoach/README.md`, `ke_hoach/API.md`, `PROGRESS.md`, `AI_USAGE.md` | Claude Code (Opus 5.6) | Tài liệu | Cách dùng, API và số đo của kế hoạch theo kho cuộn | |
+| 25/12/2026 | `TAI_SU_DUNG.md`, `scripts/dong_goi_co_san.py`, `scripts/vi_du_dung_lai.py` | Claude Code (Opus 5.6) | Sinh toàn bộ | Gói dùng lại mã có sẵn ở Vòng Chung kết: tài liệu, script đóng gói, 10 ví dụ gọi từng chức năng. Viết tối 25/12, sửa sáng 26/12 để chỉ lấy commit `d39d7cd`; lên GitHub sau giờ khai mạc nên không đưa vào sản phẩm chung kết | |
+| 25/12/2026 | `tests/test_kho_cuon.py`, `giac_so_do/GIAY_PHEP.md`, `giac_so_do/docs/KICH_BAN_DEMO_3PHUT.md` | Claude Code (Opus 5.6) | Sinh một phần | Sửa một test hay hỏng khi máy bận; ghi đủ GLOP, SCIP và hai lõi C++ trong danh sách giấy phép; lấy số đúng của kịch bản demo từ nhánh `giac-so-do` | |
+| 26/12/2026 | `PROGRESS.md`, `AI_USAGE.md` | Claude Code (Opus 5.6) | Tài liệu | Ghi nhật ký và khai báo cho gói dùng lại | |
 
 ## Phần do đội tự viết hoàn toàn
 

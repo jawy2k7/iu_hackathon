@@ -11,7 +11,7 @@ uv run python scripts/kiem_giay_phep.py     # thoát mã 1 nếu có gói không
 
 ## 1. Gói Python (kể cả gói kéo theo)
 
-Chỉ có 2 phụ thuộc trực tiếp là **ezdxf** (đọc/ghi DXF) và **ortools** (CP-SAT chọn kế hoạch cắt). Bảng dưới do script in ra:
+Chỉ có 2 phụ thuộc trực tiếp là **ezdxf** (đọc/ghi DXF) và **ortools** (CP-SAT, GLOP và SCIP để chọn kế hoạch cắt). Bảng dưới do script in ra:
 
 | Gói | Bản | Giấy phép chính | Kết quả | Thành phần kèm thuộc họ GPL |
 |---|---|---|---|---|
@@ -52,13 +52,14 @@ Giấy phép ở cột phải lấy theo dự án gốc (suy ra từ tên thư v
 
 - Không có thư viện nào thuộc họ GPL.
 - EPL-2.0 chỉ ràng buộc khi sửa chính mã của COIN-OR, và cho phép dùng thương mại.
-- Dự án chỉ gọi CP-SAT, không gọi COIN-OR.
+- Dự án gọi CP-SAT, GLOP (`giac/ke_hoach.py`) và SCIP (`ke_hoach/kho_cuon.py`), đều Apache-2.0. Không gọi COIN-OR.
 
 ## 3. Lõi giác `nest` (C++)
 
-- Toàn bộ mã nằm trong `solver_cpp/src/`, do đội tự viết. File `json.hpp` cũng là bộ đọc JSON đội tự viết.
+- Có hai lõi: `solver_cpp/src/` (`nest`, mặc định) và `solver_cpp_giac/src/` (`nest_giac`, cho canh sọc và vùng lỗi), do đội tự viết. File `json.hpp` cũng là bộ đọc JSON đội tự viết.
 - Chỉ dùng thư viện chuẩn C++ và `pthread`, không có thư viện ngoài.
-- Là **mã có sẵn trước cuộc thi**, đã công khai trên nhánh `mr2-improve` của repo `jawy2k7/iu_hackathon`. Phải khai báo trong hồ sơ chung kết (Thể lệ Điều 9.2).
+- Hai cách tìm kiếm (đi tiếp từ nghiệm chưa hợp lệ, đổi chỗ mảnh nhỏ bị mảnh lớn trùm) viết lại bằng C++ theo **ý tưởng** của Sparrow (MIT).
+- Là **mã có sẵn trước cuộc thi**, đã công khai trên nhánh `claude/kho-cuon` của repo `jawy2k7/iu_hackathon`. Phải khai báo trong hồ sơ chung kết (Thể lệ Điều 9.2).
 
 ## 4. Đã loại
 

@@ -148,8 +148,9 @@ class Giai(unittest.TestCase):
         """Phiếu trải, bảng cuộn và bảng sơ đồ phải nói cùng một số lớp."""
         ck, cot = self.kho(9, 1.3)
         moc = ck._chon_nhom(ck.loc([c for c in cot if c.kho_mm == 1480]), 1, 8, 0.0, False)
-        kh = ck.giai(cot, 1.5, [ck.gan(moc, 1.5)])
-        pa = K.phuong_an(ck, kh, {c: "s1" for c in cot}, ["S", "M"], moc, ck.gan(moc, 1.5))
+        sau = ck.gan(moc, 1.5)  # tính một lần như chay.py: `giai` chỉ bảo đảm không đắt hơn đúng cách chia này
+        kh = ck.giai(cot, 1.5, [sau])
+        pa = K.phuong_an(ck, kh, {c: "s1" for c in cot}, ["S", "M"], moc, sau)
         kc = pa["kho_cuon"]
         for s in pa["so_do"]:
             phieu = [x for x in kc["phieu"] if x["so_do"] == s["stt"]]
