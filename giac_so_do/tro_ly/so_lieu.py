@@ -8,10 +8,12 @@ import re
 from collections import Counter
 from typing import Any, Mapping, Sequence
 
+from giac.doc_de import KHE_CHAM
 from giac.erp import xuat_bao_gia_erp
 from giac.giac import dinh_dat, hinh_theo_ma
 from giac.hinh_hoc import dien_tich
 from giac.phan_tich import tinh_vung_noi_vai
+from giac.ty_le import dien_tich as dien_tich_ty_le
 
 TEN_HUONG = {"mot_chieu": "Tất cả 1 chiều", "moi_bo": "Mỗi bộ 1 chiều", "tu_do": "Tự do (xoay 180°)"}
 TEN_GIOI_HAN = {"lop_toi_da": "so_lop_toi_da_mot_ban", "ao_toi_da": "so_bo_toi_da_mot_so_do", "dai_toi_da": "chieu_dai_ban_mm"}
@@ -39,6 +41,27 @@ def _bo(ty_le: Mapping[str, int]) -> dict[str, int]:
     return {sach(c, 8): int(n) for c, n in ty_le.items() if n}
 
 
+def cac_phuong_an(phien: Any, dang_xem: Mapping[str, Any]) -> dict[str, Any]:
+    """Các phương án của khung "Các phương án" (web từ chiều 26/12). `dang_xem`: số của phương án đang mở, gồm cả phần chỉnh tay."""
+    ds, dang = [], None
+    for i, kh in enumerate(getattr(phien, "cac_phuong_an", []), 1):
+        with phien.lock:
+            sd = {r: phien.da_giac[r] for r in kh}
+        vai = sum(lop * sd[r].dai for r, (lop, _) in kh.items())
+        ct = sum(lop * dien_tich_ty_le(phien.rap_cat, r, phien.cfg_chay) for r, (lop, _) in kh.items())
+        ds.append({"ten": f"PA {i}", "tong_vai_m": round(vai / 1000, 2), "hieu_suat_pct": round(100 * ct / (vai * float(phien.cfg_chay.kho_vai)), 2),
+                   "so_so_do": len(kh), "so_ban_trai": sum(ban for _, ban in kh.values())})
+        if kh == phien.ke_hoach:
+            dang = f"PA {i}"
+            ds[-1].update(tong_vai_m=dang_xem["tong_vai_m"], hieu_suat_pct=dang_xem["hieu_suat_trung_binh_pct"])
+    if len(ds) < 2:
+        return {}
+    it, ban = min(p["tong_vai_m"] for p in ds), min(p["so_ban_trai"] for p in ds)
+    for p in ds:
+        p["ton_them_so_voi_it_vai_nhat_m"] = round(p["tong_vai_m"] - it, 2)
+    return {"cac_phuong_an": {"dang_xem": dang, "it_vai_nhat": [p["ten"] for p in ds if p["tong_vai_m"] == it], "it_ban_nhat": [p["ten"] for p in ds if p["so_ban_trai"] == ban], "ds": ds}}
+
+
 def tom_tat(phien: Any) -> dict[str, Any]:
     """Bảng tóm tắt đơn đang mở; dùng cùng hàm tính với các ô trên trang nên số khớp màn hình."""
     with phien.lock:
@@ -57,7 +80,7 @@ def tom_tat(phien: Any) -> dict[str, Any]:
     ten = lambda s: f"Sơ đồ {s['so_do']}"
     lon, nho = max(ds, key=lambda s: s["hieu_suat_pct"]), min(ds, key=lambda s: s["hieu_suat_pct"])
     huong = de.get("huong")
-    return {
+    kq = {
         "đang mở": "một sơ đồ theo tỷ lệ người dùng tự nhập, trải 1 lớp; không phải kế hoạch cho cả đơn" if de.get("ty_le") else "kế hoạch cho cả đơn",
         "don_hang": {
             "kho_vai_mm": W, "che_do_huong": TEN_HUONG.get(huong, cfg.che_do_canh_soi),
@@ -67,7 +90,8 @@ def tom_tat(phien: Any) -> dict[str, Any]:
             "thieu_chi_tiet": {sach(c, 8): [sach(t) for t in v] for c, v in (de.get("thieu_chi_tiet") or {}).items()} or "không thiếu",
         },
         "gioi_han": {TEN_GIOI_HAN[k]: {"gia_tri": v["gia_tri"], "nguon": "phần mềm đề xuất" if v["de_xuat"] else "người dùng nhập"}
-                     for k, v in (de.get("gioi_han") or {}).items() if k in TEN_GIOI_HAN},
+                     for k, v in (de.get("gioi_han") or {}).items() if k in TEN_GIOI_HAN}
+        | ({"khe_giua_cac_chi_tiet_mm": {"gia_tri": 0 if cfg.bien_khe <= KHE_CHAM else float(cfg.bien_khe), "nguon": "đang đặt, 0 là cho chạm nhau"}} if de else {}),
         "ket_qua": {
             "tong_vai_m": round(vai, 2), "dinh_muc_m_moi_san_pham": round(float(erp["dinh_muc_moi_ao_m"]), 3), "so_so_do_khac_nhau": len(ds),
             "tong_so_ban_trai": int(erp["so_ban"]), "hieu_suat_trung_binh_pct": round(hs, 2), "vải vụn (%)": round(100 - hs, 2),
@@ -84,6 +108,7 @@ def tom_tat(phien: Any) -> dict[str, Any]:
             "hieu_suat_cao_nhat": ten(lon), "hieu_suat_thap_nhat": ten(nho), "dung_nhieu_vai_nhat": ten(max(ds, key=lambda s: s["tong_vai_m"])),
         },
     }
+    return kq | cac_phuong_an(phien, kq["ket_qua"])
 
 
 def chi_tiet_so_do(phien: Any, stt: int) -> dict[str, Any]:

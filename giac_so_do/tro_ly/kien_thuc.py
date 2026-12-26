@@ -4,6 +4,8 @@ Ví dụ bằng số của đơn đang mở do `so_lieu.vi_du` tính rồi ghép
 """
 from __future__ import annotations
 
+from web.app import STATIC_DIR
+
 KIEN_THUC: dict[str, str] = {
     "tong_quan": """Phần mềm giúp xưởng may lập kế hoạch cắt vải cho một đơn hàng. Đưa vào đơn hàng và hình các chi tiết rập, phần mềm cho ra cách cắt đủ số lượng với ít vải.
 Phần mềm làm được:
@@ -216,6 +218,32 @@ Tôi không sửa đơn, không chạy lại, không xóa, không gửi file và
 }
 
 # Ví dụ khi chưa có đơn nào mở. Số giả định, đã tính sẵn cho khớp nhau.
+# Web từ chiều 26/12 đổi tên các mục và có thêm khung Các phương án. Trang cũ thì giữ nguyên lời ở trên.
+DOI_TEN = (
+    ("ục File đề", "ục Đề và đơn hàng"), ("ục Giới hạn", "ục Giới hạn của xưởng"), ("ục Chiều hướng giác", "ục Cách giác"), ("ục Thời gian tính", "ục Cách giác"),
+    ("ô Kiểm định hình học ghi HỢP LỆ", "nhãn ở khung 8 chỉ tiêu ghi HỢP LỆ"),
+    ("- Hàng ô số ở trên cùng: hiệu suất trung bình, tổng vải và định mức, số bàn và sản lượng, kiểm định hình học.",
+     "- Khung 8 chỉ tiêu ở trên cùng: số sơ đồ, số bàn trải, chiều dài và hiệu suất từng sơ đồ, tổng vải, định mức, vải thừa, thời gian xử lý; kèm nhãn HỢP LỆ khi đạt kiểm tra.\n"
+     "- Khung Các phương án: tối đa 4 cách cắt cho cùng đơn, bấm để đổi qua lại."),
+    (" và Bảng chỉ tiêu gồm tám chỉ tiêu đề yêu cầu", ""), ("- Giây / sơ đồ: thời gian máy", "- Giây tính mỗi sơ đồ: thời gian máy"),
+)
+THAY_MOI = {
+    "khe_ho": """Ô Khe giữa các chi tiết (mm) ở mục Giới hạn của xưởng đặt khoảng trống nhỏ nhất giữa hai chi tiết, từ 0 đến 20 mm.
+Để 0 (mặc định) là cho các chi tiết chạm nhau nhưng không chồng lên nhau, đúng như đề. Khi đó phần mềm chỉ chừa 0,001 mm để bộ kiểm phân biệt được chạm và chồng, nhỏ hơn sai số cho phép của đề là 0,01 mm.
+Tăng khe khi dao cắt cần chỗ để không phạm sang chi tiết bên cạnh. Khe càng rộng thì càng tốn vải.
+Khung 8 chỉ tiêu ghi khe nhỏ nhất đo được trong các sơ đồ.""",
+    "so_phuong_an": """Chạy từ file đề thì trang có sẵn khung Các phương án, tối đa 4 cách cắt (PA 1 đến PA 4) cho cùng đơn. Cách nào cũng cắt đúng số lượng từng cỡ và đã qua bộ kiểm.
+- Mỗi thẻ ghi hiệu suất, tổng vải, số sơ đồ, số bàn và số mét tốn thêm so với cách ít vải nhất. Trang mở sẵn cách có hiệu suất cao nhất.
+- Bấm một thẻ để xem hình, chỉnh tay và tải file theo cách đó. Mỗi phương án giữ riêng phần chỉnh tay.
+- Muốn đỡ tốn vải thì chọn thẻ ghi Hiệu suất cao nhất. Muốn đỡ công trải và cắt thì xem thẻ ghi Ít bàn nhất, đổi lại có thể tốn thêm ít vải.
+Ngoài ra còn nút So 3 mục tiêu (Pareto) ở cuối cột trái: tính lại đơn theo ba mục tiêu rẻ nhất, ít vải nhất, ít bàn cắt nhất rồi đặt cạnh nhau trong một bảng.""",
+}
+if 'id="phuong-an-ds"' in (STATIC_DIR / "index.html").read_text(encoding="utf-8"):
+    for _k, _v in KIEN_THUC.items():
+        for _cu, _moi in DOI_TEN:
+            _v = _v.replace(_cu, _moi)
+        KIEN_THUC[_k] = THAY_MOI.get(_k, _v)
+
 VI_DU_CHUNG: dict[str, str] = {
     "hieu_suat": "Giả sử sơ đồ dài 10 m trên khổ vải 1,5 m, tức 15 m² vải. Các chi tiết chiếm 12,6 m² thì hiệu suất là 84%, còn 2,4 m² là vải vụn.",
     "dinh_muc": "Giả sử đơn 800 cái dùng hết 760 m vải. Lấy 760 chia 800 thì định mức là 0,95 m mỗi cái. Đơn 1.000 cái cùng loại sẽ cần khoảng 950 m.",

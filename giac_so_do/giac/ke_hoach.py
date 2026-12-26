@@ -31,8 +31,12 @@ UU_TIEN = ("re_nhat", "it_vai", "it_ban")
 KeHoach = dict[TyLe, tuple[int, int]]  # {tỷ lệ: (tổng số lớp, số bàn)}
 
 
-def chon_ke_hoach(chieu_dai: Mapping[TyLe, float], cfg: CauHinh, uu_tien: str = "re_nhat") -> KeHoach | None:
+def chon_ke_hoach(chieu_dai: Mapping[TyLe, float], cfg: CauHinh, uu_tien: str = "re_nhat",
+                  khac: Sequence[KeHoach] = (), bot_so_do: bool = False) -> KeHoach | None:
     """chieu_dai: {tỷ lệ: mm}. Trả về kế hoạch, hoặc None nếu không có kế hoạch nào thỏa ràng buộc.
+
+    `khac`: kế hoạch trả về phải dùng tập sơ đồ khác từng kế hoạch này; `bot_so_do` đòi chặt hơn, phải bỏ ít nhất một
+    sơ đồ của mỗi kế hoạch đó chứ không chỉ thêm sơ đồ mới vào.
 
     Ví dụ: đơn 20S + 20M. Sơ đồ (1,1) dài 1000 mm, sơ đồ (2,0) và (0,2) dài 900 mm.
     >>> cfg = CauHinh(don_hang={"S": 20, "M": 20})
@@ -56,6 +60,14 @@ def chon_ke_hoach(chieu_dai: Mapping[TyLe, float], cfg: CauHinh, uu_tien: str = 
         m.add(lop[r] <= muc * ban[r])
         m.add(ban[r] <= lop[r])
     m.add(sum(ban.values()) <= cfg.ban_toi_da)
+    if khac:
+        dung = {r: m.new_bool_var(f"dung{r}") for r in chieu_dai}
+        for r, d in dung.items():
+            m.add(ban[r] >= d)
+            m.add(ban[r] <= cfg.ban_toi_da * d)
+        for kh in khac:
+            m.add_bool_or([~d for r, d in dung.items() if r in kh] +
+                          ([] if bot_so_do else [d for r, d in dung.items() if r not in kh]))
 
     vai = sum(round(cfg.buoc_lop * (d + cfg.dau_ban)) * lop[r] for r, d in chieu_dai.items())  # mm
     so_ban = sum(ban.values())
@@ -70,6 +82,41 @@ def chon_ke_hoach(chieu_dai: Mapping[TyLe, float], cfg: CauHinh, uu_tien: str = 
     if kq not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return None
     return {r: (cfg.buoc_lop * giai.value(lop[r]), giai.value(ban[r])) for r in chieu_dai if giai.value(lop[r])}
+
+
+def cac_ke_hoach(chieu_dai: Mapping[TyLe, float], cfg: CauHinh, dau: KeHoach, so: int = 4) -> list[KeHoach]:
+    """Tối đa `so` kế hoạch khác nhau ghép từ các sơ đồ đã giác, gồm cả `dau`, ít vải nhất đứng đầu; vải
+    chênh nhau dưới 1 cm thì coi như bằng, ít bàn hơn đứng trước.
+
+    Xen kẽ kế hoạch ít vải kế tiếp và kế hoạch ít bàn nhất để người dùng có cái mà cân nhắc. Không đủ thì mới nhận kế
+    hoạch chỉ thêm sơ đồ, rồi mới cho dùng nhiều bàn hơn `cfg.ban_toi_da`.
+
+    >>> cfg = CauHinh(don_hang={"S": 20, "M": 20}, lop_toi_da=20, buoc_lop=1, dau_ban=0.0)
+    >>> dai = {(1, 1): 1000.0, (2, 0): 990.0, (0, 2): 990.0, (1, 0): 600.0, (0, 1): 600.0}
+    >>> for kh in cac_ke_hoach(dai, cfg, {(2, 0): (10, 1), (0, 2): (10, 1)}, 3):
+    ...     print(kh)
+    {(2, 0): (10, 1), (0, 2): (10, 1)}
+    {(1, 1): (20, 1)}
+    {(2, 0): (10, 1), (0, 1): (20, 1)}
+    """
+    cfg = dataclasses.replace(cfg, giay_chon=min(cfg.giay_chon, 2.0))
+    # Đủ bàn để trải riêng từng cỡ, cộng cho mỗi sơ đồ một bàn
+    nhieu_ban = dataclasses.replace(cfg, ban_toi_da=max(cfg.ban_toi_da, sum(
+        math.ceil(n / cfg.lop_toi_da) for n in cfg.don_hang.values()) + len(chieu_dai)))
+    ds = [dau]
+    for c, bot in ((cfg, True), (cfg, False), (nhieu_ban, False)):
+        for uu_tien in ("it_vai", "it_ban", "it_vai"):
+            if len(ds) >= so:
+                break
+            try:
+                kh = chon_ke_hoach(chieu_dai, c, uu_tien, khac=ds, bot_so_do=bot)
+            except TimeoutError:
+                break
+            if kh is None:
+                break
+            ds.append(kh)
+    return sorted(ds, key=lambda kh: (round(sum(lop * (chieu_dai[r] + cfg.dau_ban) for r, (lop, _) in kh.items()) / 10),
+                                      sum(ban for _, ban in kh.values())))
 
 
 VONG_SINH_COT = 25    # số vòng định giá tối đa

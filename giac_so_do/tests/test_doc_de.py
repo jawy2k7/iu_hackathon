@@ -309,6 +309,82 @@ class TestApiDe(unittest.TestCase):
         self.assertIn("bớt số bộ", loi["loi"])
 
     @unittest.skipUnless(NEST.exists() and NEST_NFP.exists(), "chưa biên dịch lõi")
+    def test_khe_giua_cac_chi_tiet(self) -> None:
+        nen = {"de": de_mau(), "giay_moi_so_do": 0.5, "so_lan_giac": 6}
+        # Khe dưới 1 mm, góc riêng (lõi giác cũ) và một sơ đồ theo tỷ lệ đi qua các nhánh khác nhau của bộ giác
+        for them in ({"khe": 3}, {"khe": 0.4}, {"khe": 20, "ty_le": {"S": 2, "M": 1}},
+                     {"khe": 0.4, "huong": "tu_do", "goc_chi_tiet": {"THAN": [180]}},
+                     {"khe": 5, "huong": "tu_do", "goc_chi_tiet": {"THAN": [180]}}):
+            with self.subTest(them=them):
+                ma, kq = self.goi("/api/plan", {**nen, **them})
+                self.assertEqual(ma, 200, kq)
+                for sd in kq["so_do"]:
+                    self.assertTrue(sd["hop_le"], sd["loi"])
+                    self.assertEqual(sd["bien_khe"], them["khe"])
+                    self.assertGreaterEqual(sd["min_gap_mm"], them["khe"] - 1e-6)
+                self.assertEqual(kq["de"]["bien_khe"], them["khe"])
+        # 20 chi tiết hẹp, cao quá nửa khổ nên chỉ xếp nối đuôi được: bàn tự đề xuất phải nới đủ cho cả các khe
+        hep = {"W": 1500, "order": {"S": 5}, "pieces": [
+            {"id": "A", "size": "S", "quantity": 20, "vertices": [[0, 0], [15, 0], [15, 800], [0, 800]]}]}
+        ma, kq = self.goi("/api/plan", {**nen, "de": hep, "khe": 20, "ty_le": {"S": 1}})
+        self.assertEqual((ma, kq.get("loi")), (200, None))
+        self.assertGreaterEqual(kq["so_do"][0]["dai_mm"], 20 * 15 + 19 * 20)
+        # Khe rộng thì cùng một bàn đề xuất ít bộ hơn; khe 0 giữ đúng đề xuất cũ
+        bo = [self.goi("/api/de", {"de": de_mau(), "khe": k, "dai_toi_da": 2000})[1]["gioi_han"]["ao_toi_da"]["gia_tri"] for k in (None, 0, 20)]
+        self.assertEqual(bo[0], bo[1])
+        self.assertLess(bo[2], bo[1])
+        for trong in (None, "", 0):
+            self.assertEqual(self.goi("/api/plan", {**nen, "khe": trong, "ty_le": {"S": 1}})[1]["so_do"][0]["bien_khe"], 0.001)
+        for sai in (-1, 20.5, "2", True, [1]):
+            with self.subTest(sai=sai):
+                ma, loi = self.goi("/api/plan", {**nen, "khe": sai})
+                self.assertEqual(ma, 400)
+                self.assertIn("Khe giữa các chi tiết", loi["loi"])
+
+    @unittest.skipUnless(NEST.exists() and NEST_NFP.exists(), "chưa biên dịch lõi")
+    def test_cac_phuong_an(self) -> None:
+        """Ít nhất 3 phương án khác nhau, phương án nào cũng cắt đúng đơn; phương án đầu có hiệu suất cao nhất và đang dùng."""
+        nen = {"de": de_mau(), "giay_moi_so_do": 0.5, "so_lan_giac": 6}
+        ma, kq = self.goi("/api/plan", nen)
+        self.assertEqual(ma, 200, kq)
+        pa = kq["phuong_an"]
+        self.assertGreaterEqual(len(pa), 3)
+        self.assertAlmostEqual(pa[0]["hieu_suat_pct"], max(p["hieu_suat_pct"] for p in pa), delta=0.05)
+        self.assertEqual(pa[0]["so_so_do"], len(kq["so_do"]))
+        da_thay = set()
+        for i, p in enumerate(pa):
+            with self.subTest(phuong_an=i):
+                ma, mo = self.goi("/api/phuong-an", {"session_id": kq["session_id"], "so": i})
+                self.assertEqual(ma, 200, mo)
+                self.assertNotEqual(mo["session_id"], kq["session_id"])  # phiên riêng: chỉnh tay phương án này không đụng phương án kia
+                self.assertTrue(mo["erp"]["hop_le"], mo["erp"]["loi"])
+                cat = Counter()
+                for sd in mo["so_do"]:
+                    cat.update({co: n * sd["lop"] for co, n in sd["ty_le"].items()})
+                self.assertEqual(+cat, Counter(nen["de"]["order"]))
+                self.assertEqual((len(mo["so_do"]), mo["erp"]["so_ban"]), (p["so_so_do"], p["so_ban"]))
+                self.assertAlmostEqual(mo["erp"]["tong_vai_m"], p["tong_vai_m"], places=2)
+                vai = [sd["dai_mm"] * sd["lop"] for sd in mo["so_do"]]
+                self.assertEqual(vai, sorted(vai, reverse=True))
+                da_thay.add(frozenset(tuple(sorted(sd["ty_le"].items())) for sd in mo["so_do"]))
+        self.assertEqual(len(da_thay), len(pa))
+        for sai in (-1, len(pa), True, None, "0"):
+            self.assertEqual(self.goi("/api/phuong-an", {"session_id": kq["session_id"], "so": sai})[0], 404)
+        self.assertEqual(self.goi("/api/phuong-an", {"session_id": "khong_co", "so": 0})[0], 404)
+        self.assertEqual(self.goi("/api/plan", {**nen, "ty_le": {"S": 1}})[1]["phuong_an"], [])
+
+    def test_so_lieu_qua_lon_thi_bao_ngay(self) -> None:
+        o = [[0, 0], [60, 0], [60, 80], [0, 80]]
+        de = lambda n_co, lap=1: {"W": 1500, "order": {f"C{i}": 5 for i in range(n_co)}, "pieces": [  # noqa: E731
+            {"id": f"R{k}", "size": f"C{i}", "quantity": 1, "vertices": o} for i in range(n_co) for k in range(lap)]}
+        self.assertEqual(self.goi("/api/de", {"de": de(13)})[0], 200)
+        for yeu_cau, chu in (({"de": de(31)}, "31 cỡ"), ({"de": de(1, 5001)}, "5001 mục"),
+                             ({"de": {**de(1), "order": {"C0": 5_000_000}}, "lop_toi_da": 1, "ao_toi_da": 1}, "bàn trải")):
+            ma, loi = self.goi("/api/de", yeu_cau)
+            self.assertEqual(ma, 400)
+            self.assertIn(chu, loi["loi"])
+
+    @unittest.skipUnless(NEST.exists() and NEST_NFP.exists(), "chưa biên dịch lõi")
     def test_giac_dung_don_o_moi_che_do(self) -> None:
         for them in ({"huong": "mot_chieu"}, {"huong": "moi_bo", "lop_toi_da": 2, "ao_toi_da": 3, "dai_toi_da": 1500},
                      {"huong": "tu_do"}, {"huong": "tu_do", "goc_chi_tiet": {"THAN": [180]}}):

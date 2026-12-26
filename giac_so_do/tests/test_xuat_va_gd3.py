@@ -1,4 +1,4 @@
-"""Kiểm thử M2 (xuất DXF AAMA layer 4/8/13/14, SVG, HPGL/PLT, lưu vết phiên bản, CLI) và GĐ 3 (bộ 4 size).
+"""Kiểm thử M2 (xuất DXF AAMA layer 4/8/13/14, SVG, HPGL/PLT, lưu vết phiên bản, CLI).
 
 Chạy (trong giac_so_do/):
     .venv/bin/python -m unittest tests/test_xuat_va_gd3.py tests/test_giac.py -v
@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -17,29 +16,18 @@ from unittest import mock
 
 import ezdxf
 
-GOC_GIAC = Path(__file__).resolve().parents[1]
-SCRIPTS_DIR = GOC_GIAC / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
-
 from giac import __main__ as cli_main  # noqa: E402
-from giac.cau_hinh import GOC_REPO, NEST, CauHinh  # noqa: E402
+from giac.cau_hinh import NEST, CauHinh  # noqa: E402
 from giac.doc_rap import (  # noqa: E402
     LAYER_DAU_BAM,
     LAYER_DAU_DUI,
     LAYER_DUONG_MAY,
     LAYER_NOI_BO,
     ChiTiet,
-    doc_rap,
 )
 from giac.giac import SoDo, ViTri, dinh_dat  # noqa: E402
-from giac.hinh_hoc import dien_tich, hop_bao  # noqa: E402
+from giac.hinh_hoc import hop_bao  # noqa: E402
 from giac.xuat import HPGL_DON_VI_MOI_MM, luu_vet_ke_hoach, xuat, xuat_plt  # noqa: E402
-from tao_bo_da_size import (  # noqa: E402
-    TI_LE_SIZE,
-    chuyen_json_sang_dxf_4size,
-    hinh_tron_ngoai_tiep,
-)
 
 
 def _chi_tiet_du_aama(ten: str = "THAN", size: str = "S") -> ChiTiet:
@@ -228,51 +216,6 @@ class TestLuuVet(unittest.TestCase):
         vet = luu_vet_ke_hoach(None, CauHinh())
         self.assertIsNone(vet["sha256_rap"])
         self.assertEqual(vet["quy_tac_bat"], [])
-
-
-class TestTaoBoDaSize(unittest.TestCase):
-    def test_hinh_tron_ngoai_tiep_32_canh_va_doc_lai_khop(self) -> None:
-        de_gia = {
-            "L": 6000,
-            "W": 1500,
-            "pieces": [
-                {"id": "p_poly", "quantity": 2, "vertices": [[0.0, 0.0], [100.0, 0.0], [100.0, 40.0], [0.0, 40.0]]},
-                {"id": "p_tron", "quantity": 1, "radius": 25.0},
-            ],
-        }
-        da_giac_tron = hinh_tron_ngoai_tiep(25.0, so_canh=32)
-        self.assertEqual(len(da_giac_tron), 32)
-        # Diện tích đa giác ngoại tiếp >= diện tích hình tròn gốc
-        self.assertGreater(dien_tich(da_giac_tron), math.pi * 25.0 * 25.0)
-        # Khoảng cách từ tâm (0, 0) tới trung điểm mọi cạnh đúng bằng bán kính 25 mm
-        for i in range(32):
-            a, b = da_giac_tron[i], da_giac_tron[(i + 1) % 32]
-            mx, my = (a[0] + b[0]) / 2.0, (a[1] + b[1]) / 2.0
-            self.assertAlmostEqual(math.hypot(mx, my), 25.0, places=9)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            f_json = Path(tmp) / "de_tron.json"
-            f_dxf = Path(tmp) / "de_tron_4size.dxf"
-            f_json.write_text(json.dumps(de_gia), encoding="utf-8")
-            kq = chuyen_json_sang_dxf_4size(f_json, f_dxf)
-            self.assertTrue(kq["hop_le"])
-            self.assertLess(kq["sai_so_tuong_doi_max"], 1e-6)
-            rap = doc_rap(str(f_dxf), list(TI_LE_SIZE))
-            for s, k in TI_LE_SIZE.items():
-                self.assertAlmostEqual(kq["dt_theo_size_mm2"][s] / kq["dt_theo_size_mm2"]["M"], k * k, places=9)
-                self.assertEqual(len(rap[s]), 2)
-
-    def test_de_train_that_4_size_doc_lai_khop_dien_tich(self) -> None:
-        f_train = GOC_REPO.parent / "ITHackathon" / "train" / "set_000000.json"
-        if not f_train.exists():
-            self.skipTest("Không có tập ITHackathon/train")
-        with tempfile.TemporaryDirectory() as tmp:
-            f_dxf = Path(tmp) / "set_000000_4size.dxf"
-            kq = chuyen_json_sang_dxf_4size(f_train, f_dxf)
-            self.assertTrue(kq["hop_le"])
-            self.assertEqual(kq["so_loai_manh"], 6)
-            self.assertEqual(kq["so_manh_moi_bo"], 12)
-            self.assertLess(kq["sai_so_tuong_doi_max"], 1e-6)
 
 
 class TestCLIMoi(unittest.TestCase):

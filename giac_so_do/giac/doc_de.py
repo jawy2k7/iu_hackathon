@@ -28,6 +28,7 @@ DAI_BAN_DE_XUAT = 10_000.0  # mm
 HIEU_SUAT_UOC = 0.86
 HIEU_SUAT_THAP = 0.75  # dùng khi suy chiều dài bàn từ số bộ: thà dư bàn còn hơn không xếp vừa
 LOP_TRAN = 100  # số lớp đề xuất nhiều nhất, bằng mặc định sẵn có của CauHinh; người dùng vẫn nhập cao hơn được
+SO_CHI_TIET_TOI_DA = 5000  # số mục trong pieces; nhiều hơn thì máy chủ và trình duyệt đều đứng
 BO_TRAN = 50  # giới hạn `ao_toi_da` của bộ lập kế hoạch
 
 
@@ -45,18 +46,18 @@ class DeThi:
     thieu: dict[str, list[str]]  # {cỡ: chi tiết mà cỡ khác có nhưng cỡ này không có}
     canh_bao: tuple[str, ...] = ()  # điểm đáng ngờ trong file; vẫn giác được nên không chặn
 
-    def dien_tich_bo(self, co: str) -> float:
-        """Diện tích một bộ của cỡ `co`, mm²."""
-        return sum(dien_tich(c.hinh) * c.so_luong for c in self.rap[co])
+    def dien_tich_bo(self, co: str, khe: float = 0.0) -> float:
+        """Diện tích một bộ của cỡ `co`, mm². Có `khe` thì cộng dải rộng nửa khe chạy quanh từng chi tiết."""
+        return sum((dien_tich(c.hinh) + khe / 2 * sum(map(math.dist, c.hinh, (*c.hinh[1:], c.hinh[0])))) * c.so_luong
+                   for c in self.rap[co])
 
     @property
     def tong_san_pham(self) -> int:
         return sum(self.don_hang.values())
 
-    @property
-    def dien_tich_bo_tb(self) -> float:
+    def dien_tich_bo_tb(self, khe: float = 0.0) -> float:
         """Diện tích trung bình một bộ, tính theo số lượng đặt của từng cỡ, mm²."""
-        return sum(n * self.dien_tich_bo(co) for co, n in self.don_hang.items()) / self.tong_san_pham
+        return sum(n * self.dien_tich_bo(co, khe) for co, n in self.don_hang.items()) / self.tong_san_pham
 
 
 def _so(x: Any) -> bool:
@@ -103,7 +104,7 @@ def doc_de(d: Any) -> DeThi:
     >>> o = [[0, 0], [60, 0], [60, 80], [0, 80]]
     >>> de = doc_de({"W": 1500, "order": {"M": 30, "S": 60, "L": 0},
     ...              "pieces": [{"id": "R1", "size": c, "quantity": 1, "vertices": o} for c in "SM"]})
-    >>> de.don_hang, de.dien_tich_bo_tb, de.thieu
+    >>> de.don_hang, de.dien_tich_bo_tb(), de.thieu
     ({'S': 60, 'M': 30}, 4800.0, {})
     """
     if not isinstance(d, Mapping) or not {"W", "order", "pieces"} <= d.keys():
@@ -124,18 +125,22 @@ def doc_de(d: Any) -> DeThi:
     if not dat:
         raise LoiDe("Đơn hàng chưa có cỡ nào có số lượng lớn hơn 0")
 
+    if len(d["pieces"]) > SO_CHI_TIET_TOI_DA:
+        raise LoiDe(f"File đề có {len(d['pieces'])} mục trong pieces, nhiều hơn mức {SO_CHI_TIET_TOI_DA} mà phần mềm nhận")
     rap: dict[str, list[ChiTiet]] = {co: [] for co in dat}
+    da_co: set[tuple[str, str]] = set()
     so_luong: dict[str, dict[str, int]] = {}  # {chi tiết: {cỡ: số lượng}}, gồm cả cỡ không đặt để đối chiếu
     for i, p in enumerate(d["pieces"], 1):
         c = _chi_tiet(p, i)
         so_luong.setdefault(c.ten, {}).setdefault(c.size, c.so_luong)
         if c.size not in rap:
             continue  # cỡ không đặt hàng thì không phải cắt
-        if any(c.ten == x.ten for x in rap[c.size]):
+        if (c.ten, c.size) in da_co:
             raise LoiDe(f"Chi tiết {c.ten} cỡ {c.size} bị lặp trong pieces")
         cao = max(y for _, y in c.hinh)
         if cao > W:
             raise LoiDe(f"Chi tiết {c.ten} cỡ {c.size} rộng {cao:g} mm, lớn hơn khổ vải {W:g} mm")
+        da_co.add((c.ten, c.size))
         rap[c.size].append(c)
     for co, ds in rap.items():
         if not ds:
@@ -161,10 +166,11 @@ def lop_va_ban(don_hang: Mapping[str, int], bo: int, lop: int | None = None) -> 
 
 
 def de_xuat_gioi_han(de: DeThi, lop: int | None = None, bo: int | None = None,
-                     dai: float | None = None) -> dict[str, float | int]:
+                     dai: float | None = None, khe: float = 0.0) -> dict[str, float | int]:
     """Ba giới hạn sẽ dùng: giá trị người dùng nhập giữ nguyên, ô để trống (None) thì tính theo đơn này.
 
-    Trả về cả `ban_toi_da`: đủ rộng để không chặn kế hoạch, vì đề không giới hạn số bàn trải.
+    Trả về cả `ban_toi_da`: đủ rộng để không chặn kế hoạch, vì đề không giới hạn số bàn trải. `khe` càng rộng thì mỗi bộ
+    càng chiếm nhiều vải, nên cùng một bàn đề xuất ít bộ hơn.
 
     >>> o = [[0, 0], [1000, 0], [1000, 1000], [0, 1000]]
     >>> de = doc_de({"W": 1500, "order": {"M": 120}, "pieces": [{"id": "A", "size": "M", "quantity": 1, "vertices": o}]})
@@ -174,16 +180,18 @@ def de_xuat_gioi_han(de: DeThi, lop: int | None = None, bo: int | None = None,
     {'lop_toi_da': 5, 'ao_toi_da': 4, 'dai_toi_da': 4600.0, 'ban_toi_da': 9}
     >>> de_xuat_gioi_han(de, lop=1, bo=50, dai=1500)["ban_toi_da"]  # bàn chỉ xếp được một bộ
     123
+    >>> de_xuat_gioi_han(de, khe=100)["ao_toi_da"], de_xuat_gioi_han(de, bo=4, khe=100)["dai_toi_da"]
+    (10, 5300.0)
     """
     dai_nhat, ten_dai = max((max(x for x, _ in c.hinh), f"{c.ten} cỡ {c.size}") for ds in de.rap.values() for c in ds)
     if dai is not None and dai < dai_nhat:
         raise LoiDe(f"Bàn cắt {dai:g} mm ngắn hơn chi tiết {ten_dai} ({dai_nhat:g} mm)")
     if dai is None:
-        lon_nhat = max(map(de.dien_tich_bo, de.rap))
+        lon_nhat = max(de.dien_tich_bo(co, khe) for co in de.rap)
         # Suy từ số bộ thì cộng thêm một chi tiết dài nhất: sơ đồ ít bộ hở nhiều ở cuối, có đề một bộ chỉ đạt 62%
         can = DAI_BAN_DE_XUAT if bo is None else bo * lon_nhat / (de.W * HIEU_SUAT_THAP) + dai_nhat
         dai = float(math.ceil(max(can, 1.05 * dai_nhat) / 100) * 100)
-    bo_vua = max(1, min(int(dai * de.W * HIEU_SUAT_UOC / de.dien_tich_bo_tb), BO_TRAN, de.tong_san_pham))
+    bo_vua = max(1, min(int(dai * de.W * HIEU_SUAT_UOC / de.dien_tich_bo_tb(khe)), BO_TRAN, de.tong_san_pham))
     if bo is None:
         bo = bo_vua
     lop, ban = lop_va_ban(de.don_hang, min(bo, bo_vua), lop)

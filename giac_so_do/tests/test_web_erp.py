@@ -255,6 +255,28 @@ class TestWebServerAndAPIs(unittest.TestCase):
         ids = [p["id"] for p in data["presets"]]
         self.assertIn("rap_mau", ids)
 
+    def test_api_hinh_dau_vao(self) -> None:
+        """Hình trả về là đúng hình trong file, chưa giác; cỡ không đặt thì không có."""
+        hinh = [[10, 5], [310, 5], [310, 205], [10, 205]]
+        de = {"W": 1500, "order": {"S": 3, "M": 0},
+              "pieces": [{"id": "A", "size": c, "quantity": 2, "vertices": hinh} for c in "SM"]}
+        code, _, body = self._post_json("/api/hinh-dau-vao", {"de": de, "ten_file": "x.json"})
+        self.assertEqual(code, 200)
+        kq = json.loads(body)
+        self.assertEqual((kq["ten_rap"], kq["kho_vai"], [(c["ten"], c["dat"]) for c in kq["co"]]), ("x.json", 1500, [("S", 3)]))
+        [ct] = kq["co"][0]["chi_tiet"]
+        self.assertEqual((ct["ten"], ct["so_luong"], ct["m2"], sorted(ct["dinh"])),
+                         ("A", 2, 0.06, [[0, 0], [0, 200], [300, 0], [300, 200]]))
+
+        code, _, body = self._post_json("/api/hinh-dau-vao", {"preset": "rap_mau_sx", "don_hang": {"S": 1, "M": 1}})
+        self.assertEqual(code, 200)
+        than = json.loads(body)["co"][1]["chi_tiet"][0]
+        self.assertTrue(than["net"] and than["dau"])
+
+        code, _, body = self._post_json("/api/hinh-dau-vao", {"de": {"W": 1500}})
+        self.assertEqual(code, 400)
+        self.assertIn("loi", json.loads(body))
+
     def test_api_loi_dau_vao_tra_400_va_404(self) -> None:
         code, _, body = self._post_json("/api/plan", {"bien_khe": 0.5})
         self.assertEqual(code, 400)
@@ -364,6 +386,18 @@ class TestWebServerAndAPIs(unittest.TestCase):
         )
         self.assertEqual(rc2["min_gap_mm"], 0.0)
         self.assertTrue(0 in rc2["bad_placements"] or 1 in rc2["bad_placements"])
+
+        # 2b'. chi_luu_khi_hop_le: sơ đồ chồng mảnh không được ghi vào phiên, bản hợp lệ trước đó vẫn còn
+        phien = self.server.kho_phien.lay(session_id)
+        truoc = dict(phien.da_giac)
+        for co, luu in ((True, False), (False, True)):
+            code, _, body = self._post_json("/api/recheck", {
+                "session_id": session_id, "so_do_index": 0, "vi_tri": vi_tri_chong,
+                "luu_vao_phien": True, "chi_luu_khi_hop_le": co,
+            })
+            self.assertEqual(code, 200)
+            self.assertIs(json.loads(body)["da_luu"], luu)
+            self.assertIs(phien.da_giac == truoc, not luu)
 
         # 2c. POST /api/recheck — Đặt lại gốc
         code, _, body = self._post_json("/api/recheck", {

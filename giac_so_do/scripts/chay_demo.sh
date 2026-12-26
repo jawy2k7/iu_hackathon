@@ -21,12 +21,15 @@ cat <<EOF
 
 NestFlow đang chạy tại: http://127.0.0.1:${PORT}   (Ctrl+C để dừng)
 
-  1. Chọn tab "Rập DXF của xưởng", bấm "Demo sọc + lỗi" (tự nạp rập và chạy ngay)
-  2. Chọn mảnh, bấm "Khóa mảnh", rồi "Giác phần còn lại"
-  3. Bấm "Nén chặt (SS-Opt)" để rút ngắn sơ đồ
-  4. Bật "Điểm nối vải", xem nhãn Y-band
-  5. Bấm "So 3 mục tiêu (Pareto)" và "Đối chứng với xưởng"
-  6. Bấm "Xuất báo cáo SX", rồi "In / Lưu PDF"
+Đề chung kết:
+  1. Chọn đề hoặc mở file .json, bấm "Xem hình chi tiết" để xem trước
+  2. Bấm "Chạy chia đơn & giác", so trong "Các phương án"
+  3. Chọn mảnh rồi kéo; "Khóa mảnh", "Giác phần còn lại", "Nén chặt (SS-Opt)", "Hoàn tác"
+  4. Bấm "File kết quả nộp" hoặc "Xuất báo cáo SX"
+
+Rập DXF của xưởng:
+  5. Chọn tab "Rập DXF của xưởng", bấm "Demo sọc + lỗi" (tự nạp rập và chạy ngay)
+  6. Bật "Điểm nối vải", bấm "So 3 mục tiêu (Pareto)" và "Đối chứng với xưởng"
 
 EOF
 

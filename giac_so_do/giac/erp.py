@@ -168,7 +168,7 @@ def canh_bao_quy_tac_chua_ap_dung(du_lieu: Mapping[str, Any]) -> list[str]:
     return [k for k, v in cho.items() if _dang_bat(k, v)]
 
 
-def doc_don_erp(du_lieu: Mapping[str, Any]) -> tuple[CauHinh, str]:
+def doc_don_erp(du_lieu: Mapping[str, Any], so_size_toi_da: int = SO_SIZE_TOI_DA) -> tuple[CauHinh, str]:
     """Đọc và kiểm định chặt JSON đơn hàng từ hệ thống ERP -> `(CauHinh, uu_tien)`.
 
     Hỗ trợ 1–12 size trong `don_hang`, toàn bộ tham số bàn cắt/chi phí, 7 quy tắc vải Bước 9
@@ -186,8 +186,8 @@ def doc_don_erp(du_lieu: Mapping[str, Any]) -> tuple[CauHinh, str]:
         raw_don = gop["don_hang"]
         if not isinstance(raw_don, Mapping) or not raw_don:
             raise ValueError("Trường 'don_hang' phải là bảng {size: so_luong} không rỗng")
-        if len(raw_don) > SO_SIZE_TOI_DA:
-            raise ValueError(f"Đơn hàng có {len(raw_don)} size, vượt quá giới hạn {SO_SIZE_TOI_DA} size")
+        if len(raw_don) > so_size_toi_da:
+            raise ValueError(f"Đơn hàng có {len(raw_don)} size, vượt quá giới hạn {so_size_toi_da} size")
         don_sach: dict[str, int] = {}
         for k, v in raw_don.items():
             if not isinstance(k, str) or not k.strip():

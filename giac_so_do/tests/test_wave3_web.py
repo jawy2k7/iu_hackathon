@@ -331,14 +331,15 @@ class TestGiaoDien(unittest.TestCase):
         nen = """
         const phanTu = {}, goiDi = [];
         const $ = (id) => phanTu[id] || (phanTu[id] = {disabled: false, className: "", textContent: "",
-          setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; }});
+          setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; }, scrollIntoView() {}});
         const fmtNum = (v, n) => Number(v).toFixed(n);
         const sd = {dai_mm: 800, chi_tiet: [{ma: "A|M", goc: 0, tx: 0, ty: 0, vertices: [1]}, {ma: "B|M", goc: 0, tx: 5, ty: 0}]};
-        const state = {soDoList: [sd], activeIndex: 0, sessionId: "p1", selectedPieceIdx: 1, recheckSeq: 3, markerBusy: false};
+        const state = {soDoList: [sd], activeIndex: 0, sessionId: "p1", selectedPieceIdx: 1, markerBusy: false};
         const activeSoDo = () => state.soDoList[state.activeIndex];
         const renderSVG = () => {}, renderAll = () => {}, updateToolbarButtons = () => {}, loadCncPath = () => {};
         let traLoi;
-        const fetch = async (url, o) => { goiDi.push([url, JSON.parse(o.body), state.markerBusy]); return traLoi; };
+        let fetch2;
+        const fetch = async (url, o) => { if (fetch2) return fetch2(url, o); goiDi.push([url, JSON.parse(o.body), state.markerBusy]); return traLoi; };
         """
         doan = self.js[self.js.index(dau):self.js.index(cuoi)]
         ra = subprocess.run([JSC, "-e", nen + doan + thu], capture_output=True, text=True, timeout=30)
@@ -385,25 +386,124 @@ class TestGiaoDien(unittest.TestCase):
         const bang = [o("S", "30"), o("M", "40")];
         phanTu["de-tom-tat"] = {querySelectorAll: () => bang};
         phanTu["de-huong"] = {value: "moi_bo"}; phanTu["de-giay"] = phanTu["de-lan"] = {value: "1"};
+        const khe = phanTu["de-khe"] = {value: "0", validity: {valid: true}};
         const goc = {W: 1500, order: {S: 30, M: 40}, pieces: []};
         Object.assign(state, {de: goc, deTen: "x.json", donGoc: {S: 30, M: 40}, viec: "ca_don"});
         const ra = [];
         const gui = () => { doiDon(docDon()); const p = payloadTuDe();
-          ra.push([p.de.order, p.ten_file, $("de-don-da-sua").classList.an, $("de-don-da-sua-chu").textContent]); };
+          ra.push([p.de.order, p.ten_file, $("de-don-da-sua").classList.an, $("de-don-da-sua-chu").textContent, p.khe]); };
         gui();
         bang[0].value = "35"; bang[1].value = "0"; gui();
         bang[0].value = ""; bang[1].value = "40"; gui();
         for (const sai of ["1.5", "-1"]) { bang[0].value = sai; try { payloadTuDe(); ra.push("lọt"); } catch (e) { ra.push(e.message); } }
         ra.push(goc.order);
+        bang[0].value = "30";
+        for (const [v, dung] of [["2.5", true], ["", true], ["30", false]]) {
+          khe.value = v; khe.validity.valid = dung;
+          try { ra.push(payloadTuDe().khe); } catch (e) { ra.push(e.message); }
+        }
         print(JSON.stringify(ra));
         """)
-        self.assertEqual(kq[0], [{"S": 30, "M": 40}, "x.json", True, ""])
+        self.assertEqual(kq[0], [{"S": 30, "M": 40}, "x.json", True, "", 0])
         self.assertEqual(kq[1][:3], [{"S": 35, "M": 0}, "x (đã sửa số bộ).json", False])
         self.assertIn("S 30 → 35, M 40 → 0", kq[1][3])
         self.assertIn("không khớp đơn hàng của đề gốc", kq[1][3])
         self.assertEqual(kq[2], kq[0])
         self.assertEqual(kq[3:5], ["Số bộ cần cắt của cỡ S phải là số nguyên từ 0 trở lên."] * 2)
         self.assertEqual(kq[5], {"S": 30, "M": 40})  # không sửa vào nội dung file đã đọc
+        self.assertEqual(kq[6:], [2.5, 0, "Khe giữa các chi tiết phải từ 0 đến 20 mm."])
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_bao_gia_nhanh_khong_ghep_so_do_cu(self) -> None:
+        """Ô chỉ tiêu của Báo giá nhanh không được mang số sơ đồ và vải thừa của kết quả giác trước đó."""
+        kq = self._chay_js("  function renderKPI", "  function chonSoDo", """
+        const fmtMoney = (v) => String(v), tinhChiTieu = () => ({vai_thua_m: 4});
+        const erp = () => ({tong_vai_m: 10, dinh_muc_moi_ao_m: 1, so_ban: 3, tong_ao_cat: 5, tong_ao_dat: 5, ty_le_cat_du_pct: 0, hop_le: true});
+        const xem = () => { renderKPI(); return [$("kpi-ban").textContent, $("kpi-dinh-muc").textContent]; };
+        Object.assign(state, {kqDe: true, erp: erp()});
+        const ra = [xem()];
+        state.preCosting = {erp: erp()}; state.erp = state.preCosting.erp; ra.push(xem());
+        print(JSON.stringify(ra));
+        """)
+        self.assertEqual(kq, [["1 sơ đồ, 3 bàn", "Định mức: 1.000 m/sản phẩm, thừa 4.0 m"], ["3 bàn", "Định mức: 1.000 m/sản phẩm"]])
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_xem_hinh_dau_vao(self) -> None:
+        """Khung xem hình: từng cỡ hoặc chồng mọi cỡ, nói rõ cỡ nào thiếu chi tiết, tên lạ trong file không thành mã HTML."""
+        kq = self._chay_js("  function khoang(", "  function doiHuongDe", self.js[self.js.index("  function hopBao("):self.js.index("  function tamHopBao(")]
+                           + self.js[self.js.index("  function escapeAttr("):self.js.index("  function parseKheRieng(")] + """
+        const PALETTE = ["#111", "#222"];
+        const ct = (ten, r, c, so_luong) => ({ten, so_luong, m2: r * c / 1e6, dinh: [[0, 0], [r, 0], [r, c], [0, c]], net: [[[0, 0], [r, c]]], dau: [[10, 20]]});
+        state.hinhVao = {ten_rap: "x.json", kho_vai: 1500, co: [
+          {ten: "S", dat: 30, chi_tiet: [ct("A", 300, 200, 2), ct("<b>", 100, 50, 1)]}, {ten: "M", dat: 40, chi_tiet: [ct("A", 330, 200, 2)]}]};
+        const xem = (co, chung) => { $("hinh-co").value = co; $("hinh-cung-ty-le").checked = chung; veHinhDauVao();
+          return [$("hinh-tom-tat").textContent, $("hinh-luoi").innerHTML, $("hinh-mau").innerHTML]; };
+        print(JSON.stringify([xem("0", false), xem("1", false), xem("", false), xem("0", true)]));
+        """)
+        (tt_s, s, mau_s), (_, m, _), (_, chong, mau), (_, chung, _) = kq
+        self.assertIn("Cỡ S: cần cắt 30 bộ, mỗi bộ 3 mảnh, 0.125 m² vải", tt_s)
+        self.assertIn('points="0.0,200.0 300.0,200.0 300.0,0.0 0.0,0.0"', s)  # trục y lật lại cho đúng chiều nhìn
+        self.assertEqual((s.count("<polygon"), s.count('class="dau"'), mau_s), (2, 2, ""))
+        self.assertNotIn("<b>", s + m + chong)
+        self.assertNotIn("không có chi tiết này", s)
+        for hinh in (m, chong):
+            self.assertIn("Cỡ M không có chi tiết này", hinh)
+        self.assertEqual(chong.count("<polygon"), 3)
+        self.assertIn("300–330 × 200 mm", chong)
+        self.assertEqual(mau.count("legend-swatch"), 2)
+        khung = lambda h: {" ".join(x.split()[2:]) for x in re.findall(r'viewBox="([^"]+)"', h)}  # noqa: E731
+        self.assertEqual((len(khung(s)), len(khung(chung))), (2, 1))
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_cac_phuong_an(self) -> None:
+        """Bấm phương án khác thì lấy từ máy chủ một lần, quay lại vẫn còn phần chỉnh tay; nhãn tính theo số đang có."""
+        kq = self._chay_js("  // Đưa một phiên (kết quả vừa chạy", "  async function runPlan", """
+        const cl = () => ({toggle(_, an) { this.an = an; }, add() {}});
+        for (const id of ["phuong-an-card", "cnc-status"]) $(id).classList = cl();
+        const nut = [0, 1, 2].map(() => ({setAttribute() {}, focus() {}}));
+        phanTu["phuong-an-ds"] = {children: nut};
+        const lichSuCua = () => {}, baoSuaTay = () => {}, coLuoiSoc = () => false, capNhatPhanTheoLoai = () => {}, baoTrangThai = (...x) => { throw x; };
+        const dangTinh = () => state.busy, choKiemXong = async () => {}, clearTimeout = () => {};
+        // Mỗi sơ đồ giả mang sẵn chỉ tiêu của cả phương án
+        const tinhChiTieu = ([sd]) => sd.ct;
+        const ct = (hs, vai, ban) => ({hieu_suat_pct: hs, tong_vai_m: vai, so_so_do: 1, so_ban: ban});
+        const so_do = (...x) => [{ct: ct(...x), hop_le: true}];
+        const nhan = () => $("phuong-an-ds").innerHTML.split("</button>").slice(0, 3)
+          .map((o) => [...o.matchAll(/badge-\\w+">([^<]+)/g)].map((m) => m[1]).join(","));
+        (async () => {
+          const ra = [];
+          state.phuongAn = {ds: [ct(86, 100, 7), ct(85, 101, 2), ct(84, 102, 7)], dang: 0, goc: "g", kq: {}};
+          hienKetQua({session_id: "g", erp: {}, so_do: so_do(86, 100, 7)}); renderPhuongAn(); ra.push(nhan());
+          traLoi = {ok: true, json: async () => ({session_id: "p2", erp: {}, so_do: so_do(85, 101, 2)})};
+          await chonPhuongAn(1); ra.push([state.sessionId, goiDi.length, goiDi[0][0], goiDi[0][1], state.busy]);
+          state.soDoList[0].ct = ct(86.5, 99.5, 2); renderPhuongAn(); ra.push(nhan(), $("phuong-an-ds").innerHTML.includes("thêm 0.50 m"));
+          await chonPhuongAn(0); await chonPhuongAn(1); ra.push([goiDi.length, state.soDoList[0].ct.hieu_suat_pct]);
+          state.busy = true; await chonPhuongAn(2); ra.push(state.phuongAn.dang); state.busy = false;
+          state.phuongAn = null; renderPhuongAn(); ra.push($("phuong-an-card").classList.an);
+          print(JSON.stringify(ra));
+        })().catch((e) => print(JSON.stringify(`${e}`)));
+        """)
+        self.assertEqual(kq, [
+            ["Đang dùng,Hiệu suất cao nhất", "Ít bàn nhất", ""], ["p2", 1, "/api/phuong-an", {"session_id": "g", "so": 1}, False],
+            ["", "Đang dùng,Hiệu suất cao nhất,Ít bàn nhất", ""], True, [1, 86.5], 1, True])
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_ten_co_khong_chen_duoc_thuoc_tinh(self) -> None:
+        kq = self._chay_js("  function escapeAttr(", "  function parseKheRieng(", """
+        print(JSON.stringify([escapeHtml('S" onmouseover="x'), escapeAttr('<a "b"&')]));""")
+        self.assertEqual(kq, ["S&quot; onmouseover=&quot;x", "&lt;a &quot;b&quot;&amp;"])
+
+    def test_so_mac_dinh_khong_bi_trinh_duyet_chan(self) -> None:
+        """Giá trị mặc định phải nằm trên bước nhảy tính từ min, nếu không trình duyệt chặn nút Chạy ở tab DXF."""
+        so = {i: o for i, o in self.cay.id.items() if o.get("type") == "number" and o.get("value")}
+        self.assertGreater(len(so), 20)
+        for i, o in so.items():
+            with self.subTest(o=i):
+                v, nho, lon = (float(o.get(k) or mac) for k, mac in (("value", 0), ("min", "-inf"), ("max", "inf")))
+                self.assertTrue(nho <= v <= lon)
+                if o.get("step") != "any":
+                    buoc = (v - (nho if "min" in o else v)) / float(o.get("step", 1))
+                    self.assertAlmostEqual(buoc, round(buoc), places=6)
 
     def test_moi_o_nhap_va_nut_deu_co_ghi_chu(self) -> None:
         """Di chuột vào ô nhập, nút hay phần nào của trang cũng phải có ghi chú, kể cả ghi chú đặt ở khung bao ngoài."""
@@ -434,7 +534,7 @@ class TestGiaoDien(unittest.TestCase):
         traLoi = {ok: true, json: async () => ({so_do: moi, erp: {x: 1}, so_manh_khoa: 1, chi_so_khoa: [0], thoi_gian_giay: 1})};
         (async () => {
           await suaSoDoTrenServer($("btn-pin-renest"), "/api/pin-renest", {chi_so_khoa: [...sd.khoa]}, "", (d) => "xong " + d.so_manh_khoa);
-          ra.push(goiDi[0], state.soDoList[0] === moi, [...moi.khoa], state.recheckSeq, state.markerBusy, $("cnc-status").textContent);
+          ra.push(goiDi[0], state.soDoList[0] === moi, [...moi.khoa], state.markerBusy, $("cnc-status").textContent);
           traLoi = {ok: false, status: 422, json: async () => ({loi: "chồng mảnh"})};
           await suaSoDoTrenServer($("btn-optimize-marker"), "/api/optimize-marker", {}, "", () => "");
           ra.push(state.soDoList[0] === moi, state.markerBusy, $("cnc-status").className, $("cnc-status").textContent);
@@ -444,8 +544,76 @@ class TestGiaoDien(unittest.TestCase):
         gui = {"session_id": "p1", "so_do_index": 0, "chi_so_khoa": [1],
                "vi_tri": [{"ma": "A|M", "goc": 0, "tx": 0, "ty": 0}, {"ma": "B|M", "goc": 0, "tx": 5, "ty": 0}]}
         self.assertEqual(kq, [[1], False, True,
-                              ["/api/pin-renest", gui, True], True, [0], 4, False, "xong 1",
+                              ["/api/pin-renest", gui, True], True, [0], False, "xong 1",
                               True, False, "alert alert-danger", "chồng mảnh"])
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_lich_su_sua_tay(self) -> None:
+        """Dời hợp lệ thì thêm bản, không hợp lệ thì trả về, xoay vướng thì giữ tạm, hoàn tác và đặt lại."""
+        kq = self._chay_js("  // --- Khóa mảnh, giác phần còn lại", "  // --- Đường cắt CNC trước/sau", """
+        function renderKPI() {} function renderMarkerTabs() {} function renderMarkerMeta() {}
+        function renderErpPanel() {} function boDuongCnc() {} function clearTimeout() {}
+        function setTimeout() {}
+        $("cnc-status").classList = {add() {}};
+        Object.assign(sd, {hop_le: true, loi: []});
+        lichSuCua(sd);
+        const ra = [];
+        // Máy chủ giả: tx của mảnh B từ 100 trở lên là hợp lệ
+        const goc = [{ma: "A|M", goc: 0, tx: 0, ty: 0}, {ma: "B|M", goc: 0, tx: 5, ty: 0}];
+        const tra = (b) => {
+          const vt = b.dat_lai_goc ? goc : b.vi_tri;
+          const hop_le = Boolean(b.dat_lai_goc) || vt[1].tx >= 100 || vt[1].tx === 5 && vt[1].goc === 0;
+          return {ok: true, json: async () => ({hop_le, loi: hop_le ? [] : ["(4,): placement 0 và 3 (0/DAY|M - 0/NEPDK|M): chồng lấn hoặc chạm nhau < 0.001 mm"], dai_mm: vt[1].tx,
+            da_luu: hop_le || !b.chi_luu_khi_hop_le, erp: {tx: vt[1].tx}, chi_tiet: vt.map((v) => ({...v, vertices: []}))})};
+        };
+        let hong = false;
+        fetch2 = async (url, o) => { if (hong) throw new Error("mất mạng"); const b = JSON.parse(o.body); goiDi.push(b); return tra(b); };
+        const ghi = (ten) => { const s = activeSoDo(); ra.push([ten, s.chi_tiet[1].tx, s.chi_tiet[1].goc, s.buoc + 1, s.lichSu.length, s.hop_le, (state.erp || {}).tx]); };
+        const doi = async (tx, tuyChon, g) => { sd.chi_tiet[1].tx = tx; if (g !== undefined) sd.chi_tiet[1].goc = g; triggerRecheck(tuyChon); await choKiemXong(); };
+        (async () => {
+          await doi(100); ghi("hợp lệ");
+          await doi(20); ghi("chồng"); ra.push($("bao-sua-tay").textContent);
+          await doi(30, {xoay: true}, 180); ghi("xoay vướng"); ra.push(chuaLuu(sd));
+          await buocLichSu(1); ghi("dở dang thì không làm lại");
+          await doi(200); ghi("kéo ra chỗ trống");
+          sd.khoa = new Set([0]);
+          await buocLichSu(-1); await choKiemXong(); ghi("hoàn tác"); ra.push([...sd.khoa]);
+          await buocLichSu(1); await choKiemXong(); ghi("làm lại");
+          await buocLichSu(-1); await choKiemXong(); await doi(300); ghi("sửa sau hoàn tác thì bỏ nhánh cũ");
+          triggerRecheck({datLaiGoc: true}); await choKiemXong(); ghi("đặt lại"); ra.push([...sd.khoa]);
+          await buocLichSu(-1); await choKiemXong(); ghi("hoàn tác đặt lại"); ra.push([...sd.khoa]);
+          hong = true; await doi(400); ghi("mất mạng"); hong = false;
+          // Đang chờ kiểm: chưa cho kéo tiếp; bấm hoàn tác, làm lại dồn dập vẫn chạy lần lượt sau khi kiểm xong
+          sd.chi_tiet[1].tx = 310; triggerRecheck();
+          ra.push(duocSuaTay(sd, 1));
+          await Promise.all([buocLichSu(-1), buocLichSu(-1), buocLichSu(1)]); await choKiemXong();
+          ra.push(duocSuaTay(sd, 1)); ghi("bấm dồn dập");
+          ra.push(goiDi.every((b) => b.luu_vao_phien && (b.dat_lai_goc || b.chi_luu_khi_hop_le === true)));
+          for (let i = 0; i < 60; i++) await doi(500 + i);
+          ghi("giới hạn số bản");
+          ra.push(lyDoNgan("(4,): placement 3 (set 0, TÚI (L)|2-XL): ra ngoài tấm vải (bbox x [0, 1])"), lyDoNgan("(1, 0): dài 9 mm"),
+            cungViTri({ma: "A", goc: -2.5, tx: 0, ty: 0}, {ma: "A", goc: 357.5, tx: 0, ty: 0}),
+            lyDoNgan("(15,): size M vi phạm quy tắc cung_chieu_ao (chi tiết của cùng 1 áo quay trái chiều)"));
+          print(JSON.stringify(ra));
+        })().catch((e) => print(JSON.stringify("" + e + e.stack)));
+        """)
+        self.assertEqual(kq, [
+            ["hợp lệ", 100, 0, 2, 2, True, 100],
+            ["chồng", 100, 0, 2, 2, True, 100], "Đã trả về bản hợp lệ gần nhất: DAY cỡ M chồng hoặc quá sát NEPDK cỡ M.",
+            ["xoay vướng", 30, 180, 2, 2, False, 100], True,
+            ["dở dang thì không làm lại", 30, 180, 2, 2, False, 100],
+            ["kéo ra chỗ trống", 200, 180, 3, 3, True, 200],
+            ["hoàn tác", 100, 0, 2, 3, True, 100], [0],
+            ["làm lại", 200, 180, 3, 3, True, 200],
+            ["sửa sau hoàn tác thì bỏ nhánh cũ", 300, 0, 3, 3, True, 300],
+            ["đặt lại", 5, 0, 4, 4, True, 5], [],
+            ["hoàn tác đặt lại", 300, 0, 3, 4, True, 300], [0],
+            ["mất mạng", 300, 0, 3, 4, True, 300],
+            False, True, ["bấm dồn dập", 300, 0, 3, 4, True, 300], True,
+            ["giới hạn số bản", 559, 0, 50, 50, True, 559],
+            "TÚI (L) cỡ 2-XL ra ngoài tấm vải.", "dài 9 mm", True,
+            "cỡ M có bộ bị quay trái chiều, phải xoay đủ các chi tiết của bộ đó.",
+        ])
 
 
 if __name__ == "__main__":

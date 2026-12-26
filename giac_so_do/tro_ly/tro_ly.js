@@ -52,12 +52,29 @@
       r.clone().json().then((d) => {
         if (!d.session_id) return;
         phien.push(d.session_id);
+        moPA = { 0: d.session_id };
         if (tin.childElementCount > 1) ghiChu("Đã có kết quả mới. Từ giờ trợ lý trả lời theo kết quả này.");
         veGoiY();
       }).catch(() => {});
     }
+    if (url.pathname === "/api/phuong-an" && r.ok) {
+      const so = JSON.parse(a[1].body).so;
+      r.clone().json().then((d) => { moPA[so] = d.session_id; theoPA(); }).catch(() => {});
+    }
     return r;
   };
+
+  // Khung "Các phương án": mỗi phương án là một phiên riêng, trợ lý đọc đúng phương án đang mở
+  let moPA = {};
+  const khungPA = document.getElementById("phuong-an-ds");
+  function theoPA() {
+    const ma = moPA[khungPA.querySelector('[aria-pressed="true"]')?.dataset.so];
+    if (ma && phien.length) phien[phien.length - 1] = ma;
+  }
+  if (khungPA) {
+    new MutationObserver(theoPA).observe(khungPA, { childList: true });
+    GOI_Y.co.splice(1, 0, "Nên chọn phương án nào?");
+  }
 
   const the = (ten, lop, chu) => {
     const e = document.createElement(ten);
