@@ -180,7 +180,7 @@ class Planner:
         self.share = (0.22, 0.25)  # phần thời gian cho chặng sơ đồ ngắn và chặng thử sơ đồ dài
         # Thứ tự các kiểu giác kỹ sơ đồ dài: dựng mới theo hàng, ép tiếp, ép tiếp và cho từng chi tiết xoay riêng.
         self.can_loosen = st.mode == "free" and not st.pins
-        self.loose_build = False  # để đo: chế độ tự do cho lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng
+        self.loose_build = self.can_loosen  # tự do: lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng
         self.cycle = ("rows", "press", "loose") if self.can_loosen else ("rows", "press")
         self.breed = True  # đổi cỡ vài bộ của sơ đồ khít nhất để có sơ đồ mới (breed.py)
         self.press = True  # sơ đồ ngắn: ép tiếp bằng lõi so-do

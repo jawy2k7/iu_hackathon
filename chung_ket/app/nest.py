@@ -173,6 +173,7 @@ def _old_core() -> Path:
 
 SO_DO = Path(os.environ.get("SO_DO") or _old_core())
 LOOSE = ("--quet", "3", "--phat-can", "1")  # xoay riêng từng chi tiết: bật quét NFP và phạt căn như hai chế độ kia
+HOLES = ("--pha-hoc", "2")  # tự do: khi kẹt thì kéo chi tiết khác vào quanh hốc trống lớn rồi gỡ lại
 SO_DO_MODE = {"one_way": "mot_chieu", "set_way": "moi_bo", "free": "manh_180"}
 
 
@@ -246,6 +247,8 @@ class SoDoJob:
         src.write_text(json.dumps(don))
         if way == "free":
             extra = (*LOOSE, *extra)
+        if st.mode == "free" and not st.pins:
+            extra = (*extra, *HOLES)
         if start:
             kinds = [int(p["id"]) for size in don["sizes"] for p in size["pieces"]]
             raw = src.with_name("tho.txt")

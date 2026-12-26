@@ -1004,6 +1004,7 @@ struct Opts {
   double rot_min = 0.25;  // tu_do + free_nfp: chỉ giữ hai góc 90/270 khi mô hình gợi ý xoay cho chúng ít nhất chừng này
   int swap_trapped = 0;   // 1: đổi chỗ hai mảnh lớn thì dời theo các mảnh nhỏ bị đè
   int coop = 0;           // 1: thử nhanh nhiều khối rồi dồn luồng vào vài khối tốt nhất
+  int void_ops = 0;       // phá và xếp lại quanh hốc trống lớn (SearchParams::void_ops)
   int plans = 2;          // số cách chia đơn được thử ở bước dựng khối
   double gather = 250;    // khóa hướng: gom mảnh mỏng thành chồng lồng khít rộng khoảng chừng này mm, ghép đôi mảnh có khấc; 0: tắt
   bool only_columns = false;  // chỉ để kiểm phương án cuối: bỏ mọi bản vẽ khác
@@ -1100,6 +1101,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
   P.scan_focused = a.scan_near;
   const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
   P.swap_trapped = a.swap_trapped > 0;
+  P.void_ops = a.void_ops;
   P.nen_cap_deg = 0.0;       // chung kết chỉ cho phép 0/180 độ: nén chỉ tịnh tiến, không xoay
   P.free_rotation = false;
   preprocess(inst, pp);
@@ -1518,6 +1520,7 @@ int so_do_main(int argc, char** argv) {
     else if (k == "--quet-top") a.scan_top = std::atoi(val());
     else if (k == "--quet-gan") a.scan_near = std::atoi(val());
     else if (k == "--it-manh") a.few = std::atoi(val());
+    else if (k == "--pha-hoc") a.void_ops = std::atoi(val());
     else if (k == "--plans") a.plans = std::atoi(val());
     else if (k == "--quiet") a.quiet = true;
     else if (in.empty()) in = k;

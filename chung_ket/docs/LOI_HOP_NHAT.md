@@ -13,7 +13,7 @@ Cập nhật 26/12, nhánh `ck/loi-tuki-hop-nhat`, đã gộp `ck/loi-giac-tu-do
 Từ thư mục `chung_ket/`, sau `pip install -r requirements.txt` và `sh build.sh`:
 
     python tools/solve.py data/228.json --time 300 --mode set_way --out ra
-    python tools/solve.py data/228.json --time 300 --mode free --loose-build --out ra
+    python tools/solve.py data/228.json --time 300 --mode free --out ra
     python tools/solve.py data/228.json --time 60 --off focus
 
 ## Số đo
@@ -38,7 +38,16 @@ Lượt đo thứ hai trên máy khác (300 giây, 4 luồng, 10 file, 115 lư�
 - Hợp nhất thêm `--loose-build`: +0,24 ± 0,12.
 - Hợp nhất thêm cả `--loose-build` và `TAP=4`: +0,12 ± 0,18.
 
-Hai lượt đo cùng cho khoảng +0,24, vì vậy đề xuất dùng `--loose-build` ở `free`. Hiện vẫn **tắt mặc định**, chờ đội chốt.
+Hai lượt đo cùng cho khoảng +0,24, vì vậy đề xuất dùng `--loose-build` ở `free`. 
+
+Lượt `Do sang`, 4 file, 4 seed, 60 giây, ghép cặp cùng máy, so với bản nền cùng lượt, thêm cả cờ `--pha-hoc 2` của lõi (bản A ở `tuki/do-ba-huong`: khi kẹt thì kéo chi tiết khác vào quanh hốc trống lớn rồi gỡ lại):
+
+| Lượt | Xoay riêng | Phá quanh hốc | Cả hai |
+|---|---|---|---|
+| 51946265309, không giới hạn | +0,25 ± 0,17 | +0,17 ± 0,19 | +0,15 ± 0,22; thêm bảng dùng chung +0,38 ± 0,19 |
+| 51950999833, khổ 1450 mm, bàn 8 m, 80 lớp | +0,07 ± 0,16 | +0,03 ± 0,15 | +0,29 ± 0,19 |
+
+Vì vậy cả hai **bật mặc định** ở `free` khi không ghim góc. Tắt xoay riêng để đo: `--off loose_build`. Hai chế độ còn lại không dùng: phá quanh hốc cộng bảng dùng chung ở `set_way` 0,00 ± 0,15 và ở `one_way` +0,08 ± 0,10.
 
 ### Kế hoạch tập trung (`focus`, trước là `TAP=4`)
 | Thời gian | `free` | `set_way` | `one_way` |
