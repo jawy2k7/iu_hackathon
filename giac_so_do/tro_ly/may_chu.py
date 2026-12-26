@@ -10,6 +10,7 @@ import argparse
 import base64
 import dataclasses
 import hmac
+import http.client
 import os
 import pickle
 import re
@@ -20,6 +21,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from collections import OrderedDict
 from http import HTTPStatus
 from pathlib import Path
@@ -33,6 +35,9 @@ from . import khung, so_lieu
 THU_MUC = Path(__file__).resolve().parent
 TINH = {"/tro-ly/tro_ly.js": "application/javascript; charset=utf-8", "/tro-ly/tro_ly.css": "text/css; charset=utf-8"}
 CHEN = b'<link rel="stylesheet" href="/tro-ly/tro_ly.css" />\n<script src="/tro-ly/tro_ly.js" defer%s></script>\n</body>'
+# Các lượt tính lâu của web. Đường dẫn tạm ngắt mọi yêu cầu quá 100 giây, nên ở bản demo trang gửi việc rồi hỏi lại định kỳ
+VIEC_LAU = {"/api/plan", "/api/pareto", "/api/precosting", "/api/pin-renest", "/api/optimize-marker", "/api/plan/multi-roll", "/api/plan/multi-fabric", "/api/shadow-compare"}
+DUONG_TAM = THU_MUC.parents[2] / "cf.log"  # may_gpu.sh tạo khi mở đường dẫn tạm của cloudflared
 MOI_PHUT = 12  # số câu mỗi phút của một cửa sổ
 
 
@@ -60,7 +65,10 @@ class XuLy(web_app.GiacRequestHandler):
             return
         d = urlsplit(self.path).path
         if d in ("/", "/index.html"):
-            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % (b" data-nhat-ky" if self.server.nhat_ky else b"")), "text/html; charset=utf-8")
+            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if DUONG_TAM.exists() else b""))), "text/html; charset=utf-8")
+        elif d.startswith("/api/tro-ly/viec/"):
+            v = self.server.viec.get(d.rsplit("/", 1)[1])
+            self._gui_json(HTTPStatus.OK, {"mat": True} if v is None else {"xong": v["xong"], "ma": v.get("ma"), "than": v.get("than")})
         elif d in TINH:
             self._gui_bytes(HTTPStatus.OK, (THU_MUC / d.rsplit("/", 1)[1]).read_bytes(), TINH[d])
         else:
@@ -69,16 +77,24 @@ class XuLy(web_app.GiacRequestHandler):
     def do_POST(self) -> None:
         if not self._duoc_vao():
             return
-        if urlsplit(self.path).path != "/api/tro-ly":
+        d = urlsplit(self.path).path
+        if d not in ("/api/tro-ly", "/api/tro-ly/viec"):
             super().do_POST()
             return
         try:
-            self._gui_json(HTTPStatus.OK, self._tro_ly(self._doc_json()))
+            self._gui_json(HTTPStatus.OK, self._tro_ly(self._doc_json()) if d == "/api/tro-ly" else self._nhan_viec(self._doc_json()))
         except web_app.LoiYeuCau as e:
             self._gui_json(e.status, {"loi": e.thong_bao})
         except Exception as e:  # không đưa chi tiết lỗi ra trang
             sys.stderr.write(f"trợ lý lỗi: {e!r}\n")
             self._gui_json(HTTPStatus.BAD_GATEWAY, {"loi": "Trợ lý đang bận hoặc chưa sẵn sàng. Phần còn lại của trang vẫn dùng bình thường, bạn thử hỏi lại sau."})
+
+    def _nhan_viec(self, d: dict[str, Any]) -> dict[str, Any]:
+        """Nhận một lượt tính lâu, trả mã việc ngay; kết quả lấy ở GET /api/tro-ly/viec/<mã>."""
+        duong, than = d.get("duong"), d.get("than")
+        if duong not in VIEC_LAU or not isinstance(than, str):
+            raise web_app.LoiYeuCau("Yêu cầu không hợp lệ")
+        return {"viec": self.server.chay_viec(duong, than)}
 
     def _tro_ly(self, d: dict[str, Any]) -> dict[str, Any]:
         hoi, cua_so, cac_ma = d.get("hoi"), d.get("cua_so"), d.get("phien", [])
@@ -112,7 +128,30 @@ class MayChu(web_app.GiacHTTPServer):
         self.mat_khau, self.nhat_ky = mat_khau, nhat_ky
         self._ht: OrderedDict[str, tuple[khung.HoiThoai, threading.Lock, list[float]]] = OrderedDict()
         self._khoa = threading.Lock()
+        self.viec: OrderedDict[str, dict[str, Any]] = OrderedDict()
         super().__init__(dia_chi, XuLy, quiet=True)
+
+    def chay_viec(self, duong: str, than: str) -> str:
+        """Chạy một yêu cầu của web ở luồng riêng bằng cách tự gọi chính mình; giữ 50 việc gần nhất."""
+        ma, v = uuid.uuid4().hex, {"xong": False}
+
+        def lam() -> None:
+            c = http.client.HTTPConnection("127.0.0.1", self.server_address[1], timeout=1800)
+            try:
+                c.request("POST", duong, than.encode(), {"Content-Type": "application/json", "Authorization": "Basic " + base64.b64encode(f"demo:{self.mat_khau}".encode()).decode()})
+                r = c.getresponse()
+                v.update(ma=r.status, than=r.read().decode())
+            except (OSError, http.client.HTTPException):
+                v.update(ma=500, than='{"loi": "Lượt tính bị ngắt giữa chừng, bạn chạy lại giúp"}')
+            finally:
+                c.close()
+                v["xong"] = True
+        with self._khoa:
+            self.viec[ma] = v
+            while len(self.viec) > 50:
+                self.viec.popitem(last=False)
+        threading.Thread(target=lam, daemon=True).start()
+        return ma
 
     def cat_phien(self, tep: Path) -> None:
         """Ghi các kết quả đang mở ra đĩa khi tắt, để mở lại web không làm mất đơn người dùng đang xem."""
@@ -179,16 +218,15 @@ def main() -> int:
     phien_cu = THU_MUC.parents[2] / "phien.pkl"
     s.nap_phien(phien_cu)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # để chạy phần cất phiên bên dưới
-    tep = THU_MUC.parents[2] / "cf.log"  # do may_gpu.sh tạo
-    if tep.exists():
-        threading.Thread(target=kiem_duong_dan, args=(tep,), daemon=True).start()
+    if DUONG_TAM.exists():
+        threading.Thread(target=kiem_duong_dan, args=(DUONG_TAM,), daemon=True).start()
         subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
     try:
         s.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        if tep.exists():  # chỉ bản demo trên máy thuê mới tự cập nhật và cần giữ phiên
+        if DUONG_TAM.exists():  # chỉ bản demo trên máy thuê mới tự cập nhật và cần giữ phiên
             s.cat_phien(phien_cu)
         os._exit(0)  # không chờ các lượt đang tính dở
 

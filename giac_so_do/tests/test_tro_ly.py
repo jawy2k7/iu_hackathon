@@ -7,6 +7,7 @@ import http.client
 import json
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -166,6 +167,17 @@ class TroLy(unittest.TestCase):
             self.assertEqual((ma, json.loads(d)["tra_loi"], len(json.loads(d)["so_lieu_goc"])), (200, "Chào bạn.", 6))
             self.assertEqual(gui("POST", "/api/tro-ly", {**q, "hoi": "a" * 501})[0], 400)
             self.assertEqual(gui("POST", "/api/tro-ly", {**q, "cua_so": 1})[0], 400)
+            ma, d = gui("POST", "/api/tro-ly/viec", {"duong": "/api/plan", "than": json.dumps({"de": DE, "ten_file": "a.json", "huong": "moi_bo", "giay_moi_so_do": 0.3, "so_lan_giac": 4})})
+            viec = json.loads(d)["viec"]
+            for _ in range(200):
+                d = json.loads(gui("GET", f"/api/tro-ly/viec/{viec}")[1])
+                if d["xong"]:
+                    break
+                time.sleep(0.1)
+            self.assertEqual(d["ma"], 200)
+            self.assertIsNotNone(s.kho_phien.lay(json.loads(d["than"])["session_id"]))
+            self.assertEqual(gui("POST", "/api/tro-ly/viec", {"duong": "/api/health", "than": "{}"})[0], 400)
+            self.assertTrue(json.loads(gui("GET", "/api/tro-ly/viec/la")[1])["mat"])
             self.assertIn(429, [gui("POST", "/api/tro-ly", q)[0] for _ in range(14)])
         finally:
             s.shutdown()

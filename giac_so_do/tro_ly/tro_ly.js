@@ -10,10 +10,44 @@
   const ghiLai = "nhatKy" in document.currentScript.dataset; // máy chủ đang bật chế độ ghi câu hỏi
   let dangHoi = false;
 
-  const goc = window.fetch.bind(window);
+  const duongTam = "duongTam" in document.currentScript.dataset; // đang mở qua đường dẫn tạm: hay ngắt, và giới hạn 100 giây mỗi yêu cầu
+  const VIEC_LAU = ["/api/plan", "/api/pareto", "/api/precosting", "/api/pin-renest", "/api/optimize-marker", "/api/plan/multi-roll", "/api/plan/multi-fabric", "/api/shadow-compare"];
+  const nghi = (ms) => new Promise((r) => setTimeout(r, ms));
+  const fetchGoc = window.fetch.bind(window);
+
+  // Khi máy chủ mở lại (vài giây), đường dẫn tạm trả về trang HTML báo lỗi: chờ rồi gọi lại
+  async function goc(url, opt) {
+    if (!duongTam || !new URL(url.url || url, location.href).pathname.startsWith("/api/")) return fetchGoc(url, opt);
+    for (let lan = 0; ; lan++) {
+      const r = await fetchGoc(url, opt).catch((e) => { if (lan >= 9 || opt?.signal?.aborted) throw e; });
+      if (r && !(r.status >= 500 && (r.headers.get("content-type") || "").includes("text/html"))) return r;
+      if (lan >= 9) return new Response(JSON.stringify({ loi: "Máy chủ demo chưa trả lời. Bạn chờ khoảng 1 phút rồi thử lại." }), { status: 503, headers: { "Content-Type": "application/json" } });
+      await nghi(2000);
+    }
+  }
+  const guiJson = (d) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) });
+
+  // Lượt tính lâu: gửi việc, rồi hỏi lại tới khi xong. Máy chủ mở lại giữa chừng thì gửi lại việc đó
+  async function chayLau(duong, opt) {
+    for (let lan = 0; lan < 3; lan++) {
+      const nhan = await goc("/api/tro-ly/viec", guiJson({ duong, than: opt.body }));
+      if (!nhan.ok) return nhan;
+      const { viec } = await nhan.json();
+      for (;;) {
+        await nghi(1000);
+        opt.signal?.throwIfAborted();
+        const d = await (await goc(`/api/tro-ly/viec/${viec}`)).json();
+        if (d.xong) return new Response(d.than, { status: d.ma, headers: { "Content-Type": "application/json" } });
+        if (d.mat || d.loi) break;
+      }
+    }
+    return new Response(JSON.stringify({ loi: "Máy chủ demo vừa mở lại nhiều lần. Bạn chạy lại giúp." }), { status: 503, headers: { "Content-Type": "application/json" } });
+  }
+
   window.fetch = async (...a) => {
-    const r = await goc(...a);
     const url = new URL(typeof a[0] === "string" ? a[0] : a[0].url, location.href);
+    const lau = duongTam && VIEC_LAU.includes(url.pathname) && typeof a[1]?.body === "string";
+    const r = await (lau ? chayLau(url.pathname, a[1]) : goc(...a));
     if (url.pathname === "/api/plan" && r.ok) {
       r.clone().json().then((d) => {
         if (!d.session_id) return;
@@ -103,7 +137,7 @@
     tin.append(dap);
     cuon();
     try {
-      const r = await goc("/api/tro-ly", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hoi: chu, cua_so: cuaSo, phien: phien.slice(-5) }) });
+      const r = await goc("/api/tro-ly", guiJson({ hoi: chu, cua_so: cuaSo, phien: phien.slice(-5) }));
       const d = await r.json();
       if (!r.ok) throw new Error(d.loi || "Trợ lý chưa trả lời được.");
       dap.replaceChildren(...doan(d.tra_loi));
