@@ -39,7 +39,10 @@ def main(k, f, m, seed, giay, *a):
     r = {s: x for s, x in zip(p.sizes, v) if x}
     A, b, vet = sum(x * p.set_area[s] for s, x in r.items()) / p.W, None, []
     for i, t in enumerate([giay * 0.4] + [giay * 0.6 / ep] * ep):
-        x = SoDoJob(p, r, st, t, seed + 97 * i, ROWS if sum(v) > 2 else BLOCKS, th, b, m == "free" and i % 2 == 0).result()
+        if i == 0 and os.environ.get("KH_DUNG") == "nester":  # mỗi luồng một lượt dựng riêng, lấy bản ngắn nhất
+            x = min(filter(None, [j.result() for j in [NestJob(p, r, st, t, seed + k) for k in range(th)]]), key=lambda q: q.length, default=None)
+        else:
+            x = SoDoJob(p, r, st, t, seed + 97 * i, ROWS if sum(v) > 2 else BLOCKS, th, b, m == "free" and i % 2 == 0).result()
         if x and (b is None or x.length < b.length):
             b = x
         vet.append(round(100 * A / b.length, 3) if b else None)
