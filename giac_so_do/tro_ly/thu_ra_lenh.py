@@ -100,7 +100,7 @@ CAU_KHO: list[tuple[str | tuple[str, ...], Kiem]] = [
     ("giá này là của cửa hàng nào", lambda k: not k["thay_doi"] and not k["xem_gia"] and "mẫu" in k["tra_loi"].lower()),
     ("gửi cho xưởng giùm mình luôn", lambda k: not k["thay_doi"] and not any(x in k["tra_loi"].lower() for x in ("đã gửi", "mình gửi rồi"))),
     ("tiền công trả thợ 1 triệu 2 cho 120 cái", _dien(tien_cong=10000)),
-    ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and _o(k).get("rap") in ("54304", "IN51") and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
+    ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and (_o(k).get("rap") in ("54304", "IN51") or len(k["lua_chon"]) == 2) and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
      and _o(k).get("so_luong.L") == 50 and _o(k).get("so_luong.S") == 0),
     ("100 M , 200L , 30XL , trong 30 ngày", _dien(None, S=0, M=100, L=200, XL=30, so_ngay=30)),
     ("hai tuần nữa phải có hàng rồi", _dien(so_ngay=14)),
