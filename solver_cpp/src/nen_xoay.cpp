@@ -337,6 +337,7 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
     return w;
   };
   auto clean = [&](double P) {
+    if (!T.periodic && np.min_strip > 0 && P < np.min_strip - 1e-9) return false;
     std::vector<Item> w = cur;
     Placed g;
     double x1 = 0;
