@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from pathlib import Path
 
+from .breed import PENALTY, moves, resize, twins
 from .nest import SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can
 from .plan import TABLE
 
@@ -26,7 +27,8 @@ JOIN = 0.001  # mm chừa giữa hai khối nối đuôi, để sai số làm tr
 ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
 BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
 MIN_RUN = 2.0
-CLEAR = 0.003  # hai lõi chênh nhau trung bình dưới mức này thì coi như ngang nhau
+BREED_GAIN = 0.0005  # đoán bớt được ít hơn chừng này phần vải thì khỏi đổi cỡ
+FILL = 1.5  # giây mỗi lượt giác chen vào lúc bộ chọn kế hoạch đang tính
 
 
 def mixed(m: Marker) -> bool:
@@ -47,7 +49,9 @@ class TeamLoop(old.Lap):
         self.drafts: dict[tuple, Marker] = {}  # bản ngắn nhất của từng sơ đồ, kể cả bản còn dài hơn bàn cắt
         self.jobs: set = set()
         self.guard = threading.Lock()
-        self.scores: list[float] = []  # mỗi lần hai lõi thi nhau: log(dài của nester / dài của so-do)
+        self.twin = twins(p)
+        self.bred: set = set()  # (sơ đồ mới, sơ đồ gốc, chiều dài gốc) đã thử
+        self.active = 0  # số lượt giác sơ đồ dài đang chạy
         old_chon.KHE = planner.st.gap + JOIN
         ml = None
         if planner.ml:  # mô hình cây học sẵn của đội (nhánh ml-ke-hoach) đoán sơ đồ nào sẽ khít trước khi giác thật
@@ -75,11 +79,11 @@ class TeamLoop(old.Lap):
         self.wait(job, giay + 3)
         return self.keep(v, job.marker)
 
-    def nest_new(self, v, giay, seed, luong=None, fresh=False):
+    def nest_new(self, v, giay, seed, luong=None):
         """Lõi nester: mỗi luồng một lượt với seed riêng, một nửa đi tiếp từ bản đang có."""
         p, st = self.pl.p, self.pl.st
         ratio = {s: n for s, n in zip(p.sizes, v) if n}
-        cur = None if fresh else self.drafts.get(v)
+        cur = self.drafts.get(v)
         jobs = [NestJob(p, ratio, st, giay, seed * 101 + k, *((cur.items, cur.length) if cur and k % 2 == 0 else ())) for k in range(luong or self.luong)]
         for j in jobs:
             self.wait(j, giay + 1)
@@ -95,10 +99,31 @@ class TeamLoop(old.Lap):
         return {"length": m.length, "marker": m}
 
     def wait(self, job, limit):
-        while job.running() and job.thread.join(0.1) is None and job.running():
-            limit -= 0.1
-            if self.pl.stop_event.is_set() or limit < 0:
-                job.stop()
+        with self.guard:
+            self.active += 1
+        try:
+            while job.running() and job.thread.join(0.1) is None and job.running():
+                limit -= 0.1
+                if self.pl.stop_event.is_set() or limit < 0:
+                    job.stop()
+        finally:
+            with self.guard:
+                self.active -= 1
+
+    def _fill(self, off: threading.Event):
+        """Bộ chọn kế hoạch tính một mình thì gần 4 nhân ngồi chơi: dùng chúng ép tiếp sơ đồ ngắn, chừa một nhân cho bộ chọn.
+
+        Chỉ ghi vào các cột của Planner; vòng lặp chính tự lấy về bằng `_take_short` ở chỗ an toàn.
+        """
+        while not off.is_set() and self.con() > FILL + 1:
+            if self.active or not self.pl.usable_markers():
+                off.wait(0.05)
+            else:
+                self.pl.short_burst(FILL, max(1, self.luong - 1))
+
+    def _xep_moi(self, viec, giay):
+        self._take_short()
+        super()._xep_moi(viec, giay)
 
     # ---- chia giờ ---------------------------------------------------------------------------------------------------
     def _chay_tron(self) -> bool:
@@ -110,16 +135,30 @@ class TeamLoop(old.Lap):
         self._take_short()
         self.tinh_noi()
         self.da_thu = set(self.so_do)
+        off = threading.Event()
+        filler = threading.Thread(target=self._fill, args=(off,), daemon=True)
+        if self.pl.fill and self.pl.press and self.luong >= 2:
+            filler.start()
         self._chon_va_ghi()
         self._chon_cot()
-        if 4 * min(self.dai(self.vec(s, 1)) for s in range(self.S)) < self.D and self.cd["max_bo"] > 3:
-            den = (1 - self.pl.share[0] - self.pl.share[1]) * self.quy
-            self._vong_ml(den) if self.ml else self._vong_tron(den)
+        try:
+            if 4 * min(self.dai(self.vec(s, 1)) for s in range(self.S)) < self.D and self.cd["max_bo"] > 3:
+                den = (1 - self.pl.share[0] - self.pl.share[1]) * self.quy
+                self._vong_ml(den) if self.ml else self._vong_tron(den)
+        finally:
+            off.set()
+        if filler.is_alive():
+            filler.join(FILL + 1)
+        self._take_short()
         if not self.phuong_an():
             return False
         gio, lan, debt = {}, {}, {"dai": 0.0, "ngan": 0.0}
+        rest = False
         while self.con() >= MIN_RUN:
             self._chon_cot()
+            rest = not rest and self.pl.breed and self._breed(lan)
+            if rest:
+                continue
             best = self.re_nhat()
             total = self.vai(best)
             long_part = sum(n * self.dai(v) for v, n in best if not self.pl.is_short(v)) / total
@@ -153,9 +192,7 @@ class TeamLoop(old.Lap):
         lan[v], gio[v] = n + 1, gio.get(v, 0.0) + giay
         self.da_thu.add(v)
         kind = self.pl.cycle[n % len(self.pl.cycle)]
-        if self.pl.duel and n == 0 and self.luong >= 2:
-            k = self.face_off(v, giay)
-        elif kind == "nester" or self.pl.duel and self.lead() < -CLEAR:
+        if kind == "nester":
             k = self.nest_new(v, giay, 10 + n)
         else:
             flags = {"rows": ROWS, "turn": ROWS, "blocks": BLOCKS}.get(kind)
@@ -163,19 +200,50 @@ class TeamLoop(old.Lap):
         if self.nhan(v, k):
             self.tam(self)
 
-    def lead(self) -> float:
-        """Âm: tính trên cả đơn, lõi nester đang cho sơ đồ ngắn hơn lõi so-do."""
-        return sum(self.scores) / len(self.scores) if self.scores else 0.0
+    def _breed(self, lan) -> bool:
+        """Đổi cỡ vài bộ của các sơ đồ khít nhất để có những sơ đồ mà kế hoạch còn thiếu. False nếu không thấy lợi."""
+        p, W = self.pl.p, self.margin_w
+        if self.twin is None or self.S < 2 or p.set_area is None or self.pl.st.pins:
+            return False
+        order = sorted(range(self.S), key=lambda i: self.A[i])
+        cols = {v: k["length"] for v, k in self.so_do.items()}
+        eff = {v: self._A(v) / W / d for v, d in cols.items()}
+        parents = sorted((v for v in cols if sum(v) > 1), key=lambda v: -eff[v])[:8]
+        guess, source = dict(cols), {}
+        for v in parents:
+            for u, far in moves(v, order, max(1, min(4, sum(v) // 2))).items():
+                d = self._A(u) / W / eff[v] * (1 + PENALTY * far)
+                if d <= self.D and d < guess.get(u, math.inf) * 0.999 and (u, v, cols[v]) not in self.bred and all(n <= q for n, q in zip(u, self.Q)):
+                    guess[u], source[u] = d, v
+        now, then = self.pl.master.prices(cols), self.pl.master.prices(guess)
+        if not source or now is None or then is None:
+            return False
+        cost = [sum(c[v] * x for v, x in sol[1].items()) for c, sol in ((cols, now), (guess, then))]
+        todo = sorted((u for u, x in then[1].items() if x > 0.5 and u in source), key=lambda u: -then[1][u] * guess[u])[: self.luong]
+        if not todo or cost[1] > cost[0] * (1 - BREED_GAIN):
+            return False
+        threads = max(1, self.luong // len(todo))
+        scale = max(1.0, (self.quy / 60) ** 0.5)
 
-    def face_off(self, v, giay):
-        """Mỗi lõi một nửa số luồng, cùng số giây, cùng dựng từ đầu. Mã nào hợp lõi nào thì cộng dồn qua các sơ đồ mới rõ."""
-        with ThreadPoolExecutor(2) as ex:
-            old_core = ex.submit(self.nest_one, v, giay, 0.5, 10, False, ROWS)
-            new_core = ex.submit(self.nest_new, v, giay, 10, self.luong - self.luong // 2, True)
-            a, b = old_core.result(), new_core.result()
-        if a and b:
-            self.scores.append(math.log(b["length"] / a["length"]))
-        return min((k for k in (a, b) if k), key=lambda k: k["length"], default=None)
+        def one(u):
+            v = source[u]
+            self.bred.add((u, v, cols[v]))
+            m = resize(p, self.twin, self.so_do[v]["marker"], u)
+            giay = max(MIN_RUN, min(8.0, 0.6 * sum(u)) * scale / threads)
+            job = SoDoJob(p, m.ratio, self.pl.st, min(giay, self.con()), 1 + len(self.bred) + 1000 * self.pl.seed, ROWS, threads, m,
+                          self.pl.can_loosen and mixed(m))
+            self.wait(job, giay + 3)
+            return self.keep(u, job.marker)
+
+        with ThreadPoolExecutor(len(todo)) as ex:
+            for u, k in zip(todo, ex.map(one, todo)):
+                self.da_thu.add(u)
+                lan.setdefault(u, 1)  # lượt sau ép tiếp, không dựng lại từ đầu
+                self.nhan(u, k)
+        self.tinh_noi()
+        self._chon_cot()
+        self.tam(self)
+        return True
 
     def _phuong_an_khac(self, *a):
         """Bản cũ tìm thêm phương án hơn kém một lần cắt; ở đây các phương án khác chọn từ kho cột nên bỏ."""

@@ -276,3 +276,24 @@ def test_tiny_pieces_fill_the_width():
     assert metrics(p, Planner(p, Settings("set_way"), Limits(), 6).run()[0], 1)["efficiency"] > 80
     plan = Planner(p, Settings("one_way"), Limits(max_sets=20, table_mm=70), 6).run()[0]
     assert metrics(p, plan, 1)["efficiency"] > 80 and max(r.marker.sets for r in plan.rows) <= 20
+
+
+# ---- đổi cỡ vài bộ của một sơ đồ rồi ép tiếp ----
+@pytest.mark.parametrize("mode", ["one_way", "set_way", "free"])
+def test_resized_marker_is_valid(mode):
+    from app.breed import resize, twins
+    p = parse(json.loads((ROOT / "data" / "228.json").read_text()))
+    st = Settings(mode)
+    parent = SoDoJob(p, {"S": 2, "L": 1}, st, 1).result()
+    draft = resize(p, twins(p), parent, tuple({"S": 1, "M": 1, "XL": 1}.get(s, 0) for s in p.sizes))
+    child = SoDoJob(p, draft.ratio, st, 3, start=draft).result()
+    assert child.ratio == {"S": 1, "M": 1, "XL": 1}
+    assert not check_marker(p, child.items, st)
+    assert child.length < 1.3 * parent.length
+
+
+def test_no_twins_when_sizes_have_different_pieces():
+    from app.breed import twins
+    data = json.loads((ROOT / "data" / "228.json").read_text())
+    data["pieces"].pop()
+    assert twins(parse(data)) is None

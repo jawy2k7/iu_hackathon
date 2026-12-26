@@ -28,7 +28,6 @@ FEW = 60  # đơn ít cỡ: tổng số cách phối vừa bàn cắt không qu�
 MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
 RETRY = 0.3  # giây cho lõi nester giác lại khi lõi so-do hỏng một sơ đồ
 MIN_LENGTH = 300  # mm vải; sơ đồ có diện tích rập ngắn hơn mức này thường không lấp đủ khổ
-LOOSE_FROM = 6.0  # giây một luồng; lượt ngắn hơn mà cho từng chi tiết xoay riêng thì kém dựng theo bộ
 DEFAULT_PLIES = 100  # số lớp dùng khi người dùng để trống; không ảnh hưởng tới lượng vải
 
 
@@ -183,8 +182,9 @@ class Planner:
         self.can_loosen = st.mode == "free" and not st.pins
         self.loose_build = False  # để đo: chế độ tự do cho lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng
         self.cycle = ("rows", "press", "loose") if self.can_loosen else ("rows", "press")
-        self.duel = False  # để đo: hai lõi thi nhau ở lượt đầu của mỗi sơ đồ dài, lõi thắng nhận các lượt sau
-        self.short_mix = False  # để đo: chế độ tự do, sơ đồ ngắn mở đầu theo bộ, lượt dài thì xoay riêng
+        self.breed = True  # đổi cỡ vài bộ của sơ đồ khít nhất để có sơ đồ mới (breed.py)
+        self.press = True  # sơ đồ ngắn: ép tiếp bằng lõi so-do
+        self.fill = True  # giác tiếp sơ đồ ngắn trong lúc bộ chọn kế hoạch đang tính
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
         self.workers = workers or os.cpu_count() or 2
         self.on_change = on_change
@@ -267,10 +267,10 @@ class Planner:
         """Sơ đồ thuộc chặng ngắn: tối đa 3 bộ, hoặc dài không quá vài bộ thường khi bộ rập nhỏ."""
         return sum(ratio) <= 3 or self.scan_all or (ratio in self.short and self.area[ratio] <= 4 * MIN_LENGTH * self.p.W)
 
-    def short_burst(self, secs: float):
+    def short_burst(self, secs: float, jobs_at_once: int | None = None):
         """Mỗi luồng giác tiếp một sơ đồ ngắn có triển vọng bớt vải nhất theo giá bóng."""
         jobs = []
-        for _ in range(self.workers):
+        for _ in range(jobs_at_once or self.workers):
             pick = self._pick()
             if pick is None:
                 break
@@ -394,7 +394,13 @@ class Planner:
             if best is None:
                 return None
         k = sum(best.ratio)
-        return best.ratio, step * (0.6 + 0.2 * k), "new" if best.runs < 2 or best.runs % 3 == 0 else "warm"
+        return best.ratio, step * (0.6 + 0.2 * k), self._turn(best)
+
+    def _turn(self, c: Column) -> str:
+        """Lượt kế tiếp của một sơ đồ ngắn: dựng mới hay ép tiếp bản đang có."""
+        if self.press and self.cores == "team":
+            return "warm" if c.marker and c.runs % 4 else "new"
+        return "new" if c.runs < 2 or c.runs % 3 == 0 else "warm"
 
     def _worker(self):
         while not self.stop_event.is_set() and self._left() > 0.8:
@@ -412,13 +418,17 @@ class Planner:
     def _nest(self, c: Column, secs: float, how: str, seed: int):
         ratio = {s: k for s, k in zip(self.p.sizes, c.ratio) if k}
         warm = how == "warm" and c.marker
-        old_core = not warm and so_do_can(self.p, self.st, ratio) and self._old_core_turn(c.runs)
+        # Ép tiếp bằng lõi so-do: từ cùng một bản, cùng số giây thì bớt vải hơn hẳn nester ép tiếp hoặc dựng lại từ đầu.
+        press = (warm and self.cores == "team" and self.press and so_do_can(self.p, self.st, ratio)
+                 and not (self.can_loosen and c.runs % 4 == 3))  # tự do: thỉnh thoảng để nester ép, vì có bản so-do không gỡ được chỗ chạm khít
+        old_core = press or not warm and so_do_can(self.p, self.st, ratio) and self._old_core_turn(c.runs)
         if self.cores in ("so_do", "nester"):
             old_core = self.cores == "so_do"
             warm = warm and not old_core
-        if old_core:
-            loose = self.loose_build or (self.short_mix and self.can_loosen and secs >= LOOSE_FROM)
-            job = SoDoJob(self.p, ratio, self.st, secs, seed, loose=loose)
+        if press:
+            job = SoDoJob(self.p, ratio, self.st, secs, seed, start=c.marker, loose=self.can_loosen)
+        elif old_core:
+            job = SoDoJob(self.p, ratio, self.st, secs, seed, loose=self.loose_build)
         else:
             job = NestJob(self.p, ratio, self.st, secs, seed, c.marker.items if warm else None, c.marker.length if warm else 0.0)
         while job.running():
@@ -426,7 +436,7 @@ class Planner:
             # Lõi so-do chỉ ghi kết quả khi xong; nó tự dừng đúng hạn nên chỉ cắt ngang khi người dùng bấm dừng.
             if self.stop_event.is_set() or self._left() < (-3 if old_core else 0.1):
                 job.stop()
-        if old_core and self._loose(c.ratio, job.marker):
+        if old_core and not press and self._loose(c.ratio, job.marker):
             retry = NestJob(self.p, ratio, self.st, RETRY, seed)
             if retry.best() and (job.marker is None or retry.marker.length < job.marker.length):
                 job = retry
@@ -441,8 +451,6 @@ class Planner:
 
     def _old_core_turn(self, run: int) -> bool:
         """Hai lõi thay nhau để đổi cách tìm. Lõi so-do mở đầu, riêng chế độ tự do thì lõi nester: đo 8 sơ đồ ngắn hơn 0,4 điểm."""
-        if self.st.mode == "free" and self.short_mix:
-            return run % 6 in (1, 4)
         return run % 3 == 2 if self.st.mode == "free" and not self.loose_build else run % 3 != 0
 
     def _loose(self, ratio: tuple[int, ...], m: Marker | None) -> bool:

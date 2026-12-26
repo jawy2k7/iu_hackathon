@@ -30,8 +30,7 @@ def read_args() -> argparse.Namespace:
     a.add_argument("--cycle", help="để đo: thứ tự các kiểu giác kỹ sơ đồ dài, chọn trong rows,blocks,press,loose,turn,nester")
     a.add_argument("--share", help="để đo: phần thời gian giác nhanh sơ đồ ngắn và thử sơ đồ dài, ví dụ 0.1,0.4")
     a.add_argument("--loose-build", action="store_true", help="để đo: chế độ tự do, lõi so-do xoay riêng từng chi tiết ngay từ lúc dựng")
-    a.add_argument("--duel", action="store_true", help="để đo: hai lõi thi nhau trên sơ đồ dài")
-    a.add_argument("--short-mix", action="store_true", help="để đo: chế độ tự do, sơ đồ ngắn mở đầu theo bộ rồi mới xoay riêng")
+    a.add_argument("--off", default="", help="để đo: tắt vài cách, chọn trong breed,press,fill")
     a.add_argument("--no-ml", action="store_true", help="để đo: tắt mô hình học máy đoán chiều dài sơ đồ")
     a.add_argument("--seed", type=int, default=0)
     a.add_argument("-v", "--verbose", action="store_true", help="in từng sơ đồ và ba giá trị đề xuất")
@@ -49,7 +48,9 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
     planner = Planner(problem, settings, limits, o.time, cores=o.cores, seed=o.seed)
     planner.ml = not o.no_ml
     planner.loose_build = o.loose_build and planner.can_loosen
-    planner.duel, planner.short_mix = o.duel, o.short_mix
+    for name in filter(None, o.off.split(",")):
+        assert name in ("breed", "press", "fill")
+        setattr(planner, name, False)
     if o.cycle:
         planner.cycle = o.cycle.split(",")
     if o.share:

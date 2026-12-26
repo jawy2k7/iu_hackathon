@@ -34,6 +34,9 @@ const double kFlip = env("SA_FLIP", 0.20);
 const double kSlide = env("SA_SLIDE", 0.5), kPart = env("SA_PART", 0.5);
 const double kQuarter = env("SA_QUARTER", 0.4), kQuarterArea = env("SA_QAREA", 0.3), kQuarterLong = env("SA_QLONG", 1.6), kQuarterMost = env("SA_QMOST", 2.0);
 const double kDown = env("SA_DOWN", 0.5), kCutMin = env("SA_CUTMIN", 0.0008);
+// Nhiều lượt dựng độc lập ngắn rồi mới dồn giờ cho bản ngắn nhất: kết quả luyện phụ thuộc bản đầu nhiều hơn thời gian.
+const int kStarts = static_cast<int>(env("SA_DAU", 4));
+const double kStartPart = env("SA_DAU_PHAN", 0.35);
 const double kHigh = env("SA_HIGH", 6.0), kMax = env("SA_MAX", 0.3);
 
 double left_s(const Deadline& dl) {
@@ -337,6 +340,7 @@ class Annealer {
   double good_len = 0;
 
   void run(Deadline dl);
+  bool solo = false;  // lượt dò: không nhìn và không ghi bản chung
 
  private:
   const bool up_;      // hàng chạy theo khổ vải: bề dài hàng cố định, chiều dài bản vẽ là chiều cao của chồng hàng
@@ -908,7 +912,7 @@ void Annealer::offer(const Stack& cur) {
 
 void Annealer::run(Deadline dl) {
   Stack cur;
-  if (sh_.len.load() < 1e300) {  // đi tiếp từ bản tốt nhất của lần luyện trước
+  if (!solo && sh_.len.load() < 1e300) {  // đi tiếp từ bản tốt nhất của lần luyện trước
     std::lock_guard<std::mutex> lk(sh_.m);
     cur = sh_.best;
     set_length(sh_.len.load());
@@ -916,6 +920,7 @@ void Annealer::run(Deadline dl) {
     cur = fill(up_ ? sh_.total / (kL0 * L_) : std::max(sh_.widest + 1.0, sh_.total / (kL0 * W_)));
   }
   const double span = left_s(dl);
+  const bool coop = kCoop > 0 && !solo;
   double hot = 1.0, lev = kLev0, heat = kHeat0;
   int n_fill = 0, n_keep = 0, n_adopt = 0;
   double cut = kShrink;  // phần rút ngắn của lượt tới: hỏng thì nhắm gần hơn, được thì nới lại
@@ -930,7 +935,7 @@ void Annealer::run(Deadline dl) {
       if ((it & 255) == 0) {
         const double left = left_s(dl);
         if (left <= std::max(0.0, t_end)) break;
-        if (kCoop > 0 && sh_.len.load(std::memory_order_relaxed) <= size_ * (1 + 1e-9)) {
+        if (coop && sh_.len.load(std::memory_order_relaxed) <= size_ * (1 + 1e-9)) {
           other = true;
           break;
         }
@@ -948,7 +953,7 @@ void Annealer::run(Deadline dl) {
         continue;
       }
       ++fails;
-      const double from = kCoop > 0 ? std::min(good_len > 0 ? good_len : 1e300, sh_.len.load()) : good_len;
+      const double from = coop ? std::min(good_len > 0 ? good_len : 1e300, sh_.len.load()) : good_len;
       if (!good_len) {  // chưa có bản nào vừa khổ: nới dài ra
         resize(cur, size_ * 1.03);
         hot = 0.5;
@@ -972,15 +977,15 @@ void Annealer::run(Deadline dl) {
       tighten(cur);
       good = cur;
       good_len = size_;
-      if (kCoop > 0) offer(cur);
+      if (coop) offer(cur);
     }
-    if (kCoop > 0 && sh_.len.load() < (good_len > 0 ? good_len : 1e300)) {
+    if (coop && sh_.len.load() < (good_len > 0 ? good_len : 1e300)) {
       std::lock_guard<std::mutex> lk(sh_.m);
       cur = good = sh_.best;
       good_len = sh_.len.load();
       ++n_adopt;
     }
-    const double L = good_len * (1.0 - cut * (kCoop > 0 ? 0.6 + 0.8 * rng_.uni() : 1.0));
+    const double L = good_len * (1.0 - cut * (coop ? 0.6 + 0.8 * rng_.uni() : 1.0));
     hot = heat;
     if (resize(cur, L)) {
       ++n_keep;
@@ -1006,9 +1011,26 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
   for (int a; (a = S.next.fetch_add(1)) < S.T.n; ++S.done) S.T.build(inst, a);
   while (S.done.load() < S.T.n) std::this_thread::yield();
   out.table_s = t0 - left_s(dl);
+  if (kStarts > 1 && S.len.load() >= 1e300) {
+    const double each = kStartPart * left_s(dl) / kStarts;
+    double len = 1e300;
+    Stack best;
+    for (int k = 0; k < kStarts; ++k) {
+      Annealer B(inst, ro, seed + 1000003ULL * (k + 1), S);
+      B.solo = true;
+      Deadline stop = dl;
+      stop.t = std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(each));
+      B.run(stop);
+      out.evals += B.evals;
+      if (!B.good.rows.empty() && B.good_len < len) len = B.good_len, best = B.good;
+    }
+    std::lock_guard<std::mutex> lk(S.m);
+    if (len < S.len.load()) S.best = best, S.len.store(len);
+  }
   Annealer A(inst, ro, seed, S);
   A.run(dl);
-  out.evals = A.evals;
+  out.evals += A.evals;
+  if (std::lock_guard<std::mutex> lk(S.m); kStarts > 1 && S.len.load() < (A.good.rows.empty() ? 1e300 : A.good_len)) A.good = S.best, A.good_len = S.len.load();
   if (A.good.rows.empty()) return out;
   out.len = A.good_len;
   for (const Row& r : A.good.rows)

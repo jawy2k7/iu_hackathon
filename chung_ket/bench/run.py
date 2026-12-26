@@ -7,6 +7,7 @@ Danh sách phép đo ở bench/jobs.json. Mọi cách chạy của cùng một f
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -65,7 +66,7 @@ def run(spec: list[dict], data: Path, index: int, count: int):
             root = checkout(way.get("ref"))
             args = [a.replace("{root}", str(root)) for a in way["args"].split()]
             cmd = [sys.executable, *args, "--seed", str(seed), "--time", str(way["seconds"]), str(file)]
-            done = subprocess.run(cmd, cwd=root / "chung_ket", capture_output=True, text=True)
+            done = subprocess.run(cmd, cwd=root / "chung_ket", capture_output=True, text=True, env={**os.environ, **way.get("env", {})})
             text, found = done.stdout, LINE.search(done.stdout)
             if not found:
                 print(text, done.stderr[-2000:], sep="\n", flush=True)

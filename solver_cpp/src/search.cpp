@@ -1111,14 +1111,19 @@ void Searcher::minimize_periodic_pool(Layout& L, std::vector<int> pool) {
 
 void Searcher::continue_strip(Layout& L, TileShared* coop) {
   const Deadline full = dl_;
-  if (P_.nen) {
-    L.pin_tilt = true;
-    // chừa tối đa 0,6 s cuối cho lượt nén chốt; còn quá ít giờ thì chia đôi
-    const auto left = dl_.t - std::chrono::steady_clock::now();
-    dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600),
-                                                           left / (left < std::chrono::milliseconds(1500) ? 2 : 10));
+  // Lượt nén chốt thường xong trong vài phần trăm giây, nên phần giờ chừa mà nó không dùng tới thì đem ép tiếp.
+  for (int round = 0; round < 6; ++round) {
+    if (P_.nen) {
+      L.pin_tilt = true;
+      // chừa tối đa 0,6 s cuối cho lượt nén chốt; còn quá ít giờ thì chia đôi
+      const auto left = dl_.t - std::chrono::steady_clock::now();
+      if (round > 0 && left < std::chrono::milliseconds(60)) break;
+      dl_.t -= std::min<std::chrono::steady_clock::duration>(std::chrono::milliseconds(600),
+                                                             left / (left < std::chrono::milliseconds(1500) ? 2 : 10));
+    }
+    while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
+    dl_ = full;
+    if (nen(L, dl_) && coop) coop->offer(L.strip, L.items);
+    if (!P_.nen || L.strip <= strip_floor(L) + 1e-6) break;
   }
-  while (!dl_.expired() && L.strip > strip_floor(L) + 1e-6) shrink_to(L, 0.0, coop);
-  dl_ = full;
-  if (nen(L, dl_) && coop) coop->offer(L.strip, L.items);
 }
