@@ -291,7 +291,7 @@ Nfp::Nfp(const Poly& a, const Poly& b, const Cost& cost, bool root) : root_(root
 }
 
 void Nfp::make_slices() {
-  constexpr double g = 1.0;
+  const double g = std::max(kGap, 0.002);
   double lo[2] = {1e300, 1e300}, hi[2] = {-1e300, -1e300};
   for (const Edge& e : edges_) {
     lo[0] = std::min({lo[0], e.ax, e.bx});

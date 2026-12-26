@@ -8,6 +8,7 @@ giác thật, đo lại rồi chọn lại, sau đó dồn giờ cho các sơ đ
 from __future__ import annotations
 
 import math
+import os
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -144,6 +145,8 @@ class TeamLoop(old.Lap):
         self._chon_cot()
         try:
             if 4 * min(self.dai(self.vec(s, 1)) for s in range(self.S)) < self.D and self.cd["max_bo"] > 3:
+                if os.environ.get("TAP"):
+                    self._tap_trung(int(os.environ["TAP"]))
                 den = (1 - self.pl.share[0] - self.pl.share[1]) * self.quy
                 self._vong_ml(den) if self.ml else self._vong_tron(den)
         finally:
@@ -175,6 +178,55 @@ class TeamLoop(old.Lap):
                 self._take_short()
         self._chon_cot()
         return True
+
+    def _tap_trung(self, k: int):
+        """Kế hoạch tập trung: một hoặc hai sơ đồ dài phủ gần hết đơn, phần lẻ để cho sơ đồ ngắn.
+
+        Ít sơ đồ khác nhau thì mỗi sơ đồ được giác lâu hơn. Phần lẻ tính theo giá bóng của các sơ đồ đã giác.
+        """
+        cols = {v: x["length"] for v, x in self.so_do.items()}
+        sol = self.pl.master.prices(cols)
+        if sol is None:
+            return
+        price, flow = sol
+        W, S, Q = self.margin_w, range(self.S), self.Q
+        eff = sum(self._A(v) * f for v, f in flow.items()) / (W * sum(cols[v] * f for v, f in flow.items()))
+        total, most = sum(q * a for q, a in zip(Q, self.A)), self.cd["max_bo"]
+        room = 0.985 * self.D * W * (eff + 0.01)  # diện tích rập nhiều nhất trên một sơ đồ
+
+        def cost(v, p):  # mét vải đoán: sơ đồ chiếm nhiều vải được giác lâu nên khít hơn
+            a = self._A(v)
+            return p * a / (W * (eff + 0.012 + 0.004 * math.log2(p * a / total)))
+
+        def mains(need):
+            out = {}
+            for p in range(1, max(need) + 1):
+                v = tuple(n // p for n in need)
+                if 4 <= sum(v) <= most and self._A(v) <= room and v not in out:
+                    out[v] = min(n // x for n, x in zip(need, v) if x)  # số lớp nhiều nhất của cách phối này
+            return out
+
+        plans = []
+        for v, p in mains(Q).items():
+            for u, pu in ((v, p), *((tuple(x - (i == j) for i, x in enumerate(v)), p) for j in S if v[j] and sum(v) > 4)):
+                pu = min(n // x for n, x in zip(Q, u) if x)
+                rest = [n - pu * x for n, x in zip(Q, u)]
+                one = cost(u, pu)
+                plans.append((one + sum(r * c for r, c in zip(rest, price)), (u,)))
+                for t, pt in mains(rest).items() if any(rest) else ():
+                    left = [n - pt * x for n, x in zip(rest, t)]
+                    plans.append((one + cost(t, pt) + sum(r * c for r, c in zip(left, price)), (u, t)))
+        todo = []
+        for _, vs in sorted(plans):
+            todo += [v for v in vs if v not in todo and v not in self.so_do]
+            if len(todo) >= k:
+                break
+        for v in todo[:k]:
+            self.da_thu.add(v)
+            self.nhan(v, self.nest_one(v, 0.03 * self.quy, 1.0, 5))
+        self.tinh_noi()
+        self._chon_cot()
+        self.tam(self)
 
     def _take_short(self):
         for v, m in self.pl.usable_markers().items():

@@ -461,7 +461,15 @@ int register_spoon_composite(Pairing& pr, const std::vector<int>& types, const s
 
   PieceType comp;
   comp.id = pr.inst.types[types[0]].id + "*stack" + std::to_string(k);
-  const int rots = pr.inst.types[types[0]].rots;  // hướng khóa thì cả chồng cũng khóa
+  int rots = 0;  // strictest rotation rule among all members in the stack
+  for (int ti : types) {
+    const int r = pr.inst.types[ti].rots;
+    if (r == 1) {
+      rots = 1;
+      break;
+    }
+    if (r == 2) rots = 2;
+  }
   prep_outline(comp, std::move(simp), pr.inst, pp, rots ? 0.0 : 1e30, /*keep_orientation=*/capped);
   comp.rots = rots;
   limit_rotations(comp);
@@ -555,13 +563,14 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
   }
 
   // Cross-type co-aligned spoon families (e.g. multiple curved waistband variants of similar curvature); parts may turn 180 degrees.
-  if (spoons.size() < 2 || dl.expired() || orig.types[spoons[0].type].rots == 1) return;
+  if (spoons.size() < 2 || dl.expired()) return;
   std::vector<char> used(spoons.size(), 0);
   for (size_t i = 0; i < spoons.size() && !dl.expired(); ++i) {
     if (used[i]) continue;
-    used[i] = 1;
     const SpoonInfo& a = spoons[i];
     const PieceType& ta = orig.types[a.type];
+    if (ta.rots == 1) continue;
+    used[i] = 1;
     Placed ga;
     transform_shape(ta, {0, 0, 0}, ga);
     const double va_mid = a.uy * 0.5 * (ga.box.x0 + ga.box.x1) - a.ux * 0.5 * (ga.box.y0 + ga.box.y1);
@@ -578,6 +587,7 @@ void add_spoon_stacks(const Instance& orig, Pairing& pr, const std::vector<int>&
       if (std::min(a.dim_v, b.dim_v) < 0.70 * std::max(a.dim_v, b.dim_v)) continue;
       const PieceType& tb = orig.types[b.type];
       const bool same_axis = std::fabs(a.ux * b.ux + a.uy * b.uy) > 0.5;
+      if (tb.rots == 1 || ((ta.rots || tb.rots) && !same_axis)) continue;
       const double rots[2] = {same_axis ? 0.0 : 0.5 * kPi, same_axis ? kPi : 1.5 * kPi};
       double best_max_s = std::numeric_limits<double>::infinity();
       double best_th = 0.0;
@@ -825,7 +835,7 @@ class Chainer {
 
   // Diện tích phí khi hai loại đứng cạnh nhau, trung bình hai thứ tự (gốc tọa độ của mảnh là trọng tâm); vô cực nếu không đủ khít.
   double waste(int a, int b) {
-    if (lies(a) != lies(b)) return 1e300;
+    if (lies(a) != lies(b) || inst_.types[a].rots != inst_.types[b].rots) return 1e300;
     const Vec u = step(a, b), v = step(b, a);
     const double ux = lies(a) ? 0 : 1, area = 0.5 * (inst_.types[a].area + inst_.types[b].area);
     const double room = 0.5 * (lies(a) ? u.y + v.y : u.x + v.x) * std::max(dims(a, ux).second, dims(b, ux).second);

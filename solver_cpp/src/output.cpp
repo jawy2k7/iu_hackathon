@@ -25,7 +25,15 @@ void world_original(const PieceType& t, const Pose& p, Placed& g) {
     g.box = {p.x - t.radius, p.y - t.radius, p.x + t.radius, p.y + t.radius};
     return;
   }
-  const double phi = p.th + t.theta0, c = std::cos(phi), s = std::sin(phi);
+  const double phi = p.th + t.theta0;
+  double c = std::cos(phi), s = std::sin(phi);
+  if (t.rots > 0) {
+    const long long half = std::llround(phi / kPi);
+    if (std::fabs(phi - half * kPi) < 1e-9) {
+      c = (half & 1) ? -1.0 : 1.0;
+      s = 0.0;
+    }
+  }
   const size_t nv = t.orig.size();
   g.pts.resize(nv);
   for (size_t k = 0; k < nv; ++k) g.pts[k] = rotate(t.orig[k] - t.centroid, c, s) + Vec{p.x, p.y};
@@ -87,7 +95,16 @@ std::vector<int> violations(const Instance& inst, const std::vector<Assigned>& a
   const double verify_gap = kGap - kVerifySlack;
   const Box sheet{-kVerifyEdge, -kVerifyEdge, inst.L + kVerifyEdge, inst.W + kVerifyEdge};
   for (size_t i = 0; i < as.size(); ++i) {
-    world_original(inst.types[as[i].pl.type], as[i].pl.pose, g[i]);
+    const PieceType& pt = inst.types[as[i].pl.type];
+    if (!pt.circle && pt.rots > 0) {
+      const double phi = as[i].pl.pose.th + pt.theta0;
+      const long long half = std::llround(phi / kPi);
+      if (std::fabs(phi - half * kPi) > 1e-9 || (pt.rots == 1 && (half & 1) != 0)) {
+        is_bad[i] = 1;
+        continue;
+      }
+    }
+    world_original(pt, as[i].pl.pose, g[i]);
     bool finite = std::isfinite(as[i].pl.pose.x) && std::isfinite(as[i].pl.pose.y);
     for (const Vec& v : g[i].pts) finite = finite && std::isfinite(v.x) && std::isfinite(v.y);
     if (!finite || !box_inside(g[i].box, sheet)) {

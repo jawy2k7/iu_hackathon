@@ -19,15 +19,22 @@ std::vector<int> one_set_by_area(const Instance& inst, int n_sets) {
   return order;
 }
 
-// A periodic layout cannot be shorter than its widest item plus the gap: an item would then overlap
-// its own image, which the collision graph does not see (a one-item tile would shrink to nothing).
-double strip_floor(const Layout& T) {
-  if (!T.periodic) return 0.0;
+}  // namespace
+
+double Searcher::strip_floor(const Layout& T) const {
+  double fl = pin_floor_;
+  if (!T.periodic) return fl;
   double w = 0;
   for (const Placed& g : T.geo) w = std::max(w, g.box.x1 - g.box.x0);
-  return w + kGap;
+  return std::max(fl, w + kGap);
 }
-}  // namespace
+
+void Searcher::set_pinned(size_t n_locked, double pin_floor) {
+  pinned_ = n_locked > 0;
+  n_pinned_ = n_locked;
+  pin_floor_ = pin_floor;
+  fixed_.assign(n_locked, 1);
+}
 
 double Rng::normal() {
   const double u = std::max(uni(), 1e-300), v = uni();
@@ -546,12 +553,13 @@ void Searcher::squeeze(Layout& L, double new_strip) {
 // Nén cả khối bằng dịch + xoay nhẹ; không làm gì khi cờ tắt hoặc đang có mảnh bị khóa.
 // limit > 0: T là lần co thất bại còn chồng nhẹ, gỡ chồng rồi nhận nếu ngắn hơn limit.
 bool Searcher::nen(Layout& T, Deadline dl, double limit) {
-  if (P_.nen == 0 || (!fixed_.empty() && !window_)) return false;
-  const std::vector<char>* fix = window_ ? &fixed_ : nullptr;
+  if (P_.nen == 0 || (!fixed_.empty() && !window_ && !pinned_)) return false;
+  const std::vector<char>* fix = (window_ || pinned_) ? &fixed_ : nullptr;
   NenParams np;
   np.cap_deg = P_.nen_cap_deg;
   np.rotate = np.rotate && P_.nen_cap_deg > 0.0;  // hướng khóa cứng: khỏi tính biến xoay
   np.limit = limit;
+  np.min_strip = pin_floor_;
   if (limit <= 0) return nen_xoay(T, np, dl, fix);
   if (T.n_pairs() > P_.nen_pairs) return false;
   ++st_.nen_try;
@@ -590,7 +598,7 @@ bool Searcher::shrink_to(Layout& T, double goal, TileShared* coop) {
     const double saved_strip = T.strip;
     squeeze(T, target);
     const auto t_sep = std::chrono::steady_clock::now();
-    nen_limit_ = P_.nen >= 2 && fixed_.empty() && goal <= 0 ? saved_strip - 0.02 : 0.0;
+    nen_limit_ = P_.nen >= 2 && (fixed_.empty() || pinned_) && goal <= 0 ? saved_strip - 0.02 : 0.0;
     bool ok = separate(T);
     if (!ok && P_.pool_tries > 0 && step <= min_step) ok = persist(T);
     nen_limit_ = 0;
@@ -687,7 +695,7 @@ void Searcher::disrupt(Layout& T) {
 // Localized Ruin-and-Recreate (LNS) inside a vertical band: escapes macro-topology traps that
 // single-pair swaps cannot break, while preserving strict grainline angles via choose_angle().
 bool Searcher::ruin_band(Layout& T) {
-  if (!fixed_.empty() || T.items.size() < 12) return false;
+  if ((!fixed_.empty() && !pinned_) || T.items.size() < 12) return false;
   const double xc = rng_.uni() * T.strip;
   const double hw = (0.14 + 0.10 * rng_.uni()) * T.strip;
   std::vector<std::pair<double, int>> scored;
@@ -1041,7 +1049,7 @@ void Searcher::insert_scan(Layout& L, int type, int lines) {
 // Các mảnh lớn trong L đã xếp sát nhau: giữ nguyên chúng, nới dải tới một độ phủ định trước, đặt các mảnh `pool` vào chỗ
 // chồng ít nhất (khe giữa các hàng hoặc phần nới ở cuối) rồi gỡ chồng. Được thì làm lại từ đầu với độ phủ cao hơn, hỏng thì
 // thấp hơn; bản ngắn nhất được ép tiếp. Không lần nào được thì đặt từng mảnh vào chỗ trống trái nhất.
-void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
+void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill, TileShared* coop) {
   using Clock = std::chrono::steady_clock;
   std::stable_sort(pool.begin(), pool.end(), [&](int a, int b) { return inst_.types[a].area > inst_.types[b].area; });
   const std::vector<Item> base = L.items;
@@ -1060,10 +1068,16 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
   constexpr double kPart = 0.8, kTry = 0.2;  // phần thời gian cho cả vòng thử và cho mỗi lần gỡ chồng
   constexpr int kLines = 8;                  // số đường quét khi đặt một mảnh
   auto share = [&](double q) { return std::chrono::duration_cast<Clock::duration>(span * q); };
+  auto sync_pinned = [&] {
+    if (!pinned_) return;
+    fixed_.assign(L.items.size(), 0);
+    for (size_t i = 0; i < std::min(n_pinned_, fixed_.size()); ++i) fixed_[i] = 1;
+  };
   while (!pool.empty() && step > 0.003 && Clock::now() < start + share(kPart)) {
     const double strip = std::max(len, area / (fill * inst_.W));
     L.rebuild(base, strip);
     for (int t : pool) insert_scan(L, t, kLines);
+    sync_pinned();
     dl_.t = std::min(full.t, Clock::now() + share(kTry));  // không tính lúc đặt mảnh: lần đầu còn phải dựng bảng NFP
     if (separate(L)) {
       best = L.items;
@@ -1085,10 +1099,10 @@ void Searcher::complete_strip(Layout& L, std::vector<int> pool, double fill) {
     L.rebuild(base, pool.empty() ? len : 2 * inst_.L);
     double front = L.max_x();
     for (int t : pool) place_lbf(L, t, front);
-    L.strip = std::max(front, L.max_x()) + kEdge;
+    L.strip = std::max({front, L.max_x(), pin_floor_}) + kEdge;
   }
-  if (std::getenv("SASTAT")) std::fprintf(stderr, "chèn %zu mảnh: %.1f s, độ phủ %.4f\n", pool.size(), std::chrono::duration<double>(Clock::now() - start).count(), good);
-  continue_strip(L);
+  sync_pinned();
+  continue_strip(L, coop);
 }
 
 void Searcher::minimize_periodic_strip(Layout& L, int n_sets) {

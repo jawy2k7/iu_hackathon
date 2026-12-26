@@ -14,6 +14,7 @@ struct NenParams {
   int sweeps = 600;       // số lượt quét PGS tối đa mỗi QP
   double p_mass = 50.0;   // khối lượng của biến P trong QP (lớn: gần nghiệm LP hơn, chậm hơn)
   double limit = 0;       // > 0: T được phép còn chồng nhẹ; chỉ nhận nghiệm sạch có chiều dài < limit
+  double min_strip = 0;   // > 0: không co ngắn hơn mức này (bảo vệ mảnh đã khóa)
   bool trace = false;
 };
 

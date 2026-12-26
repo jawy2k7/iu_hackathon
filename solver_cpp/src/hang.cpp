@@ -58,6 +58,7 @@ double minus_log(Rng& rng) {
 // Bảng độ cao thả giữa các loại mảnh lớn.
 struct Table {
   int n = 0;
+  bool any_flip = false;
   std::vector<int> flip, quarter;      // khuôn i xoay thêm 180, 90 độ là khuôn nào (-1: không được phép)
   std::vector<int> type, axis;         // loại mảnh và góc của khuôn
   std::vector<Box> box;                // khung bao theo gốc mảnh
@@ -291,6 +292,7 @@ void prepare(const Instance& inst, const std::vector<int>& types, const RowOpts&
     const PieceType& p = inst.types[T.type[i]];
     T.flip[i] = more(i, 2);
     T.flip[T.flip[i]] = i;
+    T.any_flip = true;
     const Box& b = p.axis[T.axis[i]].box;
     const double w = b.x1 - b.x0, h = b.y1 - b.y0;
     if (p.rots != 0 || !may(p, (T.axis[i] + 1) & 3) || w > kQuarterMost * h || (p.area > kQuarterArea * amax && w > kQuarterLong * h)) continue;
@@ -625,8 +627,9 @@ Stack Annealer::fill(double len) {
   }
   for (size_t k = 0; k < S.rows.size(); ++k) {
     Row& r = S.rows[k];
-    if (T_.flip[0] >= 0 && k % 2)  // hàng xuôi xen hàng ngược
-      for (int q = 0; q < r.n; ++q) r.p[q].t = turned(r.p[q].t);
+    if (T_.any_flip && k % 2)  // hàng xuôi xen hàng ngược
+      for (int q = 0; q < r.n; ++q)
+        if (const int f = turned(r.p[q].t); f >= 0) r.p[q].t = f;
     lay_x(r);
   }
   drop(S, -1, -1, nullptr, nullptr);
@@ -775,7 +778,7 @@ bool Annealer::step(Stack& cur, double temp) {
   double u = rng_.uni();
   const int i = static_cast<int>(rng_.below(A.n));
   int at = -1, to = -1;  // mảnh mới ở hàng a, b (để xem nhanh)
-  if (T_.flip[0] >= 0) {
+  if (T_.any_flip) {
     const double v = rng_.uni();
     if (v < kFlip) {  // xoay một mảnh, hoặc cả hàng, 180 độ
       ra = A;
@@ -786,7 +789,9 @@ bool Annealer::step(Stack& cur, double temp) {
         absorb(ra, i, dw);
         at = i;
       } else if (v < 0.85 * kFlip) {
-        ra.p[i].t = turned(ra.p[i].t);
+        const int f = turned(ra.p[i].t);
+        if (f < 0) return false;
+        ra.p[i].t = f;
         at = i;
       } else {
         const double end = std::max(0.0, tail(ra));
@@ -794,7 +799,7 @@ bool Annealer::step(Stack& cur, double temp) {
         std::reverse(ra.p, ra.p + ra.n);
         double s = 0;
         for (int q = 0; q < ra.n; ++q) {
-          ra.p[q].t = turned(ra.p[q].t);
+          if (const int f = turned(ra.p[q].t); f >= 0) ra.p[q].t = f;
           std::swap(ra.p[q].g, before);
           s += ra.p[q].g;
         }
