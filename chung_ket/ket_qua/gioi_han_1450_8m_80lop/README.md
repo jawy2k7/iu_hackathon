@@ -1,21 +1,29 @@
-# 11 file BTC: khổ tối đa 1450 mm, bàn 8 m, tối đa 80 lớp
+# 11 file BTC theo kiểu test ẩn: khổ 1450 mm, bàn 8 m, tối đa 80 lớp
 
-Khe 0, biên 0. File 9968 có khổ 1390 mm nên giữ 1390. Máy GitHub 4 nhân. Mọi lượt đạt `app/check.py`. Số từng lượt, kể cả bản cũ, ở `../so_lieu.csv`.
+File 9968 có khổ 1390 mm nên giữ 1390. Khe 0, biên 0. Máy GitHub 4 nhân. Mọi kết quả đạt `app/check.py`. Số 1 và 5 phút của hai chế độ một chiều đo ở `cc644f4`; từ đó tới `4bd738b` chỉ chế độ tự do thay đổi.
 
-**Hiệu suất gộp theo đề** (mục 7) là số xếp hạng: cộng diện tích chi tiết của cả 11 file, chia cho tổng diện tích vải của cả 11 file. Mẫu số dùng khổ đã giới hạn (1450, riêng 9968 là 1390).
+**Hiệu suất gộp theo đề** (mục 7) là số xếp hạng: cộng diện tích chi tiết của cả 11 file, chia cho tổng diện tích vải của cả 11 file. Dài trung bình một sơ đồ: trung bình chiều dài các sơ đồ khác nhau trong kế hoạch của một file, rồi lấy trung bình các file.
 
-Dài trung bình một sơ đồ: trung bình chiều dài các sơ đồ khác nhau trong kế hoạch của một file, rồi lấy trung bình các file.
+## Tổng hợp theo thời gian chạy
 
-| Chế độ | Mã | Giây | Số lần chạy | Hiệu suất gộp theo đề (%) | Hiệu suất trung bình (%) | Tổng vải 11 file (m) | Dài trung bình một sơ đồ (m) | Sơ đồ dài nhất (m) |
-|---|---|---|---|---|---|---|---|---|
-| Tự do | `4bd738b` | 60 | 2 | 88,12 | 87,83 | 7132,0 | 3,14 | 7,74 |
-| Tự do | `4bd738b` | 300 | 1 | 88,93 | 88,56 | 7067,4 | 3,42 | 7,80 |
-| Mỗi bộ một chiều | `cc644f4` | 60 | 2 | 87,58 | 87,35 | 7176,2 | 3,32 | 7,74 |
-| Mỗi bộ một chiều | `cc644f4` | 300 | 1 | 88,15 | 87,87 | 7129,9 | 3,57 | 7,93 |
-| Một chiều | `cc644f4` | 60 | 2 | 85,53 | 85,51 | 7350,4 | 3,73 | 7,89 |
-| Một chiều | `cc644f4` | 300 | 1 | 86,22 | 86,14 | 7291,6 | 4,04 | 7,89 |
+| Chế độ | Thời gian | Số lần chạy | Hiệu suất gộp theo đề (%) | Trung bình 11 file (%) | Tổng vải 11 file (m) | Dài trung bình một sơ đồ (m) | Dài nhất (m) |
+|---|---|---|---|---|---|---|---|
+| Tự do | 1 phút | 2 | **88,12** | 87,83 | 7132,0 | 3,14 | 7,74 |
+| Tự do | 2 phút | 1 | **88,46** | 88,15 | 7105,2 | 3,02 | 7,74 |
+| Tự do | 5 phút | 1 | **88,93** | 88,56 | 7067,4 | 3,42 | 7,80 |
+| Tự do | 10 phút | 1 | **89,06** | 88,70 | 7056,9 | 3,41 | 7,95 |
+| Mỗi bộ một chiều | 1 phút | 2 | **87,58** | 87,35 | 7176,2 | 3,32 | 7,74 |
+| Mỗi bộ một chiều | 2 phút | 1 | **87,84** | 87,59 | 7155,6 | 3,33 | 7,93 |
+| Mỗi bộ một chiều | 5 phút | 1 | **88,15** | 87,87 | 7129,9 | 3,57 | 7,93 |
+| Mỗi bộ một chiều | 10 phút | 1 | **88,74** | 88,41 | 7083,0 | 3,73 | 7,95 |
+| Một chiều | 1 phút | 2 | **85,53** | 85,51 | 7350,4 | 3,73 | 7,89 |
+| Một chiều | 2 phút | 1 | **85,69** | 85,65 | 7336,4 | 4,05 | 7,95 |
+| Một chiều | 5 phút | 1 | **86,22** | 86,14 | 7291,6 | 4,04 | 7,89 |
+| Một chiều | 10 phút | 1 | **86,42** | 86,31 | 7274,6 | 4,30 | 7,91 |
 
-300 giây, mỗi file chạy 1 lần. Mỗi ô: hiệu suất (%) / tổng vải (m) / dài trung bình một sơ đồ (m).
+## Từng file, 5 phút, 1 lần chạy
+
+Mỗi ô: hiệu suất (%) / tổng vải của đơn (m) / dài trung bình một sơ đồ (m).
 
 | File | Tự do | Mỗi bộ một chiều | Một chiều |
 |---|---|---|---|
@@ -30,3 +38,21 @@ Dài trung bình một sơ đồ: trung bình chiều dài các sơ đồ khác 
 | V3207-BLUE | 85,99 / 722,4 / 1,32 | 85,60 / 725,7 / 1,32 | 84,82 / 732,4 / 2,02 |
 | Z80252 | 91,25 / 682,2 / 1,91 | 91,01 / 684,0 / 1,71 | 90,32 / 689,2 / 1,51 |
 | dev3-105-pcs | 84,27 / 46,0 / 5,19 | 84,36 / 46,0 / 5,77 | 83,73 / 46,3 / 6,68 |
+
+## Từng file, 10 phút, 1 lần chạy
+
+Mỗi ô: hiệu suất (%) / tổng vải của đơn (m) / dài trung bình một sơ đồ (m).
+
+| File | Tự do | Mỗi bộ một chiều | Một chiều |
+|---|---|---|---|
+| 228 | 86,71 / 715,4 / 2,70 | 86,17 / 719,8 / 4,73 | 82,38 / 753,0 / 5,54 |
+| 232161 | 88,78 / 698,0 / 1,86 | 88,11 / 703,3 / 1,75 | 85,95 / 721,0 / 3,48 |
+| 282626 | 91,22 / 681,9 / 4,49 | 90,91 / 684,3 / 4,67 | 89,60 / 694,2 / 4,72 |
+| 44720 | 90,88 / 686,0 / 5,17 | 90,71 / 687,3 / 6,89 | 90,16 / 691,5 / 5,49 |
+| 54304 | 89,76 / 689,0 / 2,48 | 89,51 / 691,0 / 2,77 | 88,58 / 698,2 / 3,02 |
+| 9968 | 86,47 / 755,7 / 3,52 | 84,68 / 771,7 / 4,26 | 79,60 / 821,0 / 6,43 |
+| IN51 | 90,92 / 687,4 / 3,94 | 91,17 / 685,6 / 2,49 | 87,38 / 715,3 / 4,16 |
+| PPJ-QJM-002-100CT | 88,75 / 697,6 / 3,22 | 89,24 / 693,8 / 4,06 | 87,03 / 711,3 / 4,34 |
+| V3207-BLUE | 86,17 / 720,9 / 1,58 | 86,65 / 716,9 / 1,82 | 84,60 / 734,3 / 1,72 |
+| Z80252 | 91,69 / 679,0 / 3,09 | 91,08 / 683,4 / 1,91 | 90,42 / 688,5 / 1,70 |
+| dev3-105-pcs | 84,36 / 46,0 / 5,48 | 84,27 / 46,0 / 5,62 | 83,73 / 46,3 / 6,68 |
