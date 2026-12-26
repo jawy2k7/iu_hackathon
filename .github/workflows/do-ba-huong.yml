@@ -1,5 +1,5 @@
-# Đo việc tăng giờ giác nhanh sơ đồ ngắn (22% lên 34%) cạnh bản gốc 0a29384, ba chế độ, 5 phút. Mọi bản của cùng đề, chế độ và seed chạy trên cùng một máy.
-name: Do gio so do ngan
+# Đo ghép cặp các bản thử của lõi giác cạnh bản gốc 0a29384. Mọi bản của cùng một dòng việc chạy liền nhau trên cùng một máy.
+name: Do ban thu loi giac
 
 on:
   push:
@@ -9,47 +9,52 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: do-ba-huong
-  cancel-in-progress: true
-
 jobs:
+  chon:
+    runs-on: ubuntu-latest
+    outputs:
+      ma: ${{ steps.x.outputs.ma }}
+      phan: ${{ steps.x.outputs.phan }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: x
+        run: python3 chung_ket/bench/ba_huong/do_lo.py liet_ke | tee -a "$GITHUB_OUTPUT"
   dung:
+    needs: chon
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ma: ${{ fromJson(needs.chon.outputs.ma) }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Dựng bản gốc; bản thử chỉ khác tham số
+      - name: Dựng
         run: |
-          mkdir ban
-          for b in goc; do
-            mkdir ban/$b && git archive 0a29384 | tar x -C ban/$b
-            v="$PWD/chung_ket/bench/ba_huong/$b.patch"
-            [ ! -s "$v" ] || (cd ban/$b && patch -p1 --no-backup-if-mismatch < "$v")
-          done
-          for b in goc; do (sh ban/$b/chung_ket/build.sh > $b.txt 2>&1 || echo "hỏng $b" >> hong.txt) & done
-          wait
-          for b in goc; do echo "$b: $(tail -1 $b.txt), cảnh báo $(grep -c 'warning:' $b.txt || true)"; done
-          [ ! -f hong.txt ] || { cat hong.txt goc.txt; exit 1; }
+          mkdir -p ban/${{ matrix.ma }} && git archive 0a29384 | tar x -C ban/${{ matrix.ma }}
+          v="$PWD/chung_ket/bench/ba_huong/${{ matrix.ma }}.patch"
+          [ ! -s "$v" ] || (cd ban/${{ matrix.ma }} && patch -p1 --no-backup-if-mismatch < "$v")
+          sh ban/${{ matrix.ma }}/chung_ket/build.sh > dung.txt 2>&1 || { cat dung.txt; exit 1; }
+          echo "$(tail -1 dung.txt), cảnh báo $(grep -c 'warning:' dung.txt || true)"
           tar czf ban.tgz ban
       - uses: actions/upload-artifact@v4
         with:
-          name: ban
+          name: ban-${{ matrix.ma }}
           path: ban.tgz
-          retention-days: 3
+          retention-days: 1
+          compression-level: 0
   do:
-    needs: dung
+    needs: [chon, dung]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 16
+      max-parallel: 20
       matrix:
-        mode: [free, set_way, one_way]
-        file: ["228", V3207-BLUE, "9968", IN51, "44720", "232161", "282626", "54304", PPJ-QJM-002-100CT, Z80252]
-        seed: [3, 4]
+        phan: ${{ fromJson(needs.chon.outputs.phan) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -57,10 +62,10 @@ jobs:
           python-version: "3.13"
       - uses: actions/download-artifact@v4
         with:
-          name: ban
+          pattern: ban-*
       - name: Chạy
         run: |
-          tar xzf ban.tgz
+          for t in ban-*/ban.tgz; do tar xzf "$t"; done
           pip install -q -r ban/goc/chung_ket/requirements.txt shapely numpy
           lscpu | grep "Model name"
-          python chung_ket/bench/ba_huong/do.py "${{ matrix.file }}" ${{ matrix.mode }} ${{ matrix.seed }} 298 ban
+          python chung_ket/bench/ba_huong/do_lo.py ${{ matrix.phan }} ban

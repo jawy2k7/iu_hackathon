@@ -1,0 +1,12 @@
+diff --git a/solver_cpp/src/so_do.cpp b/solver_cpp/src/so_do.cpp
+index cc7ff0e..e3bded0 100644
+--- a/solver_cpp/src/so_do.cpp
++++ b/solver_cpp/src/so_do.cpp
+@@ -1102,6 +1102,7 @@ int run(const std::string& in, const std::string& out, const Opts& a) {
+   const int threads = a.threads > 0 ? a.threads : static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
+   P.swap_trapped = a.swap_trapped > 0;
+   P.void_ops = a.void_ops;
++  pp.simplify_frac = env("PHINH", pp.simplify_frac);
+   P.nen_cap_deg = 0.0;       // chung kết chỉ cho phép 0/180 độ: nén chỉ tịnh tiến, không xoay
+   P.free_rotation = false;
+   preprocess(inst, pp);
