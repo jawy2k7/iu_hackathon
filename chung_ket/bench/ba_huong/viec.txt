@@ -1,33 +1,53 @@
-4 KH_BAN=goc,moi2 ke 228 free 903 600
-4 KH_BAN=goc,moi2 ke 228 set_way 903 600
-4 KH_BAN=goc,moi2 ke 228 one_way 903 600
-4 KH_BAN=goc,moi2 ke 232161 free 903 600
-4 KH_BAN=goc,moi2 ke 232161 set_way 903 600
-4 KH_BAN=goc,moi2 ke 232161 one_way 903 600
-4 KH_BAN=goc,moi2 ke 282626 free 903 600
-4 KH_BAN=goc,moi2 ke 282626 set_way 903 600
-4 KH_BAN=goc,moi2 ke 282626 one_way 903 600
-4 KH_BAN=goc,moi2 ke 44720 free 903 600
-4 KH_BAN=goc,moi2 ke 44720 set_way 903 600
-4 KH_BAN=goc,moi2 ke 44720 one_way 903 600
-4 KH_BAN=goc,moi2 ke 54304 free 903 600
-4 KH_BAN=goc,moi2 ke 54304 set_way 903 600
-4 KH_BAN=goc,moi2 ke 54304 one_way 903 600
-4 KH_BAN=goc,moi2 ke 9968 free 903 600
-4 KH_BAN=goc,moi2 ke 9968 set_way 903 600
-4 KH_BAN=goc,moi2 ke 9968 one_way 903 600
-4 KH_BAN=goc,moi2 ke IN51 free 903 600
-4 KH_BAN=goc,moi2 ke IN51 set_way 903 600
-4 KH_BAN=goc,moi2 ke IN51 one_way 903 600
-4 KH_BAN=goc,moi2 ke PPJ-QJM-002-100CT free 903 600
-4 KH_BAN=goc,moi2 ke PPJ-QJM-002-100CT set_way 903 600
-4 KH_BAN=goc,moi2 ke PPJ-QJM-002-100CT one_way 903 600
-4 KH_BAN=goc,moi2 ke V3207-BLUE free 903 600
-4 KH_BAN=goc,moi2 ke V3207-BLUE set_way 903 600
-4 KH_BAN=goc,moi2 ke V3207-BLUE one_way 903 600
-4 KH_BAN=goc,moi2 ke Z80252 free 903 600
-4 KH_BAN=goc,moi2 ke Z80252 set_way 903 600
-4 KH_BAN=goc,moi2 ke Z80252 one_way 903 600
-4 KH_BAN=goc,moi2 ke dev3-105-pcs free 903 600
-4 KH_BAN=goc,moi2 ke dev3-105-pcs set_way 903 600
-4 KH_BAN=goc,moi2 ke dev3-105-pcs one_way 903 600
+4 KH_BAN=moi2 KH_C=2100 ke 228 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 232161 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 282626 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 44720 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 54304 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 9968 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke IN51 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke PPJ-QJM-002-100CT free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke V3207-BLUE free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke Z80252 free 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 228 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 232161 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 282626 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 44720 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 54304 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke 9968 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke IN51 set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke PPJ-QJM-002-100CT set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke V3207-BLUE set_way 904 2100
+4 KH_BAN=moi2 KH_C=2100 ke Z80252 set_way 904 2100
+4 KH_BAN=goc,moi2 KH_C=60 ke 228 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 228 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 228 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 232161 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 232161 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 232161 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 282626 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 282626 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 282626 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 44720 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 44720 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 44720 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 54304 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 54304 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 54304 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 9968 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 9968 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke 9968 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke IN51 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke IN51 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke IN51 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke PPJ-QJM-002-100CT free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke PPJ-QJM-002-100CT set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke PPJ-QJM-002-100CT one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke V3207-BLUE free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke V3207-BLUE set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke V3207-BLUE one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke Z80252 free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke Z80252 set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke Z80252 one_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke dev3-105-pcs free 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke dev3-105-pcs set_way 904 60
+4 KH_BAN=goc,moi2 KH_C=60 ke dev3-105-pcs one_way 904 60
