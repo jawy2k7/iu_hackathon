@@ -129,7 +129,12 @@ def noi(cau: str | tuple[str, ...]) -> dict[str, Any]:
 
 def nhuong() -> None:
     """Chạy trên máy demo (có địa chỉ web ở tham số đầu): có người đang hỏi thì chờ họ ngưng 90 giây."""
-    while len(sys.argv) > 1 and tu_hoi.goi(sys.argv[1], "/api/tro-ly/ranh")["giay"] < 90:
+    while len(sys.argv) > 1:
+        try:
+            if tu_hoi.goi(sys.argv[1], "/api/tro-ly/ranh")["giay"] >= 90:
+                return
+        except OSError:
+            pass  # web đang mở lại
         time.sleep(5)
 
 

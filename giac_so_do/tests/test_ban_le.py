@@ -1,7 +1,8 @@
-"""Test trang báo giá nhanh bằng mô hình giả, không cần GPU: uv run python -m unittest tests.test_ban_le (trong giac_so_do/)."""
+"""Test trang báo giá nhanh bằng mô hình giả và rập giả, không cần GPU hay file đề: uv run python -m unittest tests.test_ban_le (trong giac_so_do/)."""
 from __future__ import annotations
 
 import base64
+import csv
 import doctest
 import http.client
 import json
@@ -14,6 +15,7 @@ from unittest import mock
 from giac.rap_mau import tao_rap_mau
 from tro_ly import bao_gia, cho_xuong, dien_ho
 from tro_ly.may_chu import MayChu
+from web import app as web_app
 
 DON = {"rap": "dev3-105-pcs", "so_luong": {"M": 12}, "kho_vai_mm": 1500, "gia_vai": 80000, "ten_rap": "Túi", "ten_vai": "Kate"}
 KHACH = {"ten": "Người thử", "lien_he": "0900 000 000", "ghi_chu": "cần gấp", "dong_y": True, "don": DON}
@@ -31,6 +33,14 @@ def gia(*luot):
     return goi
 
 
+def rap_gia(co):
+    """File đề nhỏ: hai thân cong và một dây cho mỗi cỡ."""
+    def than(k):
+        return [[0, 0], [600 + k, 0], [650 + k, 120], [600 + k, 300 + k], [80, 280 + k], [0, 150]]
+    return {"W": 1500, "order": {c: 10 for c in co}, "pieces": [x for i, c in enumerate(co) for x in (
+        {"id": "THAN", "size": c, "quantity": 2, "vertices": than(20 * i)}, {"id": "DAY", "size": c, "quantity": 1, "vertices": [[0, 0], [900, 0], [900, 40], [0, 40]]})]}
+
+
 def doi(k):
     return {t["khoa"]: t["gia_tri"] for t in k["thay_doi"]}
 
@@ -39,9 +49,13 @@ class BanLe(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
-        p = mock.patch.object(cho_xuong, "KHO", Path(t.name) / "yc.json")
-        p.start()
-        self.addCleanup(p.stop)
+        with open(bao_gia.THU_MUC / "rap_co_san.csv", encoding="utf-8") as f:
+            for d in csv.DictReader(f):
+                (Path(t.name) / f"{d['ma']}.json").write_text(json.dumps(rap_gia(["M"] if d["loai"] == "tui" else ["S", "M", "L", "XL"])))
+        for p in (mock.patch.object(web_app, "DE_CO_SAN_DIR", Path(t.name)), mock.patch.object(cho_xuong, "KHO", Path(t.name) / "kho" / "yc.json"), mock.patch.dict(bao_gia._nho, clear=True)):
+            p.start()
+            self.addCleanup(p.stop)
+        cho_xuong.KHO.parent.mkdir()
 
     def test_doctest(self):
         for m in (bao_gia, dien_ho):
