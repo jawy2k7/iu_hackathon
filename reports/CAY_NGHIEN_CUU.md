@@ -1,17 +1,20 @@
 # Cây nghiên cứu: số liệu gom từ mọi nhánh
 
-Tệp này gom kết quả đo của **47 nhánh** trên GitHub (chụp lúc 11:30 UTC ngày 25/12/2026) để người hoặc AI mới vào đọc một chỗ là đủ.
+Tệp này gom kết quả đo của **48 nhánh** trên GitHub (chụp lúc 11:30 UTC ngày 25/12/2026, thêm `claude/ca-tam` lúc 01:40 UTC ngày 26/12) để người hoặc AI mới vào đọc một chỗ là đủ.
 Số lấy từ báo cáo, CSV và commit của từng nhánh, **không đo lại**. Phần duy nhất đo mới là mục 5.
 
 Ba ảnh vẽ từ chính nội dung tệp này: `uv run --with matplotlib python scripts/ve_cay.py`.
 
 ## 1. Đọc nhanh
 
-- **Vòng loại** (đếm số bộ trên tấm 6000 × 1500, 1.000 đề): từ 17,53 lên **19,357 bộ/đề**, độ phủ khoảng 83,5%. Bản tốt nhất ở nhánh `cai-tien-main`; `main` đang là 19,087.
+- **Vòng loại, đúng hạn 2 phút** (đếm số bộ trên tấm 6000 × 1500, 1.000 đề): từ 17,53 lên **19,357 bộ/đề**, độ phủ **83,6%**. Bản tốt nhất ở nhánh `cai-tien-main`; `main` đo trên cùng loại máy là 19,026, độ phủ 82,1%.
+- **Vòng loại, nếu cho 5 phút**: nhánh `claude/ca-tam` (26/12) được **19,563 bộ/đề**, độ phủ **84,5%**. Chạy 290 giây mỗi đề nên **không dùng để nộp theo luật 2 phút** được.
 - **Chung kết** (cho sẵn số bộ mỗi cỡ, tìm chiều dài ngắn nhất): quần BTC, 5 phút, 4 luồng được **84,7%** khi mỗi bộ một hướng và **81,8%** khi tất cả một hướng. Từng đơn ở mục 5.
 - **Kế hoạch cắt cả đơn** (200 đơn giữ riêng, 5 phút): 1.684 xuống **993 lần cắt** (−41%), chi phí **−2,3%** so với cắt riêng từng cỡ.
 - **Lõi mới nhất của đội nằm ở `gop-tat-ca`** (và `ml-ke-hoach` dựng trên nó). Nhánh `claude/admiring-ptolemy-usnm4e` thiếu 39 commit so với nhánh đó; phần riêng của nó là tệp này và các script đo máy (`scripts/do_luong.py`, `scripts/vast/`).
 - Ba thứ ăn điểm nhiều nhất: **xếp theo hàng**, **bảng NFP** và **ghép cặp, lặp khối**. AI chỉ có lợi rõ ở một chỗ: đoán chiều dài để chọn kế hoạch cắt.
+
+![Tổng hợp bài gốc và bài mở rộng](../results/fig/tong_hop_goc_mo_rong.png)
 
 ## 2. Các thước đo, đừng so chéo
 
@@ -74,6 +77,7 @@ Ký hiệu: ✅ giữ · ❌ bỏ vì kém hoặc không lợi · ➖ hòa, tắ
 #### Đưa lõi chung kết về đề vòng loại
 - ✅ Dựng khối bằng lõi so-do + ép tấm · 19.026 → 19.320 bộ (+0,294 ±0,015) · `cai-tien-main`
 - ✅ Nửa giờ cuối xếp thẳng cả tấm · 19.318 → 19.357 bộ (+0,039 ±0,011) · `cai-tien-main`
+- 🟡 Dựng cả tấm theo làn dọc vải + nén LP, 290 giây · 19.357 → 19.563 bộ, gồm cả phần chạy lâu hơn 2,6 lần · `claude/ca-tam`
 - ➖ Ép sát khối theo hình gốc · +0,025 ±0,019 bộ/đề · `cai-tien-main`
 
 #### Solver viết riêng để đối chiếu
@@ -179,6 +183,7 @@ Nhánh con thụt vào dưới nhánh mà nó chứa trọn hoặc tách ra gầ
                         - `web-thuat-toan` · web demo · ✅
                           - `main` · bản chốt vòng loại: 19,087 · ✅
                             - `cai-tien-main` · 19,357, cao nhất vòng loại · 🟡
+                              - `claude/ca-tam` · dựng theo làn + nén LP: 19,563 (290 giây) · 🟡
                             - `finals-free-rot` · bản Gemini, kém 2,6–5,6 điểm · ❌
                             - `ke-hoach-cat` · lõi so-do + kế hoạch cắt đầu tiên · ✅
                               - `claude/day-do-phu` · ↳ lõi xếp hàng, ML đoán chiều dài · ✅
@@ -205,6 +210,21 @@ Nhánh con thụt vào dưới nhánh mà nó chứa trọn hoặc tách ra gầ
 - `claude/project-thread-xr6plv` · tài liệu cấu trúc repo · ✅
 
 ## 5. Số liệu theo từng loại đồ và từng đơn
+
+### Bài gốc: 1.000 đề, chia theo số bộ của mỗi đề
+
+Mọi bản chạy 4 luồng trên máy GitHub, 0 lỗi. Nhóm chia theo số bộ mà `main` xếp được. Số gốc: `results/bai_goc/tong_hop_1000_de.csv`,
+tính từ CSV ở `results/cai_tien_main/` và `results/xep_ca_tam/` của nhánh `claude/ca-tam`. Mỗi ô là bộ/đề và độ phủ trung bình.
+
+| Nhóm | Số đề | `main`, 110 giây | `cai-tien-main`, 110 giây | `claude/ca-tam`, 290 giây |
+|---|---:|---:|---:|---:|
+| 5–9 bộ | 91 | 7,93 · 78,4% | 8,16 · 80,6% | 8,24 · 81,3% |
+| 10–14 bộ | 248 | 12,08 · 80,9% | 12,33 · 82,6% | 12,45 · 83,3% |
+| 15–19 bộ | 246 | 16,89 · 82,3% | 17,22 · 83,9% | 17,39 · 84,7% |
+| 20–29 bộ | 292 | 24,14 · 83,2% | 24,51 · 84,4% | 24,81 · 85,4% |
+| Từ 30 bộ | 123 | 33,35 · 84,3% | 33,85 · 85,6% | 34,18 · 86,4% |
+| **Tất cả** | **1.000** | **19,03 · 82,1%** | **19,36 · 83,6%** | **19,56 · 84,5%** |
+| Riêng 200 đề giữ riêng | 200 | 19,19 · 82,2% | 19,53 · 83,8% | 19,70 · 84,5% |
 
 ### Quần BTC, một bản vẽ nhiều cỡ, 5 phút
 
@@ -318,8 +338,10 @@ Cùng 1.000 đề nhưng khác máy và số luồng, nên khoảng cách giữa
 | 17/12 | thang-mihu-8luong | 18,95 | PC, 8 luồng |
 | 19/12 | main (SPOON v2) | 19,09 | PC, 8 luồng |
 | 25/12 | cai-tien-main | 19,36 | GitHub, 4 luồng |
+| 26/12 | ca-tam (290 giây) | 19,56 | GitHub, 4 luồng |
 
 `main` chạy trên máy GitHub 4 luồng được 19,03, nên phần tiến bộ thật của `cai-tien-main` là khoảng **+0,33 bộ/đề**.
+Mốc 26/12 chạy 290 giây mỗi đề, các mốc trước chạy 105–115 giây, nên không so thẳng.
 
 ## 7. Rút ra gì, để khỏi thử lại
 
@@ -342,7 +364,7 @@ Cùng 1.000 đề nhưng khác máy và số luồng, nên khoảng cách giữa
 **Việc kỹ thuật**
 - Gộp `gop-tat-ca` vào `claude/admiring-ptolemy-usnm4e` rồi đo lại 29 đơn ở mục 5. Mới có số của lõi mới trên 4/29 đơn (mục 5), chạy 10 phút.
 - `ml-ke-hoach` và `claude/kho-cuon` chưa gộp với nhau: thiếu của nhau 48 và 30 commit.
-- `cai-tien-main` hơn `main` nhưng chưa được đưa vào `main`.
+- `cai-tien-main` hơn `main` nhưng tới 01:40 UTC ngày 26/12 `main` trên GitHub vẫn ở commit 19/12. Chưa có số 1.000 đề của `claude/ca-tam` ở đúng hạn 2 phút.
 
 **Cần hỏi BTC**
 - Mức 82–83% có áp cho "tất cả 1 hướng" không?
@@ -352,6 +374,6 @@ Cùng 1.000 đề nhưng khác máy và số luồng, nên khoảng cách giữa
 
 ## 9. Giới hạn của tệp này
 
-- Số do từng nhánh tự báo. Mình đọc báo cáo và commit, không chạy lại 47 nhánh.
+- Số do từng nhánh tự báo. Mình đọc báo cáo và commit, không chạy lại 48 nhánh.
 - Nhiều bộ đơn (váy, áo, đơn cỡ xưởng, kho cuộn) là **tự sinh**, không phải đơn thật của doanh nghiệp.
-- Nhánh nào có commit sau 11:30 UTC ngày 25/12 thì chưa được tính.
+- Ngoài `claude/ca-tam`, nhánh nào có commit sau 11:30 UTC ngày 25/12 thì chưa được tính.

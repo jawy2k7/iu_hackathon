@@ -135,7 +135,7 @@ def ve_cay(plt, than: str, nhom: list, ra: Path) -> None:
 def ve_nhanh(plt, ds: list[tuple[int, str, str, str]], ra: Path) -> None:
     """Vẽ phả hệ các nhánh git, thụt theo độ sâu."""
     H, B = 0.29, 0.3
-    fig, a = _khung(plt, 16, 1.3 + len(ds) * H, f"Cây nhánh git: {len(ds)} nhánh, tới 25/12/2026")
+    fig, a = _khung(plt, 16, 1.3 + len(ds) * H, f"Cây nhánh git: {len(ds)} nhánh, tới 26/12/2026")
     _chu_giai(a, 0.42, 0.78, {d[3] for d in ds})
     cha: dict[int, float] = {}
     for i, (sau, ten, chu, tt) in enumerate(ds):
