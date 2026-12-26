@@ -1,3 +1,6 @@
-free_60 - 60 1 --mode free --width 1450 --table 8000 --plies 80
-free_60 - 60 2 --mode free --width 1450 --table 8000 --plies 80
-free_300 - 300 1 --mode free --width 1450 --table 8000 --plies 80
+free_600 - 600 1 --mode free --width 1450 --table 8000 --plies 80
+set_way_600 - 600 1 --mode set_way --width 1450 --table 8000 --plies 80
+one_way_600 - 600 1 --mode one_way --width 1450 --table 8000 --plies 80
+free_120 - 120 1 --mode free --width 1450 --table 8000 --plies 80
+set_way_120 - 120 1 --mode set_way --width 1450 --table 8000 --plies 80
+one_way_120 - 120 1 --mode one_way --width 1450 --table 8000 --plies 80
