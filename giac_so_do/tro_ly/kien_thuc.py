@@ -26,6 +26,8 @@ KIEN_THUC: dict[str, str] = {
     "chay_don": "Ở cột trái: mục 01 chọn đề có sẵn hoặc tải file .json, mục 02 xem hoặc sửa ba giới hạn, mục 03 chọn chế độ hướng, mục 04 chọn thời gian tính, "
                 "rồi bấm nút Chạy chia đơn & giác ở mục 05.",
     "doi_gioi_han": "Trợ lý không tự đổi được. Người dùng sửa ô tương ứng ở mục 02 Giới hạn (hoặc chế độ hướng ở mục 03), rồi bấm Chạy chia đơn & giác để tính lại.",
+    "xoa": "Trang này không có nút xóa đơn hay xóa sơ đồ. Các sơ đồ đi cùng nhau mới cắt đủ số lượng, nên bỏ một sơ đồ thì đơn sẽ thiếu sản phẩm. Muốn cách chia "
+           "khác thì đổi giới hạn ở mục 02 rồi chạy lại; mỗi lần chạy cho ra bộ sơ đồ mới.",
     "sua_tay": "Bấm chọn một mảnh trên sơ đồ rồi kéo để dời. Phím mũi tên dời 1 mm, giữ Shift thì dời 10 mm. Nút Xoay 180° để quay mảnh, nút Đặt lại gốc để trở "
                "về bản đầu. Phần mềm kiểm lại chồng lấn sau khi sửa.",
     "khoa_manh": "Bấm chọn mảnh, bấm Khóa mảnh, rồi bấm Giác phần còn lại: mảnh đã khóa giữ nguyên chỗ, các mảnh khác được xếp lại. Nút Nén chặt dồn các mảnh "

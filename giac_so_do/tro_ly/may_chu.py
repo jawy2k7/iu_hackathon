@@ -10,9 +10,12 @@ import argparse
 import base64
 import hmac
 import os
+import re
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from collections import OrderedDict
 from http import HTTPStatus
 from pathlib import Path
@@ -127,6 +130,25 @@ class MayChu(web_app.GiacHTTPServer):
                 print("HOI" if i == 0 else "  +", dong[i:i + 160], flush=True)
 
 
+def kiem_duong_dan(tep: Path) -> None:
+    """Chờ tới khi đường dẫn tạm của cloudflared (ghi trong `tep`) vào được từ ngoài, rồi in ra. Web có mật khẩu nên 401 là đạt."""
+    loi = "chưa có địa chỉ"
+    for _ in range(24):
+        if m := re.search(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", tep.read_text()):
+            try:
+                urllib.request.urlopen(m[0], timeout=10)
+                loi = "vào được mà không hỏi mật khẩu"
+            except urllib.error.HTTPError as e:
+                if e.code == 401:
+                    print("DUONG DAN CHAY TOT:", m[0], flush=True)
+                    return
+                loi = f"HTTP {e.code}"
+            except OSError as e:
+                loi = str(e)[:200]
+        time.sleep(5)
+    print("DUONG DAN HONG:", loi, *(x[:300] for x in tep.read_text().splitlines()[-4:]), sep="\n  ", flush=True)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Web demo kèm trợ lý AI hỏi đáp")
     ap.add_argument("--host", default="127.0.0.1")
@@ -138,6 +160,9 @@ def main() -> int:
         ap.error("mở ra ngoài thì phải đặt MAT_KHAU_DEMO")
     s = MayChu((a.host, a.port), mk, a.nhat_ky)
     print(f"Web kèm trợ lý: http://{a.host}:{s.server_address[1]}  (mô hình: {khung.DIA_CHI})", flush=True)
+    tep = THU_MUC.parents[2] / "cf.log"  # do may_gpu.sh tạo
+    if tep.exists():
+        threading.Thread(target=kiem_duong_dan, args=(tep,), daemon=True).start()
     try:
         s.serve_forever()
     except KeyboardInterrupt:

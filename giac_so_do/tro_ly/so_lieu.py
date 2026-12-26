@@ -58,8 +58,8 @@ def tom_tat(phien: Any) -> dict[str, Any]:
                      for k, v in (de.get("gioi_han") or {}).items() if k in TEN_GIOI_HAN},
         "ket_qua": {
             "tong_vai_m": round(vai, 2), "dinh_muc_m_moi_san_pham": round(float(erp["dinh_muc_moi_ao_m"]), 3), "so_so_do_khac_nhau": len(ds),
-            "tong_so_ban_trai": int(erp["so_ban"]), "hieu_suat_trung_binh_pct": round(hs, 2), "vai_vun_pct": round(100 - hs, 2),
-            "vai_vun_quy_ra_m": round(vai * (100 - hs) / 100, 1), "san_pham_cat_ra": int(erp["tong_ao_cat"]),
+            "tong_so_ban_trai": int(erp["so_ban"]), "hieu_suat_trung_binh_pct": round(hs, 2), "vải vụn (%)": round(100 - hs, 2),
+            "vải vụn quy ra mét": round(vai * (100 - hs) / 100, 1), "san_pham_cat_ra": int(erp["tong_ao_cat"]),
             "cat_dung_so_luong_tung_co": all(v["du"] == 0 for v in erp["chi_tiet_size"].values()),
             "kiem_dinh": "đạt" if erp["hop_le"] else f"chưa đạt, {erp['so_loi']} lỗi",
         },
@@ -104,7 +104,7 @@ def phan_tich_hieu_suat(phien: Any) -> dict[str, Any]:
     thap = [s for s in tt["cac_so_do"] if s["hieu_suat_pct"] < k["hieu_suat_trung_binh_pct"]]
     W = don["kho_vai_mm"]
     rong = sorted(((max(y for _, y in c.hinh) - min(y for _, y in c.hinh), c.ten, c.size) for v in phien.rap_cat.values() for c in v), reverse=True)[0]
-    return {"hieu_suat_trung_binh_pct": k["hieu_suat_trung_binh_pct"], "vai_vun_quy_ra_m": k["vai_vun_quy_ra_m"], "che_do_huong": don["che_do_huong"],
+    return {"hieu_suat_trung_binh_pct": k["hieu_suat_trung_binh_pct"], "vải vụn quy ra mét": k["vải vụn quy ra mét"], "che_do_huong": don["che_do_huong"],
             "so_do_duoi_muc_trung_binh": [{"so_do": s["so_do"], "hieu_suat_pct": s["hieu_suat_pct"], "tong_bo_moi_lop": s["tong_bo_moi_lop"], "tong_vai_m": s["tong_vai_m"]} for s in thap],
             "chi_tiet_rong_nhat": {"ten": sach(rong[1]), "co": sach(rong[2], 8), "rong_mm": round(rong[0], 1), "chiem_kho_vai_pct": round(100 * rong[0] / W, 1)},
             "luu_y": "Hình dạng chi tiết luôn để lại khe trống nên không thể đạt 100%. Sơ đồ ít bộ và chế độ hướng chặt thường làm hiệu suất thấp hơn. "
