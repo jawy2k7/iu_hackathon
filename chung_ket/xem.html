@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Xem sơ đồ cắt</title>
+<meta name="claude:search" content="Trang xem sơ đồ cắt vải (marker viewer). Chọn một đơn hàng hoặc mở file đề và file kết quả JSON để xem từng sơ đồ rập, tô màu theo cỡ hoặc theo chiều, phóng to, bấm vào chi tiết để thấy cả bộ, kèm bảng chỉ tiêu: hiệu suất, tổng vải, định mức từng cỡ. Nền chàm denim, chữ trắng, viền đỏ.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151f);--ink:light-dark(#141a26,#eef1f6);--mo:light-dark(#566076,#a3adc0);--ke:light-dark(#d9dee8,#2c3548);--vai:light-dark(#f3f1ec,#1b2230);--cham:light-dark(#223a6b,#1a2c54);--do:light-dark(#d8232a,#ff5a5f);--vien:light-dark(#1b2742,#0b0f17);
+--c0:#cfe2f8;--c1:#93c0ef;--c2:#4f97e2;--c3:#1f66bd;--c4:#8a93a6;--g0:#93c0ef;--g180:#f0b48a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Be Vietnam Pro',system-ui,'Segoe UI',sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+header,main{padding:clamp(20px,3vw,36px) max(16px,calc((100vw - 1240px)/2))}
+header{background:var(--cham);color:#fff;border-bottom:4px solid var(--do)}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.08;margin:0}h2{font-size:20px;margin:0}
+.dau{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.chon{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,button,.nut{font:inherit;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--ke);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+header .nut{background:none;color:#fff;border-color:#ffffff80}.nut input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.nut:focus-within{outline:3px solid var(--do);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px 24px;margin:26px 0 0}
+dt{font-size:14px;color:#cdd8ee}dd{margin:0;font-size:22px;font-weight:600}
+#tin{margin:14px 0 0;font-size:15px}#tin:empty{display:none}
+.thanh{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:22px}
+.nhom{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nhom>span{color:var(--mo);font-size:15px}
+.o{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:7px;border:1px solid var(--vien)}
+article{margin-bottom:30px}article p{margin:2px 0 8px;color:var(--mo);font-size:15px}
+.cuon{overflow-x:auto}.cuon svg{display:block}
+.nen{fill:var(--vai);stroke:var(--mo);stroke-width:1;vector-effect:non-scaling-stroke}
+.m{stroke:var(--vien);stroke-width:.8;vector-effect:non-scaling-stroke;cursor:pointer}
+.tat{opacity:.14}.cung{stroke:var(--do);stroke-width:2.6}
+.vach{stroke:var(--mo);stroke-width:1;vector-effect:non-scaling-stroke}
+#chu{min-height:26px;font-size:15px;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;max-width:640px;margin-top:10px}th,td{padding:9px 14px 9px 0;text-align:right;border-bottom:1px solid var(--ke)}th{font-weight:600;color:var(--mo);font-size:14px}th:first-child,td:first-child{text-align:left}.sai{color:var(--do);font-weight:700}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:14px}th,td{padding-right:8px}}
+</style></head><body>
+<header>
+ <div class="dau"><h1 id="ten">Xem sơ đồ cắt</h1>
+  <div class="chon"><select id="don" aria-label="Chọn đơn hàng" hidden></select>
+  <label class="nut" for="tep"><input type="file" id="tep" accept=".json" multiple>Mở file đề và kết quả</label></div></div>
+ <p id="tin" role="status"></p>
+ <dl id="so"></dl>
+</header>
+<main id="than" hidden>
+ <div class="thanh">
+  <div class="nhom" id="mau"><span>Tô màu theo</span><button data-v="co" aria-pressed="true">Cỡ</button><button data-v="chieu" aria-pressed="false">Chiều</button></div>
+  <div class="nhom" id="giai"></div>
+  <div class="nhom" id="phong"><span>Phóng</span><button data-v="1" aria-pressed="true">Vừa khung</button><button data-v="2" aria-pressed="false">2 lần</button><button data-v="4" aria-pressed="false">4 lần</button></div>
+ </div>
+ <p id="chu"></p>
+ <section id="ve"></section>
+ <h2>Số lượng và định mức từng cỡ</h2>
+ <table><thead><tr><th>Cỡ</th><th>Đơn đặt</th><th>Kế hoạch cắt</th><th>Định mức (m)</th></tr></thead><tbody id="bang"></tbody></table>
+</main>
+<!-- xem.py điền dữ liệu vào đây: [{ten, de, kq, phut}] -->
+<script type="application/json" id="du-lieu"></script>
+<script>
+{
+const $=i=>document.getElementById(i), THU=['S','M','L','XL'];
+const so=(x,k=2)=>x.toLocaleString('vi-VN',{minimumFractionDigits:k,maximumFractionDigits:k});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const dt=v=>{let s=0;v.forEach(([x,y],i)=>{const [a,b]=v[(i+1)%v.length];s+=x*b-a*y});return Math.abs(s)/2};
+let ds=[], dang=null, mau='co', phong=1, chonBo=null, cho={};
+
+/** Tính các chỉ tiêu của mục 3.2; cùng công thức với chung_ket/chi_tieu.py. */
+function tinh({de,kq}){
+  const rap={}, dtBo={};
+  for(const p of de.pieces){rap[p.size+'|'+p.id]=p;dtBo[p.size]=(dtBo[p.size]||0)+dt(p.vertices)*p.quantity}
+  const sd=kq.markers.map(m=>({ma:m.marker_id,ban:m.spreads,lop:m.spreads.reduce((a,b)=>a+b,0),manh:[],bo:{},dai:0}));
+  const theo=Object.fromEntries(sd.map(s=>[s.ma,s]));
+  for(const p of kq.placements){
+    const s=theo[p.marker_id]; if(!s)throw Error(`Chi tiết đặt vào sơ đồ ${p.marker_id} không có trong markers`);
+    const g=rap[p.size+'|'+p.piece_id]; if(!g)throw Error(`Chi tiết ${p.piece_id} cỡ ${p.size} không có trong file đề`);
+    const e=(v,i)=>[v[i][0]-v[0][0],v[i][1]-v[0][1]], i=g.vertices.length>>1, a=e(g.vertices,i), b=e(p.vertices,i);
+    s.manh.push({...p,goc:a[0]*b[0]+a[1]*b[1]<0?180:0}); s.bo[p.set_id]=p.size;
+    for(const [x] of p.vertices)s.dai=Math.max(s.dai,x);
+  }
+  let vai=0,phu=0; const vc={},sp={};
+  for(const s of sd){
+    const n={}; Object.values(s.bo).forEach(c=>n[c]=(n[c]||0)+1); s.co=n;
+    const ca=Object.entries(n).reduce((t,[c,k])=>t+k*dtBo[c],0);
+    s.hs=100*ca/(s.dai*de.W); vai+=s.lop*s.dai; phu+=s.lop*ca;
+    for(const c in n){vc[c]=(vc[c]||0)+s.lop*s.dai*n[c]*dtBo[c]/ca; sp[c]=(sp[c]||0)+s.lop*n[c]}
+  }
+  const cat=Object.values(sp).reduce((a,b)=>a+b,0);
+  return {sd,vai:vai/1000,hs:100*phu/(vai*de.W),thua:(vai-phu/de.W)/1000,dm:vai/1000/cat,sp,dmc:Object.fromEntries(Object.keys(sp).map(c=>[c,vc[c]/1000/sp[c]]))};
+}
+const thuTu=cs=>[...cs].sort((a,b)=>(THU.indexOf(a)+9)%9-(THU.indexOf(b)+9)%9||(a<b?-1:1));
+const mauCo=c=>`var(--c${THU.includes(c)?THU.indexOf(c):4})`;
+
+function mo(i){
+  dang=ds[i]; chonBo=null; $('don').value=i; $('than').hidden=false; $('chu').textContent='Bấm vào một chi tiết để thấy cả bộ của nó.';
+  const t=dang.t=dang.t||tinh(dang); $('ten').textContent=`Đơn ${dang.ten}: ${so(t.hs)}%`;
+  $('so').innerHTML=[['Số sơ đồ',t.sd.length],['Số bàn trải',t.sd.reduce((a,s)=>a+s.ban.length,0)],['Tổng vải',so(t.vai)+' m'],['Định mức bình quân',so(t.dm,4)+' m'],['Vải thừa',so(t.thua)+' m'],
+    ...(dang.phut!=null?[['Thời gian xử lý',so(dang.phut,1)+' phút']]:[])].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const O=dang.de.order; $('bang').innerHTML=thuTu(new Set([...Object.keys(O),...Object.keys(t.sp)])).map(c=>`<tr><td>${esc(c)}</td><td>${esc(O[c]||0)}</td><td class="${(t.sp[c]||0)===(O[c]||0)?'':'sai'}">${t.sp[c]||0}</td><td>${t.dmc[c]?so(t.dmc[c],4):'–'}</td></tr>`).join('');
+  ve();
+}
+function ve(){
+  const {t,de}=dang, W=de.W, L=Math.max(...t.sd.map(s=>s.dai)), rong=$('ve').clientWidth, tl=rong/L*phong, le=26/tl;
+  $('giai').innerHTML=(mau==='co'?thuTu(Object.keys(t.sp)).map(c=>[mauCo(c),'Cỡ '+c]):[['var(--g0)','0°'],['var(--g180)','180°']]).map(([m,n])=>`<span><i class="o" style="background:${m}"></i>${esc(n)}</span>`).join('');
+  $('ve').innerHTML=t.sd.map((s,k)=>{
+    const manh=s.manh.map((p,j)=>`<path class="m" data-k="${k}" data-j="${j}" fill="${mau==='co'?mauCo(p.size):`var(--g${p.goc})`}" d="M${p.vertices.map(([x,y])=>`${(+x).toFixed(1)} ${(W-y).toFixed(1)}`).join('L')}Z"/>`).join('');
+    const buoc=[.5,1,2,5].find(b=>b*1000*tl>=46)||10; let vach=''; for(let m=0;m*1000<=s.dai;m+=buoc)vach+=`<path class="vach" d="M${m*1000} ${W}v${7/tl}"/><text x="${m*1000}" y="${W+22/tl}" font-size="${13/tl}" fill="var(--mo)">${so(m,m%1?1:0)}${m?'':' m'}</text>`;
+    return `<article><h2>Sơ đồ ${esc(s.ma)}: ${thuTu(Object.keys(s.co)).map(c=>s.co[c]+esc(c)).join(' + ')}</h2>
+<p>Dài ${so(s.dai/1000,3)} m, hiệu suất ${so(s.hs)}%, trải ${s.ban.length>1?s.ban.map(esc).join(' + ')+' = ':''}${s.lop} lớp, hết ${so(s.lop*s.dai/1000,1)} m vải</p>
+<div class="cuon"><svg width="${s.dai*tl+2}" height="${(W+le)*tl}" viewBox="0 0 ${s.dai+2/tl} ${W+le}" role="img" aria-label="Sơ đồ ${esc(s.ma)}"><rect class="nen" width="${s.dai}" height="${W}"/>${manh}${vach}</svg></div></article>`}).join('');
+  toBo();
+}
+function toBo(){
+  document.querySelectorAll('.m').forEach(e=>{const p=dang.t.sd[e.dataset.k].manh[e.dataset.j], c=chonBo&&p.marker_id===chonBo[0]&&p.set_id===chonBo[1]; e.classList.toggle('cung',!!c); e.classList.toggle('tat',!!chonBo&&p.marker_id===chonBo[0]&&!c)});
+}
+const manhCua=e=>e.target.matches?.('.m')?dang.t.sd[e.target.dataset.k].manh[e.target.dataset.j]:null;
+const noi=p=>$('chu').textContent=`${p.piece_id}, cỡ ${p.size}, bộ ${p.set_id} của sơ đồ ${p.marker_id}, góc ${p.goc}°`;
+$('ve').onpointerover=e=>{const p=manhCua(e); if(p)noi(p)};
+$('ve').onclick=e=>{const p=manhCua(e); chonBo=p&&!(chonBo&&chonBo[0]===p.marker_id&&chonBo[1]===p.set_id)?[p.marker_id,p.set_id]:null; if(p)noi(p); toBo()};
+for(const [id,f] of [['mau',v=>mau=v],['phong',v=>phong=+v]])$(id).onclick=e=>{const b=e.target.closest('button'); if(!b)return; f(b.dataset.v); $(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b)); ve()};
+let rongCu=0; const theoRong=new ResizeObserver(()=>{const r=$('ve').clientWidth; if(dang&&r&&r!==rongCu){rongCu=r;ve()}}); theoRong.observe($('ve'));
+
+function danhSach(){ $('don').innerHTML=ds.map((d,i)=>`<option value="${i}">${esc(d.ten)}</option>`).join(''); $('don').hidden=!ds.length }
+$('don').onchange=e=>{const d=ds[e.target.value]; mo(e.target.value); if(/^[\w-]+$/.test(d.ten))history.replaceState(null,'','#'+d.ten)};
+async function nhan(teps){
+  try{
+    for(const f of teps){
+      let d; try{d=JSON.parse(await f.text())}catch{throw Error(`${f.name} không phải JSON hợp lệ`)}
+      if(d.pieces&&d.order)cho.de=d,cho.ten=f.name.replace(/\.json$/i,''); else if(d.markers&&d.placements)cho.kq=d; else throw Error(`${f.name} không phải file đề hay file kết quả`);
+    }
+    if(!cho.de||!cho.kq){$('tin').textContent=cho.de?`Đã nhận file đề ${cho.ten}. Mở thêm file kết quả để vẽ.`:'Đã nhận file kết quả. Mở thêm file đề để vẽ.';return}
+    const m={...cho,t:tinh(cho)}; cho={}; ds.push(m); danhSach(); mo(ds.length-1); $('tin').textContent='';
+  }catch(e){cho={};$('tin').textContent='Không mở được: '+e.message}
+}
+$('tep').onchange=e=>{nhan([...e.target.files]);e.target.value=''};
+document.ondragover=e=>e.preventDefault(); document.ondrop=e=>{e.preventDefault();nhan([...e.dataTransfer.files])};
+
+(async()=>{
+  const s=$('du-lieu').textContent.trim();
+  try{ds=s?JSON.parse(s):location.protocol==='file:'?[]:await (await fetch('mau.json')).json()}catch{ds=[]}
+  if(!ds.length){$('tin').textContent='Mở (hoặc kéo thả) file đề và file kết quả .json để xem sơ đồ.';return}
+  danhSach(); mo(Math.max(0,ds.findIndex(d=>'#'+d.ten===location.hash)));
+})();
+}
+</script></body></html>
