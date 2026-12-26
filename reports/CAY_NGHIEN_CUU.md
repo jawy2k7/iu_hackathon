@@ -338,7 +338,7 @@ Cùng 1.000 đề nhưng khác máy và số luồng, nên khoảng cách giữa
 | 17/12 | thang-mihu-8luong | 18,95 | PC, 8 luồng |
 | 19/12 | main (SPOON v2) | 19,09 | PC, 8 luồng |
 | 25/12 | cai-tien-main | 19,36 | GitHub, 4 luồng |
-| 26/12 | ca-tam (290 giây) | 19,56 | GitHub, 4 luồng |
+| 26/12 | ca-tam | 19,56 | GitHub, 4 luồng, 290 giây |
 
 `main` chạy trên máy GitHub 4 luồng được 19,03, nên phần tiến bộ thật của `cai-tien-main` là khoảng **+0,33 bộ/đề**.
 Mốc 26/12 chạy 290 giây mỗi đề, các mốc trước chạy 105–115 giây, nên không so thẳng.

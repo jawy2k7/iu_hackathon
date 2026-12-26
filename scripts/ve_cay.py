@@ -169,7 +169,7 @@ def ve_moc(plt, moc: list[tuple[str, str, float, str]], ra: Path) -> None:
     a.tick_params(colors=MO, length=0)
     for c in a.spines.values():
         c.set_visible(False)
-    fig.suptitle("Vòng loại: số bộ trung bình trên 1.000 đề (khác máy, khác số luồng)", x=0.01, ha="left",
+    fig.suptitle("Vòng loại: số bộ trung bình trên 1.000 đề (khác máy, số luồng và số giây)", x=0.01, ha="left",
                  color=MUC, fontweight="bold")
     fig.tight_layout()
     fig.savefig(ra, dpi=130)
