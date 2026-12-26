@@ -1,1 +1,1 @@
-{"_may": 20, "goc": {"ma": "goc"}, "ph2": {"ma": "phinh", "env": {"PHINH": "0.0002"}}, "ph0": {"ma": "phinh", "env": {"PHINH": "0"}}}
+{"_may": 20, "goc": {"ma": "goc"}, "l1": {"ma": "luyen", "env": {"EP_THEM": "--luyen 1"}}, "l04": {"ma": "luyen", "env": {"EP_THEM": "--luyen 0.4"}}, "l1p": {"ma": "luyen", "env": {"EP_THEM": "--luyen 1 --luyen-phan 0.6"}}}
