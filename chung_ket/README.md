@@ -22,17 +22,17 @@ Tùy chọn của `tools/solve.py`:
 | `--mode one_way\|set_way\|free` | Chiều hướng giác: tất cả 1 chiều, mỗi bộ 1 chiều (mặc định), tự do |
 | `--pin R1=180 --pin 'R2\|XL=0'` | Ở chế độ tự do: góc riêng của từng chi tiết, cho mọi cỡ hoặc một cỡ. Chi tiết không ghi thì phần mềm tự chọn góc |
 | `--plies`, `--sets`, `--table` | Số lớp tối đa, số bộ tối đa, chiều dài bàn cắt (mm). Để trống thì phần mềm tự đề xuất |
-| `--width 1450` | Khổ vải tối đa (mm). File có khổ nhỏ hơn thì giữ khổ của file |
+| `--width 1450` | Chỉ để đo thử với khổ nhỏ hơn khổ trong file. Chạy thật thì bỏ, lõi đọc `W` từ file |
 | `--gap 1`, `--margin 10` | Khe giữa các chi tiết và chừa biên mỗi bên (mm), mặc định 0 |
 | `--cores team\|both\|so_do\|nester`, `--no-ml` | Để đo riêng từng cách; bình thường không cần |
 
-Ví dụ khổ 1450 mm, bàn 8 m, tối đa 80 lớp, khe 1 mm, chừa biên 10 mm:
+Ví dụ bàn 8 m, tối đa 80 lớp, khe 1 mm, chừa biên 10 mm:
 
 ```bash
-python tools/solve.py data/228.json --time 60 --width 1450 --table 8000 --plies 80 --gap 1 --margin 10 --out ket_qua
+python tools/solve.py data/228.json --time 60 --table 8000 --plies 80 --gap 1 --margin 10 --out ket_qua
 ```
 
-Gọi từ code khác thì giảm `W` của dữ liệu trước khi `parse`: `du_lieu_json["W"] = min(du_lieu_json["W"], 1450)`.
+Khổ vải là `W` trong file dữ liệu, cố định theo đề. Web không được tự đổi `W`: file ghi 1500 thì giác khổ 1500, file ghi 1450 thì giác khổ 1450.
 
 ## Các file
 
