@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         mode: [set_way, one_way, free]
-        file: ["228", "9968", "44720", IN51]
-        seed: [1, 2]
+        file: ["9968", "228", "44720", IN51, "232161", "282626", Z80252, "54304", PPJ-QJM-002-100CT, V3207-BLUE]
+        seed: [3]
     steps:
       - uses: actions/checkout@v7
         with:

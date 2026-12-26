@@ -1,12 +1,9 @@
-set_way cu - -
-set_way tam - - --focus 8
-set_way moi - - --explore
-set_way ep - - --cycle press
-one_way cu - -
-one_way tam - - --focus 8
-one_way moi - - --explore
-one_way ep - - --cycle press
-free cu - -
-free tam - - --focus 8
-free moi - - --explore
-free ep - - --cycle press
+set_way cu - - --width 1450 --table 8000 --plies 80
+set_way tam - - --width 1450 --table 8000 --plies 80 --focus 8
+set_way tamep - - --width 1450 --table 8000 --plies 80 --focus 8 --cycle press
+one_way cu - - --width 1450 --table 8000 --plies 80
+one_way tam - - --width 1450 --table 8000 --plies 80 --focus 8
+one_way tamep - - --width 1450 --table 8000 --plies 80 --focus 8 --cycle press
+free cu - - --width 1450 --table 8000 --plies 80
+free tam - - --width 1450 --table 8000 --plies 80 --focus 8
+free tamep - - --width 1450 --table 8000 --plies 80 --focus 8 --cycle press
