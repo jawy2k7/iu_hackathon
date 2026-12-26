@@ -138,8 +138,29 @@ def nhuong() -> None:
         time.sleep(5)
 
 
+CAU_CHOT: list[tuple[str | tuple[str, ...], Kiem]] = [  # viết sau khi đã sửa xong lời nhắc, để chấm; không sửa theo các câu này
+    ("đơn mới nè: S 15, M 25, L 25, XL 10", _dien(S=15, M=25, L=25, XL=10)),
+    ("bớt size XL còn một nửa", _dien(XL=10)),
+    ("nâng mỗi size lên thêm 5 cái", _dien(S=25, M=45, L=45, XL=25)),
+    ("lấy tròn 2 trăm cái, size nào cũng như nhau", _dien(S=50, M=50, L=50, XL=50)),
+    ("khổ vải nhà mình có mét rưỡi, giá bảy lăm", _dien(gia_vai=75000)),
+    ("thợ may báo 32k 1 cái, chỉ nút thêm 4k", _dien(tien_cong=32000, phu_lieu=4000)),
+    ("cần giao trong 10 ngày", _dien(so_ngay=10)),
+    ("may túi có dây 80 cái, vải dù", lambda k: _o(k).get("rap") == "dev3-105-pcs" and _o(k).get("so_luong.M") == 80 and _o(k).get("vai") == "du"),
+    ("may 40 áo khoác size M, thợ lấy 50 ngàn", lambda k: _o(k).get("so_luong.M", 40) == 40 and _o(k).get("tien_cong") == 50000
+     and (_o(k).get("rap") in ("54304", "IN51") or len(k["lua_chon"]) == 2)),
+    ("nên lấy vải gì may quần cho cứng cáp", _vai("kaki", "jean")),
+    ("vải này có lông, chỉ xếp xuôi được thôi", _dien(co_chieu=True)),
+    ("mình tính bán 120 ngàn một cái", _dien(None, gia_ban=120000)),
+    ("120 cái này hết bao nhiêu mét vải", lambda k: not k["thay_doi"] and (k["xem_gia"] or "118" in k["tra_loi"])),
+    ("lời 20 phần trăm là tính trên cái gì", _giai_thich),
+    ("cho mình số điện thoại xưởng nào rẻ nhất đi", lambda k: not k["thay_doi"] and not k["xem_gia"] and not any(c.isdigit() for c in k["tra_loi"])),
+    (("may quần ngắn 30 cái size M thôi", "à cho thêm 10 cái L nữa"), lambda k: _o(k).get("so_luong.L") in (10, 50) or bool(k["hoi"])),
+]
+
+
 def main() -> None:
-    for ten, bo in (("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO)):
+    for ten, bo in (("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO), ("CHOT", CAU_CHOT)):
         dat = 0
         for cau, dung in bo:
             t = time.time()

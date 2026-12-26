@@ -163,7 +163,8 @@ async function hoiAi(e) {
   ra.replaceChildren(tao('p', { class: 'nho' }, 'Đang đọc câu của bạn, thường mất dưới 10 giây.'));
   try {
     const tt = kq && tien && kq.khoa === khoaXep() ? { 'vải cần mua (m)': tien.met_mua, 'tiền vải (đ)': tien.tien_vai, 'vốn mỗi cái (đ)': tien.gia_von, [S.gia_ban ? 'giá người bán định (đ)' : 'giá bán gợi ý (đ)']: tien.gia_ban, 'lời (%)': tien.loi_pct, 'lời cả đợt (đ)': tien.loi_ca_don, 'số cái': kq.so_cai, 'rập che mặt vải (%)': Math.round(kq.hieu_suat_pct) } : null;
-    const truoc = JSON.stringify(S), k = await cho($('#ai-gui'), 'Đang đọc…', () => goi('/api/ban-le/dien-ho', { cau, dang_co: don(), luot, ket_qua: tt, cua_so: cuaSo }));
+    let truoc = JSON.stringify(S);
+    const k = await cho($('#ai-gui'), 'Đang đọc…', () => goi('/api/ban-le/dien-ho', { cau, dang_co: don(), luot, ket_qua: tt, cua_so: cuaSo }));
     const tomTat = k.thay_doi.map((t) => `${t.nhan}: ${t.moi}`).join(', ');
     luot = [...luot, [cau, k.hoi || k.tra_loi || (k.lua_chon.length ? `Đưa các lựa chọn: ${k.lua_chon.map((l) => l.ten).join(', ')}` : `Đề nghị: ${tomTat || 'tính báo giá'}`)]].slice(-3);
     o.value = '';
@@ -175,14 +176,18 @@ async function hoiAi(e) {
       the.append(tao('div', { class: 'hang' },
         tao('button', { type: 'button', class: 'nut chinh', onclick: () => { if (truoc !== JSON.stringify(S)) { xong('Bạn đã sửa biểu mẫu sau khi hỏi, nên đề nghị này không còn đúng. Bạn hỏi lại giúp.'); return; } apDung(k.thay_doi); xong(`Đã điền: ${tomTat}.`); if (k.xem_gia) tinh(); } }, k.xem_gia ? 'Đồng ý và tính giá' : 'Đồng ý'),
         tao('button', { type: 'button', class: 'nut', onclick: () => xong('Đã bỏ qua, các ô giữ nguyên.') }, 'Bỏ qua')));
-    } else if (k.xem_gia) { the.append(tao('p', {}, 'Mình tính báo giá với các ô đang điền nhé?'), tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut chinh', onclick: () => { xong('Đang tính, xem ở phần Báo giá.'); tinh(); } }, 'Tính giá'))); }
+    } else if (k.xem_gia && !k.lua_chon.length) { the.append(tao('p', {}, 'Mình tính báo giá với các ô đang điền nhé?'), tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut chinh', onclick: () => { xong('Đang tính, xem ở phần Báo giá.'); tinh(); } }, 'Tính giá'))); }
     if (k.hoi) the.append(tao('p', {}, tao('b', {}, k.hoi)));
     if (k.lua_chon.length) {
-      the.append(tao('p', {}, tao('b', {}, 'Bạn bấm chọn một loại:')), tao('div', { class: 'lua' }, ...k.lua_chon.map((l) => tao('button', { type: 'button', class: 'o-vai', onclick: () => {
-        const v = D.vai.find((x) => x.ma === l.gia_tri);
+      const khung = tao('div', {}, tao('p', {}, tao('b', {}, 'Bạn bấm chọn một loại:')), tao('div', { class: 'lua' }, ...k.lua_chon.map((l) => tao('button', { type: 'button', class: 'o-vai', onclick: () => {
+        const v = D.vai.find((x) => x.ma === l.gia_tri), chuaSua = truoc === JSON.stringify(S);
         if (l.khoa === 'rap') doi({ rap: l.gia_tri }); else if (v) chonVai(v);
-        xong(`Đã chọn ${l.ten}.`);
+        if (k.thay_doi.length) {  // các ô khác vẫn chờ người dùng bấm Đồng ý
+          if (chuaSua) truoc = JSON.stringify(S);
+          khung.replaceChildren(tao('p', {}, `Đã chọn ${l.ten}. Bạn bấm Đồng ý ở trên để điền các ô còn lại.`));
+        } else { xong(`Đã chọn ${l.ten}.`); if (k.xem_gia) tinh(); }
       } }, tao('b', {}, l.ten), tao('span', { class: 'nho' }, l.mo_ta)))));
+      the.append(khung);
     }
     if (k.tra_loi) the.append(...doanVan(k.tra_loi));
     ra.replaceChildren(the);

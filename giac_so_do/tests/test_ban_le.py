@@ -119,6 +119,9 @@ class BanLe(unittest.TestCase):
         k = dien_ho.de_nghi("vải nào ấm", DANG_CO, goi=g)
         self.assertEqual([x["ten"] for x in k["lua_chon"]], ["Nỉ", "Nhung tăm"])
         self.assertEqual((k["thay_doi"], k["tra_loi"]), ([], ""))
+        g2 = gia(("dua_lua_chon", {"loai": "mau", "ma": ["54304", "IN51"]}), ("dat_tien", {"tien_cong": 45000}), "xong")
+        k = dien_ho.de_nghi("may áo khoác, thợ lấy 45 ngàn", DANG_CO, goi=g2)
+        self.assertEqual((len(k["lua_chon"]), [t["khoa"] for t in k["thay_doi"]]), (2, ["tien_cong"]))
         self.assertIn('"khổ vải": "150 cm"', g.tin[0]["content"])
 
     def test_dien_ho_gia_ban(self):
