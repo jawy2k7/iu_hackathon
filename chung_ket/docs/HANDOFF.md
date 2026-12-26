@@ -11,7 +11,16 @@ Cập nhật 26/12, nhánh `ck/loi-giac-tu-do`.
 
 - **Kế hoạch tập trung vào một hoặc hai sơ đồ dài** và **bảng va chạm sắp lại** từ `ck/loi-tuki-hop-nhat` (`9c3ab93`): xem `LOI_HOP_NHAT.md`.
 
-## Số đo bản hiện tại
+- **Bảng va chạm dùng chung giữa các lần giác** (`33f423c`): +0,02 ± 0,09 điểm qua 48 cặp, giữ vì đỡ tính lặp.
+- **Chế độ tự do: xoay riêng từ lúc dựng và phá quanh hốc lớn** (`4bd738b`): bật cả hai +0,29 ± 0,19 điểm qua 16 cặp với giới hạn khổ 1450, bàn 8 m, 80 lớp. Từng ý riêng lẻ chỉ +0,07 ± 0,16 và +0,03 ± 0,15.
+- Sau khi lấy mã mới phải chạy lại `sh build.sh`, nếu không lõi cũ làm hiệu suất tụt 5 đến 8 điểm.
+
+## Số đo với khổ 1450 mm, bàn 8 m, 80 lớp
+Khe 0, biên 0, 11 file BTC, 165/165 lượt hợp lệ. Trung bình 11 file, 300 giây (1 lần chạy): `free` 88,56 (`4bd738b`), `set_way` 87,87 và `one_way` 86,14 (`cc644f4`; `4bd738b` chỉ đổi chế độ tự do). Bảng từng file: `ket_qua/gioi_han_1450_8m_80lop/README.md`, từng lượt chạy: `ket_qua/so_lieu.csv`.
+
+`dev3-105-pcs` tụt từ khoảng 95 xuống 84: chi tiết THANL cao 485,8 mm, ba hàng cần 1457,4 mm nên không vừa khổ 1450. Bỏ file này ra, trung bình 10 file còn lại không giảm so với lượt không giới hạn.
+
+## Số đo không giới hạn, mã `9c3ab93`
 Lượt 51939855047, mã lõi `9c3ab93`: 11 file BTC, ba chế độ, 60 giây (2 seed) và 300 giây (1 seed), 99/99 hợp lệ. Trung bình 11 file:
 
 | Chế độ | `42be98d`, 60 giây | `9c3ab93`, 60 giây | `9c3ab93`, 300 giây |
