@@ -124,6 +124,23 @@ class BanLe(unittest.TestCase):
         self.assertEqual((len(k["lua_chon"]), [t["khoa"] for t in k["thay_doi"]]), (2, ["tien_cong"]))
         self.assertIn('"khổ vải": "150 cm"', g.tin[0]["content"])
 
+    def test_dien_ho_tinh_va_co_khac(self):
+        """Cỡ không nhắc tới về 0 khi mô hình chọn vậy; lời theo đồng cộng vào vốn; số tính ra được dùng, số bịa phải viết lại."""
+        k = dien_ho.de_nghi("may 40 cái size M", DANG_CO, goi=gia(("dat_so_luong", {"M": 40, "cac_co_khac": "ve_0"}), "xong"))
+        self.assertEqual({c: n for c, n in {**DANG_CO["so_luong"], **{x["khoa"][9:]: x["gia_tri"] for x in k["thay_doi"]}}.items() if n}, {"M": 40})
+        k = dien_ho.de_nghi("đổi M thành 55", DANG_CO, goi=gia(("dat_so_luong", {"M": 55, "cac_co_khac": "giu_nguyen"}), "xong"))
+        self.assertEqual([x["khoa"] for x in k["thay_doi"]], ["so_luong.M"])
+        von = {"vốn mỗi cái (đ)": 78933, "vải cần mua (m)": 118.4}
+        k = dien_ho.de_nghi("lời 20 ngàn mỗi cái", DANG_CO, ket_qua=von, goi=gia(("dat_tien", {"loi_dong": 20000}), "xong"))
+        self.assertEqual({x["khoa"]: x["gia_tri"] for x in k["thay_doi"]}, {"gia_ban": 99000})
+        self.assertEqual(dien_ho.de_nghi("lời 20 ngàn mỗi cái", DANG_CO, goi=gia(("dat_tien", {"loi_dong": 20000}), "Bạn bấm Tính báo giá trước nhé."))["thay_doi"], [])
+        k = dien_ho.de_nghi("một năm hết mấy mét", DANG_CO, ket_qua=von, goi=gia(("tinh", {"phep_tinh": "118.4*12"}), "Khoảng 1.420,8 mét."))
+        self.assertEqual(k["tra_loi"], "Khoảng 1.420,8 mét.")
+        g = gia("Khoảng 57 ký.", "Mình chưa có thông tin đó.")
+        self.assertEqual(dien_ho.de_nghi("size M mấy ký", DANG_CO, goi=g)["tra_loi"], "Mình chưa có thông tin đó.")
+        for x in ("__import__('os')", "2**99", "1/0", "a+1", "9e12*9"):
+            self.assertRaises(ValueError, dien_ho.tinh, x)
+
     def test_dien_ho_gia_ban(self):
         """Đổi sang phần trăm lời thì bỏ giá bán đã định, để số mới có tác dụng."""
         self.assertEqual(doi(dien_ho.de_nghi("bán 150k", DANG_CO, goi=gia(("dat_tien", {"gia_ban": 150000}), "ok"))), {"gia_ban": 150000})
@@ -135,7 +152,7 @@ class BanLe(unittest.TestCase):
 
     def test_dien_ho_chan_sai(self):
         """Số ngoài khoảng, cỡ lạ, công cụ lạ đều không thành đề nghị; số tự nghĩ ra không tới người dùng."""
-        g = gia(("dat_vai", {"gia_vai": 0}), ("dat_so_luong", {"XXL": 5}), ("xoa_het", {}), ("chia_tong", {"tong": 10, "so_phan": {}}), "Giá vải khoảng 123.456 đ")
+        g = gia(("dat_vai", {"gia_vai": 0}), ("dat_so_luong", {"XXL": 5}), ("xoa_het", {}), ("chia_tong", {"tong": 10, "so_phan": {}}), "Giá vải khoảng 123.456 đ", "Vẫn là 123.456 đ")
         k = dien_ho.de_nghi("sao cao vậy", DANG_CO, goi=g)
         self.assertEqual((k["thay_doi"], k["xem_gia"]), ([], False))
         self.assertNotIn("123.456", k["tra_loi"])
