@@ -17,13 +17,13 @@ concurrency:
 jobs:
   do:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        mode: [free, set_way, one_way]
+        mode: [set_way, one_way, free]
         file: ["228", "9968", "44720", IN51]
-        seed: [1, 2, 3, 4]
+        seed: [1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -46,6 +46,6 @@ jobs:
             noi="$goc"; [ "$ref" = "-" ] || noi="$goc/../ref_$ref"
             [ "$bien" = "-" ] && bien=""
             cd "$noi/chung_ket"
-            ra=$(env $(echo "$bien" | tr ',' ' ') python tools/solve.py "data/${{ matrix.file }}.json" --time 60 --seed ${{ matrix.seed }} --mode "$che" $them < /dev/null | head -1)
+            ra=$(env $(echo "$bien" | tr ',' ' ') python tools/solve.py "data/${{ matrix.file }}.json" --time 300 --seed ${{ matrix.seed }} --mode "$che" $them < /dev/null | head -1)
             echo "SANG|$che|$ten|${{ matrix.file }}|${{ matrix.seed }}|$ra"
           done < chung_ket/bench/sang.txt

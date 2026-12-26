@@ -31,6 +31,8 @@ def read_args() -> argparse.Namespace:
     a.add_argument("--cycle", help="để đo: thứ tự các kiểu giác kỹ sơ đồ dài, chọn trong rows,blocks,press,loose,turn,nester")
     a.add_argument("--share", help="để đo: phần thời gian giác nhanh sơ đồ ngắn và thử sơ đồ dài, ví dụ 0.1,0.4")
     a.add_argument("--off", default="", help="để đo: tắt vài cách, chọn trong breed,press,fill,focus,loose_build")
+    a.add_argument("--focus", type=int, help="để đo: số sơ đồ dài giác thử ở đầu")
+    a.add_argument("--explore", action="store_true", help="để đo: thay lượt giác lại từ đầu bằng một sơ đồ dài mới")
     a.add_argument("--no-ml", action="store_true", help="để đo: tắt mô hình học máy đoán chiều dài sơ đồ")
     a.add_argument("--seed", type=int, default=0)
     a.add_argument("-v", "--verbose", action="store_true", help="in từng sơ đồ và ba giá trị đề xuất")
@@ -55,6 +57,9 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
         setattr(planner, name, False)
     if o.cycle:
         planner.cycle = o.cycle.split(",")
+    if o.focus:
+        planner.focus_first = o.focus
+    planner.explore = o.explore
     if o.share:
         planner.share = tuple(map(float, o.share.split(",")))
     plans = planner.run()

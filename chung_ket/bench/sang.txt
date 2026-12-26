@@ -1,6 +1,12 @@
-free cu e326a56 -
-free bang_chung - -
-set_way cu e326a56 -
-set_way bang_chung - -
-one_way cu e326a56 -
-one_way bang_chung - -
+set_way cu - -
+set_way tam - - --focus 8
+set_way moi - - --explore
+set_way ep - - --cycle press
+one_way cu - -
+one_way tam - - --focus 8
+one_way moi - - --explore
+one_way ep - - --cycle press
+free cu - -
+free tam - - --focus 8
+free moi - - --explore
+free ep - - --cycle press

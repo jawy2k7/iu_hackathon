@@ -146,7 +146,7 @@ class TeamLoop(old.Lap):
         try:
             if 4 * min(self.dai(self.vec(s, 1)) for s in range(self.S)) < self.D and self.cd["max_bo"] > 3:
                 if self.pl.focus:
-                    self._tap_trung(FOCUS)
+                    self._tap_trung(self.pl.focus_first)
                 den = (1 - self.pl.share[0] - self.pl.share[1]) * self.quy
                 self._vong_ml(den) if self.ml else self._vong_tron(den)
         finally:
@@ -179,15 +179,16 @@ class TeamLoop(old.Lap):
         self._chon_cot()
         return True
 
-    def _tap_trung(self, k: int):
+    def _tap_trung(self, k: int) -> bool:
         """Kế hoạch tập trung: một hoặc hai sơ đồ dài phủ gần hết đơn, phần lẻ để cho sơ đồ ngắn.
 
         Ít sơ đồ khác nhau thì mỗi sơ đồ được giác lâu hơn. Phần lẻ tính theo giá bóng của các sơ đồ đã giác.
+        False nếu không còn sơ đồ nào mới để thử.
         """
         cols = {v: x["length"] for v, x in self.so_do.items()}
         sol = self.pl.master.prices(cols)
         if sol is None:
-            return
+            return False
         price, flow = sol
         W, S, Q = self.margin_w, range(self.S), self.Q
         eff = sum(self._A(v) * f for v, f in flow.items()) / (W * sum(cols[v] * f for v, f in flow.items()))
@@ -227,6 +228,7 @@ class TeamLoop(old.Lap):
         self.tinh_noi()
         self._chon_cot()
         self.tam(self)
+        return bool(todo)
 
     def _take_short(self):
         for v, m in self.pl.usable_markers().items():
@@ -242,9 +244,14 @@ class TeamLoop(old.Lap):
         if left - giay < MIN_RUN:
             giay = left
         n = lan.get(v, 0)
+        kind = self.pl.cycle[n % len(self.pl.cycle)]
+        if self.pl.explore and kind == "rows" and v in self.da_thu:
+            lan[v] = n + 1  # đã giác từ đầu rồi thì giác lại gần như không ra bản ngắn hơn: dành giờ đó thử một sơ đồ dài mới
+            if self._tap_trung(1):
+                return
+            n, kind = n + 1, "press"
         lan[v], gio[v] = n + 1, gio.get(v, 0.0) + giay
         self.da_thu.add(v)
-        kind = self.pl.cycle[n % len(self.pl.cycle)]
         if kind == "nester":
             k = self.nest_new(v, giay, 10 + n)
         else:
