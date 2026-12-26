@@ -229,7 +229,7 @@ class MayChu(web_app.GiacHTTPServer):
                 print("HOI" if i == 0 else "  +", dong[i:i + 160], flush=True)
 
 
-def lay_web_moi(kho: Path, nhanh: str = "ck/web-jawy2k7") -> bool:
+def lay_web_moi(kho: Path, nhanh: str = "ck/ghep-web-loi-ai") -> bool:
     """Bản demo trên máy thuê: lấy phần web mới nhất của đội. Trả về True nếu có đổi, khi đó phải khởi động lại để nạp mã mới."""
     git = lambda *a: subprocess.run(["git", "-C", str(kho), *a], capture_output=True, text=True, timeout=60)  # noqa: E731
     if git("fetch", "-q", "--depth", "1", "origin", nhanh).returncode:

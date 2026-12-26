@@ -27,7 +27,7 @@ def _dien(xem: bool | None = False, **mong: Any) -> Kiem:
     """Đúng khi các ô đổi khớp hẳn. `xem`: có đề nghị tính giá không, None là sao cũng được."""
     cu = {**DANG_CO, **{f"so_luong.{c}": n for c, n in DANG_CO["so_luong"].items()}}
     mong = {a: b for a, b in ((f"so_luong.{a}" if a in DANG_CO["so_luong"] else a, b) for a, b in mong.items()) if cu.get(a) != b}  # ô vốn đã đúng thì không đổi
-    return lambda k: _o(k) == mong and not k["hoi"] and xem in (None, k["xem_gia"])
+    return lambda k: _o(k) == mong and not k["hoi"] and not k.get("don_sau") and xem in (None, k["xem_gia"])
 
 
 def _hoi(k: dict[str, Any]) -> bool:
@@ -171,7 +171,16 @@ def _so_vai(a: str, b: str) -> Kiem:
     return lambda k: not k["thay_doi"] and ({a, b} <= {x["gia_tri"] for x in k["lua_chon"]} or all(gia[m] in k["tra_loi"] for m in (a, b)))
 
 
+def _hai_mau(rap: str, so: str, **mong: int) -> Kiem:
+    """Hai mẫu trong một câu: điền đúng mẫu đầu, mẫu sau để lại thành một câu có số `so`."""
+    return lambda k: _o(k).get("rap", DANG_CO["rap"]) == rap and all(_o(k).get(f"so_luong.{c}", DANG_CO["so_luong"][c]) == n for c, n in mong.items()) and len(k["don_sau"]) == 1 and so in k["don_sau"][0]
+
+
 CAU_TAP: list[tuple[str | tuple[str, ...], Kiem]] = [  # câu đời thường, dùng để tìm lỗi và sửa
+    ("tôi cần may 136 size Xl quần ngắn và 137 s quần dài có làm nỏi ko", _hai_mau("232161", "137", S=0, M=0, L=0, XL=136)),
+    ("50 quần dài size M với 30 quần ngắn size L", _hai_mau("228", "30", S=0, M=50, L=0, XL=0)),
+    ("đang làm quần dài, giờ đổi sang quần ngắn nha", _dien(None, rap="232161")),
+    ("phải điền các chỉ số gì", _dap("bắt buộc", "ba thứ", "3 thứ", "chỉ cần")),
     ("chỉ lấy 60 cái size L", _dien(None, S=0, M=0, L=60, XL=0)),
     ("khách quen lấy 25 cái XL thôi", _dien(None, S=0, M=0, L=0, XL=25)),
     ("đổi size M thành 55", _dien(M=55)),

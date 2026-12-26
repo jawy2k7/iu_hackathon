@@ -4,7 +4,7 @@ const HE_SO = { gia_vai: 1, tien_cong: 1, phu_lieu: 1, gia_ban: 1, loi_pct: 1, d
 const O_XEP = ['kho_vai_mm', 'so_lop', 'dai_ban_mm']; // đổi các ô này thì phải xếp lại
 let D = { rap: [], vai: [], ai: false };
 let S = { rap: null, so_luong: {}, vai: null, co_chieu: false, loi_pct: 30, du_pct: 3 };
-let kq = null, tien = null, dangTinh = false, luot = [], lanTien = 0;
+let kq = null, tien = null, dangTinh = false, luot = [], lanTien = 0, donSau = []; // donSau: câu cho các mẫu để làm báo giá sau
 
 const rap = () => D.rap.find((r) => r.ma === S.rap);
 const vai = () => D.vai.find((v) => v.ma === S.vai);
@@ -163,7 +163,7 @@ function hienGoiY() { // câu mẫu theo bước người dùng đang làm; bấ
     ? ['Mỗi cái mình muốn lời 20 ngàn', 'Làm gấp đôi thì vốn mỗi cái còn bao nhiêu?', 'Có vải nào rẻ hơn không?', 'Số mét vải này tính sao ra vậy?']
     : !S.rap ? ['Mình có rập riêng thì bỏ vào đâu?', 'May 60 quần ngắn, chia đều các cỡ', 'Mình muốn may áo khoác']
       : ['Tổng 100 cái, chia đều các cỡ', 'Vải nào mỏng mát mặc mùa hè?', 'Công may 25 ngàn, phụ liệu 5 ngàn'];
-  $('#ai-goi-y').replaceChildren(...(D.ai ? ds : []).map((c) => tao('button', { type: 'button', class: 'nut-goi-y', onclick: () => { if ($('#ai-gui').disabled) return; $('#ai-cau').value = c; $('#ai-form').requestSubmit(); } }, c)));
+  $('#ai-goi-y').replaceChildren(...(D.ai ? [...donSau, ...ds] : []).map((c) => tao('button', { type: 'button', class: donSau.includes(c) ? 'nut-goi-y sau' : 'nut-goi-y', onclick: () => { if ($('#ai-gui').disabled) return; donSau = donSau.filter((x) => x !== c); hienGoiY(); $('#ai-cau').value = c; $('#ai-form').requestSubmit(); } }, c)));
 }
 
 async function hoiAi(e) {
@@ -201,6 +201,11 @@ async function hoiAi(e) {
         } else { xong(`Đã chọn ${l.ten}.`); if (k.xem_gia) tinh(); }
       } }, tao('b', {}, l.ten), tao('span', { class: 'nho' }, l.mo_ta)))));
       the.append(khung);
+    }
+    if (k.don_sau.length) {
+      donSau = [...new Set([...donSau, ...k.don_sau])].slice(-3);
+      hienGoiY();
+      the.append(tao('p', { class: 'don-sau' }, tao('b', {}, 'Mỗi báo giá tính cho một mẫu,'), ' nên mình điền mẫu đầu trước. Xong mẫu này thì bấm nút “', k.don_sau.join('”, “'), '” ở trên để làm tiếp.'));
     }
     if (k.tra_loi) the.append(...doanVan(k.tra_loi));
     ra.replaceChildren(the);

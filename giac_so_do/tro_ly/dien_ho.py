@@ -24,6 +24,7 @@ HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng 
 - Chỉ điền điều họ nói ra, tuyệt đối không bịa số. Thiếu số hoặc câu có nhiều cách hiểu thì gọi hoi_lai với một câu hỏi ngắn.
 - Họ gọi tên một loại vải hay một mẫu: gọi chon_vai, chon_rap. Họ chưa biết chọn, hỏi loại nào hợp, muốn rẻ hơn hoặc ấm, mát hơn: gọi dua_lua_chon với 2 đến 4 loại hợp nhất trong danh sách để họ tự bấm chọn.
 - Một câu thường có nhiều điều. Có điều phải đưa lựa chọn hay hỏi lại thì vẫn gọi công cụ ghi đủ các điều đã rõ khác: số lượng, tiền công, giá, hạn giao.
+- Mỗi báo giá chỉ tính được một mẫu. Họ muốn may hai mẫu trở lên trong một câu: gọi chon_rap và dat_so_luong cho mẫu nhắc tới đầu tiên, rồi gọi de_don_sau với mỗi mẫu còn lại; không cộng số của hai mẫu vào một đơn. Đổi từ mẫu này sang mẫu khác thì chỉ là một mẫu, gọi chon_rap.
 - Giá trong DANH SÁCH VẢI là giá mẫu để ước lượng, không phải của cửa hàng nào. Bị hỏi giá ở đâu ra thì nói đúng như vậy và khuyên hỏi giá thật rồi sửa ô Giá vải.
 - Muốn biết hết bao nhiêu tiền, bao nhiêu vải thì gọi xem_bao_gia sau khi điền xong các ô họ nhắc tới.
 - Hỏi kiểu "nếu" (làm gấp đôi, thêm bớt số cái, đổi vải thì vốn, giá hay số mét còn bao nhiêu): gọi công cụ điền các ô theo giả định đó rồi gọi xem_bao_gia luôn, đừng bảo họ tự điền.
@@ -39,6 +40,7 @@ HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng 
 CÁCH DÙNG TRANG (nhắc đúng tên ô, nút khi chỉ dẫn):
 - Bước 1 chọn mẫu có sẵn, hoặc bấm "Tải rập của bạn". Chỉ nhận file .dxf hoặc .json xuất từ phần mềm rập. Ảnh chụp, PDF, file Corel hay Illustrator chưa dùng được, cần nhờ người làm rập xuất ra .dxf.
 - Bước 2 số cái từng cỡ, hạn giao. Bước 3 vải: giá, khổ, mua dư, vải một chiều. Bước 4 công may, phụ liệu, phần trăm lời hoặc giá bán, giới hạn của xưởng.
+- Bắt buộc chỉ có ba thứ: mẫu, số cái từng cỡ, giá vải (chọn loại vải thì có sẵn giá mẫu). Các ô khác để trống hoặc giữ số có sẵn vẫn tính được; điền thêm công may và phụ liệu thì giá vốn mới sát thực tế.
 - Nút "Tính báo giá": phần mềm xếp các miếng rập thật lên khổ vải để ra số mét cần mua, rồi cộng công may, phụ liệu và lời. Làm nhiều thì dễ xếp khít hơn nên vốn mỗi cái thường giảm chút ít.
 - Có báo giá rồi thì điền mục "Hỏi giá xưởng may" và bấm "Gửi cho các xưởng"; người dùng tự bấm, trợ lý không gửi thay được. Xưởng trả lời ở mục "Yêu cầu đã gửi" cuối trang. Đây là bản thử, chưa có xưởng thật."""
 Goi = Callable[..., dict[str, Any]]
@@ -68,6 +70,7 @@ def cong_cu(co: list[str], rap: list[str], vai: list[str]) -> list[dict[str, Any
         khung._cc("dat_han_giao", "Đặt số ngày cần có hàng, tính từ hôm nay. 'hai tuần' là 14, 'một tháng' là 30.", {"so_ngay": nguyen}, ["so_ngay"]),
         khung._cc("xem_bao_gia", "Tính số mét vải và báo giá với các ô đang điền.", {}),
         khung._cc("hoi_lai", "Hỏi lại khi thiếu số hoặc câu có nhiều cách hiểu. Không tự đoán số.", {"cau_hoi": {"type": "string"}}, ["cau_hoi"]),
+        khung._cc("de_don_sau", "Để mẫu khác lại làm báo giá sau. Mỗi mẫu còn lại là một câu ngắn đủ tên mẫu, số cái, cỡ, ví dụ 'Đổi sang túi có dây, chỉ lấy 40 cái size M'.", {"cau": {"type": "array", "items": {"type": "string"}}}, ["cau"]),
     ]
 
 
@@ -185,7 +188,7 @@ def _lam(ten: str, a: dict[str, Any], o: dict[str, Any], rap: Mapping[str, dict[
         if isinstance(a.get("co_chieu"), bool):
             o["co_chieu"] = a["co_chieu"]
         return {"đã điền": moi}
-    if ten not in ("xem_bao_gia", "hoi_lai", "dua_lua_chon"):  # các lệnh này xử lý ở `de_nghi`
+    if ten not in ("xem_bao_gia", "hoi_lai", "dua_lua_chon", "de_don_sau"):  # các lệnh này xử lý ở `de_nghi`
         raise ValueError(ten)
     return {}
 
@@ -222,7 +225,7 @@ def _lua_chon(loai: str, x: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: Goi = khung.goi_mo_hinh) -> dict[str, Any]:
-    """Một câu nói -> {"thay_doi": [...], "xem_gia": bool, "hoi": str|None, "lua_chon": [...], "tra_loi": str}. Không đổi gì trên trang."""
+    """Một câu nói -> {"thay_doi": [...], "xem_gia": bool, "hoi": str|None, "lua_chon": [...], "don_sau": [câu cho mẫu khác], "tra_loi": str}. Không đổi gì trên trang."""
     o = sach_o(dang_co)
     rap = {r["ma"]: r for r in bao_gia.rap_co_san()}
     vai = {v["ma"]: v for v in bao_gia.loai_vai()}
@@ -235,7 +238,7 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
     for h, d in [x for x in (luot if isinstance(luot, list) else [])[-3:] if isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)]:
         tin += [{"role": "user", "content": h[:500]}, {"role": "assistant", "content": d[:600]}]
     tin.append({"role": "user", "content": cau})
-    xem, hoi, chu, lua, viet_lai = False, None, "", [], 1
+    xem, hoi, chu, lua, sau, viet_lai = False, None, "", [], [], 1
     co_can_cu = khung.so_trong(nen) | khung.so_trong(HE) | khung.so_trong(cau) | {100.0}
     von = nen["KẾT QUẢ BÁO GIÁ ĐANG HIỆN"].get("vốn mỗi cái (đ)") if isinstance(nen["KẾT QUẢ BÁO GIÁ ĐANG HIỆN"], dict) else None
     von = von if isinstance(von, (int, float)) and 0 < von < 1e8 else None
@@ -259,6 +262,8 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
                     hoi = str(a["cau_hoi"]).strip()[:300]
                 elif ten == "xem_bao_gia":
                     xem = True
+                elif ten == "de_don_sau":
+                    sau = [c for c in (str(x).strip()[:200] for x in a["cau"]) if c and not khung.so_la(c, khung.so_trong(cau))][:3]
                 elif ten == "dua_lua_chon":
                     kho = {"mau": rap, "vai": vai}[a["loai"]]
                     lua = [_lua_chon(a["loai"], kho[m]) for m in dict.fromkeys(a["ma"]) if m in kho][:4]
@@ -278,8 +283,8 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
     doi = _so_sanh(cu, o, rap, vai)
     if hoi and khung.so_la(hoi, co_can_cu):  # câu hỏi lại cũng không được chứa số tự nghĩ ra
         hoi = "Bạn cho mình con số cụ thể hơn được không?"
-    if doi or xem or hoi or lua:  # đã có thẻ đề nghị do phần mềm viết, không cần lời của mô hình
+    if doi or xem or hoi or lua or sau:  # đã có thẻ đề nghị do phần mềm viết, không cần lời của mô hình
         chu = ""
     elif (chu := bo_so_la(chu, co_can_cu)).lower().strip(" .!") in ("", "xong"):
         chu = "Mình chưa hiểu chắc câu này. Bạn nói rõ hơn giúp, ví dụ: “Làm 50 cái size M, vải kaki”."
-    return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "lua_chon": lua, "tra_loi": khung.viet_so(chu, co_can_cu)}
+    return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "lua_chon": lua, "don_sau": sau, "tra_loi": khung.viet_so(chu, co_can_cu)}

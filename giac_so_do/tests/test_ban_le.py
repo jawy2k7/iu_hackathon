@@ -147,6 +147,14 @@ class BanLe(unittest.TestCase):
         for x in ("__import__('os')", "2**99", "1/0", "a+1", "9e12*9"):
             self.assertRaises(ValueError, dien_ho.tinh, x)
 
+    def test_hai_mau_trong_mot_cau(self):
+        """Mẫu thứ hai được để lại thành câu riêng; câu có số người dùng không nói thì bỏ."""
+        goi = lambda ten, **a: {"id": "1", "function": {"name": ten, "arguments": json.dumps(a)}}  # noqa: E731
+        ds = [{"content": "", "tool_calls": [goi("dat_so_luong", XL=136, kieu="chi_lay"), goi("de_don_sau", cau=["Đổi sang quần dài, chỉ lấy 137 cái size S", "Thêm 99 cái túi"])]}, {"content": "xong"}]
+        k = dien_ho.de_nghi("136 XL quần ngắn và 137 S quần dài", DANG_CO, goi=lambda *_: ds.pop(0))
+        self.assertEqual(k["don_sau"], ["Đổi sang quần dài, chỉ lấy 137 cái size S"])
+        self.assertEqual({t["khoa"]: t["gia_tri"] for t in k["thay_doi"]}["so_luong.XL"], 136)
+
     def test_cau_goi_y_deu_duoc_cham(self):
         """Mọi câu gợi ý bấm sẵn trên trang đều nằm trong bộ câu thử với mô hình thật."""
         js = (bao_gia.THU_MUC / "ban_le.js").read_text(encoding="utf-8")
