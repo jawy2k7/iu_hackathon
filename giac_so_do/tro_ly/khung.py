@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Sequence
 
 from . import so_lieu
-from .kien_thuc import KIEN_THUC
+from .kien_thuc import KIEN_THUC, VI_DU_CHUNG
 
 DIA_CHI = os.environ.get("TRO_LY_URL", "http://127.0.0.1:8200").rstrip("/")
 TEN_MO_HINH = os.environ.get("TRO_LY_TEN", "mô hình tự host")
@@ -25,9 +25,11 @@ Cách trả lời:
 - Tiếng Việt, từ ngữ đời thường. Câu đầu trả lời thẳng câu hỏi, sau đó giải thích đủ để người đọc hiểu và làm được ngay mà không phải hỏi lại.
 - Hỏi một con số: 2 đến 3 câu, gồm con số và con số đó có nghĩa gì hoặc so với cái gì.
 - Hỏi giới thiệu, cách làm, khái niệm, so sánh hoặc vì sao: khoảng 100 đến 220 chữ. Các bước thì đánh số, các ý thì gạch đầu dòng, mỗi dòng nói trọn một ý và nói rõ để làm gì. Giữ đủ các ý trong phần tra được, đừng gom lại còn một câu.
-- Từ chuyên môn (sơ đồ, bộ, lớp, bàn, định mức, hiệu suất) xuất hiện lần đầu thì giải nghĩa ngay trong câu.
-- Phần tra được có ví dụ từ đơn đang mở thì đưa ví dụ đó vào.
-- Người dùng muốn rõ hơn, kỹ hơn, ví dụ: không lặp lại câu cũ. Tra lại chủ đề đó và chủ đề liên quan, đi vào phần chưa nói, giải nghĩa từng phần.
+- Tóm tắt hoặc hỏi chung về số liệu: nêu từng số chính trên một dòng kèm nghĩa của nó, rồi 1 đến 2 điều đáng chú ý (sơ đồ nào tốn vải nhất, sơ đồ nào kém khít) và việc nên thử tiếp.
+- Từ chuyên môn xuất hiện lần đầu thì giải nghĩa ngay trong câu, đúng theo đây: sơ đồ = bản xếp các chi tiết lên khổ vải; bộ = đủ chi tiết may một sản phẩm; lớp = một tấm vải trong chồng vải; bàn = một lần trải chồng vải rồi cắt; định mức = số mét vải cho một sản phẩm; hiệu suất = phần trăm diện tích vải thành chi tiết.
+- Phần tra được có ví dụ thì đưa ví dụ đó vào; ví dụ với số giả định thì nói rõ là giả sử.
+- Người dùng xin ví dụ: gọi tra_cuu lại chủ đề vừa nói để lấy ví dụ có sẵn, rồi trình bày ví dụ đó từng bước, không nhắc lại định nghĩa.
+- Người dùng muốn rõ hơn, kỹ hơn: không lặp lại câu cũ. Tra lại chủ đề đó và chủ đề liên quan, đi vào phần chưa nói, giải nghĩa từng phần.
 - Không dùng bảng, không nhắc tên công cụ hay tên trường dữ liệu.
 Luật về nội dung:
 - Mọi con số phải lấy từ tóm tắt bên dưới hoặc từ công cụ. Không đoán, không tự đặt số ví dụ. Không có dữ liệu thì nói là không có.
@@ -87,7 +89,7 @@ def chay_cong_cu(ten: str, a: Any, ds_phien: Sequence[Any]) -> dict[str, Any]:
         ra = {}
         for c in dict.fromkeys(a["chu_de"][:3]):
             vd = so_lieu.vi_du(ds_phien[-1], c) if ds_phien else None
-            ra[c] = KIEN_THUC[c] + (f"\nVí dụ từ đơn đang mở: {vd}" if vd else "")
+            ra[c] = KIEN_THUC[c] + (f"\nVí dụ từ đơn đang mở: {vd}" if vd else f"\nVí dụ với số giả định: {VI_DU_CHUNG[c]}" if c in VI_DU_CHUNG else "")
         return {"noi_dung": ra}
     if not ds_phien:
         return {"loi": "Chưa có kết quả nào đang mở. Người dùng cần bấm Chạy chia đơn & giác trước."}
@@ -234,8 +236,8 @@ def goi_mo_hinh(tin: list[dict[str, Any]], cong_cu: list[dict[str, Any]]) -> dic
         return json.load(x)["choices"][0]["message"]
 
 
-def tra_loi(hoi: str, ds_phien: Sequence[Any], ht: HoiThoai, goi: Callable[..., dict[str, Any]] = goi_mo_hinh) -> dict[str, Any]:
-    """Trả lời một câu. Trả về {"tra_loi", "can_cu", "du_phong", "so_lan_sua"}."""
+def tra_loi(hoi: str, ds_phien: Sequence[Any], ht: HoiThoai, goi: Callable[..., dict[str, Any]] = goi_mo_hinh, mat_phien: bool = False) -> dict[str, Any]:
+    """Trả lời một câu. `mat_phien`: trang đang hiện kết quả mà máy chủ không còn giữ. Trả về {"tra_loi", "can_cu", "du_phong", "so_lan_sua"}."""
     ma = ds_phien[-1].session_id if ds_phien else None
     if ht.ma_phien != ma:  # đã mở kết quả khác: số cũ không còn đúng
         ht.ma_phien, ht.luot, ht.nguon = ma, [], set()
@@ -243,6 +245,9 @@ def tra_loi(hoi: str, ds_phien: Sequence[Any], ht: HoiThoai, goi: Callable[..., 
         tt = so_lieu.tom_tat(ds_phien[-1])
         nen = "TÓM TẮT ĐƠN ĐANG MỞ (JSON):\n" + json.dumps(tt, ensure_ascii=False)
         nen += f"\nCửa sổ này đã có {len(ds_phien)} lần tính."
+    elif mat_phien:
+        tt, nen = {}, ("Người dùng đang xem một kết quả nhưng máy chủ không còn giữ nó, vì máy chủ vừa khởi động lại. Nếu họ hỏi số liệu của đơn, "
+                       "xin lỗi ngắn và nói họ bấm Chạy chia đơn & giác lần nữa rồi hỏi lại. Câu hỏi khác thì trả lời bình thường.")
     else:
         tt, nen = {}, "Chưa có kết quả nào đang mở. Nếu người dùng hỏi số liệu của đơn, nói họ bấm Chạy chia đơn & giác trước."
     nguon = so_trong(tt) | so_trong(hoi) | so_trong(HE) | ht.nguon | {float(len(ds_phien)), 100.0, 180.0}

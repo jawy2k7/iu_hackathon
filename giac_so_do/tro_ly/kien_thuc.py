@@ -129,3 +129,16 @@ Phần mềm báo cỡ nào thiếu chi tiết nào ở mục 01 và vẫn cho c
 - Ước tính số vải cho số lượng khác, dựa trên định mức của đơn đang mở.
 Tôi không sửa đơn, không chạy lại, không xóa, không gửi file và không xem được đơn của người khác. Tôi có thể sai, nên hãy đối chiếu với số liệu gốc trên trang. Quyết định cắt vải là của người dùng.""",
 }
+
+# Ví dụ khi chưa có đơn nào mở. Số giả định, đã tính sẵn cho khớp nhau.
+VI_DU_CHUNG: dict[str, str] = {
+    "hieu_suat": "Giả sử sơ đồ dài 10 m trên khổ vải 1,5 m, tức 15 m² vải. Các chi tiết chiếm 12,6 m² thì hiệu suất là 84%, còn 2,4 m² là vải vụn.",
+    "dinh_muc": "Giả sử đơn 800 cái dùng hết 760 m vải. Lấy 760 chia 800 thì định mức là 0,95 m mỗi cái. Đơn 1.000 cái cùng loại sẽ cần khoảng 950 m.",
+    "so_do_la_gi": "Giả sử đơn đặt 60 cái cỡ S và 30 cái cỡ M. Một sơ đồ ghép 2 bộ cỡ S với 1 bộ cỡ M, trải 30 lớp, là cắt đủ cả đơn.",
+    "lop_va_ban": "Giả sử một sơ đồ cần 100 lớp mà bàn chỉ trải được tối đa 60 lớp, thì phải chia làm 2 bàn, ví dụ 60 lớp rồi 40 lớp.",
+    "huong_vai": "Vải nhung có lông mượt về một phía: nếu tay áo quay ngược với thân áo thì hai phần trông khác màu, nên phải chọn Tất cả 1 chiều hoặc Mỗi bộ 1 chiều. "
+                 "Vải kate trơn thì chọn Tự do được.",
+    "gioi_han": "Giả sử bàn cắt của xưởng chỉ dài 8 m thì nhập 8.000 vào ô chiều dài bàn cắt; phần mềm sẽ không xếp sơ đồ nào dài hơn 8 m.",
+    "thoi_gian": "Để 2 giây và 8 sơ đồ khi muốn xem nhanh; để 20 giây và 15 sơ đồ khi chốt phương án đem cắt.",
+    "chi_phi": "Giả sử dùng 700 m vải giá 60.000 đồng mỗi mét và 6 bàn, mỗi bàn 500.000 đồng: tiền vải 42.000.000 đồng, tiền bàn 3.000.000 đồng, tổng 45.000.000 đồng.",
+}

@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import argparse
 import base64
+import dataclasses
 import hmac
 import os
+import pickle
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -89,7 +92,7 @@ class XuLy(web_app.GiacRequestHandler):
         ds = [p for m in cac_ma[-5:] if (p := self.server.kho_phien.lay(m)) is not None]
         t = time.monotonic()
         with khoa:  # một cửa sổ hỏi lần lượt để giữ đúng mạch
-            kq = khung.tra_loi(hoi.strip(), ds, ht, khung.goi_mo_hinh)
+            kq = khung.tra_loi(hoi.strip(), ds, ht, khung.goi_mo_hinh, mat_phien=bool(cac_ma) and not ds)
         kq["giay"] = round(time.monotonic() - t, 1)
         kq["so_lieu_goc"] = _so_goc(ds[-1]) if ds else []
         self.server.ghi(f"{kq['giay']} s, sửa {kq['so_lan_sua']}, dự phòng {kq['du_phong']} | {hoi.strip()!r} => {kq['tra_loi']!r}")
@@ -110,6 +113,17 @@ class MayChu(web_app.GiacHTTPServer):
         self._ht: OrderedDict[str, tuple[khung.HoiThoai, threading.Lock, list[float]]] = OrderedDict()
         self._khoa = threading.Lock()
         super().__init__(dia_chi, XuLy, quiet=True)
+
+    def cat_phien(self, tep: Path) -> None:
+        """Ghi các kết quả đang mở ra đĩa khi tắt, để mở lại web không làm mất đơn người dùng đang xem."""
+        ds = [{f.name: getattr(p, f.name) for f in dataclasses.fields(p) if f.name != "lock"} for p in self.kho_phien._du_lieu.values()]
+        tep.write_bytes(pickle.dumps(ds))
+
+    def nap_phien(self, tep: Path) -> None:
+        if tep.exists():
+            for d in pickle.loads(tep.read_bytes()):  # tệp do chính `cat_phien` ghi trên máy này
+                self.kho_phien.luu(web_app.PhienLamViec(**d))
+            tep.unlink()
 
     def lay_hoi_thoai(self, ma: str) -> tuple[khung.HoiThoai, threading.Lock]:
         """Hội thoại của một cửa sổ (giữ 200 cái gần nhất), kèm giới hạn số câu mỗi phút."""
@@ -161,6 +175,9 @@ def main() -> int:
         ap.error("mở ra ngoài thì phải đặt MAT_KHAU_DEMO")
     s = MayChu((a.host, a.port), mk, a.nhat_ky)
     print(f"Web kèm trợ lý: http://{a.host}:{s.server_address[1]}  (mô hình: {khung.DIA_CHI})", flush=True)
+    phien_cu = THU_MUC.parents[2] / "phien.pkl"
+    s.nap_phien(phien_cu)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # để chạy phần cất phiên bên dưới
     tep = THU_MUC.parents[2] / "cf.log"  # do may_gpu.sh tạo
     if tep.exists():
         threading.Thread(target=kiem_duong_dan, args=(tep,), daemon=True).start()
@@ -170,8 +187,9 @@ def main() -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        s.server_close()
-    return 0
+        if tep.exists():  # chỉ bản demo trên máy thuê mới tự cập nhật và cần giữ phiên
+            s.cat_phien(phien_cu)
+        os._exit(0)  # không chờ các lượt đang tính dở
 
 
 if __name__ == "__main__":

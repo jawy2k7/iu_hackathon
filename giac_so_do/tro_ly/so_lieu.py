@@ -127,7 +127,9 @@ def vi_du(phien: Any, chu_de: str) -> str | None:
                     + f". Sơ đồ dài nhất là {vn(max(x['dai_m'] for x in tt['cac_so_do']))} m.",
         "huong_vai": f"Đơn đang mở dùng chế độ {don['che_do_huong']}.",
         "giam_vai": f"Đơn này đang ở hiệu suất {vn(hs)}%. Nếu tăng được 1 điểm phần trăm thì bớt khoảng {vn(round(vai - vai * hs / (hs + 1), 1))} m vải. "
-                    f"Sơ đồ {s['so_do']} dùng nhiều vải nhất ({vn(s['tong_vai_m'])} m), nên cải thiện sơ đồ này lợi nhất.",
+                    f"Sơ đồ {s['so_do']} dùng nhiều vải nhất ({vn(s['tong_vai_m'])} m), nên cải thiện sơ đồ này lợi nhất. "
+                    + ("Đơn đang ở chế độ Tự do, là mức thoáng nhất rồi, nên cách 3 không áp dụng được nữa." if don["che_do_huong"] == TEN_HUONG["tu_do"]
+                       else f"Đơn đang ở chế độ {don['che_do_huong']}, nên cách 3 còn dùng được nếu loại vải cho phép."),
         "chi_phi": f"{vn(vai)} m nhân {vn(cp['gia_vai_gia_dinh_dong_moi_m'])} đồng, cộng {k['tong_so_ban_trai']} bàn nhân {vn(cp['chi_phi_moi_ban_gia_dinh_dong'])} đồng, "
                    f"ra {vn(cp['tong_dong'])} đồng, tức {vn(cp['moi_san_pham_dong'])} đồng mỗi sản phẩm.",
         "kiem_tra": f"Đơn đang mở: {k['kiem_dinh']}.",
@@ -205,7 +207,11 @@ def so_lan_tinh(ds_phien: Sequence[Any]) -> dict[str, Any]:
     if len(cung) < 2:
         return {"cac_lan": ra, "luu_y": "Các lần này là đơn khác nhau, chỉ so được hiệu suất, không so tổng vải."}
     it = min(cung, key=lambda x: x["tong_vai_m"])
-    return {"cac_lan": ra, "cung_don_it_vai_nhat": f"Lần {it['lan']} ({it['che_do_huong']})",
+    thoang = {ten: i for i, ten in enumerate(TEN_HUONG.values())}
+    nguoc = [x for x in cung if thoang.get(x["che_do_huong"], 0) > thoang.get(it["che_do_huong"], 0) and x["tong_vai_m"] > it["tong_vai_m"]]
+    y_nghia = {"giải thích": f"Lần {nguoc[0]['lan']} có hướng tự do hơn lần {it['lan']} mà lại tốn vải hơn. Lý do là máy chưa tìm được cách xếp tốt trong thời gian ngắn, không phải vì chế độ đó "
+                             f"kém hơn: mọi cách xếp của lần {it['lan']} cũng hợp lệ ở lần {nguoc[0]['lan']}. Nên tăng thời gian tính ở mục 04 rồi chạy lại, hoặc dùng luôn kết quả lần {it['lan']}."} if nguoc else {}
+    return {"cac_lan": ra, **y_nghia, "cung_don_it_vai_nhat": f"Lần {it['lan']} ({it['che_do_huong']})",
             "ton_them_so_voi_it_nhat_m": {f"Lần {x['lan']} ({x['che_do_huong']})": round(x["tong_vai_m"] - it["tong_vai_m"], 2) for x in cung if x is not it}}
 
 

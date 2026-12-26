@@ -5,8 +5,10 @@ import base64
 import doctest
 import http.client
 import json
+import tempfile
 import threading
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from tro_ly import khung, so_lieu
@@ -103,6 +105,12 @@ class TroLy(unittest.TestCase):
         cp = self.tt["chi_phi_du_toan"]
         self.assertAlmostEqual(cp["tong_dong"], k["tong_vai_m"] * cp["gia_vai_gia_dinh_dong_moi_m"] + k["tong_so_ban_trai"] * cp["chi_phi_moi_ban_gia_dinh_dong"], delta=600)
         self.assertIsNone(vd("xoa"))
+        self.assertIn("thoáng nhất", vd("giam_vai"))
+        self.assertIn("còn dùng được", so_lieu.vi_du(self.phien[0], "giam_vai"))
+        a, b = (dict(so_lieu.tom_tat(p)) for p in self.phien)  # giả cảnh hướng tự do lại tốn vải hơn
+        b["ket_qua"] = {**b["ket_qua"], "tong_vai_m": a["ket_qua"]["tong_vai_m"] + 5}
+        with mock.patch.object(so_lieu, "tom_tat", side_effect=[a, b]):
+            self.assertIn("chưa tìm được cách xếp tốt", so_lieu.so_lan_tinh(self.phien)["giải thích"])
         self.assertEqual(khung.so_la("11 bộ nhân 55 lớp ra 605 sản phẩm, 612 cái", {11.0, 55.0}), ["612"])
 
     def test_doi_ket_qua_thi_quen_so_cu(self):
@@ -112,6 +120,20 @@ class TroLy(unittest.TestCase):
         goi = gia("Vâng.")
         khung.tra_loi("b", self.phien, ht, goi)
         self.assertEqual([t["role"] for t in goi.tin], ["system", "user"])
+
+    def test_mo_lai_khong_mat_phien(self):
+        with tempfile.TemporaryDirectory() as t:
+            a = MayChu(("127.0.0.1", 0))
+            a.kho_phien.luu(self.phien[0])
+            a.cat_phien(Path(t) / "p.pkl")
+            a.server_close()
+            b = MayChu(("127.0.0.1", 0))
+            b.nap_phien(Path(t) / "p.pkl")
+            self.assertEqual(so_lieu.tom_tat(b.kho_phien.lay(self.phien[0].session_id)), so_lieu.tom_tat(self.phien[0]))
+            b.server_close()
+        goi = gia("Bạn chạy lại giúp nhé.")
+        khung.tra_loi("tốn bao nhiêu vải", [], khung.HoiThoai(), goi, mat_phien=True)
+        self.assertIn("vừa khởi động lại", goi.tin[0]["content"])
 
     @mock.patch.object(khung, "goi_mo_hinh", gia("Chào bạn.", *["Ừ."] * 30))
     def test_may_chu(self):

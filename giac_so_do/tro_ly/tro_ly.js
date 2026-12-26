@@ -70,9 +70,12 @@
     tin.append(goiY);
     cuon();
   }
-  // Chỉ hiểu **đậm**, gạch đầu dòng và đánh số; mọi thứ khác là chữ thường nên không chèn được HTML
+  // Chỉ hiểu **đậm**, *nghiêng*, gạch đầu dòng và đánh số; mọi thứ khác là chữ thường nên không chèn được HTML
   function dong1(e, chu) {
-    chu.split(/\*\*(.+?)\*\*/).forEach((x, i) => e.append(i % 2 ? the("strong", "", x) : x));
+    chu.replace(/`/g, "").split(/\*\*(.+?)\*\*/).forEach((x, i) => {
+      if (i % 2) e.append(the("strong", "", x));
+      else x.split(/\*(\S.*?)\*/).forEach((y, j) => e.append(j % 2 ? the("em", "", y) : y));
+    });
     return e;
   }
   function doan(chu) {
@@ -84,7 +87,7 @@
       const loai = m[1] ? "UL" : "OL";
       let ds = ra.at(-1);
       if (!ds || ds.tagName !== loai) { ds = the(loai); if (m[2]) ds.start = +m[2]; ra.push(ds); }
-      ds.append(dong1(the("li"), m[3]));
+      ds.append(dong1(the("li", /^\s{2,}/.test(d) ? "tl-con" : ""), m[3]));
     }
     return ra;
   }
