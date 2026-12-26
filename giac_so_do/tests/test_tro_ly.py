@@ -5,6 +5,7 @@ import base64
 import doctest
 import http.client
 import json
+import re
 import tempfile
 import threading
 import time
@@ -215,7 +216,9 @@ class TroLy(unittest.TestCase):
         try:
             self.assertEqual(gui("GET", "/", mk="sai")[0], 401)
             self.assertEqual(gui("POST", "/api/tro-ly", {}, mk="sai")[0], 401)
-            self.assertIn(b"/tro-ly/tro_ly.js", gui("GET", "/")[1])
+            self.assertIn(b"/tro-ly/tro_ly.js", gui("GET", "/ke-hoach")[1])
+            for duong in re.findall(r'<li><a href="([^"]+)"', gui("GET", "/")[1].decode()):  # trang đầu hỏi vai trò, mọi lựa chọn đều mở được
+                self.assertEqual(gui("GET", duong)[0], 200, duong)
             self.assertEqual(gui("GET", "/tro-ly/tro_ly.js")[0], 200)
             self.assertEqual(gui("GET", "/api/health")[0], 200)
             q = {"hoi": "chào", "cua_so": "x" * 32, "phien": [self.phien[0].session_id, "không có"]}

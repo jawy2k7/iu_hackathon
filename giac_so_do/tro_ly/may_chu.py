@@ -36,7 +36,7 @@ from . import bao_gia, cho_xuong, dien_ho, khung, so_lieu
 THU_MUC = Path(__file__).resolve().parent
 _JS, _CSS, _HTML = "application/javascript; charset=utf-8", "text/css; charset=utf-8", "text/html; charset=utf-8"
 TINH = {"/tro-ly/tro_ly.js": _JS, "/tro-ly/tro_ly.css": _CSS, "/tro-ly/ban_le_chung.js": _JS, "/tro-ly/ban_le.js": _JS, "/tro-ly/xuong.js": _JS, "/tro-ly/ban_le.css": _CSS}
-TRANG = {"/bao-gia": "ban_le.html", "/xuong": "xuong.html"}  # trang cho người bán hàng nhỏ và cho xưởng
+TRANG = {"/": "bat_dau.html", "/bao-gia": "ban_le.html", "/xuong": "xuong.html"}  # trang hỏi vai trò, trang cho người bán hàng nhỏ và cho xưởng
 BAN_LE = {"/api/ban-le/nhan-rap": bao_gia.nhan_rap, "/api/ban-le/tinh-vai": bao_gia.tinh_vai, "/api/ban-le/tinh-tien": bao_gia.tinh_tien,
           "/api/ban-le/gui": cho_xuong.gui, "/api/ban-le/cua-toi": cho_xuong.cua_toi, "/api/ban-le/chon": cho_xuong.chon, "/api/ban-le/xoa": cho_xuong.xoa,
           "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he}
@@ -72,7 +72,7 @@ class XuLy(web_app.GiacRequestHandler):
         if not self._duoc_vao():
             return
         d = urlsplit(self.path).path
-        if d in ("/", "/index.html"):
+        if d in ("/ke-hoach", "/index.html"):  # trang chính của web, cho người làm rập
             self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if DUONG_TAM.exists() else b""))), "text/html; charset=utf-8")
         elif d == "/api/tro-ly/ranh":  # bộ câu tự hỏi xem có ai đang dùng không để nhường
             self._gui_json(HTTPStatus.OK, {"giay": time.monotonic() - self.server.khach_luc})
@@ -172,7 +172,7 @@ class MayChu(web_app.GiacHTTPServer):
         """Ghi lại lượt mở trang và lượt hỏi (không ghi địa chỉ người dùng) để biết yêu cầu có tới máy chủ không."""
         if duong in ("/api/tro-ly", "/api/ban-le/dien-ho") and vao_duoc:
             self.khach_luc = time.monotonic()
-        if self.nhat_ky and (duong in ("/", "/bao-gia", "/xuong", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
+        if self.nhat_ky and (duong in ("/", "/ke-hoach", "/bao-gia", "/xuong", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
             print("KHACH", time.strftime("%T"), cach, duong, "" if vao_duoc else "CHƯA QUA MẬT KHẨU", flush=True)
 
     def chay_viec(self, duong: str, than: str) -> str:

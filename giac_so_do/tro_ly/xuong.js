@@ -21,7 +21,7 @@ async function the(y) {
       tao('p', {}, `${y.ten_vai}, khổ ${vn(y.kho_vai_mm / 10)} cm${y.co_chieu ? ', xếp một chiều' : ''}. Xếp hết ${vn(y.met, 1)} m, khách dự tính mua ${vn(y.met_mua, 1)} m.`),
       y.can_trong_ngay ? tao('p', {}, `Khách cần xong trong ${vn(y.can_trong_ngay)} ngày.`) : null,
       y.ghi_chu ? tao('p', { class: 'ghi-chu' }, `Khách ghi: ${y.ghi_chu}`) : null,
-      tao('a', { class: 'nut', href: `/?don=${encodeURIComponent(y.ma)}${y.co_chieu ? '&mot-chieu' : ''}` }, 'Mở bằng công cụ xếp')),
+      tao('a', { class: 'nut', href: `/ke-hoach?don=${encodeURIComponent(y.ma)}${y.co_chieu ? '&mot-chieu' : ''}` }, 'Mở bằng công cụ xếp')),
     tao('div', {}, tt?.trang_thai === 'duoc_chon' ? tao('div', { class: 'duoc-chon' }, tao('b', {}, 'Khách đã chọn xưởng của bạn'), tao('p', {}, `${tt.ten}: ${tt.lien_he}`))
       : tt?.trang_thai === 'khong_chon' ? tao('p', {}, 'Khách đã chọn xưởng khác.')
         : tt ? tao('p', {}, 'Đã gửi báo giá, đang chờ khách chọn.')
