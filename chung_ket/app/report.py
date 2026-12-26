@@ -37,7 +37,7 @@ def metrics(problem: Problem, plan: Plan, seconds: float) -> dict:
                      "length_m": length, "efficiency": area / (length * 1000 * problem.W) * 100, "fabric_m": used})
     pieces_m = problem.order_area / problem.W / 1000
     return {
-        "marker_count": len(rows), "spread_count": plan.spreads, "markers": rows, "fabric_m": fabric,
+        "marker_count": len(rows), "spread_count": plan.spreads, "marker_avg_m": sum(r["length_m"] for r in rows) / len(rows), "markers": rows, "fabric_m": fabric,
         "efficiency": 100 * pieces_m / fabric, "avg_m": fabric / problem.total,
         "per_size_m": {s: by_size[s] / problem.order[s] for s in problem.sizes},
         "waste_m": fabric - pieces_m, "minutes": seconds / 60,

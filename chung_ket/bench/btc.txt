@@ -1,7 +1,11 @@
-cu_set_way_60 47ffd03 60 1
-cu_set_way_60 47ffd03 60 2
-set_way_60 - 60 1
-set_way_60 - 60 2
-set_way_300 - 300 1
-free_60 - 60 1 --mode free
-one_way_60 - 60 1 --mode one_way
+free_60 - 60 1 --mode free --width 1450 --table 8000 --plies 80
+free_xoay_60 - 60 1 --mode free --loose-build --width 1450 --table 8000 --plies 80
+set_way_60 - 60 1 --width 1450 --table 8000 --plies 80
+one_way_60 - 60 1 --mode one_way --width 1450 --table 8000 --plies 80
+free_60 - 60 2 --mode free --width 1450 --table 8000 --plies 80
+free_xoay_60 - 60 2 --mode free --loose-build --width 1450 --table 8000 --plies 80
+set_way_60 - 60 2 --width 1450 --table 8000 --plies 80
+one_way_60 - 60 2 --mode one_way --width 1450 --table 8000 --plies 80
+free_300 - 300 1 --mode free --width 1450 --table 8000 --plies 80
+set_way_300 - 300 1 --width 1450 --table 8000 --plies 80
+one_way_300 - 300 1 --mode one_way --width 1450 --table 8000 --plies 80
