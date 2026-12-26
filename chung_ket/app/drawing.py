@@ -1,6 +1,7 @@
 """Hình vẽ sơ đồ (SVG) và báo cáo Cutting Plan (HTML một file, in ra PDF được) theo mục 1.2 và 3.2 của đề."""
 from __future__ import annotations
 
+from colorsys import hls_to_rgb
 from html import escape
 
 from .check import MODE_NAMES
@@ -12,8 +13,15 @@ from .report import metrics, proposed
 COLORS = {"S": "#8ecae6", "M": "#ffd166", "L": "#95d5b2", "XL": "#f4a3a8"}
 
 
-def _color(size: str) -> str:
-    return COLORS.get(size, "#cdb4db")
+def palette(problem: Problem) -> dict[str, str]:
+    """Màu theo cỡ. Đơn S đến XL giữ 4 màu cũ; đơn khác sinh màu nhạt (chữ đen đọc được) theo thứ tự cỡ."""
+    if set(problem.sizes) <= set(COLORS):
+        return {s: COLORS[s] for s in problem.sizes}
+    out = {}
+    for i, s in enumerate(problem.sizes):  # bước tỷ lệ vàng để hai cỡ liền nhau khác hẳn màu
+        rgb = hls_to_rgb(i * 0.618034 % 1, (0.80, 0.74, 0.86)[i % 3], 0.65)
+        out[s] = "#" + "".join(f"{round(c * 255):02x}" for c in rgb)
+    return out
 
 
 def _path(points, closed: bool = True) -> str:
@@ -23,6 +31,7 @@ def _path(points, closed: bool = True) -> str:
 def marker_svg(problem: Problem, m: Marker, px_width: int = 1100) -> str:
     """Vị trí và chiều của mọi chi tiết. Mũi tên chỉ hướng gốc của rập: sang phải là 0°, sang trái là 180°."""
     L, W = m.length, problem.W
+    colors = palette(problem)
     k = L / px_width  # mm trên một điểm ảnh, để chữ và nét không đổi cỡ theo độ dài sơ đồ
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-4 * k:.2f} {-4 * k:.2f} {L + 8 * k:.2f} {W + 8 * k:.2f}"',
@@ -37,10 +46,11 @@ def marker_svg(problem: Problem, m: Marker, px_width: int = 1100) -> str:
         tip = min(wide, 60 * k) * 0.3 * (-1 if it.rot == 180 else 1)
         head = [(cx + 0.65 * tip, cy - 0.25 * abs(tip)), (cx + tip, cy), (cx + 0.65 * tip, cy + 0.25 * abs(tip))]
         hint = f"{escape(p.id)} cỡ {escape(p.size)}, bộ {it.set_id}, {it.rot}°"
-        out.append(f'<path d="{_path(v)}" fill="{_color(p.size)}"><title>{hint}</title></path>')
+        out.append(f'<path d="{_path(v)}" fill="{colors[p.size]}"><title>{hint}</title></path>')
         out.append(f'<path d="{_path([(cx - tip, cy), (cx + tip, cy)], False)}{_path(head, False)}" fill="none"/>')
         if wide > 40 * k and high > 26 * k:
-            out.append(f'<text x="{cx:.2f}" y="{cy - 5 * k:.2f}" text-anchor="middle" stroke="none">{escape(p.id)} {escape(p.size)}{it.set_id}</text>')
+            dot = "·" if p.size[-1:].isdigit() else ""  # cỡ số: 34·1, không viết dính thành 341
+            out.append(f'<text x="{cx:.2f}" y="{cy - 5 * k:.2f}" text-anchor="middle" stroke="none">{escape(p.id)} {escape(p.size)}{dot}{it.set_id}</text>')
     return "".join(out) + "</svg>"
 
 
@@ -60,6 +70,8 @@ body{font:14px/1.5 system-ui,sans-serif;color:#222;max-width:1160px;margin:24px 
 table{border-collapse:collapse;width:100%;margin:8px 0 20px} th,td{border:1px solid #bbb;padding:5px 8px;text-align:right}
 th{background:#f1f3f5} .info td,.info th{text-align:left} h1{font-size:22px;margin:0} h2{font-size:17px;margin:22px 0 4px}
 h3{font-size:14px;margin:14px 0 4px} section{break-inside:avoid} @page{size:A4 landscape;margin:12mm}
+.scroll{overflow-x:auto} .scroll table{font-size:12px} .scroll th,.scroll td{padding:3px 4px}
+@media print{.scroll{overflow:visible} .scroll table{font-size:8px} .scroll th,.scroll td{padding:1px 2px}}
 """
 
 
@@ -88,13 +100,16 @@ def report_html(problem: Problem, plan: Plan, st: Settings, limits: Limits, seco
         ["7. Lượng vải thừa", f"{_num(m['waste_m'], 3)} m"],
         ["8. Thời gian xử lý", f"{_num(m['minutes'])} phút"],
     ], kind="info")
+    if len(sizes) > 6:  # nhiều cột cỡ: cuộn ngang trên màn hình, chữ nhỏ lại khi in
+        plan_table = f'<div class="scroll">{plan_table}</div>'
+    times = "×" if any(s[:1].isdigit() for s in problem.sizes) else ""  # 2×34, không viết dính thành 234
     limit_table = _table([
         ["Số lớp tối đa trên một bàn trải", limit("max_plies", "lớp")],
         ["Số bộ tối đa trên một sơ đồ", limit("max_sets", "bộ")],
         ["Chiều dài bàn cắt", limit("table_mm", "mm")],
     ], kind="info")
     figures = "".join(
-        f"<section><h3>Sơ đồ {r['marker_id']}: {' + '.join(f'{n}{escape(s)}' for s, n in r['ratio'].items())}, dài {_num(r['length_m'], 3)} m, "
+        f"<section><h3>Sơ đồ {r['marker_id']}: {' + '.join(f'{n}{times}{escape(s)}' for s, n in r['ratio'].items())}, dài {_num(r['length_m'], 3)} m, "
         f"hiệu suất {_num(r['efficiency'])}%, trải {' + '.join(map(str, r['spreads']))} lớp</h3>{marker_svg(problem, row.marker)}</section>"
         for r, row in zip(markers, plan.rows))
     return f"""<!DOCTYPE html>

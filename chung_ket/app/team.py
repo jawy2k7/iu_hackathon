@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .breed import PENALTY, moves, resize, twins
 from .nest import SO_DO, SO_DO_MODE, Marker, NestJob, SoDoJob, so_do_can
-from .plan import TABLE
+from .plan import MANY, TABLE
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.parent))
 from ke_hoach import chay as old  # noqa: E402
@@ -45,7 +45,7 @@ class TeamLoop(old.Lap):
         self.margin_w = p.W - 2 * planner.st.margin
         table = lim.table_mm or TABLE
         cd = {"kho_mm": self.margin_w, "dai_ban_mm": table + (0.005 if lim.table_mm else 0), "dau_ban_mm": 0, "max_bo": lim.max_sets or 60,
-              "max_lop": max(p.order.values()), "min_lop": 1, "lop_chan": False, "cat_du": 0, "max_lan_cat": 12, "gia_cat_m": 0,
+              "max_lop": max(p.order.values()), "min_lop": 1, "lop_chan": False, "cat_du": 0, "max_lan_cat": max(12, 2 * len(p.sizes)), "gia_cat_m": 0,
               "ten_co": list(p.sizes)}
         self.drafts: dict[tuple, Marker] = {}  # bản ngắn nhất của từng sơ đồ, kể cả bản còn dài hơn bàn cắt
         self.jobs: set = set()
@@ -126,6 +126,22 @@ class TeamLoop(old.Lap):
     def _xep_moi(self, viec, giay):
         self._take_short()
         super()._xep_moi(viec, giay)
+
+    def chon_lai(self):
+        """Nhiều cỡ: chon.py duyệt 3^S nhóm cỡ, không kịp giờ. Chọn thẳng trên các cột đã giác."""
+        if self.S <= MANY:
+            return super().chon_lai()
+        cols = {v: k["length"] for v, k in self.so_do.items()}
+        sol = self.pl.master.choose(cols, seconds=max(0.5, min(3.0, 0.03 * self.quy)), hint=dict(self.re_nhat() or []))
+        if sol:
+            self._them(sorted(sol.items(), key=lambda x: (-x[1], x[0])))
+
+    def _chon_va_ghi(self):
+        if self.S <= MANY:
+            return super()._chon_va_ghi()
+        self.chon_lai()  # không cần đủ bảng nối đuôi của từng cỡ
+        if self.phuong_an():
+            self.tam(self)
 
     # ---- chia giờ ---------------------------------------------------------------------------------------------------
     def _chay_tron(self) -> bool:

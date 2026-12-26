@@ -1,0 +1,65 @@
+# Đo đơn nhiều cỡ, nhiều khổ vải (dữ liệu tự tạo bằng chung_ket/bench/nhieu_co.py) và 11 file BTC, so các bản mã trên cùng một máy.
+# Chạy khi sửa chung_ket/bench/nhieu_co.txt: mỗi dòng gồm tên và commit (- là bản hiện tại).
+name: Do nhieu co
+
+on:
+  push:
+    branches: ["ck/nhieu-size*"]
+    paths: [chung_ket/bench/nhieu_co.txt]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: do-nhieu-co-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        # mã:nhãn hoặc số cỡ:khổ; mã đứng riêng là file BTC giữ nguyên
+        don: ["228:XS,S,M,L,XL,XXL,3XL:1500", "228:XXS,XS,S,M,L,XL,XXL,3XL,4XL,5XL:1422.4", "228:12:1650", "228:16:1450",
+              "44720:XS,S,M,L,XL,2XL,3XL:1450", "44720:XXS,XS,S,M,L,XL,XXL,3XL,4XL,5XL:1830", "44720:12:1500", "44720:16:1422.4",
+              "V3207-BLUE:0,2,4,6,8,10,12:1650", "V3207-BLUE:00,0,2,4,6,8,10,12,14,16:1500", "V3207-BLUE:12:1450", "V3207-BLUE:16:2200",
+              "IN51:2T,3T,4T,5T,6Y,7Y,8Y,10Y:1500", "IN51:11:1700", "Z80252:9:1450", "Z80252:14:1600", "282626:12:1390", "54304:10:1900",
+              "228", "232161", "282626", "44720", "54304", "9968", "IN51", "PPJ-QJM-002-100CT", "V3207-BLUE", "Z80252", "dev3-105-pcs"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Cài thư viện, biên dịch lõi
+        run: |
+          pip install -q -r chung_ket/requirements.txt
+          sh chung_ket/build.sh
+          for ref in $(awk '$2 != "-" {print $2}' chung_ket/bench/nhieu_co.txt | sort -u); do
+            git worktree add -q --detach "../ref_$ref" "$ref"
+            cp -r solver_cpp/bin "../ref_$ref/solver_cpp/"; sh "../ref_$ref/chung_ket/build.sh"
+          done
+      - name: Chạy
+        env:
+          DON: ${{ matrix.don }}
+        run: |
+          goc="$PWD"
+          IFS=: read -r ma co kho <<< "$DON"
+          mkdir -p /tmp/de; de="/tmp/de/$ma.json"
+          if [ -z "$co" ]; then cp "chung_ket/data/$ma.json" "$de"
+          elif [[ "$co" == *,* ]]; then python chung_ket/bench/nhieu_co.py "$ma" --nhan "$co" --kho "$kho" --ra "$de"
+          else python chung_ket/bench/nhieu_co.py "$ma" --so "$co" --kho "$kho" --ra "$de"; fi
+          for mode in set_way free one_way; do
+            while read -r ten ref; do
+              [ -n "$ten" ] || continue
+              noi="$goc"; [ "$ref" = "-" ] || noi="$goc/../ref_$ref"
+              cd "$noi/chung_ket"
+              python tools/solve.py "$de" --time 60 --mode "$mode" < /dev/null > /tmp/ra.txt 2>&1 || true
+              loi=$(grep -c Traceback /tmp/ra.txt || true)
+              grep " m sơ đồ \|KHÔNG GIẢI" /tmp/ra.txt | sed "s/^/KQ|$DON|$mode|$ten|loi_vong=$loi|/"
+              tail -n 2 /tmp/ra.txt | grep -i error || true
+            done < "$goc/chung_ket/bench/nhieu_co.txt"
+          done

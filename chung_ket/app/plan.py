@@ -27,6 +27,8 @@ UNIT = 1000  # quy hoạch nguyên tính theo phần nghìn mm
 FEW = 60  # đơn ít cỡ: tổng số cách phối vừa bàn cắt không quá chừng này thì giác thử hết
 MIN_RESCUE = 3.0  # giây; còn từ chừng này thì giác tiếp bằng cách chỉ dùng sơ đồ ngắn khi vòng lặp chính lỗi
 RETRY = 0.3  # giây cho lõi nester giác lại khi lõi so-do hỏng một sơ đồ
+MANY = 6  # quá chừng này cỡ thì đổi cách sinh và chọn sơ đồ; đơn S đến XL không bị ảnh hưởng
+SHORT_MIN = 0.45  # nhiều cỡ: giây trung bình ít nhất cho một sơ đồ ngắn, dùng để giới hạn số sơ đồ giác ở chặng đầu
 MIN_LENGTH = 300  # mm vải; sơ đồ có diện tích rập ngắn hơn mức này thường không lấp đủ khổ
 DEFAULT_PLIES = 100  # số lớp dùng khi người dùng để trống; không ảnh hưởng tới lượng vải
 
@@ -72,6 +74,17 @@ def ratios(problem: Problem, kmax: int) -> list[tuple[int, ...]]:
         caps = [min(2, c) for c in caps]
     out = [r for r in itertools.product(*(range(c + 1) for c in caps)) if 0 < sum(r) <= kmax]
     return sorted(out, key=lambda r: (sum(r), [-x for x in r]))
+
+
+def few_ratios(problem: Problem, sets: int) -> list[tuple[int, ...]]:
+    """Đơn nhiều cỡ: các cách phối `sets` bộ (không duyệt tích mọi cỡ), nhiều hàng và cỡ gần nhau đứng trước."""
+    need = [problem.order[s] for s in problem.sizes]
+    out = []
+    for pick in itertools.combinations_with_replacement(range(len(need)), sets):
+        r = tuple(pick.count(i) for i in range(len(need)))
+        if all(k <= n for k, n in zip(r, need)):
+            out.append((min(need[i] // r[i] for i in set(pick)), pick[-1] - pick[0], r))
+    return [r for *_, r in sorted(out, key=lambda x: (-x[0], x[1]))]
 
 
 def balanced_ratios(problem: Problem, sets: int) -> list[tuple[int, ...]]:
@@ -211,10 +224,13 @@ class Planner:
         table = self.lim.table_mm or TABLE
         fit = min(most, int(table * W / min(self.p.set_area[s] for s in self.p.sizes)))
         self.scan_all = math.comb(fit + len(self.p.sizes), fit) <= FEW
+        many = len(self.p.sizes) > MANY
         if self.scan_all:  # chiều dài thật lên xuống theo bậc, với đơn một cỡ có khi 15 bộ khít hơn 25 bộ tới 2 điểm
             return [r for r in ratios(self.p, fit) if self._area(r) / W <= table]
         unit = math.ceil(MIN_LENGTH * W * self.p.total / self.p.order_area)
-        found = ratios(self.p, min(most, 6 if unit == 1 else 3))
+        # Nhiều cỡ: một bộ từng cỡ đứng đầu để luôn được giác, rồi tới các cặp.
+        found = ([r for k in range(1, min(most, 2) + 1) for r in few_ratios(self.p, k)] if many
+                 else ratios(self.p, min(most, 6 if unit == 1 else 3)))
         if unit > 1:
             sizes = {min(most, self.p.total, max(1, round(unit * k))) for k in (0.5, 1, 2, 3, 4)}
             found += [r for n in sorted(sizes) for r in balanced_ratios(self.p, n)]
@@ -247,7 +263,10 @@ class Planner:
         """Vòng lặp của đội vừa có kế hoạch tốt hơn: ghi lại để vẽ biểu đồ và báo cho giao diện."""
         with self.lock:
             self._harvest()
-            fabric = self.loop.vai(self.loop.re_nhat())
+            best = self.loop.re_nhat()
+            if best is None:  # có sơ đồ rồi nhưng chưa ghép được thành kế hoạch đúng đơn
+                return
+            fabric = self.loop.vai(best)
             if fabric < self.fabric - 1e-6:
                 self.current, self.fabric = dict(self.loop.re_nhat()), fabric
                 self.history.append((self.elapsed(), fabric))
@@ -261,8 +280,11 @@ class Planner:
     def short_pass(self, secs: float):
         """Giác nhanh mọi tỷ lệ 1 đến 3 bộ, mỗi luồng một sơ đồ, hai lõi thay nhau."""
         todo = [r for r in self.short if self.is_short(r)]
+        floor = 0.0
+        if len(self.p.sizes) > MANY:  # chia đều thì mỗi lượt dưới 0,2 giây và bị bỏ: chỉ giác phần đầu danh sách cho đủ giờ
+            todo, floor = todo[: max(len(self.p.sizes), int(secs * self.workers / SHORT_MIN))], 0.25
         rate = secs * self.workers / sum(self.area[r] for r in todo)
-        self._parallel([(self.cols[r], rate * self.area[r], "new") for r in todo], secs * 1.3)
+        self._parallel([(self.cols[r], max(floor, rate * self.area[r]), "new") for r in todo], secs * 1.3)
 
     def is_short(self, ratio: tuple[int, ...]) -> bool:
         """Sơ đồ thuộc chặng ngắn: tối đa 3 bộ, hoặc dài không quá vài bộ thường khi bộ rập nhỏ."""
@@ -483,7 +505,8 @@ class Planner:
     def plans(self) -> list[Plan]:
         cols = self.usable()
         cap = self.lim.max_plies or DEFAULT_PLIES
-        best = self.master.choose(cols, seconds=8, hint=self.current) if cols else None
+        many = len(self.p.sizes) > MANY  # nhiều cỡ thì CP-SAT ít khi chứng minh xong, dùng hết giờ được cấp
+        best = self.master.choose(cols, seconds=1.5 if many else 8, hint=self.current) if cols else None
         if best is None:
             if self.message:
                 raise Infeasible(self.message)
@@ -495,7 +518,7 @@ class Planner:
                 break
             sol = None
             for slack in (1.02, 1.05, math.inf):  # phương án ít bàn, ít sơ đồ vẫn phải tốn vải gần bằng phương án tốt nhất, nếu được
-                sol = sol or self.master.choose(cols, goal, cap, 2, ban=[set(s) for s in seen], most=slack * least)
+                sol = sol or self.master.choose(cols, goal, cap, 0.3 if many else 2, ban=[set(s) for s in seen], most=slack * least)
             if sol and sol not in seen:
                 plan = self._plan(goal, "", sol, cap)
                 # Chỉ gọi là "ít bàn nhất", "ít sơ đồ nhất" khi đúng là ít hơn mọi phương án đứng trước.
