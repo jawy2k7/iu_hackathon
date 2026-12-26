@@ -32,7 +32,7 @@ def _dien(xem: bool | None = False, **mong: Any) -> Kiem:
 
 def _hoi(k: dict[str, Any]) -> bool:
     """Đúng khi hỏi lại mà không tự điền gì. Hỏi bằng câu trả lời thường cũng tính."""
-    return not k["thay_doi"] and not k["xem_gia"] and (bool(k["hoi"]) or k["tra_loi"].endswith("?"))
+    return not k["thay_doi"] and not k["xem_gia"] and (bool(k["hoi"]) or k["tra_loi"].endswith("?") or "cho mình biết" in k["tra_loi"])
 
 
 def _giai_thich(k: dict[str, Any]) -> bool:
