@@ -7,7 +7,7 @@ Cập nhật 26/12, nhánh `ck/loi-tuki-hop-nhat`, đã gộp `ck/loi-giac-tu-do
 - `app/team.py`: thêm kế hoạch tập trung vào một hoặc hai sơ đồ dài. Đã **bật mặc định** (4 sơ đồ thử) sau lượt đo 60 giây; tắt bằng `--off focus`. Số đo ở mục "Kế hoạch tập trung".
 - `solver_cpp/src/nfp.*`, `layout.*`: sắp lại bảng va chạm để mỗi phép thử đọc ít chỗ nhớ hơn. Kết quả giống hệt từng bit, nhanh hơn khoảng 9% (xem "Tốc độ lõi").
 - `solver_cpp/README_SO_DO.md`: cách biên dịch và định dạng vào, ra của `nest so-do`.
-- Không đổi mặc định nào khác. Kết quả trong `ket_qua/` vẫn là của lõi `42be98d`, chưa chạy lại.
+- Không đổi mặc định nào khác. Kết quả trong `ket_qua/` là của `9c3ab93`.
 
 ## Cách chạy
 Từ thư mục `chung_ket/`, sau `pip install -r requirements.txt` và `sh build.sh`:
@@ -53,5 +53,4 @@ Có xu hướng lợi khi ít thời gian (chưa vượt hai lần sai số ở 
 Cùng seed và cùng khối lượng việc, ba sơ đồ (`9968` `free` và `one_way`, `228` `set_way`), 4 luồng, chạy xen kẽ 3 lượt: thời gian CPU mỗi phép thử giảm, nhanh hơn 1,089 ± 0,025 lần, chiều dài và số phép thử giống hệt bản trước. Chưa đo mức lợi hiệu suất vải trên cả đơn. Trang nhớ lớn (huge page) không có lợi (0,967 ± 0,011).
 
 ## Chưa làm
-1. Chưa chạy lại 11 file BTC ở 300 giây với bản hiện tại (bảng va chạm mới, `focus` bật).
-2. Khi chỉ có một luồng và đặt 6 giây, ca kiểm `test_long_marker_loop_cannot_break_the_result[kẹt]` không kịp ra kế hoạch. `42be98d` cũng vậy; có 4 luồng thì đạt.
+1. Khi chỉ có một luồng và đặt 6 giây, ca kiểm `test_long_marker_loop_cannot_break_the_result[kẹt]` không kịp ra kế hoạch. `42be98d` cũng vậy; có 4 luồng thì đạt.

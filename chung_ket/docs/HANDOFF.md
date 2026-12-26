@@ -9,7 +9,20 @@ Cập nhật 26/12, nhánh `ck/loi-giac-tu-do`.
   - **Bốn bản xếp hàng đầu** rồi dồn giờ cho bản tốt nhất (`SA_DAU` trong `solver_cpp/src/hang.cpp`).
 - Tắt từng cách để đo: `python tools/solve.py data/228.json --off breed,press,fill`, và biến môi trường `SA_DAU=1`.
 
-## Số đo
+- **Kế hoạch tập trung vào một hoặc hai sơ đồ dài** và **bảng va chạm sắp lại** từ `ck/loi-tuki-hop-nhat` (`9c3ab93`): xem `LOI_HOP_NHAT.md`.
+
+## Số đo bản hiện tại
+Lượt 51939855047, mã lõi `9c3ab93`: 11 file BTC, ba chế độ, 60 giây (2 seed) và 300 giây (1 seed), 99/99 hợp lệ. Trung bình 11 file:
+
+| Chế độ | `42be98d`, 60 giây | `9c3ab93`, 60 giây | `9c3ab93`, 300 giây |
+|---|---|---|---|
+| `free` | 88,54 | 88,58 | 89,38 |
+| `set_way` | 87,91 | 88,29 | 89,09 |
+| `one_way` | 85,91 | 86,52 | 86,92 |
+
+Từng file ở `ket_qua/README.md`. Hai cột đầu đo ở hai lượt khác nhau, chưa ghép cặp trên cùng máy.
+
+## Số đo của `42be98d`
 Lượt 51920483750 trên GitHub: 14 file `train/`, 3 seed, đặt 60 giây, so với `47ffd03`, 0 lỗi.
 
 | Chế độ | Bản cũ | Bản mới | Chênh (điểm) | File tốt hơn |
@@ -40,6 +53,8 @@ Lượt 51921890146: 11 file BTC, mỗi file một máy GitHub, 0 lỗi. Hiệu 
 Nên chạy 5 phút khi ra số nộp: +1,05 điểm so với 60 giây.
 
 ## Đã thử và bỏ
+- Lượt 51938303040, 4 file BTC, 3 seed, 60 giây, ghép cặp cùng máy so với `9c3ab93`, 108/108 lượt đạt: sơ đồ dài không chia hết thì luyện cả đơn thay vì lặp khối (nhánh `ck/loi-giac-lap-du`), `free` -0,14 ± 0,22, `set_way` +0,02 ± 0,13, `one_way` -0,09 ± 0,12; `--loose-build` ở `free` +0,20 ± 0,16, dưới mốc 0,3 điểm nên để tắt.
+- Lập kế hoạch theo họ sơ đồ (mỗi khuôn đi kèm một bản đổi cỡ): -0,09 ± 0,16, 6 cặp.
 - Lượt 51908121944: 9 cách chỉnh (`--loose-build`, `--cycle`, ngưỡng đổi lõi...), tốt nhất +0,105 điểm, trong mức nhiễu.
 - Lõi `ck/loi-tuki` (`0e19ffb`), 6 mã, 3 bộ mỗi sơ đồ, 8 giây, 1 luồng, chênh so với lõi này: `one_way` -0,07 (5 seed), `set_way` +0,05 (6 seed, không xếp hàng) và -0,55 (2 seed, tự chọn), `free` -0,73 (2 seed, không xếp hàng) và +0,04 (2 seed, tự chọn). Không ghép.
 - Ép từng đoạn ở chế độ tự do (`--win 0.5`): -0,55 điểm (3 seed). Không bật.
