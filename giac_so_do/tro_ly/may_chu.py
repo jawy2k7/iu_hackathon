@@ -308,7 +308,7 @@ def main() -> int:
         if not thu.exists() or thu.read_text() != ban:
             thu.write_text(ban)
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.thu_ra_lenh"])
-        if not (do := DUONG_TAM.with_name("do_web.csv")).exists():  # máy thuê nhiều nhân: đo luôn chất lượng xếp, chừa nhân cho người dùng
+        if "DO_WEB" in os.environ and not (do := DUONG_TAM.with_name("do_web.csv")).exists():  # đo chất lượng xếp: chiếm nhiều nhân, chỉ bật khi không có ai dùng thử
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.do_web", "--ra", str(do), "--song-song", "3"])
     try:
         s.serve_forever()
