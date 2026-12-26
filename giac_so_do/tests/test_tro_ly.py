@@ -9,10 +9,11 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest import mock
 
-from tro_ly import khung, so_lieu, thu_nghiem, tinh_nang
+from tro_ly import khung, may_chu, so_lieu, thu_nghiem, tinh_nang
 from tro_ly.may_chu import MayChu
 from web import app as web_app
 
@@ -67,6 +68,17 @@ class TroLy(unittest.TestCase):
         kq = so_lieu.diem_noi_vai(self.phien[0], 1)
         self.assertTrue(all(0 < g["cách đầu sơ đồ (m)"] < kq["sơ đồ dài (m)"] for g in kq["gợi ý"]))
         self.assertIn("loi", so_lieu.diem_noi_vai(self.phien[0], 99))
+
+    def test_giu_duong_dan(self):
+        """Đường dẫn trả 401 là sống; không có địa chỉ thì báo hỏng để mở đường mới."""
+        loi = urllib.error.HTTPError("https://a-b.trycloudflare.com", 401, "", {}, None)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(may_chu.time, "sleep"), mock.patch("builtins.print"):
+            f = Path(t) / "cf.log"
+            f.write_text("INF https://a-b.trycloudflare.com")
+            with mock.patch.object(may_chu.urllib.request, "urlopen", side_effect=loi):
+                self.assertTrue(may_chu.kiem_duong_dan(f))
+            f.write_text("INF https://api.trycloudflare.com")
+            self.assertFalse(may_chu.kiem_duong_dan(f))
 
     def test_so_lieu_thu_nghiem(self):
         """Tách từng chế độ hướng, đếm lượt hỏng, tính đúng phần tăng khi chạy lâu và độ lệch khi chạy lại."""

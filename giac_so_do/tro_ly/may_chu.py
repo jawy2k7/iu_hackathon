@@ -56,6 +56,8 @@ class XuLy(web_app.GiacRequestHandler):
             dung = ma.startswith("Basic ") and hmac.compare_digest(base64.b64decode(ma[6:]).split(b":", 1)[-1], mk.encode())
         except ValueError:
             dung = False
+        if "Cf-Ray" in self.headers and "urllib" not in self.headers.get("User-Agent", ""):  # người mở qua đường dẫn tạm, không phải máy tự kiểm
+            self.server.khach(self.command, urlsplit(self.path).path, dung)
         if not dung:
             self.close_connection = True
             self._gui_bytes(HTTPStatus.UNAUTHORIZED, "Cần mật khẩu".encode(), "text/plain; charset=utf-8", {"WWW-Authenticate": 'Basic realm="demo"'})
@@ -67,6 +69,8 @@ class XuLy(web_app.GiacRequestHandler):
         d = urlsplit(self.path).path
         if d in ("/", "/index.html"):
             self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if DUONG_TAM.exists() else b""))), "text/html; charset=utf-8")
+        elif d == "/api/tro-ly/ranh":  # bộ câu tự hỏi xem có ai đang dùng không để nhường
+            self._gui_json(HTTPStatus.OK, {"giay": time.monotonic() - self.server.khach_luc})
         elif d.startswith("/api/tro-ly/viec/"):
             v = self.server.viec.get(d.rsplit("/", 1)[1])
             self._gui_json(HTTPStatus.OK, {"mat": True} if v is None else {"xong": v["xong"], "ma": v.get("ma"), "than": v.get("than")})
@@ -126,11 +130,18 @@ def _so_goc(phien: Any) -> list[list[str]]:
 
 class MayChu(web_app.GiacHTTPServer):
     def __init__(self, dia_chi: tuple[str, int], mat_khau: str = "", nhat_ky: bool = False) -> None:
-        self.mat_khau, self.nhat_ky = mat_khau, nhat_ky
+        self.mat_khau, self.nhat_ky, self.khach_luc = mat_khau, nhat_ky, float("-inf")
         self._ht: OrderedDict[str, tuple[khung.HoiThoai, threading.Lock, list[float]]] = OrderedDict()
         self._khoa = threading.Lock()
         self.viec: OrderedDict[str, dict[str, Any]] = OrderedDict()
         super().__init__(dia_chi, XuLy, quiet=True)
+
+    def khach(self, cach: str, duong: str, vao_duoc: bool) -> None:
+        """Ghi lại lượt mở trang và lượt hỏi (không ghi địa chỉ người dùng) để biết yêu cầu có tới máy chủ không."""
+        if duong == "/api/tro-ly" and vao_duoc:
+            self.khach_luc = time.monotonic()
+        if self.nhat_ky and (duong in ("/", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
+            print("KHACH", time.strftime("%T"), cach, duong, "" if vao_duoc else "CHƯA QUA MẬT KHẨU", flush=True)
 
     def chay_viec(self, duong: str, than: str) -> str:
         """Chạy một yêu cầu của web ở luồng riêng bằng cách tự gọi chính mình; giữ 50 việc gần nhất."""
@@ -199,7 +210,22 @@ def lay_web_moi(kho: Path, nhanh: str = "ck/web-jawy2k7") -> bool:
     return ok
 
 
-def kiem_duong_dan(tep: Path) -> None:
+def giu_duong_dan(tep: Path, cong: int) -> None:
+    """Cứ hai phút kiểm đường dẫn tạm một lần; hỏng thì mở đường dẫn mới (địa chỉ sẽ đổi) và in ra."""
+    while True:
+        if not kiem_duong_dan(tep):
+            print("DUONG DAN: mở đường dẫn mới", flush=True)
+            with tep.open("w") as f:
+                subprocess.Popen([str(tep.with_name("cloudflared")), "tunnel", "--no-autoupdate", "--url", f"http://127.0.0.1:{cong}"], stdout=f, stderr=f, start_new_session=True)
+            time.sleep(8)
+            continue
+        time.sleep(120)
+
+
+_DA_IN: set[str] = set()
+
+
+def kiem_duong_dan(tep: Path) -> bool:
     """Chờ tới khi đường dẫn tạm của cloudflared (ghi trong `tep`) vào được từ ngoài, rồi in ra. Web có mật khẩu nên 401 là đạt."""
     loi = "chưa có địa chỉ"
     for _ in range(24):
@@ -209,13 +235,16 @@ def kiem_duong_dan(tep: Path) -> None:
                 loi = "vào được mà không hỏi mật khẩu"
             except urllib.error.HTTPError as e:
                 if e.code == 401:
-                    print("DUONG DAN CHAY TOT:", m[0], flush=True)
-                    return
+                    if m[0] not in _DA_IN:
+                        _DA_IN.add(m[0])
+                        print("DUONG DAN CHAY TOT:", m[0], flush=True)
+                    return True
                 loi = f"HTTP {e.code}"
             except OSError as e:
                 loi = str(e)[:200]
         time.sleep(5)
     print("DUONG DAN HONG:", loi, *(x[:300] for x in tep.read_text().splitlines()[-4:]), sep="\n  ", flush=True)
+    return False
 
 
 def main() -> int:
@@ -237,7 +266,7 @@ def main() -> int:
     s.nap_phien(phien_cu)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # để chạy phần cất phiên bên dưới
     if DUONG_TAM.exists():
-        threading.Thread(target=kiem_duong_dan, args=(DUONG_TAM,), daemon=True).start()
+        threading.Thread(target=giu_duong_dan, args=(DUONG_TAM, s.server_address[1]), daemon=True).start()
         # Tự hỏi chiếm mô hình vài phút, nên chỉ chạy khi phần trả lời đã đổi, không chạy khi chỉ thêm số đo hay đổi giao diện
         ma, da_hoi = hashlib.sha256(b"".join((THU_MUC / t).read_bytes() for t in ("khung.py", "kien_thuc.py", "so_lieu.py", "tinh_nang.py", "tu_hoi.py"))).hexdigest(), DUONG_TAM.with_name("da_tu_hoi.txt")
         if not da_hoi.exists() or da_hoi.read_text() != ma:

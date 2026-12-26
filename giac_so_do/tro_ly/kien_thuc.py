@@ -167,6 +167,16 @@ Muốn ít lần trải hơn thì chạy So 3 mục tiêu và xem cách Ít bàn
 4. Kiểm lại trên hình gốc bằng hình học chính xác.
 Nhiều luồng máy tính cùng làm với điểm xuất phát khác nhau rồi giữ bản ngắn nhất. Bản đang giữ luôn là bản hợp lệ, nên dừng lúc nào cũng dùng được; cho thêm thời gian thì thường khít hơn.
 Phần này không dùng AI và không dùng ảnh, chỉ dùng tọa độ các đỉnh.""",
+    "thuat_ngu": """Các từ kỹ thuật dùng trong phần mềm này:
+- Luyện kim (mô phỏng luyện kim): một cách tìm kiếm của máy tính, đặt tên theo việc kim loại nguội dần. Lúc đầu máy chấp nhận cả bước đổi làm sơ đồ dài hơn để khỏi kẹt ở một cách xếp tầm thường, về sau chỉ nhận bước làm ngắn hơn.
+- NFP: vùng cấm đặt mảnh. Đặt mảnh thứ hai vào vùng này thì nó chồng lên mảnh thứ nhất.
+- Tìm kiếm cục bộ có dẫn hướng: dời từng mảnh tới chỗ ít chồng hơn; cặp mảnh hay chồng nhau bị phạt nặng dần để buộc phải tìm chỗ khác.
+- Hồi quy: đoán chiều dài của một cách ghép cỡ chưa xếp, dựa trên các sơ đồ đã xếp của cùng đơn.
+- Sinh cột: khi có quá nhiều cách ghép cỡ, không liệt kê hết mà chỉ thêm dần cách nào có khả năng giảm vải.
+- CP-SAT: bộ giải của Google OR-Tools, chọn các sơ đồ và số lớp sao cho cắt đúng số lượng với ít vải nhất.
+- Pareto: đặt các phương án cạnh nhau theo nhiều mục tiêu, mỗi phương án hơn ở một mặt.
+- Lệch Y (Y-band): chi tiết cùng cỡ nằm trải rộng theo khổ vải thì dễ chênh màu giữa biên và giữa vải.
+- SPLICE: vạch chỉ vị trí nên nối vải.""",
     "thuat_toan_chia_don": """Phần chia đơn quyết định cần những sơ đồ nào và mỗi sơ đồ trải bao nhiêu lớp. Máy lặp vòng sau:
 1. Xếp thử một sơ đồ ghép các cỡ theo đúng tỉ lệ của đơn, để biết loại hàng này xếp khít tới đâu.
 2. Lập danh sách các cách ghép cỡ, ví dụ 3 bộ S với 2 bộ M. Đơn nhiều cỡ có thể có hàng nghìn cách; quá 2.000 cách thì máy không liệt kê hết mà sinh dần những cách có khả năng giảm vải (gọi là sinh cột).

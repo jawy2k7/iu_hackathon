@@ -44,6 +44,8 @@ def main() -> None:
         cua_so = f"tu-hoi-{i}-{time.time_ns()}"
         for c in cau:
             try:
+                while goi(goc, "/api/tro-ly/ranh")["giay"] < 90:  # có người đang hỏi thì nhường mô hình
+                    time.sleep(5)
                 goi(goc, "/api/tro-ly", {"hoi": c, "cua_so": cua_so, "phien": phien})
             except OSError as e:
                 print("TU HOI lỗi:", c, e, flush=True)
