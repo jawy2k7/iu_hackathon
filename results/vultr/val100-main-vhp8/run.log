@@ -85,3 +85,8 @@ To add $HOME/.local/bin to your PATH, either restart your shell or run:
     source $HOME/.local/bin/env.fish (fish)
 built bin/nest
 unittest cÃ³ lá»i, xem unittest.txt
+set_000010: n=22/26 dùng vải=0.822 111.86s OK
+set_000058: n=18/21 dùng vải=0.837 111.86s OK
+set_000066: n=14/16 dùng vải=0.823 111.87s OK
+set_000122: n=7/8 dùng vải=0.851 111.77s OK
+set_000123: n=27/33 dùng vải=0.787 111.8s OK
