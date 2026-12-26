@@ -44,6 +44,8 @@ uv run python -m unittest tests.test_ban_le tests.test_tro_ly
 - `BAN_LE_KHO`: biến môi trường chỉ chỗ lưu yêu cầu gửi xưởng, mặc định là một tệp trong thư mục tạm.
 - `BAN_LE_GIA`: chỗ lưu bảng giá vải của xưởng, mặc định cũng trong thư mục tạm. Ảnh vải nằm ở thư mục cùng tên, đuôi `.anh`.
 
+Khách gọi điện, nhắn tin hay tới tận xưởng: xưởng bấm Nhập đơn (`/xuong/nhap-don`, cùng biểu mẫu với trang đặt may), dán tin nhắn cho AI điền hoặc tự chọn. Trang cắt số điện thoại khỏi tin nhắn trước khi gửi cho AI. Đơn này chỉ trình duyệt đã nhập xem được. Báo giá xong, xưởng gửi khách link để xem và đồng ý, hoặc tự ghi câu trả lời của khách. Đổi mẫu, số cái hay vải thì khách phải đồng ý lại.
+
 Trang xưởng có nút Thêm đơn mẫu để thử: tạo 3 đơn giả có nhãn Đơn mẫu để tập báo giá, xóa được cả ba một lần.
 - `MA_XUONG`: mã vào trang xưởng. Không đặt thì máy chủ có mật khẩu tự sinh mã và in ra lúc mở; máy chủ không mật khẩu (chạy trên máy mình) thì không hỏi mã.
 

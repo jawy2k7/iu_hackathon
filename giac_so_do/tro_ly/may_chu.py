@@ -37,11 +37,12 @@ from . import bao_gia, cho_xuong, dien_ho, khung, so_lieu
 THU_MUC = Path(__file__).resolve().parent
 _JS, _CSS, _HTML = "application/javascript; charset=utf-8", "text/css; charset=utf-8", "text/html; charset=utf-8"
 TINH = {"/tro-ly/tro_ly.js": _JS, "/tro-ly/tro_ly.css": _CSS, "/tro-ly/ban_le_chung.js": _JS, "/tro-ly/hinh_vai.js": _JS, "/tro-ly/ban_le.js": _JS, "/tro-ly/xuong.js": _JS, "/tro-ly/ban_le.css": _CSS}
-TRANG = {"/": "bat_dau.html", "/bao-gia": "ban_le.html", "/xuong": "xuong.html"}  # trang hỏi vai trò, trang cho người bán hàng nhỏ và cho xưởng
+TRANG = {"/": "bat_dau.html", "/bao-gia": "ban_le.html", "/xuong": "xuong.html", "/xuong/nhap-don": "ban_le.html"}  # trang hỏi vai trò, trang cho người bán hàng nhỏ và cho xưởng
 BAN_LE = {"/api/ban-le/nhan-rap": bao_gia.nhan_rap, "/api/ban-le/tinh-vai": bao_gia.tinh_vai,
           "/api/ban-le/gui": cho_xuong.gui, "/api/ban-le/cua-toi": cho_xuong.cua_toi, "/api/ban-le/chon": cho_xuong.chon, "/api/ban-le/xoa": cho_xuong.xoa,
           "/api/xuong/tra-loi": cho_xuong.tra_loi, "/api/xuong/lien-he": cho_xuong.lien_he, "/api/xuong/tien-do": cho_xuong.bao_tien_do, "/api/xuong/bang-gia": bao_gia.doi_gia_vai,
-          "/api/xuong/don-mau": cho_xuong.don_mau, "/api/xuong/xoa-mau": cho_xuong.xoa_mau, "/api/xuong/khach-mau": cho_xuong.khach_mau}
+          "/api/xuong/don-mau": cho_xuong.don_mau, "/api/xuong/xoa-mau": cho_xuong.xoa_mau, "/api/xuong/khach-mau": cho_xuong.khach_mau,
+          "/api/xuong/nhap-don": cho_xuong.nhap_don, "/api/xuong/don-nhap": cho_xuong.don_nhap, "/api/xuong/khach-quyet": cho_xuong.khach_quyet, "/api/xuong/xoa-nhap": cho_xuong.xoa_nhap}
 CHEN = b'<link rel="stylesheet" href="/tro-ly/tro_ly.css" />\n<script src="/tro-ly/tro_ly.js" defer%s></script>\n</body>'
 # Các lượt tính lâu của web. Đường dẫn tạm ngắt mọi yêu cầu quá 100 giây, nên ở bản demo trang gửi việc rồi hỏi lại định kỳ
 VIEC_LAU = {"/api/plan", "/api/pareto", "/api/precosting", "/api/pin-renest", "/api/optimize-marker", "/api/plan/multi-roll", "/api/plan/multi-fabric", "/api/shadow-compare"}
@@ -159,21 +160,22 @@ class XuLy(web_app.GiacRequestHandler):
         return {"viec": self.server.chay_viec(duong, than)}
 
     @staticmethod
-    def _kiem_cau(cau: Any, cua_so: Any) -> None:
+    def _kiem_cau(cau: Any, cua_so: Any, dai: int = khung.HOI_DAI_NHAT) -> None:
         if not isinstance(cau, str) or not cau.strip():
             raise web_app.LoiYeuCau("Bạn chưa nhập câu hỏi")
-        if len(cau) > khung.HOI_DAI_NHAT:
-            raise web_app.LoiYeuCau(f"Câu hỏi dài quá {khung.HOI_DAI_NHAT} ký tự, bạn hỏi ngắn lại giúp")
+        if len(cau) > dai:
+            raise web_app.LoiYeuCau(f"Câu này dài quá {dai} ký tự, bạn rút ngắn lại giúp")
         if not isinstance(cua_so, str) or not 16 <= len(cua_so) <= 64:
             raise web_app.LoiYeuCau("Yêu cầu không hợp lệ")
 
     def _dien_ho(self, d: dict[str, Any]) -> dict[str, Any]:
         """Đổi một câu nói thành đề nghị điền biểu mẫu báo giá. Không đổi gì cho tới khi người dùng đồng ý trên trang."""
-        self._kiem_cau(d.get("cau"), d.get("cua_so"))
+        nhap = d.get("nhap_giup") is True  # xưởng dán tin nhắn của khách nên cho dài hơn câu hỏi thường
+        self._kiem_cau(d.get("cau"), d.get("cua_so"), dien_ho.TIN_DAI if nhap else khung.HOI_DAI_NHAT)
         self.server.lay_hoi_thoai(d["cua_so"])  # chỉ để giới hạn số câu mỗi phút
         t = time.monotonic()
         with self.server.xep_hang():
-            kq = dien_ho.de_nghi(d["cau"].strip(), d.get("dang_co"), d.get("luot"), d.get("ket_qua"))
+            kq = dien_ho.de_nghi(d["cau"].strip(), d.get("dang_co"), d.get("luot"), d.get("ket_qua"), nhap_giup=nhap)
         self.server.ghi(f"điền hộ {time.monotonic() - t:.1f} s | {d['cau'].strip()!r} => {kq!r}")
         return kq
 
@@ -217,7 +219,7 @@ class MayChu(web_app.GiacHTTPServer):
         """Ghi lại lượt mở trang và lượt hỏi (không ghi địa chỉ người dùng) để biết yêu cầu có tới máy chủ không."""
         if duong in ("/api/tro-ly", "/api/ban-le/dien-ho") and vao_duoc:
             self.khach_luc = time.monotonic()
-        if self.nhat_ky and (duong in ("/", "/ke-hoach", "/bao-gia", "/xuong", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
+        if self.nhat_ky and (duong in ("/", "/ke-hoach", "/bao-gia", "/xuong", "/xuong/nhap-don", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
             print("KHACH", time.strftime("%T"), cach, duong, "" if vao_duoc else "CHƯA QUA MẬT KHẨU", flush=True)
 
     @contextmanager

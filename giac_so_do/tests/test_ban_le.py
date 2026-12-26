@@ -146,6 +146,65 @@ class BanLe(unittest.TestCase):
         cho_xuong.xoa_mau()
         self.assertEqual([y["ma"] for y in cho_xuong.danh_sach()], [that["ma"]])
 
+    def test_nhap_don(self):
+        """Xưởng nhập đơn giùm khách: chỉ xưởng đó thấy, báo giá, ghi khách trả lời, sửa, xóa; khách có link thì tự đồng ý được."""
+        nhap = {"ten": " Chị  Lan ", "lien_he": "", "kenh": "Gọi điện", "don": {**DON, "so_ngay": 14}}
+        for sai in ({**nhap, "ten": ""}, {**nhap, "kenh": "?"}, {**nhap, "don": {}}, {**nhap, "ma": "ABC"}):
+            with self.assertRaises(bao_gia.LoiYeuCau, msg=str(sai)):
+                cho_xuong.nhap_don(sai)
+        k = cho_xuong.nhap_don(nhap)
+        khoa = {"ma": k["ma"], "khoa_nhap": k["khoa_nhap"]}
+        xem = lambda: cho_xuong.don_nhap({"don": [khoa]})["yeu_cau"]
+        self.assertEqual(cho_xuong.danh_sach(), [])  # khách riêng của xưởng này, không lên danh sách chung
+        self.assertEqual(cho_xuong.don_nhap({"don": [{**khoa, "khoa_nhap": "sai"}, {"ma": "ABC"}, {"ma": []}]}), {"yeu_cau": []})
+        y = xem()[0]
+        self.assertEqual((y["ten"], y["kenh"], y["don"]["so_ngay"], "khoa_nhap" in y, "de" in y), ("Chị Lan", "Gọi điện", 14, False, False))
+        bao = {"ma": k["ma"], "ten_xuong": "A", "gia_moi_cai": 90000, "so_ngay": 7}
+        quyet = lambda dong_y: cho_xuong.khach_quyet({**khoa, "dong_y": dong_y})
+        for lam in (lambda: cho_xuong.tra_loi(bao), lambda: quyet(True), lambda: cho_xuong.khach_quyet({"ma": k["ma"], "khoa_nhap": k["khoa"], "dong_y": True}), lambda: cho_xuong.xoa({"ma": k["ma"], "khoa": k["khoa"]})):
+            with self.assertRaises(bao_gia.LoiYeuCau):  # thiếu khóa, chưa báo giá, khách cầm khóa của khách
+                lam()
+        x = {"ma": k["ma"], **cho_xuong.tra_loi({**bao, **khoa})}
+        quyet(False)
+        self.assertEqual(cho_xuong.lien_he(x)["trang_thai"], "khong_chon")
+        self.assertEqual(cho_xuong.tra_loi({**bao, **khoa, "gia_moi_cai": 80000})["khoa_xuong"], x["khoa_xuong"])  # báo lại thì thay giá cũ, chờ khách trả lời tiếp
+        self.assertEqual(cho_xuong.lien_he(x)["trang_thai"], "cho")
+        c = cho_xuong.chon({"ma": k["ma"], "khoa": k["khoa"], "stt": 0})  # khách mở link rồi tự bấm
+        self.assertEqual((c["xuong_nhap"], c["da_chon"], len(c["tra_loi"]), c["tra_loi"][0]["gia_moi_cai"]), (True, True, 1, 80000))
+        self.assertEqual((cho_xuong.lien_he(x)["trang_thai"], cho_xuong.lien_he(x)["ten"]), ("duoc_chon", "Chị Lan"))
+        cho_xuong.nhap_don({**nhap, **khoa, "ten": "Chị Lan Q7"})  # chỉ sửa tên thì vẫn là khách đã đồng ý
+        self.assertEqual((xem()[0]["ten"], cho_xuong.lien_he(x)["trang_thai"]), ("Chị Lan Q7", "duoc_chon"))
+        cho_xuong.nhap_don({**nhap, **khoa, "don": {**DON, "so_luong": {"M": 33}}})  # đổi số cái thì phải hỏi khách lại
+        self.assertEqual((xem()[0]["so_cai"], xem()[0]["so_tra_loi"], cho_xuong.lien_he(x)["trang_thai"]), (33, 1, "cho"))
+        quyet(True)
+        cho_xuong.bao_tien_do({**x, "tien_do": "Đang cắt"})
+        for lam in (lambda: cho_xuong.nhap_don({**nhap, **khoa}), lambda: quyet(False)):
+            with self.assertRaises(bao_gia.LoiYeuCau):
+                lam()
+        cho_xuong.xoa_nhap(khoa)
+        self.assertEqual(xem(), [])
+
+    def test_sua_don_luc_dang_xep(self):
+        """Sửa số cái khi máy còn đang xếp bản cũ: số mét của bản cũ không được ghi vào đơn mới."""
+        mo, goc = threading.Event(), bao_gia.xep
+
+        def cham(de, mot_chieu):
+            if de["order"] == {"M": 40}:
+                mo.wait(20)
+            return goc(de, mot_chieu)
+        nhap = {"ten": "A", "kenh": "Tới xưởng", "don": {**DON, "so_luong": {"M": 40}}}
+        with mock.patch.object(bao_gia, "xep", cham):
+            k = cho_xuong.nhap_don(nhap)
+            khoa = {"ma": k["ma"], "khoa_nhap": k["khoa_nhap"]}
+            cho_xuong.nhap_don({**nhap, **khoa, "don": {**DON, "so_luong": {"M": 10}}})
+            mo.set()
+            for _ in range(200):
+                y = cho_xuong.don_nhap({"don": [khoa]})["yeu_cau"][0]
+                if y["met"] is not None:
+                    break
+                time.sleep(0.1)
+            self.assertEqual((y["so_cai"], y["met"]), (10, bao_gia.tinh_vai({**DON, "so_luong": {"M": 10}})["met"]))
+
     def test_tinh_trung_chi_xep_mot_lan(self):
         """Nhiều người hỏi cùng một đơn cùng lúc thì chỉ xếp một lần; lượt đầu hỏng thì người sau được báo, không treo."""
         lan, goc = [], web_app._xu_ly_chay_ke_hoach
@@ -247,6 +306,8 @@ class BanLe(unittest.TestCase):
         js = (bao_gia.THU_MUC / "ban_le.js").read_text(encoding="utf-8")
         doan = js[js.index("function hienGoiY"):js.index("async function hoiAi")]
         self.assertEqual(set(re.findall(r"'([A-ZĐ][^']{12,})'", doan)), {c for c, _ in thu_ra_lenh.CAU_NUT})
+        tin = re.search(r"const TIN_MAU = '([^']+)'", js)[1]  # tin nhắn mẫu ở trang xưởng nhập đơn, sau khi trang cắt số điện thoại
+        self.assertIn(re.sub(r"0900 000 000", "", tin).strip(), [c for c, _ in thu_ra_lenh.CAU_DAN])
 
     def test_dien_ho_khong_khoe_suong(self):
         """Nói đã sửa mà chưa gọi công cụ: nhắc một lần để làm thật; vẫn không làm thì nói thật là chưa đổi."""
@@ -255,6 +316,19 @@ class BanLe(unittest.TestCase):
         self.assertEqual({t["khoa"]: t["gia_tri"] for t in k["thay_doi"]}, {"so_luong.L": 160})
         k = dien_ho.de_nghi("nữa đi", DANG_CO, goi=gia("Mình đã tăng cỡ L.", "Mình đã tăng cỡ L."))
         self.assertEqual((k["thay_doi"], k["tra_loi"][:20]), ([], "Mình chưa đổi ô nào "))
+        k = dien_ho.de_nghi("nữa đi", DANG_CO, goi=gia("Đề nghị: Cỡ L: 160 cái", ("dat_so_luong", {"L": 160, "kieu": "dat_bang"}), "xong"))  # nhại lại lượt trước
+        self.assertEqual({t["khoa"]: t["gia_tri"] for t in k["thay_doi"]}, {"so_luong.L": 160})
+
+    def test_dien_ho_nhap_giup(self):
+        """Xưởng dán tin nhắn: mô hình được dặn thêm; trang của khách thì không."""
+        thay = []
+
+        def g(tin, _cc):
+            thay.append(tin[0]["content"])
+            return {"content": "xong"}
+        dien_ho.de_nghi("50 quần size M", {}, goi=g, nhap_giup=True)
+        dien_ho.de_nghi("50 quần size M", {}, goi=g)
+        self.assertEqual([dien_ho.HE_NHAP in x for x in thay], [True, False])
 
     def test_dien_ho_mau_it_co(self):
         k = dien_ho.de_nghi("đổi qua cái túi", DANG_CO, goi=gia(("chon_rap", {"ma": "dev3-105-pcs"}), "ok"))
@@ -348,6 +422,7 @@ class BanLe(unittest.TestCase):
         for ve in ("", "xuong=" + "0" * 64):
             self.assertEqual([hoi(d, t, ve)[0] for d, t in (("/api/xuong/danh-sach", None), ("/api/xuong/de/ABC", None), ("/api/xuong/bang-gia", gia_moi), ("/api/xuong/tra-loi", {}))], [403] * 4)
             self.assertEqual([hoi(d, t, ve)[0] for d, t in (("/api/xuong/bang-gia", None), ("/api/xuong/don-mau", {}), ("/api/xuong/xoa-mau", {}), ("/api/xuong/khach-mau", {}))], [403] * 4)
+            self.assertEqual([hoi(f"/api/xuong/{d}", {}, ve)[0] for d in ("nhap-don", "don-nhap", "khach-quyet", "xoa-nhap")], [403] * 4)
         self.assertEqual(hoi("/api/xuong/vao", {"ma": "sai"}), (403, ""))
         ma, ve = hoi("/api/xuong/vao", {"ma": " ABC123 "})
         self.assertEqual(ma, 200)

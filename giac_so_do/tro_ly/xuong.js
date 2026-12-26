@@ -1,6 +1,7 @@
 // Trang xưởng: đặt bảng vải và giá, xem đơn của khách, báo giá trọn gói theo giá gợi ý, nhận liên hệ khi được chọn và báo tiến độ.
 'use strict';
 const daBao = () => nho.doc('xuong-da-bao', {}); // mã đơn -> khóa báo giá của xưởng này
+const daNhap = () => nho.doc('xuong-don-nhap', {}); // mã đơn xưởng tự nhập -> khóa để xem, sửa, xóa
 const LOAI = { quan: 'Công may quần', ao_khoac: 'Công may áo khoác', tui: 'Công may túi', rieng: 'Công may rập của khách' };
 const rieng = () => ({ cong: {}, phu_lieu: null, loi_pct: 20, ...nho.doc('xuong-gia-rieng', {}) });
 const docSo = (chu) => { const s = String(chu ?? '').trim().replace(/\./g, '').replace(',', '.'); return s === '' ? null : /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
@@ -14,6 +15,8 @@ async function mo() {
     loi($('#loi'), e);
   }
   $('#trong').hidden = false;
+  const vua = DS.find((y) => location.hash === `#don-${y.ma}`); // vừa nhập hay sửa xong thì mở đúng đơn đó
+  if (vua) { loc = nhom(vua); hien(); $(location.hash)?.scrollIntoView(); }
   doiMet();
   moBangGia().catch((e) => loi($('#gia-vai-form > .loi'), e));
 }
@@ -161,10 +164,12 @@ function viDu() {
 
 // ---------- Danh sách đơn ----------
 const nhom = (y) => (y.tt?.trang_thai === 'duoc_chon' ? 'duoc' : y.tt?.trang_thai === 'khong_chon' || (y.da_chon && !y.tt) ? 'xong' : y.tt ? 'cho' : 'moi');
-const TEN_NHOM = { moi: 'Chưa báo giá', cho: 'Chờ khách chọn', duoc: 'Đơn của bạn', xong: 'Khách chọn xưởng khác' };
+const TEN_NHOM = { moi: 'Chưa báo giá', cho: 'Chờ khách chọn', duoc: 'Đơn của bạn', xong: 'Khách không chọn' };
 
 async function xem() {
-  const ds = (await goi('/api/xuong/danh-sach')).yeu_cau, da = daBao();
+  const da = daBao(), khoa = daNhap(), coNhap = Object.keys(khoa).length;
+  const [chung, tuNhap] = await Promise.all([goi('/api/xuong/danh-sach'), coNhap ? goi('/api/xuong/don-nhap', { don: Object.entries(khoa).map(([ma, khoa_nhap]) => ({ ma, khoa_nhap })) }) : { yeu_cau: [] }]);
+  const ds = [...tuNhap.yeu_cau.map((y) => ({ ...y, nhap: true })), ...chung.yeu_cau];
   DS = await Promise.all(ds.map(async (y) => ({ ...y, tt: da[y.ma] ? await goi('/api/xuong/lien-he', { ma: y.ma, khoa_xuong: da[y.ma] }).catch(() => null) : null, han: y.can_trong_ngay ? (y.luc + y.can_trong_ngay * 86400) * 1000 : null })));
   loi($('#loi'));
   hien();
@@ -181,7 +186,7 @@ $('#mau').addEventListener('click', (e) => donMau(e.currentTarget));
 let henMet = 0;
 function doiMet(lan = 20) {
   clearTimeout(henMet);
-  if (lan > 0 && DS.some((y) => y.met == null && !y.da_chon)) henMet = setTimeout(async () => { if (!$('#ds').contains(document.activeElement)) await xem().catch(() => {}); doiMet(lan - 1); }, 3000);
+  if (lan > 0 && DS.some((y) => y.met == null && (y.nhap ? nhom(y) !== 'xong' : !y.da_chon))) henMet = setTimeout(async () => { if (!$('#ds').contains(document.activeElement)) await xem().catch(() => {}); doiMet(lan - 1); }, 3000);
 }
 
 // Đơn mẫu không có khách thật, nên xưởng tự đóng vai khách để xem bước tiếp theo.
@@ -191,10 +196,33 @@ function vaiKhach(y) {
     tao('div', { class: 'hang' }, tao('button', { type: 'button', class: 'nut', onclick: lam(true) }, 'Khách chọn bạn'), tao('button', { type: 'button', class: 'nut', onclick: lam(false) }, 'Khách chọn xưởng khác')));
 }
 
+// Đơn xưởng tự nhập: khách trả lời qua điện thoại hay tin nhắn, xưởng ghi lại. Khách cũng tự xem và đồng ý được nếu có link.
+const khoaNhap = (y) => ({ ma: y.ma, khoa_nhap: daNhap()[y.ma] });
+const linkKhach = (y) => `${location.origin}/bao-gia#yc=${y.ma}.${y.khoa}`;
+const tinBaoGia = (y) => `Chào ${y.ten}, ${y.tt.bao.ten_xuong} báo giá đơn ${y.ten_rap}, ${vn(y.so_cai)} cái (${Object.entries(y.so_luong).map(([c, n]) => `${c} ${vn(n)}`).join(', ')}), vải ${y.ten_vai}:
+${vn(y.tt.bao.gia_moi_cai)} đ/cái, cả đơn ${vn(y.tt.bao.gia_moi_cai * y.so_cai)} đ, gồm công may${y.tt.bao.gom.map((g) => `, ${GOM[g]}`).join('')}. Xong trong ${y.tt.bao.so_ngay} ngày.${y.tt.bao.loi_nhan ? `\n${y.tt.bao.loi_nhan}` : ''}
+Xem và đồng ý tại: ${linkKhach(y)}`;
+
+function nutChep(ten, chu) {
+  return tao('button', { type: 'button', class: 'nut', onclick: async (e) => {
+    const nut = e.currentTarget;
+    try { await navigator.clipboard.writeText(chu()); nut.textContent = 'Đã chép'; setTimeout(() => { nut.textContent = ten; }, 2000); } catch { prompt('Bạn chép dòng này gửi khách:', chu()); }
+  } }, ten);
+}
+function khachQuyet(y) {
+  const lam = (dong_y) => async (e) => { try { await cho(e.currentTarget, 'Đang ghi…', () => goi('/api/xuong/khach-quyet', { ...khoaNhap(y), dong_y })); loc = dong_y ? 'duoc' : 'xong'; await xem(); } catch (x) { loi($('#loi'), x); } };
+  return tao('div', { class: 'nhac' }, tao('p', {}, 'Gửi báo giá cho khách. Khách bấm đồng ý trong link, hoặc trả lời miệng thì bạn ghi ở đây:'),
+    tao('div', { class: 'hang' }, nutChep('Chép tin báo giá', () => tinBaoGia(y)), tao('button', { type: 'button', class: 'nut', onclick: lam(true) }, 'Khách đồng ý'), nhom(y) === 'xong' ? null : tao('button', { type: 'button', class: 'nut', onclick: lam(false) }, 'Khách không đặt')));
+}
+async function xoaDon(y) {
+  if (!confirm(`Xóa hẳn đơn ${y.ma} của ${y.ten}? Không lấy lại được.`)) return;
+  try { await goi('/api/xuong/xoa-nhap', khoaNhap(y)); const k = daNhap(); delete k[y.ma]; nho.ghi('xuong-don-nhap', k); await xem(); } catch (x) { loi($('#loi'), x); }
+}
+
 function hien() {
   $('#loc').replaceChildren(...Object.entries(TEN_NHOM).map(([k, ten]) => tao('button', { type: 'button', class: 'nut-goi-y', 'aria-pressed': String(k === loc), onclick: () => { loc = k; hien(); } }, `${ten} (${DS.filter((y) => nhom(y) === k).length})`)));
   const ds = DS.filter((y) => nhom(y) === loc).sort((a, b) => (a.han ?? Infinity) - (b.han ?? Infinity) || b.luc - a.luc); // đơn gấp lên đầu
-  $('#ds').replaceChildren(...(ds.length ? ds.map(the) : DS.length ? [tao('p', { class: 'trong' }, `Không có đơn nào ở mục “${TEN_NHOM[loc]}”.`)] : [tao('div', { class: 'the trong-don' }, tao('h2', {}, 'Chưa có đơn nào'), tao('p', {}, 'Bạn có thể thêm 3 đơn mẫu để tập báo giá: một đơn quần, một đơn áo khoác, một đơn túi. Chỉ trang xưởng thấy, xóa lúc nào cũng được.'), tao('button', { type: 'button', class: 'nut chinh', onclick: (e) => donMau(e.currentTarget) }, 'Thêm đơn mẫu để thử'))]));
+  $('#ds').replaceChildren(...(ds.length ? ds.map(the) : DS.length ? [tao('p', { class: 'trong' }, `Không có đơn nào ở mục “${TEN_NHOM[loc]}”.`)] : [tao('div', { class: 'the trong-don' }, tao('h2', {}, 'Chưa có đơn nào'), tao('p', {}, 'Bạn có thể thêm 3 đơn mẫu để tập báo giá: một đơn quần, một đơn áo khoác, một đơn túi. Chỉ trang xưởng thấy, xóa lúc nào cũng được.'), tao('button', { type: 'button', class: 'nut', onclick: (e) => donMau(e.currentTarget) }, 'Thêm đơn mẫu để thử'))]));
   const mau = DS.some((y) => y.mau);
   $('#mau').textContent = mau ? 'Xóa đơn mẫu' : 'Thêm đơn mẫu để thử';
   $('#mau').hidden = !DS.length;
@@ -209,24 +237,29 @@ function goiY(y) {
 }
 
 function the(y) {
-  return tao('article', { class: 'the yc-xuong' },
+  return tao('article', { class: 'the yc-xuong', id: `don-${y.ma}` },
     ve(y.hinh.khung, y.hinh.d.map((d) => [d]), `Các miếng rập của ${y.ten_rap}`, 20),
-    tao('div', {}, tao('h2', {}, `${y.ten_rap}, ${vn(y.so_cai)} cái`, y.mau ? tao('span', { class: 'nhan-mau' }, 'Đơn mẫu') : null), tao('p', { class: 'nho' }, `Mã ${y.ma}, gửi ${ngayThang(y.luc * 1000)}, ${y.so_tra_loi ? `${y.so_tra_loi} xưởng đã báo giá` : 'chưa xưởng nào báo giá'}`),
-      y.han ? tao('p', { class: 'nhac' }, `Cần xong trước ${ngayThang(y.han)} (${vn(y.can_trong_ngay)} ngày từ lúc gửi)`) : null,
+    tao('div', {}, tao('h2', {}, `${y.ten_rap}, ${vn(y.so_cai)} cái`, y.mau ? tao('span', { class: 'nhan-mau' }, 'Đơn mẫu') : y.nhap ? tao('span', { class: 'nhan-mau nhap' }, 'Xưởng nhập') : null),
+      tao('p', { class: 'nho' }, y.nhap ? `Mã ${y.ma}, nhập ${ngayThang(y.luc * 1000)}, khách ${y.kenh.toLowerCase()}` : `Mã ${y.ma}, gửi ${ngayThang(y.luc * 1000)}, ${y.so_tra_loi ? `${y.so_tra_loi} xưởng đã báo giá` : 'chưa xưởng nào báo giá'}`),
+      y.nhap ? tao('p', { class: 'ghi-chu' }, tao('b', {}, 'Khách: '), noiKhach(y)) : null,
+      y.han ? tao('p', { class: 'nhac' }, `Cần xong trước ${ngayThang(y.han)} (${vn(y.can_trong_ngay)} ngày từ lúc ${y.nhap ? 'nhập' : 'gửi'})`) : null,
       tao('p', {}, Object.entries(y.so_luong).map(([c, n]) => `cỡ ${c} ${vn(n)} cái`).join(', ')),
       tao('div', { class: 'mau-vai' }, VAI.some((v) => v.ma === y.vai) ? anhVai(VAI.find((v) => v.ma === y.vai)) : null, tao('p', {}, `${y.ten_vai}, khổ ${vn(y.kho_vai_mm / 10)} cm, ${vn(y.gia_vai)} đ/m${y.co_chieu ? ', xếp một chiều' : ''}`)),
-      tao('p', {}, y.met == null ? 'Số mét vải: đang xếp thử, vài giây nữa có số.' : `Xếp hết ${vn(y.met, 1)} m, nên mua ${vn(y.met_mua, 1)} m, tiền vải ${vn(y.tien_vai)} đ`),
+      tao('p', {}, y.met == null ? 'Số mét vải: đang xếp thử, thường dưới một phút là có.' : `Xếp hết ${vn(y.met, 1)} m, nên mua ${vn(y.met_mua, 1)} m, tiền vải ${vn(y.tien_vai)} đ`),
       y.ghi_chu ? tao('p', { class: 'ghi-chu' }, tao('b', {}, 'Khách dặn: '), y.ghi_chu) : null,
-      tao('div', { class: 'hang' }, tao('a', { class: 'nut', href: `/ke-hoach?don=${encodeURIComponent(y.ma)}${y.co_chieu ? '&mot-chieu' : ''}` }, 'Mở bằng công cụ xếp'), tao('a', { class: 'nut', href: `/api/xuong/de/${encodeURIComponent(y.ma)}`, download: `don_${y.ma}.json` }, 'Tải file đơn'))),
+      tao('div', { class: 'hang' }, tao('a', { class: 'nut', href: `/ke-hoach?don=${encodeURIComponent(y.ma)}${y.co_chieu ? '&mot-chieu' : ''}` }, 'Mở bằng công cụ xếp'), tao('a', { class: 'nut', href: `/api/xuong/de/${encodeURIComponent(y.ma)}`, download: `don_${y.ma}.json` }, 'Tải file đơn'),
+        y.nhap && !(y.tt?.tien_do && y.tt.tien_do !== y.tt.cac_buoc[0]) ? tao('a', { class: 'nut', href: `/xuong/nhap-don?sua=${encodeURIComponent(y.ma)}` }, 'Sửa đơn') : null, y.nhap ? tao('button', { type: 'button', class: 'nut', onclick: () => xoaDon(y) }, 'Xóa đơn') : null)),
     tao('div', {}, ...ketQua(y)));
 }
 
+const noiKhach = (y) => [y.ten, y.lien_he].filter(Boolean).join(', ');
 function ketQua(y) {
-  const t = y.tt, bao = t && tao('p', {}, `Bạn báo ${vn(t.bao.gia_moi_cai)} đ/cái, cả đơn ${vn(t.bao.gia_moi_cai * y.so_cai)} đ, xong trong ${t.bao.so_ngay} ngày.`);
-  if (nhom(y) === 'duoc') return [tao('div', { class: 'duoc-chon' }, tao('b', {}, 'Khách đã chọn xưởng của bạn'), tao('p', {}, `${t.ten}: ${t.lien_he}`)), bao,
-    tao('label', {}, 'Đơn đang tới bước ', tao('select', { onchange: async (e) => { try { y.tt = await goi('/api/xuong/tien-do', { ma: y.ma, khoa_xuong: daBao()[y.ma], tien_do: e.target.value }); loi($('#loi')); } catch (x) { loi($('#loi'), x); } } }, ...t.cac_buoc.map((b) => tao('option', { selected: b === t.tien_do }, b)))), tao('p', { class: 'nho' }, 'Khách thấy bước này ở trang của họ.')];
+  const t = y.tt, bao = t && tao('p', {}, `Bạn báo ${vn(t.bao.gia_moi_cai)}\u00a0đ/cái, cả đơn ${vn(t.bao.gia_moi_cai * y.so_cai)}\u00a0đ, xong trong ${t.bao.so_ngay} ngày.`);
+  if (nhom(y) === 'duoc') return [tao('div', { class: 'duoc-chon' }, tao('b', {}, y.nhap ? 'Khách đã đồng ý' : 'Khách đã chọn xưởng của bạn'), tao('p', {}, noiKhach(t))), bao,
+    tao('label', {}, 'Đơn đang tới bước ', tao('select', { onchange: async (e) => { try { y.tt = await goi('/api/xuong/tien-do', { ma: y.ma, khoa_xuong: daBao()[y.ma], tien_do: e.target.value }); loi($('#loi')); } catch (x) { loi($('#loi'), x); } } }, ...t.cac_buoc.map((b) => tao('option', { selected: b === t.tien_do }, b)))), ...(y.nhap ? [nutChep('Chép link theo dõi', () => linkKhach(y)), tao('p', { class: 'nho' }, 'Gửi link này thì khách tự xem đơn đang tới bước nào.')] : [tao('p', { class: 'nho' }, 'Khách thấy bước này ở trang của họ.')])];
+  if (nhom(y) === 'xong' && y.nhap) return [tao('p', {}, 'Khách không đặt.'), bao, tao('details', {}, tao('summary', {}, 'Báo giá lại'), bieuMau(y)), khachQuyet(y)];
   if (nhom(y) === 'xong') return [tao('p', {}, 'Khách đã chọn xưởng khác.'), bao];
-  if (t) return [bao, y.mau ? vaiKhach(y) : tao('p', { class: 'nho' }, 'Đang chờ khách chọn.'), tao('details', {}, tao('summary', {}, 'Sửa báo giá'), bieuMau(y))];
+  if (t) return [bao, y.mau ? vaiKhach(y) : y.nhap ? khachQuyet(y) : tao('p', { class: 'nho' }, 'Đang chờ khách chọn.'), tao('details', {}, tao('summary', {}, 'Sửa báo giá'), bieuMau(y))];
   return [bieuMau(y)];
 }
 
@@ -244,8 +277,9 @@ function bieuMau(y) {
     e.preventDefault(); loi(o);
     const d = new FormData(e.target), khoa = daBao()[y.ma];
     try {
-      const k = await cho($('button', e.target), 'Đang gửi…', () => goi('/api/xuong/tra-loi', { ma: y.ma, khoa_xuong: khoa, ten_xuong: d.get('ten_xuong'), gia_moi_cai: docSo(d.get('gia')), so_ngay: docSo(d.get('ngay')), gom: d.getAll('gom'), loi_nhan: d.get('loi_nhan') }));
+      const k = await cho($('button', e.target), 'Đang gửi…', () => goi('/api/xuong/tra-loi', { ma: y.ma, khoa_xuong: khoa, khoa_nhap: daNhap()[y.ma], ten_xuong: d.get('ten_xuong'), gia_moi_cai: docSo(d.get('gia')), so_ngay: docSo(d.get('ngay')), gom: d.getAll('gom'), loi_nhan: d.get('loi_nhan') }));
       nho.ghi('xuong-da-bao', { ...daBao(), [y.ma]: k.khoa_xuong }); nho.ghi('ten-xuong', d.get('ten_xuong'));
+      if (y.nhap) loc = 'cho'; // đơn tự nhập thì đi theo đơn để gửi giá cho khách ngay
       await xem();
     } catch (x) { loi(o, x); }
   } },
@@ -256,7 +290,7 @@ function bieuMau(y) {
   tao('label', {}, 'Xong trong mấy ngày ', tao('input', { name: 'ngay', inputmode: 'numeric', autocomplete: 'off', required: true, value: cu ? cu.so_ngay : '' })),
   tao('label', {}, 'Tên xưởng ', tao('input', { name: 'ten_xuong', maxlength: 60, required: true, value: cu?.ten_xuong || nho.doc('ten-xuong', '') })),
   tao('label', {}, 'Lời nhắn ', tao('input', { name: 'loi_nhan', maxlength: 300, value: cu?.loi_nhan || '' })),
-  tao('button', { class: 'nut chinh' }, cu ? 'Gửi giá mới' : 'Gửi báo giá'), o);
+  tao('button', { class: 'nut chinh' }, y.nhap ? 'Lưu báo giá' : cu ? 'Gửi giá mới' : 'Gửi báo giá'), o);
 }
 $('#lam-moi').addEventListener('click', (e) => cho(e.currentTarget, 'Đang tải…', () => xem().catch((x) => loi($('#loi'), x))));
 mo();
