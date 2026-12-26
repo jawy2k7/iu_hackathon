@@ -22,12 +22,12 @@
           <h1>Chia Đơn &amp; Giác Sơ Đồ Tự Động</h1>
           <span class="brand-tag">VECTOR · OFFLINE</span>
         </div>
-        <p class="subtitle">Lõi vector <code>nest</code> · Kiểm khe ≥ 1 mm độc lập · Sửa tay tức thì · Kết nối ERP JSON</p>
+        <p class="subtitle">Lõi vector <code>nest</code> · Kiểm chồng và khe độc lập · Sửa tay tức thì · Kết nối ERP JSON</p>
       </div>
     </div>
     <div class="topbar-actions">
       <span id="session-badge" class="pill pill-muted">Chưa có phiên</span>
-      <button type="button" id="btn-open-erp" class="btn btn-sm btn-topbar">
+      <button type="button" id="btn-open-erp" class="btn btn-sm btn-topbar hidden" data-nguon="dxf">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/></svg>
         <span>Nhập JSON ERP</span>
       </button>
@@ -38,6 +38,83 @@
     <!-- Cột trái: cấu hình đơn hàng & quy tắc -->
     <aside class="panel-left" aria-label="Bảng điều khiển đơn hàng và quy tắc">
       <form id="plan-form" autocomplete="off">
+        <!-- Nguồn đầu vào: file đề chung kết hoặc rập DXF -->
+        <div class="tabs" role="group" aria-label="Nguồn đầu vào">
+          <button type="button" class="tab nguon-btn active" data-nguon-chon="de" aria-pressed="true">Đề chung kết (JSON)</button>
+          <button type="button" class="tab nguon-btn" data-nguon-chon="dxf" aria-pressed="false">Rập DXF của xưởng</button>
+        </div>
+
+        <!-- Đề chung kết, mục 3.1: W, order và pieces lấy từ file, ba giới hạn và chiều hướng nhập ở đây -->
+        <div data-nguon="de">
+          <section class="card">
+            <h2 class="card-title"><span class="step-badge">01</span>File đề</h2>
+            <div id="de-co-san-o" class="field hidden">
+              <label for="de-co-san">Đề có sẵn</label>
+              <select id="de-co-san"></select>
+            </div>
+            <div class="field">
+              <label for="de-file">File <code>.json</code> gồm <code>W</code>, <code>order</code>, <code>pieces</code></label>
+              <input type="file" id="de-file" accept=".json,application/json" />
+              <div id="de-file-status" class="hint">Chưa chọn file.</div>
+            </div>
+            <div id="de-thieu" class="alert alert-danger hidden" role="alert"></div>
+            <div id="de-tom-tat" class="table-scroll hidden"></div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title"><span class="step-badge">02</span>Giới hạn</h2>
+            <p class="hint de-ghi-chu">Phần mềm điền sẵn theo đơn này. Sửa ô nào thì dùng số của bạn; xóa trống để lấy lại đề xuất.</p>
+            <div class="field">
+              <label for="de-lop">Số lớp tối đa trên một bàn trải</label>
+              <input type="number" id="de-lop" class="de-gioi-han" min="1" step="1" placeholder="Tự đề xuất" />
+              <div id="de-lop-dx" class="hint"></div>
+            </div>
+            <div class="field">
+              <label for="de-bo">Số bộ tối đa trên một sơ đồ</label>
+              <input type="number" id="de-bo" class="de-gioi-han" min="1" max="50" step="1" placeholder="Tự đề xuất" />
+              <div id="de-bo-dx" class="hint"></div>
+            </div>
+            <div class="field">
+              <label for="de-dai">Chiều dài bàn cắt (mm)</label>
+              <input type="number" id="de-dai" class="de-gioi-han" min="1" step="any" placeholder="Tự đề xuất" />
+              <div id="de-dai-dx" class="hint"></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title"><span class="step-badge">03</span>Chiều hướng giác</h2>
+            <div class="field">
+              <label for="de-huong">Chế độ</label>
+              <select id="de-huong">
+                <option value="mot_chieu">Tất cả 1 chiều</option>
+                <option value="moi_bo" selected>Mỗi bộ 1 chiều</option>
+                <option value="tu_do">Tự do (xoay 180°)</option>
+              </select>
+              <div id="de-huong-mo-ta" class="hint"></div>
+            </div>
+            <div id="de-goc" class="field hidden">
+              <span class="sub-section-title">Góc từng chi tiết</span>
+              <div id="de-goc-bang" class="de-goc-bang"></div>
+              <div class="hint">Đặt góc riêng thì phần mềm dùng lõi giác cũ, sơ đồ có thể dài hơn một chút.</div>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title"><span class="step-badge">04</span>Thời gian tính</h2>
+            <div class="grid-2">
+              <div class="field">
+                <label for="de-giay">Giây / sơ đồ</label>
+                <input type="number" id="de-giay" value="6" min="0.5" max="120" step="0.5" />
+              </div>
+              <div class="field">
+                <label for="de-lan">Số sơ đồ thử tối đa</label>
+                <input type="number" id="de-lan" value="8" min="1" max="200" step="1" />
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div data-nguon="dxf" class="hidden">
         <!-- 1. Rập mẫu / Upload DXF -->
         <section class="card">
           <h2 class="card-title"><span class="step-badge">01</span>Rập mẫu &amp; File DXF (AAMA)</h2>
@@ -308,16 +385,18 @@
           </div>
         </section>
 
+        </div>
+
         <!-- 5. Thanh hành động ghim đáy: Chạy & Báo giá nhanh Pre-Costing -->
         <section class="card sticky-actions">
-          <h2 class="card-title"><span class="step-badge">05</span>Chạy &amp; Báo giá nhanh (&lt;60s)</h2>
-          <div class="field">
+          <h2 class="card-title"><span class="step-badge">05</span>Chạy</h2>
+          <div class="field hidden" data-nguon="dxf">
             <label for="kho-vai-so-sanh">So sánh nhiều khổ vải (mm, cách nhau bằng dấu phẩy)</label>
             <input type="text" id="kho-vai-so-sanh" placeholder="vd: 1650, 1750, 1850 (để trống = 1 khổ)" />
           </div>
           <div class="action-row">
             <button type="submit" id="btn-run" class="btn btn-primary grow">Chạy chia đơn &amp; giác</button>
-            <button type="button" id="btn-precosting" class="btn btn-accent">Báo giá nhanh (&lt;60s)</button>
+            <button type="button" id="btn-precosting" class="btn btn-accent hidden" data-nguon="dxf">Báo giá nhanh (&lt;60s)</button>
           </div>
           <button type="button" id="btn-pareto" class="btn btn-block btn-xs btn-secondary">So 3 mục tiêu (Pareto)</button>
         </section>
@@ -460,8 +539,9 @@
               <rect x="132" y="24" width="18" height="14" rx="1" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 2"/>
             </svg>
             <p class="empty-title">Sẵn sàng hiển thị sơ đồ cắt vector</p>
-            <p class="empty-desc">Cấu hình đơn hàng ở cột trái rồi bấm <strong>Chạy chia đơn &amp; giác</strong>, hoặc nhấn <strong>Demo sọc + lỗi</strong> ở mục 01 để xem nhanh.</p>
-            <div class="empty-steps">
+            <p class="empty-desc" data-nguon="de">Đề và các giới hạn đã điền sẵn ở cột trái. Bấm <strong>Chạy chia đơn &amp; giác</strong> để xem sơ đồ cắt, hoặc chọn đề khác trước khi chạy.</p>
+            <p class="empty-desc hidden" data-nguon="dxf">Cấu hình đơn hàng ở cột trái rồi bấm <strong>Chạy chia đơn &amp; giác</strong>, hoặc nhấn <strong>Demo sọc + lỗi</strong> ở mục 01 để xem nhanh.</p>
+            <div class="empty-steps hidden" data-nguon="dxf">
               <span class="empty-step"><strong>1</strong> Chọn rập &amp; size</span>
               <span class="empty-step"><strong>2</strong> Bật quy tắc / lỗi vải</span>
               <span class="empty-step"><strong>3</strong> Kéo sửa tay &amp; xuất CNC</span>

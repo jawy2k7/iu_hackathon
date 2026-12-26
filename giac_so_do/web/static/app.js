@@ -19,6 +19,10 @@
     activeIndex: 0,
     selectedPieceIdx: null,
     zoom: 1.0,
+    nguon: "de", // "de": file đề chung kết; "dxf": rập DXF của xưởng
+    de: null, // nội dung file đề đã đọc
+    deTen: null,
+    deSeq: 0,
     dxfText: null,
     dxfFileName: null,
     rulText: null,
@@ -251,7 +255,211 @@
     return arr;
   }
 
+  // --- Đầu vào theo đề chung kết (mục 3.1) ---
+  const HUONG_MO_TA = {
+    mot_chieu: "Mọi chi tiết giữ nguyên chiều như trong file rập.",
+    moi_bo: "Các chi tiết của một bộ cùng chiều; mỗi bộ giữ nguyên hoặc xoay 180°.",
+    tu_do: "Từng chi tiết giữ nguyên hoặc xoay 180°. Có thể đặt góc riêng bên dưới.",
+  };
+  const O_GIOI_HAN = { lop_toi_da: ["de-lop", "lớp"], ao_toi_da: ["de-bo", "bộ"], dai_toi_da: ["de-dai", "mm"] };
+
+  function chonNguon(nguon) {
+    state.nguon = nguon;
+    for (const el of document.querySelectorAll("[data-nguon]")) el.classList.toggle("hidden", el.dataset.nguon !== nguon);
+    for (const btn of document.querySelectorAll(".nguon-btn")) {
+      const chon = btn.dataset.nguonChon === nguon;
+      btn.classList.toggle("active", chon);
+      btn.setAttribute("aria-pressed", String(chon));
+    }
+    // Ô bắt buộc của nguồn đang ẩn không được chặn nút Chạy; máy chủ vẫn kiểm mọi giá trị
+    $("plan-form").noValidate = nguon === "de";
+    setFormError("");
+  }
+
+  // Ô do phần mềm điền thì gửi null để máy chủ tính lại theo các ô khác; ô người dùng gõ vào (kể cả gõ đúng số
+  // đề xuất) là giới hạn cứng, máy chủ không được đổi
+  function laDeXuat(o) {
+    return o.value.trim() === "" || !o.dataset.tuNhap;
+  }
+
+  function dienGioiHan(gioiHan) {
+    for (const [khoa, [id, donVi]] of Object.entries(O_GIOI_HAN)) {
+      const { gia_tri: v, de_xuat: tu } = gioiHan[khoa];
+      const o = $(id);
+      if (tu && !laDeXuat(o)) continue; // người dùng vừa gõ trong lúc chờ: giữ số của họ
+      if (tu) {
+        o.value = String(v);
+        delete o.dataset.tuNhap;
+      }
+      $(`${id}-dx`).textContent = tu ? `Phần mềm đề xuất: ${v.toLocaleString("vi-VN")} ${donVi}` : "Dùng giá trị bạn nhập.";
+    }
+  }
+
+  function payloadTuDe() {
+    if (!state.de) throw new Error("Hãy chọn file đề .json trước.");
+    const payload = { de: state.de, ten_file: state.deTen, huong: $("de-huong").value };
+    for (const [khoa, [id]] of Object.entries(O_GIOI_HAN)) {
+      const o = $(id);
+      if (o.validity.badInput) throw new Error(`${o.labels[0].textContent}: hãy nhập số hoặc để trống.`);
+      payload[khoa] = laDeXuat(o) ? null : Number(o.value);
+    }
+    if (payload.huong === "tu_do") {
+      const goc = {};
+      for (const s of $("de-goc-bang").querySelectorAll("select")) if (s.value !== "") goc[s.dataset.ten] = [Number(s.value)];
+      if (Object.keys(goc).length) payload.goc_chi_tiet = goc;
+    }
+    payload.giay_moi_so_do = Number($("de-giay").value) || 6;
+    payload.so_lan_giac = parseInt($("de-lan").value, 10) || 8;
+    payload.song_song_so_do = 2;
+    payload.dung_uoc_tinh_thong_minh = true;
+    return payload;
+  }
+
+  function veTomTatDe(tt) {
+    const hang = Object.entries(tt.don_hang).map(([co, n]) => `<tr><td>${escapeHtml(co)}</td><td>${n.toLocaleString("vi-VN")}</td>` +
+      `<td>${tt.so_manh_mot_bo[co]}</td><td>${fmtNum(tt.m2_mot_bo[co], 2)}</td></tr>`).join("");
+    $("de-tom-tat").innerHTML = `<table class="data-table"><thead><tr><th>Cỡ</th><th>Số lượng</th><th>Chi tiết/bộ</th><th>m²/bộ</th></tr></thead>` +
+      `<tbody>${hang}</tbody></table>`;
+    $("de-tom-tat").classList.remove("hidden");
+    $("de-file-status").textContent = `${state.deTen}: khổ vải ${tt.W.toLocaleString("vi-VN")} mm (cố định), ` +
+      `${tt.tong_san_pham.toLocaleString("vi-VN")} sản phẩm, cần ít nhất ${fmtNum(tt.met_vai_toi_thieu, 1)} m vải.`;
+    dienGioiHan(tt.gioi_han);
+    const thieu = Object.entries(tt.thieu_chi_tiet);
+    $("de-thieu").classList.toggle("hidden", !thieu.length);
+    $("de-thieu").textContent = thieu.length
+      ? `Bộ còn thiếu chi tiết. ${thieu.map(([co, ds]) => `Cỡ ${co} thiếu ${ds.join(", ")}`).join("; ")}.` : "";
+  }
+
+  function veBangGoc(ten) {
+    const bang = $("de-goc-bang");
+    bang.innerHTML = "";
+    for (const t of ten) {
+      const nhan = document.createElement("label");
+      nhan.append(t);
+      const s = document.createElement("select");
+      s.dataset.ten = t;
+      for (const [v, chu] of [["", "Tự động"], ["0", "0°"], ["180", "180°"]]) s.add(new Option(chu, v));
+      nhan.append(s);
+      bang.append(nhan);
+    }
+  }
+
+  // Hỏi máy chủ tóm tắt đề và giới hạn đề xuất; gọi lại mỗi khi đổi giới hạn
+  async function capNhatDe(fileMoi = false) {
+    if (!state.de) return;
+    const seq = ++state.deSeq;
+    try {
+      // File mới thì đọc riêng file trước, để giới hạn nhập từ đơn cũ không bị báo thành lỗi của file
+      const yeuCau = fileMoi ? { de: state.de } : payloadTuDe();
+      const res = await fetch("/api/de", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(yeuCau),
+      });
+      const tt = await res.json();
+      if (seq !== state.deSeq) return;
+      if (!res.ok) throw new Error(tt.loi || `Lỗi máy chủ (${res.status})`);
+      if (fileMoi) veBangGoc(tt.ten_chi_tiet);
+      veTomTatDe(tt);
+      setFormError("");
+    } catch (err) {
+      if (seq !== state.deSeq) return;
+      if (fileMoi) boFileDe(`Không đọc được ${state.deTen}.`);
+      for (const [id] of Object.values(O_GIOI_HAN)) $(`${id}-dx`).textContent = "";
+      setFormError(err.message || String(err));
+    }
+  }
+
+  function boFileDe(trangThai) {
+    state.de = null;
+    state.deTen = null;
+    state.deSeq++;
+    $("de-file-status").textContent = trangThai;
+    $("de-tom-tat").classList.add("hidden");
+    $("de-thieu").classList.add("hidden");
+    $("de-goc-bang").innerHTML = "";
+    for (const [id] of Object.values(O_GIOI_HAN)) {
+      $(`${id}-dx`).textContent = "";
+      if (laDeXuat($(id))) $(id).value = "";
+    }
+  }
+
+  async function napFileDe(file) {
+    boFileDe("Chưa chọn file.");
+    setFormError("");
+    if (!file) return;
+    try {
+      const de = JSON.parse(await file.text());
+      state.de = de;
+      state.deTen = file.name;
+    } catch (_) {
+      boFileDe(`Không đọc được ${file.name}.`);
+      setFormError(`${file.name} không phải file JSON hợp lệ.`);
+      return;
+    }
+    await capNhatDe(true);
+    if (state.de && Object.values(O_GIOI_HAN).some(([id]) => !laDeXuat($(id)))) await capNhatDe();
+  }
+
+  async function napDeCoSan(ten) {
+    $("de-file").value = "";
+    if (!ten) {
+      boFileDe("Chưa chọn file.");
+      return;
+    }
+    const seq = ++state.deSeq;
+    try {
+      const res = await fetch(`/api/de-co-san/${encodeURIComponent(ten)}`);
+      if (!res.ok) throw new Error(`Không tải được ${ten} (${res.status}).`);
+      const noiDung = await res.blob();
+      if (seq === state.deSeq) await napFileDe(new File([noiDung], ten));
+    } catch (err) {
+      if (seq !== state.deSeq) return;
+      boFileDe("Chưa chọn file.");
+      setFormError(err.message || String(err));
+    }
+  }
+
+  // Mở sẵn đề đầu tiên trong thư mục du_lieu_de/ để vào trang là bấm Chạy được ngay
+  async function moDeCoSan() {
+    const { ten } = await (await fetch("/api/de-co-san")).json();
+    if (!ten.length) return;
+    const chon = $("de-co-san");
+    chon.add(new Option("File tự chọn bên dưới", ""));
+    for (const t of ten) chon.add(new Option(t.replace(/\.json$/i, ""), t));
+    chon.addEventListener("change", () => napDeCoSan(chon.value));
+    $("de-co-san-o").classList.remove("hidden");
+    if (state.deSeq) return; // người dùng đã kịp chọn file riêng
+    chon.value = ten[0];
+    await napDeCoSan(ten[0]);
+  }
+
+  function doiHuongDe() {
+    const huong = $("de-huong").value;
+    $("de-huong-mo-ta").textContent = HUONG_MO_TA[huong];
+    $("de-goc").classList.toggle("hidden", huong !== "tu_do");
+  }
+
+  function initDe() {
+    for (const btn of document.querySelectorAll(".nguon-btn")) btn.addEventListener("click", () => chonNguon(btn.dataset.nguonChon));
+    $("de-file").addEventListener("change", (ev) => {
+      $("de-co-san").value = "";
+      napFileDe(ev.target.files && ev.target.files[0]);
+    });
+    for (const o of document.querySelectorAll(".de-gioi-han")) {
+      o.addEventListener("input", () => {
+        o.dataset.tuNhap = "1";
+        // Đổi chú thích ngay: gõ lại đúng số cũ thì trình duyệt không phát sự kiện change
+        $(`${o.id}-dx`).textContent = laDeXuat(o) ? "" : "Dùng giá trị bạn nhập.";
+      });
+      o.addEventListener("change", () => capNhatDe());
+    }
+    $("de-huong").addEventListener("change", doiHuongDe);
+    doiHuongDe();
+    chonNguon("de");
+    moDeCoSan().catch((err) => console.error("Không mở được đề có sẵn:", err));
+  }
+
   function buildPayloadFromForm() {
+    if (state.nguon === "de") return payloadTuDe();
     const don_hang = readSizeRows();
     const nhom_ep_keo = $("nhom-ep-keo").value
       .split(",")
@@ -430,6 +638,7 @@
       }
       state.sessionId = data.session_id;
       state.chuKyDon = chuKyDon(payload);
+      if (data.de && payload.de === state.de) dienGioiHan(data.de.gioi_han); // có thể đã tự bớt số bộ cho vừa bàn
       state.sizes = data.sizes || [];
       state.tenChiTiet = data.ten_chi_tiet || [];
       state.gocChoPhep = data.goc_cho_phep || [0, 180];
@@ -439,7 +648,9 @@
       state.selectedPieceIdx = null;
       state.zoom = 1.0;
 
-      $("session-badge").textContent = `Phiên: ${state.sessionId.slice(0, 8)} · ${data.thoi_gian_s}s`;
+      // Ghi rõ sơ đồ đang hiện thuộc đề nào, vì ô chọn bên trái có thể đã đổi sang đề khác
+      const phien = data.de ? `Kết quả: ${payload.ten_file}` : `Phiên: ${state.sessionId.slice(0, 8)}`;
+      $("session-badge").textContent = `${phien} · ${data.thoi_gian_s}s`;
       $("session-badge").className = "pill pill-info";
       if (state.tenChiTiet.length) {
         $("piece-names-hint").textContent = "Chi tiết trong rập: " + state.tenChiTiet.join(", ");
@@ -1920,9 +2131,9 @@
   // --- Khởi tạo sự kiện ---
   function initEvents() {
     // Tabs Bước 9 / Bước 10
-    for (const tabBtn of document.querySelectorAll(".tab")) {
+    for (const tabBtn of document.querySelectorAll(".tab[data-tab]")) {
       tabBtn.addEventListener("click", () => {
-        for (const t of document.querySelectorAll(".tab")) {
+        for (const t of document.querySelectorAll(".tab[data-tab]")) {
           t.classList.remove("active");
           t.setAttribute("aria-selected", "false");
         }
@@ -2234,5 +2445,6 @@
   // Boot
   setSizeRows({ S: 100, M: 250, L: 200, XL: 50 });
   initEvents();
+  initDe();
   loadPresets();
 })();

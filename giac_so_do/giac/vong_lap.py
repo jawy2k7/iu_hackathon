@@ -49,6 +49,10 @@ NHIEU_SIZE = 6
 NHIEU_TO_HOP = 2000
 
 
+class KhongXepVua(ValueError):
+    """Sơ đồ đầu tiên dài quá `dai_toi_da`: giảm `ao_toi_da` rồi chạy lại thì có thể được."""
+
+
 def don_nhieu_size(cfg: CauHinh) -> bool:
     """True nếu đơn có quá nhiều tỷ lệ size để liệt kê hết.
 
@@ -140,7 +144,7 @@ def _vong_lap(rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh, uu_tien: str, 
     while True:
         hs = min(0.98, max(sd.hieu_suat for sd in da_giac.values()) + 0.01)
         if hs <= 0.01:
-            raise ValueError("Sơ đồ đầu tiên không xếp vừa dai_toi_da; hãy giảm ao_toi_da")
+            raise KhongXepVua("Sơ đồ đầu tiên không xếp vừa dai_toi_da; hãy giảm ao_toi_da")
         con_lai = cfg.so_lan_giac - len(da_giac)
         if nhieu_size and con_lai <= 0:
             break

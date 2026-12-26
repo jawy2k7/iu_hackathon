@@ -17,3 +17,5 @@ results/trial_stats/**/*.jsonl
 results/*.csv.done
 ke_hoach/runs/
 benchmarks/kho_cuon/ket_qua/
+# Dataset chung kết tải về để web demo mở sẵn, không đưa vào repo
+giac_so_do/du_lieu_de/

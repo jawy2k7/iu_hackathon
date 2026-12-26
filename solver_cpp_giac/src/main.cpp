@@ -99,6 +99,7 @@ void usage() {
                "  --repeat-x P, --repeat-y P, --repeat-tol T  fabric pattern repeat and tolerance in mm (0 = free axis);\n"
                "             pieces with the same match_group are kept in phase, override pattern_repeat of the input\n"
                "  --gap G    gap in mm kept between any two written pieces (1.0001 <= G <= 100, up to 1e-7 rounding)\n"
+               "  --allow-touch  finals rule (pieces may touch): --gap placed after it may be as small as 0.0005\n"
                "  --block B  MR2: with --sets N > B, pack blocks of <= B sets and concatenate\n"
                "  --sets N   MR2 mode: pack exactly N sets in the shortest strip; prints length and leftover to stderr\n"
                "  --init PATH  with --sets 1: re-compact the valid layout {\"placements\":[{\"piece_id\",\"vertices\"},...]}\n"
@@ -116,6 +117,7 @@ bool parse_number(const char* v, double& x) {
 
 bool parse_args(int argc, char** argv, Args& a) {
   std::vector<std::string> pos;
+  double min_gap = 1.0001;  // default safety margin of the 1 mm rule
   for (int i = 1; i < argc; ++i) {
     std::string s = argv[i];
     auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : nullptr; };
@@ -147,10 +149,11 @@ bool parse_args(int argc, char** argv, Args& a) {
       if (!parse_number(next(), deg) || !(deg > 0.0 && deg <= 15.0)) return false;
       a.params.tilt = deg * kPi / 180.0;
     }
+    else if (s == "--allow-touch") min_gap = 0.0005;
     else if (s == "--gap") {
       double g = 0;
-      // never below the default safety margin
-      if (!parse_number(next(), g) || !(g >= 1.0001 - 1e-12 && g <= 100.0)) return false;
+      // never below the default safety margin, unless --allow-touch was given
+      if (!parse_number(next(), g) || !(g >= min_gap - 1e-12 && g <= 100.0)) return false;
       kGap = g;
       kVerifyGap = g - 1e-7;
     }

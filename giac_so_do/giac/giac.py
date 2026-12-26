@@ -179,7 +179,8 @@ def goi_nest(de: Mapping[str, Any], co: Sequence[str], cfg: CauHinh, giay: float
     with tempfile.TemporaryDirectory() as tmp:
         vao, ra, bc = (Path(tmp) / t for t in ("de.json", "ra.json", "bao_cao.json"))
         vao.write_text(json.dumps(de), encoding="utf-8")
-        lenh = [str(NEST), str(vao), str(ra), "--sets", "1", *co, "--gap", repr(cfg.bien_khe),
+        cham = ["--allow-touch"] if cfg.bien_khe < 1.0001 else []  # đề chung kết cho chi tiết chạm nhau
+        lenh = [str(NEST), str(vao), str(ra), "--sets", "1", *co, *cham, "--gap", repr(cfg.bien_khe),
                 "--time", str(giay), "--threads", str(cfg.luong), "--seed", str(cfg.seed),
                 "--quiet", "--report", str(bc)]
         if khoi_tao is not None:

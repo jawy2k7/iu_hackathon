@@ -632,6 +632,32 @@ input[type="file"]::file-selector-button:hover {
   background: var(--danger-bg);
 }
 
+/* Đầu vào theo đề chung kết */
+.panel-left form > [data-nguon] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.de-ghi-chu {
+  margin: 0 0 10px;
+}
+
+.de-goc-bang {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 6px 0;
+}
+
+.de-goc-bang label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
 /* ============================================================================
    Segmented Tabs (Card 4)
    ============================================================================ */

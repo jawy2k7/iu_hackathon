@@ -35,6 +35,7 @@ from giac import cau_hinh as cau_hinh_mod
 from giac import vong_lap as vong_lap_mod
 from giac import xuat as xuat_mod
 from giac.cau_hinh import CauHinh
+from giac.doc_de import HUONG, KHE_CHAM, DeThi, LoiDe, de_xuat_gioi_han, doc_de, lop_va_ban
 from giac.doc_rap import ChiTiet, doc_rap, doc_rap_kem_rul, tach_rap_theo_ma_vai
 from giac.erp import (
     canh_bao_quy_tac_chua_ap_dung,
@@ -53,11 +54,12 @@ from giac.kiem_tra import kiem_tra
 from giac.quy_tac import ap_dung_do_co, goc_cho_phep
 from giac.rap_mau import tao_rap_mau, tao_rap_mau_san_xuat
 from giac.ty_le import TyLe, dien_tich
-from giac.vong_lap import toi_uu
+from giac.vong_lap import KhongXepVua, toi_uu
 
 WEB_DIR = Path(__file__).resolve().parent
 STATIC_DIR = (WEB_DIR / "static").resolve()
 PROJECT_DIR = WEB_DIR.parent  # giac_so_do/
+DE_CO_SAN_DIR = PROJECT_DIR / "du_lieu_de"  # các file đề .json để web mở sẵn; không có thư mục này thì chỉ chọn file tay
 GD3_DXF_DIR = (PROJECT_DIR / "ket_qua" / "gd3" / "dxf").resolve()
 CACHE_WEB_DIR = (PROJECT_DIR / "ket_qua" / "cache_web").resolve()
 
@@ -103,6 +105,7 @@ class PhienLamViec:
     so_do_goc: dict[TyLe, SoDo]
     quy_tac_mo_rong: dict[str, Any] = dataclasses.field(default_factory=dict)
     ma_vai_co_san: list[str] = dataclasses.field(default_factory=list)
+    thong_tin_de: dict[str, Any] | None = None  # chỉ có khi nhập bằng file đề chung kết
     lock: threading.Lock = dataclasses.field(default_factory=threading.Lock, repr=False, compare=False)
 
 
@@ -331,6 +334,154 @@ def _hien_thi_quy_tac_mo_rong(cfg: CauHinh, mo_rong: Mapping[str, Any] | None = 
         "dung_sai_soc": float(getattr(cfg, "dung_sai_soc", mr.get("dung_sai_soc", 1.0)) if getattr(cfg, "dung_sai_soc", None) is not None else mr.get("dung_sai_soc", 1.0)),
         "nhom_canh_soc": [list(n) for n in nhom_raw],
         "vung_loi_vai": [[float(x) for x in v] for v in vung_raw],
+    }
+
+
+GIOI_HAN_DE = {"lop_toi_da": "Số lớp tối đa", "ao_toi_da": "Số bộ tối đa", "dai_toi_da": "Chiều dài bàn cắt"}
+
+
+def _doc_gioi_han_de(payload: Mapping[str, Any]) -> dict[str, float | int | None]:
+    """Ba giới hạn ở mục 3.1 của đề; để trống (thiếu, null hoặc "") là nhờ phần mềm đề xuất."""
+    ra: dict[str, float | int | None] = {}
+    for khoa, ten in GIOI_HAN_DE.items():
+        v = payload.get(khoa)
+        if v is None or v == "":
+            ra[khoa] = None
+            continue
+        nguyen = khoa != "dai_toi_da"
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not math.isfinite(v) or v <= 0 or (nguyen and v != int(v)):
+            raise LoiYeuCau(f"{ten} phải là số {'nguyên ' if nguyen else ''}dương hoặc để trống, nhận {v!r}")
+        ra[khoa] = int(v) if nguyen else float(v)
+    return ra
+
+
+def _doc_goc_de(raw: Any, huong: str, de: DeThi) -> dict[str, list[float]]:
+    """Góc 0° hoặc 180° người dùng đặt riêng cho từng chi tiết; đề chỉ cho phép ở chế độ Tự do."""
+    if not raw:
+        return {}
+    if huong != "tu_do":
+        raise LoiYeuCau("Chỉ chế độ Tự do mới đặt được góc riêng cho từng chi tiết")
+    if not isinstance(raw, Mapping):
+        raise LoiYeuCau("Trường 'goc_chi_tiet' phải là bảng {tên chi tiết: 0 hoặc 180}")
+    co = {c.ten for ds in de.rap.values() for c in ds}
+    ra: dict[str, list[float]] = {}
+    for ten, goc in raw.items():
+        ds = goc if isinstance(goc, list) else [goc]
+        if ten not in co:
+            raise LoiYeuCau(f"Không có chi tiết '{ten}' trong file đề")
+        if not ds or any(isinstance(g, bool) or g not in (0, 180) for g in ds):
+            raise LoiYeuCau(f"Chi tiết '{ten}': đề chỉ cho góc 0° hoặc 180°, nhận {goc!r}")
+        ra[ten] = [float(g) for g in ds]
+    return ra
+
+
+def _yeu_cau_tu_de(payload: Mapping[str, Any]) -> tuple[dict[str, Any], DeThi, dict[str, Any]]:
+    """Đổi yêu cầu có file đề thành yêu cầu cùng dạng với đường nhập DXF.
+
+    Trả về (yêu cầu mới, đề đã đọc, giới hạn đã dùng). Khổ vải, đơn hàng và các luật của đề luôn lấy từ file đề,
+    kể cả khi trình duyệt gửi giá trị khác.
+    """
+    try:
+        de = doc_de(payload["de"])
+        nhap = _doc_gioi_han_de(payload)
+        gioi_han = de_xuat_gioi_han(de, nhap["lop_toi_da"], nhap["ao_toi_da"], nhap["dai_toi_da"])
+    except LoiDe as exc:
+        raise LoiYeuCau(str(exc)) from exc
+    if gioi_han["ao_toi_da"] > 50:
+        raise LoiYeuCau("Số bộ tối đa trên một sơ đồ không được quá 50")
+    huong = payload.get("huong", "moi_bo")
+    if huong not in HUONG:
+        raise LoiYeuCau(f"Chiều hướng giác phải thuộc {tuple(HUONG)}, nhận {huong!r}")
+    giu = {k: payload[k] for k in ("giay_moi_so_do", "so_lan_giac", "song_song_so_do", "giay_nhanh", "luong", "seed",
+                                   "dung_uoc_tinh_thong_minh", "dung_column_generation", "ma_don", "khach_hang")
+           if k in payload}
+    if isinstance(giu.get("so_lan_giac"), int):
+        # Cắt đúng số lượng cần ít nhất một sơ đồ cho mỗi cỡ, cộng vài lượt để ghép cỡ
+        giu["so_lan_giac"] = max(giu["so_lan_giac"], len(de.don_hang) + 2)
+    moi = {
+        **giu, **gioi_han,
+        "don_hang": de.don_hang, "kho_vai": de.W, "che_do_canh_soi": HUONG[huong],
+        "goc_chi_tiet": _doc_goc_de(payload.get("goc_chi_tiet"), huong, de),
+        "buoc_lop": 1, "cat_du": 0.0, "dau_ban": 0.0, "uu_tien": "it_vai",
+    }
+    thong_tin = {
+        "huong": huong,
+        "gioi_han": {k: {"gia_tri": gioi_han[k], "de_xuat": nhap[k] is None} for k in GIOI_HAN_DE},
+        "thieu_chi_tiet": de.thieu,
+    }
+    return moi, de, thong_tin
+
+
+def _doc_dau_vao(
+    payload: Mapping[str, Any],
+) -> tuple[Mapping[str, Any], CauHinh, str, dict[str, list[ChiTiet]], str, dict[str, Any] | None]:
+    """Đọc đầu vào của một lần tính, từ file đề chung kết (`de`) hoặc từ rập DXF như trước.
+
+    Trả về (yêu cầu đã chuẩn hóa, cấu hình, mục tiêu, bộ rập, tên rập, thông tin đề hoặc None).
+    """
+    de, thong_tin = None, None
+    if payload.get("de") is not None:
+        ten_file = payload.get("ten_file")
+        payload, de, thong_tin = _yeu_cau_tu_de(payload)
+    try:
+        cfg, uu_tien = doc_don_erp(payload)
+    except ValueError as exc:
+        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
+    cache_an_toan = _chuan_hoa_cache_web(cfg.thu_muc_cache)
+    if cache_an_toan != cfg.thu_muc_cache:
+        cfg = dataclasses.replace(cfg, thu_muc_cache=cache_an_toan)
+    if de is not None:
+        # Gán sau `doc_don_erp` vì API chung bắt khe từ 1,0001 mm (luật vòng loại)
+        ten_rap = ten_file.strip() if isinstance(ten_file, str) and ten_file.strip() else "de_chung_ket"
+        return payload, dataclasses.replace(cfg, bien_khe=KHE_CHAM), uu_tien, de.rap, ten_rap, thong_tin
+    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg)
+    return payload, cfg, uu_tien, rap, ten_rap, None
+
+
+def _toi_uu_de(
+    rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh, uu_tien: str, gioi_han: Mapping[str, dict[str, Any]],
+) -> tuple[Any, CauHinh]:
+    """`toi_uu` cho file đề: sơ đồ không vừa bàn thì tự bớt số bộ, vì một đơn lỗi bị xếp dưới mọi đơn kém khít.
+
+    Bớt số bộ không bao giờ phạm giới hạn: số bộ người dùng nhập là số nhiều nhất. Mỗi lần bớt phải tính lại số lớp
+    (chỉ khi tự đề xuất) và số bàn, nếu không sức chứa tụt dưới đơn hàng. Trả về cả cấu hình đã dùng.
+    """
+    lop_nhap = None if gioi_han["lop_toi_da"]["de_xuat"] else cfg.lop_toi_da
+    while True:
+        try:
+            return toi_uu(rap, cfg, uu_tien, in_ra=lambda _s: None), cfg
+        except KhongXepVua:
+            if cfg.ao_toi_da == 1:
+                raise LoiYeuCau(f"Một bộ cũng không xếp vừa bàn cắt {cfg.dai_toi_da:g} mm. Hãy tăng chiều dài bàn cắt "
+                                "hoặc số giây mỗi sơ đồ") from None
+            bo = int(cfg.ao_toi_da * 0.8)
+            lop, ban = lop_va_ban(cfg.don_hang, bo, lop_nhap)
+            cfg = dataclasses.replace(cfg, ao_toi_da=bo, lop_toi_da=lop, ban_toi_da=ban)
+
+
+def _liet_ke_de() -> list[str]:
+    """Tên các file đề `.json` nằm ngay trong `DE_CO_SAN_DIR`, số xếp theo giá trị."""
+    if not DE_CO_SAN_DIR.is_dir():
+        return []
+    ten = [f.name for f in DE_CO_SAN_DIR.glob("*.json") if f.is_file()]
+    return sorted(ten, key=lambda t: [(0, int(p), "") if p.isdecimal() else (1, 0, p.lower()) for p in re.split(r"(\d+)", t) if p])
+
+
+def _xu_ly_doc_de(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Xử lý `POST /api/de`: đọc file đề, báo bộ thiếu chi tiết và giới hạn đề xuất, chưa giác."""
+    if payload.get("de") is None:
+        raise LoiYeuCau("Thiếu nội dung file đề ('de')")
+    moi, de, thong_tin = _yeu_cau_tu_de(payload)
+    ten = sorted({c.ten for ds in de.rap.values() for c in ds})
+    return {
+        **thong_tin,
+        "W": de.W,
+        "don_hang": de.don_hang,
+        "tong_san_pham": de.tong_san_pham,
+        "so_manh_mot_bo": {co: sum(c.so_luong for c in ds) for co, ds in de.rap.items()},
+        "m2_mot_bo": {co: round(de.dien_tich_bo(co) / 1e6, 4) for co in de.rap},
+        "met_vai_toi_thieu": round(de.dien_tich_bo_tb * de.tong_san_pham / de.W / 1000, 2),
+        "ten_chi_tiet": ten,
     }
 
 
@@ -654,17 +805,8 @@ def _xuat_tep(
 
 def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict[str, Any], bool, int, float]:
     """Đọc cấu hình ERP + rập, áp bù độ co 1 lần, chạy `toi_uu`, tạo phiên và báo giá ERP."""
-    try:
-        cfg_goc, uu_tien = doc_don_erp(payload)
-        mo_rong = doc_quy_tac_mo_rong(payload)
-    except ValueError as exc:
-        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
-
-    cache_an_toan = _chuan_hoa_cache_web(cfg_goc.thu_muc_cache)
-    if cache_an_toan != cfg_goc.thu_muc_cache:
-        cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
-
-    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+    payload, cfg_goc, uu_tien, rap, ten_rap, thong_tin_de = _doc_dau_vao(payload)
+    mo_rong = doc_quy_tac_mo_rong(payload)  # đã kiểm trong `doc_don_erp`
     ma_vai_co_san = sorted({ct.ma_vai for ds in rap.values() for ct in ds})
 
     if cfg_goc.do_co_x or cfg_goc.do_co_y:
@@ -676,13 +818,23 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
 
     bat_dau = time.monotonic()
     try:
-        ke_hoach, da_giac, xong = toi_uu(rap_cat, cfg_chay, uu_tien, in_ra=lambda _s: None)
+        if thong_tin_de is None:
+            ke_hoach, da_giac, xong = toi_uu(rap_cat, cfg_chay, uu_tien, in_ra=lambda _s: None)
+        else:
+            (ke_hoach, da_giac, xong), cfg_chay = _toi_uu_de(rap_cat, cfg_chay, uu_tien, thong_tin_de["gioi_han"])
+            cfg_goc = cfg_chay  # file đề không có độ co nên hai cấu hình là một
+            for khoa, o in thong_tin_de["gioi_han"].items():
+                if o["de_xuat"]:
+                    o["gia_tri"] = getattr(cfg_chay, khoa)
     except (ValueError, FileNotFoundError, TimeoutError) as exc:
         raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
     except RuntimeError as exc:
         raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
     thoi_gian_s = time.monotonic() - bat_dau
 
+    if not ke_hoach and thong_tin_de is not None:
+        raise LoiYeuCau("Chưa tìm được kế hoạch cắt đúng số lượng từng cỡ. Hãy tăng số sơ đồ thử hoặc nới giới hạn đã nhập",
+                        HTTPStatus.UNPROCESSABLE_ENTITY)
     if not ke_hoach:
         raise LoiYeuCau(
             "Không tìm được kế hoạch cắt thỏa ràng buộc. Hãy tăng tỷ lệ cắt dư, giảm bước lớp, tăng số bàn tối đa hoặc tăng số lần giác.",
@@ -704,6 +856,7 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
         so_do_goc={r: da_giac[r] for r in ds_ty_le},
         quy_tac_mo_rong=mo_rong,
         ma_vai_co_san=ma_vai_co_san,
+        thong_tin_de=thong_tin_de,
     )
     meta = {
         "ten_rap": ten_rap,
@@ -723,16 +876,9 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
 
 def _xu_ly_precosting(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Xử lý `POST /api/precosting` (báo giá nhanh dưới 60 giây, hỗ trợ so sánh nhiều khổ vải)."""
-    try:
-        cfg_goc, uu_tien = doc_don_erp(payload)
-    except ValueError as exc:
-        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
-
-    cache_an_toan = _chuan_hoa_cache_web(cfg_goc.thu_muc_cache)
-    if cache_an_toan != cfg_goc.thu_muc_cache:
-        cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
-
-    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+    if payload.get("de") is not None:
+        raise LoiYeuCau("Báo giá nhanh chỉ dùng cho đơn nhập bằng DXF: khổ vải của file đề là cố định")
+    payload, cfg_goc, uu_tien, rap, ten_rap, _ = _doc_dau_vao(payload)
 
     raw_ns = payload.get("ngan_sach_giay", 45.0)
     if raw_ns is None:
@@ -781,16 +927,8 @@ def _xu_ly_precosting(payload: Mapping[str, Any]) -> dict[str, Any]:
 
 def _xu_ly_pareto(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Xử lý `POST /api/pareto`: so 3 mục tiêu ít vải / rẻ nhất / ít bàn trên cùng một đơn."""
-    try:
-        cfg_goc, _ = doc_don_erp(payload)
-    except ValueError as exc:
-        raise LoiYeuCau(str(exc), HTTPStatus.BAD_REQUEST) from exc
     giay = _doc_giay(payload, "giay_moi_muc_tieu", *GIAY_PARETO)
-
-    cache_an_toan = _chuan_hoa_cache_web(cfg_goc.thu_muc_cache)
-    if cache_an_toan != cfg_goc.thu_muc_cache:
-        cfg_goc = dataclasses.replace(cfg_goc, thu_muc_cache=cache_an_toan)
-    rap, ten_rap = _doc_rap_tu_yeu_cau(payload, cfg_goc)
+    _, cfg_goc, _, rap, ten_rap, _ = _doc_dau_vao(payload)
     ham = _ham_bat_buoc("giac.erp", "chay_pareto_ba_muc_tieu")
     return {**_goi_bo_giac(ham, rap, cfg_goc, giay_moi_muc_tieu=giay), "ten_rap": ten_rap}
 
@@ -1756,6 +1894,15 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
             if path == "/api/presets":
                 self._gui_json(HTTPStatus.OK, {"presets": liet_ke_presets()})
                 return
+            if path == "/api/de-co-san":
+                self._gui_json(HTTPStatus.OK, {"ten": _liet_ke_de()})
+                return
+            if path.startswith("/api/de-co-san/"):
+                ten = urllib.parse.unquote(path[len("/api/de-co-san/"):])
+                if ten not in _liet_ke_de():  # chỉ nhận đúng tên đã liệt kê nên không thoát được khỏi thư mục
+                    raise LoiYeuCau(f"Không có file đề '{ten}'", HTTPStatus.NOT_FOUND)
+                self._gui_bytes(HTTPStatus.OK, (DE_CO_SAN_DIR / ten).read_bytes(), MIME_TYPES[".json"])
+                return
             self._gui_json(HTTPStatus.NOT_FOUND, {"loi": f"Không tìm thấy đường dẫn '{path}'"})
         except LoiYeuCau as exc:
             self._gui_json(exc.status, {"loi": exc.thong_bao})
@@ -1768,6 +1915,8 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
         try:
             if path == "/api/plan":
                 self._api_plan()
+            elif path == "/api/de":
+                self._gui_json(HTTPStatus.OK, _xu_ly_doc_de(self._doc_json()))
             elif path == "/api/plan/multi-roll":
                 self._api_plan_multi_roll()
             elif path == "/api/plan/multi-fabric":
@@ -1821,6 +1970,7 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
             "goc_cho_phep": list(goc_cho_phep(phien.cfg_chay)),
             "quy_tac_mo_rong": _hien_thi_quy_tac_mo_rong(phien.cfg_goc, phien.quy_tac_mo_rong),
             "quy_tac_chua_ap_dung": canh_bao_quy_tac_chua_ap_dung(payload),
+            "de": phien.thong_tin_de,
             "erp": erp,
             "dung_tu_nhien": dung_tu_nhien,
             "so_lan_giac": so_lan_giac,

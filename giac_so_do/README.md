@@ -143,6 +143,12 @@ uv run python -m web --port 8765
 # Mở trình duyệt tại http://127.0.0.1:8765
 ```
 
+Tab **Đề chung kết (JSON)** mở sẵn file đầu tiên trong `du_lieu_de/` và điền sẵn các giới hạn, nên vào trang là bấm chạy được. Thư mục này không nằm trong Git, mỗi máy tải một lần (chạy trong `giac_so_do/`):
+```bash
+git clone https://github.com/miqua2308/dataset-FinalHackathon.git du_lieu_de
+```
+Chưa tải thì vẫn chọn được file `.json` từ máy.
+
 ### Chạy lại bộ kiểm thử & benchmark
 ```bash
 cd giac_so_do
