@@ -1,5 +1,7 @@
 # Kết quả 11 file BTC
 
+Có hai bộ số: bộ không giới hạn ở trang này, và bộ theo ràng buộc khổ 1450 mm, bàn 8 m, 80 lớp ở [gioi_han_1450_8m_80lop](gioi_han_1450_8m_80lop/README.md). `so_lieu.csv` ghi từng lượt chạy của cả hai bộ.
+
 Mã lõi `9c3ab93`, lượt GitHub 51939855047, seed 1, 300 giây mỗi file, máy 4 nhân. Cả 33 file kết quả đạt `app/check.py`.
 
 - `moi_bo_300s/`, `tu_do_300s/`, `mot_chieu_300s/`: file kết quả theo định dạng của đề.
