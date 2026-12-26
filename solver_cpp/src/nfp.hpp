@@ -22,6 +22,7 @@ struct Instance;
 
 class Nfp {
  public:
+  static constexpr int kSlices = 64;
   Nfp() = default;  // không dùng được: mọi truy vấn phải thử trực tiếp
   bool ok() const { return !cells_.empty(); }
   // Độ chồng (điểm số dẫn đường) khi B dời tới n vị trí cách đều (tx + k * step, ty); out có chỗ cho n làm tròn lên bội số 8.
@@ -82,16 +83,20 @@ class Nfp {
     if (in || d2 < (g - kTol) * (g - kTol)) return 1;
     return d2 > (g + kTol) * (g + kTol) ? 0 : -1;
   }
-  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y), ở tọa độ `at` của
-  // trục kia. Gọi f(lo, hi, depth) cho từng khoảng; nội suy giữa hai lát gần nhất nên chỉ dùng để đề xuất vị trí.
+  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y). Gọi f(lo, hi, depth) cho
+  // từng khoảng; nội suy giữa hai lát gần nhất nên chỉ dùng để đề xuất vị trí.
+  // k: chỉ số lát (có phần lẻ), đã biết là nằm trong [0, kSlices - 1).
   template <class F>
-  void slice(int axis, double at, F&& f) const {
-    const double k = (at - s0_[axis]) * sinv_[axis];
-    if (!(k >= 0 && k < kSlices - 1)) return;
+  void slice_at(int axis, double k, double sinv, F&& f) const {
     const int a = static_cast<int>(k);
     const float w = static_cast<float>(k - a);
+    const std::array<float, 2>* o = &one_[axis][a];
+    if (o[0][0] <= o[0][1] && o[1][0] <= o[1][1]) {  // thường gặp: mỗi lát đúng một khoảng, nằm liền nhau
+      f((1 - w) * o[0][0] + w * o[1][0], (1 - w) * o[0][1] + w * o[1][1], static_cast<float>(std::min(k, kSlices - 1 - k) / sinv));
+      return;
+    }
     const uint16_t* st = &start_[axis * (kSlices + 1) + a];
-    const float edge = static_cast<float>(std::min(k, kSlices - 1 - k) / sinv_[axis]);  // độ sâu theo trục kia
+    const float edge = static_cast<float>(std::min(k, kSlices - 1 - k) / sinv);  // độ sâu theo trục kia
     if (st[1] - st[0] == st[2] - st[1]) {
       for (int p = st[0], q = st[1]; p < st[1]; ++p, ++q)
         f((1 - w) * span_[p][0] + w * span_[q][0], (1 - w) * span_[p][1] + w * span_[q][1], edge);
@@ -100,14 +105,11 @@ class Nfp {
       for (int p = st[r]; p < st[r + 1]; ++p) f(span_[p][0], span_[p][1], edge);
     }
   }
-  void prefetch_slice(int axis, double at) const {
-    const double k = (at - s0_[axis]) * sinv_[axis];
-    if (k >= 0 && k < kSlices - 1) __builtin_prefetch(&start_[axis * (kSlices + 1) + static_cast<int>(k)]);
-  }
-  float scale() const { return scale_; }  // độ chồng tương ứng 1 mm chồng sâu
+  const void* slice_address(int axis, double k) const { return &one_[axis][static_cast<int>(k)]; }
   int n_edges() const { return static_cast<int>(edges_.size()); }
 
  private:
+  friend class NfpTable;
   static constexpr double kTol = 1e-7, kCells = 1024;
   struct Edge {
     double ax, ay, bx, by, il2;
@@ -118,10 +120,10 @@ class Nfp {
   std::vector<Cell> cells_;
   std::vector<uint16_t> idx_;
   std::vector<Edge> edges_;
-  static constexpr int kSlices = 64;
   double s0_[2] = {0, 0}, sinv_[2] = {0, 0};
-  float scale_ = 1;
+  float scale_ = 1;  // độ chồng tương ứng 1 mm chồng sâu
   bool root_ = false;
+  std::array<float, 2> one_[2][kSlices];  // lát có đúng một khoảng; không phải thì (1, 0) và phải tra start_, span_
   std::vector<uint16_t> start_;
   std::vector<std::array<float, 2>> span_;
   void make_slices();
@@ -138,10 +140,25 @@ class NfpTable {
   NfpTable(const NfpTable&) = delete;
   NfpTable& operator=(const NfpTable&) = delete;
   // Cặp có thứ tự (a, b), kèm sẵn vài số để tìm ô mà không phải đọc thêm bộ nhớ.
-  struct View {
+  // Dòng nhớ đầu đủ để tìm ô, dòng sau đủ để tìm lát cắt. Các số này ghi trước khi `nfp` được công bố (release).
+  struct alignas(64) View {
     std::atomic<const Nfp*> nfp{nullptr};
     double sign = 1;  // nhiều cặp dùng chung một NFP: cặp này tra ở độ dời nhân với sign
+    double x0 = 0, y0 = 0, inv = 0;
+    const Nfp::Cell* cells = nullptr;  // nullptr: NFP không dùng được
+    int nx = 0, ny = 0;
+    alignas(64) double s0[2] = {0, 0};
+    double sinv[2] = {0, 0};
+    float scale = 1;
     const Nfp* get() const { return nfp.load(std::memory_order_acquire); }
+    const Nfp::Cell* locate(double tx, double ty, float& fu, float& fv) const {  // như Nfp::locate
+      const double u = (tx - x0) * inv, v = (ty - y0) * inv;
+      if (!(u >= 0 && v >= 0 && u < nx && v < ny)) return nullptr;
+      const int i = static_cast<int>(u), j = static_cast<int>(v);
+      fu = static_cast<float>(u - i);
+      fv = static_cast<float>(v - j);
+      return &cells[static_cast<size_t>(j) * nx + i];
+    }
   };
   int unusable() const { return bad_; }  // số cặp phải quay về phép thử trực tiếp
   const View* row(int a) const { return &view_[static_cast<size_t>(a) * n_]; }

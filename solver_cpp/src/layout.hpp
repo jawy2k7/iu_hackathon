@@ -196,9 +196,10 @@ class Layout {
   double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
 
   struct Near {
-    int j;
     const Nfp* f;
-    double s, cut, move;
+    const NfpTable::View* v;
+    int j;
+    double k;  // chỉ số lát
   };
   mutable std::vector<Near> near_;                 // bộ nhớ tạm của line_minima
   mutable std::vector<std::array<double, 2>> bin_;  // tổng hệ số (dốc, chặn) của các đoạn thẳng bắt đầu trong ô

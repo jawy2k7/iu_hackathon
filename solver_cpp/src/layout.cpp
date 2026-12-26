@@ -590,11 +590,12 @@ bool Layout::hits(int i, const Placed& c, F&& f) const {
     Hit h{j, 0, 0, nullptr, nullptr};
     const int id = nid_[j];
     if (row && id >= 0) {
-      h.nfp = row[id].get();
+      const NfpTable::View& v = row[id];
+      h.nfp = v.get();
       if (!h.nfp) h.nfp = &tab_->get(c.tmpl->nfp_id, id);
-      if (!h.nfp->ok()) return f(Hit{j, 0, 0, nullptr, nullptr});
-      const double s = row[id].sign;
-      h.cell = h.nfp->locate(s * (ox_[j] - c.ox), s * (oy_[j] - c.oy), h.u, h.v);
+      if (!v.cells) return f(Hit{j, 0, 0, nullptr, nullptr});
+      const double s = v.sign;
+      h.cell = v.locate(s * (ox_[j] - c.ox), s * (oy_[j] - c.oy), h.u, h.v);
       if (!h.cell) return false;
       __builtin_prefetch(h.cell);
     } else {
@@ -641,8 +642,11 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
         if (j == i || nid_[j] < 0) continue;
         const Nfp* f = row[nid_[j]].get();
         if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
-        __builtin_prefetch(reinterpret_cast<const char*>(f) + 64);
-        near_.push_back({j, f, row[nid_[j]].sign, cut, 0.0});
+        const NfpTable::View& v = row[nid_[j]];
+        const double k = (v.sign * (op[j] - cut) - v.s0[axis]) * v.sinv[axis];
+        if (!v.cells || !(k >= 0 && k < Nfp::kSlices - 1)) continue;
+        __builtin_prefetch(f->slice_address(axis, k));
+        near_.push_back({f, &v, j, k});
       }
   };
   if (periodic && axis == 1) {
@@ -663,14 +667,13 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
   };
   const int shifts = periodic && axis == 0 ? 1 : 0;
   for (size_t q = 0; q < near_.size(); ++q) {
-    if (q + 4 < near_.size()) near_[q + 4].f->prefetch_slice(axis, near_[q + 4].s * (op[near_[q + 4].j] - near_[q + 4].cut));
     const Near& c = near_[q];
-    if (!c.f->ok()) continue;
-    const double w = c.f->scale() * row_w_[c.j];
-    c.f->slice(axis, c.s * (op[c.j] - c.cut), [&](double a, double b, double edge) {
+    const double w = c.v->scale * row_w_[c.j];
+    const bool ahead = c.v->sign > 0;
+    c.f->slice_at(axis, c.k, c.v->sinv[axis], [&](double a, double b, double edge) {
       const double d = std::min(edge, 0.5 * (b - a));  // sườn lên, đỉnh phẳng, sườn xuống
       for (int m = -shifts; m <= shifts; ++m) {
-        const double base = ol[c.j] + m * strip, l = c.s > 0 ? base - b : base + a, r = c.s > 0 ? base - a : base + b;
+        const double base = ol[c.j] + m * strip, l = ahead ? base - b : base + a, r = ahead ? base - a : base + b;
         if (r < lo || l > hi) continue;
         add(l, w);
         add(l + d, -w);
