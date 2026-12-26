@@ -14,6 +14,10 @@ W=${W:-/w}
 mkdir -p "$W" && cd "$W" || exit 1
 buoc() { echo "== $(date +%T) $*"; }
 dung_loi() { (cd web && sh solver_cpp/build.sh && sh solver_cpp_giac/build.sh) >dung.log 2>&1 || { buoc "dựng lõi LỖI"; tail -5 dung.log; }; }
+dung_ke_hoach() {  # lõi của bộ lập kế hoạch cả đơn (bản tối ưu theo chạy thử, khoảng 2 phút); hỏng thì web vẫn chạy theo cách cũ
+  [ -f web/chung_ket/build.sh ] || return 0
+  (cd web && sh chung_ket/build.sh) >dung_kh.log 2>&1 || { buoc "dựng lõi lập kế hoạch LỖI"; tail -5 dung_kh.log; }
+}
 
 buoc "cài gói"
 export DEBIAN_FRONTEND=noninteractive
@@ -32,7 +36,7 @@ buoc "tải mô hình, dựng lõi, cài thư viện"
   git clone -q --depth 1 -b "$NHANH_WEB" "$KHO" web
   git clone -q --depth 1 "$KHO_DE" de
   mkdir -p web/giac_so_do/du_lieu_de && cp de/*.json web/giac_so_do/du_lieu_de/
-  dung_loi
+  dung_loi; dung_ke_hoach
   curl -LsSf https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz | tar xz --strip-components=1
   (cd web/giac_so_do && "$W/uv" sync -q) && buoc "xong web"
 ) & P3=$!
@@ -52,7 +56,7 @@ lay_web() {  # nhánh web có bản mới thì lấy về, dựng lại lõi; tr
   git -C web fetch -q --depth 1 origin "$NHANH_WEB" || return 1
   local ma; ma=$(git -C web rev-parse FETCH_HEAD) || return 1
   [ "$ma" = "$(git -C web rev-parse HEAD)" ] && return 1
-  git -C web reset -q --hard "$ma" && dung_loi
+  git -C web reset -q --hard "$ma" && dung_loi && dung_ke_hoach
   (cd web/giac_so_do && "$W/uv" sync -q)
   MA_CU=; lay_tro_ly
 }

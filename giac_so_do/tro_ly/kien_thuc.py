@@ -61,9 +61,9 @@ Càng tự do thì càng dễ lồng các chi tiết vào nhau, nên thường t
 - Chiều dài bàn cắt: sơ đồ không được dài hơn bàn.
 Phần mềm điền sẵn số đề xuất theo từng đơn. Người dùng sửa ô nào thì phần mềm giữ đúng số đó; xóa trống ô thì phần mềm tự đề xuất lại.""",
     "thoi_gian": """Mục Thời gian tính có hai ô:
-- Giây / sơ đồ: thời gian máy tìm cách xếp cho mỗi sơ đồ. Cho lâu hơn thì thường khít hơn, nhưng lợi thêm ít dần.
-- Số sơ đồ thử tối đa: máy được thử bao nhiêu cách ghép cỡ. Nhiều hơn thì có thêm lựa chọn để chia đơn.
-Tăng ô nào thì thời gian chờ cũng tăng theo. Nên chạy nhanh trước để xem, rồi tăng thời gian khi chốt.""",
+- Giây / sơ đồ và Số sơ đồ thử tối đa. Khi lập kế hoạch cho cả đơn, hai số này nhân với nhau ra tổng thời gian máy được tính: mặc định 6 giây và 8 sơ đồ thì chờ khoảng 40 giây. Máy tự chia thời gian đó, sơ đồ nào ăn nhiều vải thì được xếp lâu hơn, nên số sơ đồ thử thật có thể nhiều hơn số ở ô này.
+- Khi chỉ xếp một sơ đồ thì chỉ dùng ô Giây / sơ đồ.
+Tăng ô nào thì thời gian chờ cũng tăng theo. Cho lâu hơn thì thường khít hơn, nhưng lợi thêm ít dần. Nên chạy nhanh trước để xem, rồi tăng thời gian khi chốt.""",
     "khe_ho": """Theo đề chung kết, các chi tiết được chạm nhau nhưng không được chồng lên nhau.
 Phần mềm chừa một khe rất nhỏ là 0,001 mm để bộ kiểm phân biệt được chạm và chồng. Khe này nhỏ hơn sai số cho phép của đề là 0,01 mm, nên coi như không tốn thêm vải.
 Ô Kiểm định hình học trên trang ghi khe nhỏ nhất đo được trong các sơ đồ.""",
@@ -75,7 +75,7 @@ Phần mềm chừa một khe rất nhỏ là 0,001 mm để bộ kiểm phân b
 Đạt hết thì ô Kiểm định hình học ghi HỢP LỆ. Nếu không đạt thì không nên đem cắt.""",
     "cach_tinh": """Phần mềm làm lần lượt:
 1. Thử nhiều cách ghép cỡ trên một sơ đồ, ví dụ mấy bộ cỡ S ghép với mấy bộ cỡ M.
-2. Một mô hình học máy nhỏ (hồi quy) đoán trước chiều dài của các cách ghép chưa xếp thử, để chọn cách đáng thử trước và bớt thời gian. Nó chỉ gợi ý thứ tự thử, không quyết định vị trí mảnh nào.
+2. Một mô hình học máy nhỏ (cây quyết định, học sẵn) đoán trước chiều dài của các cách ghép chưa xếp thử, để chọn cách đáng thử trước và bớt thời gian. Nó chỉ gợi ý thứ tự thử, không quyết định vị trí mảnh nào.
 3. Với cách ghép được chọn, lõi hình học xếp thật các chi tiết cho khít nhất trong số giây đã chọn. Phần này tính bằng hình học chính xác, không phải AI.
 4. Bộ tối ưu chọn vài sơ đồ và số lớp của từng sơ đồ, để cắt đúng số lượng từng cỡ với ít vải nhất.
 5. Bộ kiểm tính lại toàn bộ rồi mới hiện kết quả.
@@ -173,19 +173,20 @@ Phần này không dùng AI và không dùng ảnh, chỉ dùng tọa độ các
 - Luyện kim (mô phỏng luyện kim): một cách tìm kiếm của máy tính, đặt tên theo việc kim loại nguội dần. Lúc đầu máy chấp nhận cả bước đổi làm sơ đồ dài hơn để khỏi kẹt ở một cách xếp tầm thường, về sau chỉ nhận bước làm ngắn hơn.
 - NFP: vùng cấm đặt mảnh. Đặt mảnh thứ hai vào vùng này thì nó chồng lên mảnh thứ nhất.
 - Tìm kiếm cục bộ có dẫn hướng: dời từng mảnh tới chỗ ít chồng hơn; cặp mảnh hay chồng nhau bị phạt nặng dần để buộc phải tìm chỗ khác.
-- Hồi quy: đoán chiều dài của một cách ghép cỡ chưa xếp, dựa trên các sơ đồ đã xếp của cùng đơn.
+- Cây quyết định: mô hình học máy hỏi lần lượt vài câu về hình rập và cách ghép cỡ rồi đoán chiều dài sơ đồ chưa xếp.
+- Hồi quy: đoán một con số từ các số đã đo. Phần báo giá nhanh dùng cách này để đoán chiều dài sơ đồ.
 - Sinh cột: khi có quá nhiều cách ghép cỡ, không liệt kê hết mà chỉ thêm dần cách nào có khả năng giảm vải.
 - CP-SAT: bộ giải của Google OR-Tools, chọn các sơ đồ và số lớp sao cho cắt đúng số lượng với ít vải nhất.
 - Pareto: đặt các phương án cạnh nhau theo nhiều mục tiêu, mỗi phương án hơn ở một mặt.
 - Lệch Y (Y-band): chi tiết cùng cỡ nằm trải rộng theo khổ vải thì dễ chênh màu giữa biên và giữa vải.
 - SPLICE: vạch chỉ vị trí nên nối vải.""",
-    "thuat_toan_chia_don": """Phần chia đơn quyết định cần những sơ đồ nào và mỗi sơ đồ trải bao nhiêu lớp. Máy lặp vòng sau:
-1. Xếp thử một sơ đồ ghép các cỡ theo đúng tỉ lệ của đơn, để biết loại hàng này xếp khít tới đâu.
-2. Lập danh sách các cách ghép cỡ, ví dụ 3 bộ S với 2 bộ M. Đơn nhiều cỡ có thể có hàng nghìn cách; quá 2.000 cách thì máy không liệt kê hết mà sinh dần những cách có khả năng giảm vải (gọi là sinh cột).
-3. Đoán chiều dài của các cách ghép chưa xếp, bằng mô hình hồi quy học từ các sơ đồ đã xếp của chính đơn này.
-4. Bộ giải quy hoạch nguyên (CP-SAT của Google OR-Tools) chọn vài cách ghép và số lớp nguyên của từng cách, sao cho mỗi cỡ cắt đúng bằng số đặt, không vượt giới hạn, và tổng vải ít nhất. Bằng vải thì chọn cách ít bàn hơn.
-5. Xếp thật các sơ đồ vừa được chọn mà chưa xếp, rồi quay lại bước 3 với số liệu thật.
-Vòng lặp dừng khi mọi sơ đồ trong kế hoạch đều đã xếp thật, hoặc khi hết số sơ đồ thử tối đa. Kế hoạch cuối chỉ dùng sơ đồ đã xếp thật, không dùng số đoán.""",
+    "thuat_toan_chia_don": """Phần chia đơn quyết định cần những sơ đồ nào và mỗi sơ đồ trải bao nhiêu lớp. Máy làm ba chặng trong tổng thời gian đã cho:
+1. Chặng sơ đồ ngắn: xếp nhanh các sơ đồ ít bộ, để sớm có một kế hoạch dùng được và biết loại hàng này xếp khít tới đâu.
+2. Chặng sơ đồ dài: có rất nhiều cách ghép cỡ, ví dụ 3 bộ S với 2 bộ M. Mô hình học máy đoán chiều dài của từng cách, bộ giải chọn cách hứa hẹn nhất, lõi hình học xếp thật, rồi lấy số đo thật sửa lại phần đoán và chọn tiếp.
+3. Chặng dồn sức: thời gian còn lại dành cho các sơ đồ đang ăn nhiều vải nhất trong kế hoạch tốt nhất. Máy xếp lại, ép chặt thêm, hoặc đổi cỡ một bộ để có sơ đồ mới khít hơn.
+Trong lúc đó bộ giải quy hoạch nguyên (CP-SAT của Google OR-Tools) liên tục chọn lại trên mọi sơ đồ đã xếp thật: lấy những sơ đồ nào, mỗi sơ đồ mấy lớp, sao cho mỗi cỡ cắt đúng bằng số đặt, không vượt giới hạn và tổng vải ít nhất.
+Máy tính "giá" của từng cỡ, tức một bộ cỡ đó đang đáng bao nhiêu mét vải, để biết nên dồn thời gian cho cách ghép nào.
+Kế hoạch cuối chỉ dùng sơ đồ đã xếp thật và qua bộ kiểm, không dùng số đoán. Trang báo giá nhanh dùng cách gọn hơn, chỉ thử vài sơ đồ, nên số vải thường nhỉnh hơn khi chạy đủ.""",
     "do_tin_cay": """Cần tách hai chuyện: kết quả có đúng không, và có phải tốt nhất không.
 Đúng hay không thì kiểm được:
 - Mỗi kết quả đều qua bộ kiểm tính lại từ tọa độ gốc: không chồng, không ra ngoài vải, đúng hướng, đủ số lượng. Không đạt thì không ghi HỢP LỆ.
@@ -202,7 +203,7 @@ Giới hạn của phần mềm:
 - Theo đề, chi tiết chỉ xoay 0 hoặc 180 độ và không lật mặt, nên không khai thác được góc khác dù có thể khít hơn.
 - Tính lâu hơn thì khít hơn nhưng lợi thêm ít dần.""",
     "mo_hinh_ai": """Có hai mô hình AI, làm hai việc khác nhau:
-1. Mô hình đoán chiều dài sơ đồ: hồi quy Ridge, rất nhỏ, học ngay từ các sơ đồ vừa xếp của đơn đang chạy, không dùng dữ liệu ngoài. Nó nhìn 7 đặc điểm: số bộ, số bộ lấy logarit, số cỡ, tỉ trọng của cỡ lớn nhất, số mảnh, diện tích trung bình một mảnh, và phần bàn bị chiếm. Nó chỉ giúp chọn cách ghép đáng thử. Đoán sai thì tốn thêm lượt thử, không làm kết quả sai, vì kế hoạch cuối chỉ dùng sơ đồ đã xếp thật.
+1. Mô hình đoán chiều dài sơ đồ: cây quyết định (LightGBM), nhỏ, chạy ngay trên máy tính thường. Nhóm cho nó học trước từ các sơ đồ đã xếp thật của những đơn tập. Khi chạy một đơn, máy đo các sơ đồ vừa xếp của chính đơn đó để chỉnh lại phần đoán. Nó nhìn hình rập và cách ghép cỡ để đoán sơ đồ sẽ phủ kín vải tới đâu. Nó chỉ giúp chọn cách ghép đáng thử. Đoán sai thì tốn thêm lượt thử, không làm kết quả sai, vì kế hoạch cuối chỉ dùng sơ đồ đã xếp thật.
 2. Trợ lý hỏi đáp này: mô hình ngôn ngữ Muse Glimmer 1.5, 30 tỉ tham số, chạy trên máy chủ riêng nên câu hỏi và số liệu đơn không gửi cho dịch vụ AI bên ngoài. Trợ lý chỉ đọc số do phần mềm tính sẵn. Mỗi câu trả lời được máy dò lại: có con số nào không nằm trong dữ liệu thì phải viết lại; viết lại 2 lần vẫn sai thì hiện câu dự phòng.
 Khi chọn mô hình, nhóm hỏi thử 15 câu mới về đơn hàng: Muse đúng 15, Qwen3.8 27B đúng 14, Qwen4 35B đúng 11. 15 câu là ít, đủ để chọn mô hình nhưng chưa đủ để nói tỉ lệ đúng chung.
 Giới hạn của trợ lý: nhớ 4 lượt hỏi gần nhất, câu dài mất 5 đến 20 giây, có thể giải thích chưa trúng ý dù số đúng.""",
