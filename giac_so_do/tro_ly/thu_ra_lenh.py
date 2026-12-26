@@ -16,7 +16,9 @@ DANG_CO: dict[str, Any] = {"số lượng từng cỡ": {"S": 20, "M": 40, "L": 
 _SO = {"type": "number"}
 CONG_CU = [
     khung._cc("dat_so_luong", "Đặt số cái cần cắt của từng cỡ. Chỉ gửi các cỡ cần đổi; bỏ một cỡ thì gửi 0.", {c: {"type": "integer"} for c in CO}),
-    khung._cc("dat_vai", "Đặt khổ vải và giá vải. Đơn vị: mm và đồng mỗi mét.", {"kho_vai_mm": _SO, "gia_vai_dong_moi_met": _SO}),
+    khung._cc("chia_tong", "Dùng khi người dùng cho TỔNG số cái và cách chia cho các cỡ. Gửi tổng và số phần của từng cỡ (cỡ không làm thì 0), phần mềm tự chia. Không tự nhẩm.",
+              {"tong": {"type": "integer"}, "so_phan": {"type": "object", "properties": {c: _SO for c in CO}, "required": list(CO)}}, ["tong", "so_phan"]),
+    khung._cc("dat_vai", "Đặt khổ vải và giá vải. Đơn vị: mm và đồng mỗi mét. Cách nói tắt thường gặp: khổ 'mét hai' là 1200 mm; giá 'trăm hai' là 120000 đồng, 'sáu lăm' là 65000 đồng.", {"kho_vai_mm": _SO, "gia_vai_dong_moi_met": _SO}),
     khung._cc("dat_gioi_han", "Đặt giới hạn của xưởng: số lớp vải chồng tối đa, chiều dài bàn cắt tính bằng mm.", {"so_lop_toi_da": {"type": "integer"}, "dai_ban_mm": _SO}),
     khung._cc("dat_huong", "Chọn hướng xếp theo loại vải. tat_ca: vải có lông hoặc hình in một chiều. moi_bo: mỗi cái một chiều. tu_do: vải trơn, xoay chi tiết nào cũng được.",
               {"huong": {"type": "string", "enum": ["tat_ca", "moi_bo", "tu_do"]}}, ["huong"]),
@@ -61,6 +63,34 @@ CAU: list[tuple[str, Callable[[Lenh], bool]]] = [
 ]
 
 
+CAU_MOI: list[tuple[str, Callable[[Lenh], bool]]] = [  # viết sau khi sửa công cụ, để không chấm trên chính các câu đã dùng để sửa
+    ("tổng 150 cái, S với XL mỗi size một phần, M với L mỗi size hai phần", _so_luong(S=25, M=50, L=50, XL=25)),
+    ("300 cái theo tỷ lệ 1 2 2 1", _so_luong(S=50, M=100, L=100, XL=50)),
+    ("khách đặt 90 cái, chỉ làm S M L thôi, số lượng bằng nhau", _so_luong(S=30, M=30, L=30, XL=0)),
+    ("thêm 10 cái size XL nữa", _so_luong(S=20, M=40, L=40, XL=30)),
+    ("bớt size M còn phân nửa", _so_luong(S=20, M=20, L=40, XL=20)),
+    ("vải kaki khổ mét rưỡi, trăm rưỡi một mét", _la(dat_vai={"kho_vai_mm": 1500, "gia_vai_dong_moi_met": 150000})),
+    ("giá vải chín chục ngàn một mét", _la(dat_vai={"gia_vai_dong_moi_met": 90000})),
+    ("trải được hai chục lớp, bàn dài 3 mét 2", _la(dat_gioi_han={"so_lop_toi_da": 20, "dai_ban_mm": 3200})),
+    ("vải in hình con hươu đứng, lộn ngược là hư", _la(dat_huong={"huong": "tat_ca"})),
+    ("đợt này khách đặt nhiều hơn lần trước", lambda l: set(l) == {"hoi_lai"}),
+    ("chồng nhiều lớp thì có lợi gì", lambda l: not l),
+    ("S 30 M 45, hai size kia khỏi làm, vải khổ mét sáu giá sáu chục, tính liền nha",
+     _la(dat_so_luong={"S": 30, "M": 45, "L": 0, "XL": 0}, dat_vai={"kho_vai_mm": 1600, "gia_vai_dong_moi_met": 60000}, chay_tinh={})),
+]
+
+
+def chia_tong(tong: int, so_phan: dict[str, float]) -> dict[str, int] | None:
+    """Chia tổng theo số phần. None nếu chia không chẵn.
+
+    >>> chia_tong(120, {"S": 1, "M": 2, "L": 2, "XL": 1})
+    {'S': 20, 'M': 40, 'L': 40, 'XL': 20}
+    """
+    ca = sum(so_phan.values())
+    ra = {c: tong * p / ca for c, p in so_phan.items()} if ca > 0 else {}
+    return {c: round(n) for c, n in ra.items()} if ra and all(abs(n - round(n)) < 1e-9 for n in ra.values()) else None
+
+
 def ra_lenh(cau: str, goi: Callable[..., dict[str, Any]] = khung.goi_mo_hinh) -> tuple[Lenh, str]:
     """Đưa một câu cho mô hình. Trả về (các lệnh gộp theo tên công cụ, câu trả lời cuối)."""
     tin: list[dict[str, Any]] = [{"role": "system", "content": HE + json.dumps(DANG_CO, ensure_ascii=False)}, {"role": "user", "content": cau}]
@@ -72,16 +102,29 @@ def ra_lenh(cau: str, goi: Callable[..., dict[str, Any]] = khung.goi_mo_hinh) ->
         tin.append({"role": "assistant", "content": m.get("content") or "", "tool_calls": tc})
         for c in tc:
             ten, a = c["function"]["name"], json.loads(c["function"].get("arguments") or "{}")
-            lenh.setdefault(ten, {}).update(a)
-            tin.append({"role": "tool", "tool_call_id": c.get("id", ""), "name": ten, "content": '{"trạng thái": "đã ghi nhận, chờ người dùng bấm đồng ý"}'})
+            kq: dict[str, Any] = {"trạng thái": "đã ghi nhận, chờ người dùng bấm đồng ý"}
+            if ten == "chia_tong":
+                ten_ghi, a = "dat_so_luong", chia_tong(int(a["tong"]), {c: float(a["so_phan"].get(c, 0)) for c in CO})
+                kq = {"loi": "Chia không chẵn. Gọi hoi_lai để người dùng chọn cách làm tròn."} if a is None else {**kq, "số lượng": a}
+            else:
+                ten_ghi = ten
+            if a is not None:
+                lenh.setdefault(ten_ghi, {}).update(a)
+            tin.append({"role": "tool", "tool_call_id": c.get("id", ""), "name": ten, "content": json.dumps(kq, ensure_ascii=False)})
         if "hoi_lai" in lenh:
             return lenh, lenh["hoi_lai"].get("cau_hoi", "")
     return lenh, "(quá số vòng)"
 
 
 def main() -> None:
+    for ten, bo in (("CU", CAU), ("MOI", CAU_MOI)):
+        chay_bo(ten, bo)
+
+
+def chay_bo(ten: str, bo: list[tuple[str, Callable[[Lenh], bool]]]) -> None:
+    """Chạy một bộ câu, in từng câu đạt hay trượt."""
     dat = 0
-    for cau, dung in CAU:
+    for cau, dung in bo:
         t = time.time()
         try:
             lenh, chu = ra_lenh(cau)
@@ -89,8 +132,8 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001 - một câu hỏng không được làm dừng cả bài thử
             lenh, chu, ok = {}, f"lỗi {e}", False
         dat += ok
-        print(f"RA LENH {'DAT' if ok else 'TRUOT'} {time.time() - t:.1f} s | {cau} | {json.dumps(lenh, ensure_ascii=False)} | {chu[:200]!r}", flush=True)
-    print(f"RA LENH XONG {dat}/{len(CAU)}", flush=True)
+        print(f"RA LENH {ten} {'DAT' if ok else 'TRUOT'} {time.time() - t:.1f} s | {cau} | {json.dumps(lenh, ensure_ascii=False)} | {chu[:200]!r}", flush=True)
+    print(f"RA LENH {ten} XONG {dat}/{len(bo)}", flush=True)
 
 
 if __name__ == "__main__":

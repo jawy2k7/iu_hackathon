@@ -272,8 +272,9 @@ def main() -> int:
         if not da_hoi.exists() or da_hoi.read_text() != ma:
             da_hoi.write_text(ma)
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.tu_hoi", f"http://127.0.0.1:{s.server_address[1]}"])
-        if not (thu := DUONG_TAM.with_name("da_thu_ra_lenh.txt")).exists():
-            thu.touch()
+        thu, ban = DUONG_TAM.with_name("da_thu_ra_lenh.txt"), hashlib.sha256((THU_MUC / "thu_ra_lenh.py").read_bytes()).hexdigest()
+        if not thu.exists() or thu.read_text() != ban:
+            thu.write_text(ban)
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.thu_ra_lenh"])
         if not (do := DUONG_TAM.with_name("do_web.csv")).exists():  # máy thuê nhiều nhân: đo luôn chất lượng xếp, chừa nhân cho người dùng
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.do_web", "--ra", str(do), "--song-song", "3"])
