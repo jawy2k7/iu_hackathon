@@ -85,6 +85,6 @@ bộ, không phải hiệu suất của sản phẩm. 22 trong 26 file mới n�
 - Muốn nhiều file hơn thì tăng `SO_FILE` trong script, nhưng chúng vẫn chỉ từ 10 mã này nên lặp nhau nhiều.
 - Không có đáp án đi kèm, vì bài này không biết trước chiều dài tốt nhất.
 
-Tạo lại toàn bộ: `python cong_cu/tao_du_lieu.py` (vài giây, chỉ cần Python 3.8 trở lên, ra đúng từng byte).
+Tạo lại toàn bộ: `python cong_cu/tao_du_lieu.py` (vài giây, chỉ dùng thư viện chuẩn, đã chạy với Python 3.12, ra đúng từng byte).
 
 Dữ liệu và script do Claude Code (Claude Opus 5.6) tạo theo yêu cầu của đội ngày 26/12/2026.
