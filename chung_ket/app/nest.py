@@ -227,6 +227,10 @@ def shared_tables(problem: Problem) -> tuple[str, ...]:
         return ()
 
 
+ROWS = ("--hang", "1", "--hang-lon", "0.12", "--hang-phan", "0.5")  # lõi so-do dựng theo hàng: cờ của bản cũ, hợp với sơ đồ dài
+BLOCKS = ("--hang", "0")  # dựng theo khối: hợp với sơ đồ ngắn
+
+
 class SoDoJob:
     """Một lượt giác bằng lõi so-do của đội. Cùng cách dùng với NestJob, nhưng chỉ có kết quả khi chạy xong."""
 
@@ -254,6 +258,8 @@ class SoDoJob:
             raw = src.with_name("tho.txt")
             raw.write_text(_raw_layout(problem, st, start, {k: i for i, k in enumerate(kinds)}, way))
             extra = (*extra, "--load-start", str(raw))
+        if start:
+            extra = (*extra, "--luyen", "1")
         self.proc = subprocess.Popen([str(SO_DO), "so-do", str(src), str(self.out), "--time", f"{seconds:.2f}", "--threads", str(threads), "--seed", str(seed), "--quiet",
                                       *shared_tables(problem), *extra],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)

@@ -629,16 +629,168 @@ double Layout::hit_cost(const Placed& c, const Hit& h, double limit) const {
   return root_ ? std::sqrt(raw) : raw;
 }
 
+bool Layout::focus(int i, const AxisTemplate& tm, const Box& b, double x, double y, double reach) const {
+  if (use_grid_ || !tab_ || tm.nfp.get() != tab_) return false;
+  prepare_row_w(i);
+  Around& a = ar_;
+  a.tm = &tm;
+  a.n = 0;
+  const NfpTable::View* row = tab_->row(tm.nfp_id);
+  struct Seen {
+    double key;
+    int j, m;
+  } seen[kAround];
+  auto gather = [&](int m) {  // m: ảnh của mảnh i dời m chu kỳ
+    const double dx = m * strip;
+    return !scan_boxes(Box{b.x0 + dx - reach, b.y0 - reach, b.x1 + dx + reach, b.y1 + reach}, static_cast<int>(items.size()), [&](int j) {
+      if (j == i) return false;
+      const int id = nid_[j];
+      if (id < 0 || a.n == kAround) return true;
+      const NfpTable::View& v = row[id];
+      if (!v.get()) tab_->get(tm.nfp_id, id);
+      if (!v.cells) return true;
+      float fu, fv;
+      const Nfp::Cell* c = v.locate(v.sign * (ox_[j] - (x + dx)), v.sign * (oy_[j] - y), fu, fv);
+      seen[a.n++] = {c && (c->n || c->in) ? -row_w_[j] * v.get()->cost(*c, fu, fv) : 1.0, j, m};
+      return false;
+    });
+  };
+  if (!gather(0) || (periodic && (!gather(-1) || !gather(1)))) return false;
+  int ord[kAround];
+  for (int k = 0; k < a.n; ++k) {  // chèn: chừng 10 phần tử
+    int p = k;
+    for (; p > 0 && seen[ord[p - 1]].key > seen[k].key; --p) ord[p] = ord[p - 1];
+    ord[p] = k;
+  }
+  for (int e = 0; e < a.n; ++e) {
+    const auto& [key, j, m] = seen[ord[e]];
+    const NfpTable::View& v = row[nid_[j]];
+    a.sign[e] = v.sign;
+    a.ox[e] = ox_[j];
+    a.oy[e] = oy_[j];
+    a.shift[e] = m * strip;
+    a.x0[e] = v.x0;
+    a.y0[e] = v.y0;
+    a.inv[e] = v.inv;
+    a.nx[e] = v.nx;
+    a.ny[e] = v.ny;
+    a.row[e] = v.nx;
+    a.w[e] = (i == active_row_) ? row_w_[j] : 1.0;
+    a.cells[e] = v.cells;
+    a.f[e] = v.get();
+    a.j[e] = j;
+    a.at[e] = ord[e];
+  }
+  for (int e = a.n; e % 4; ++e) {
+    a.sign[e] = a.ox[e] = a.oy[e] = a.shift[e] = a.x0[e] = a.y0[e] = a.inv[e] = a.w[e] = 0;
+    a.nx[e] = a.ny[e] = 0;  // 0 < 0 sai: luôn ở ngoài
+    a.row[e] = 0;
+  }
+  return true;
+}
+
+double Layout::focus_eval(double x, double y, double upper) const {
+  static const Nfp::Cell outside;
+  const Around& a = ar_;
+  // Ô nằm hẳn bên trong thì chỉ cần nội suy: cộng trước, quá `upper` thì khỏi thử các ô sát biên. Cộng khác thứ tự eval() nên chừa sai số.
+  const double limit = upper * (1 + 1e-12);
+  alignas(32) double part[kAround + 4];
+  alignas(16) float u[kAround + 4], v[kAround + 4];
+  const Nfp::Cell* cell[kAround + 4];
+  uint64_t in = 0, border = 0;  // các mảnh chồng chắc chắn, và các mảnh phải thử
+  double sum = 0;
+  for (int e = 0; e < a.n; e += 4) {
+#if defined(__AVX2__)
+    const __m256d s = _mm256_load_pd(a.sign + e), inv = _mm256_load_pd(a.inv + e), zero = _mm256_setzero_pd();
+    const __m256d tx = _mm256_mul_pd(s, _mm256_sub_pd(_mm256_load_pd(a.ox + e), _mm256_add_pd(_mm256_set1_pd(x), _mm256_load_pd(a.shift + e))));
+    const __m256d ty = _mm256_mul_pd(s, _mm256_sub_pd(_mm256_load_pd(a.oy + e), _mm256_set1_pd(y)));
+    const __m256d p = _mm256_mul_pd(_mm256_sub_pd(tx, _mm256_load_pd(a.x0 + e)), inv), q = _mm256_mul_pd(_mm256_sub_pd(ty, _mm256_load_pd(a.y0 + e)), inv);
+    const int ok = _mm256_movemask_pd(_mm256_and_pd(_mm256_and_pd(_mm256_cmp_pd(p, zero, _CMP_GE_OQ), _mm256_cmp_pd(q, zero, _CMP_GE_OQ)),
+                                                    _mm256_and_pd(_mm256_cmp_pd(p, _mm256_load_pd(a.nx + e), _CMP_LT_OQ), _mm256_cmp_pd(q, _mm256_load_pd(a.ny + e), _CMP_LT_OQ))));
+    if (!ok) continue;
+    const __m128i i = _mm256_cvttpd_epi32(p), j = _mm256_cvttpd_epi32(q);
+    const __m128 fu = _mm256_cvtpd_ps(_mm256_sub_pd(p, _mm256_cvtepi32_pd(i))), fv = _mm256_cvtpd_ps(_mm256_sub_pd(q, _mm256_cvtepi32_pd(j)));
+    alignas(16) int at[4];
+    _mm_store_si128(reinterpret_cast<__m128i*>(at), _mm_add_epi32(_mm_mullo_epi32(j, _mm_load_si128(reinterpret_cast<const __m128i*>(a.row + e))), i));
+    __m128 lo[4], hi[4];
+    for (int k = 0; k < 4; ++k) {
+      const Nfp::Cell* c = cell[e + k] = ok >> k & 1 ? a.cells[e + k] + at[k] : &outside;
+      lo[k] = _mm_load_ps(reinterpret_cast<const float*>(c));  // first; n, in, ref; c00; c10
+      hi[k] = _mm_load_ps(&c->c01);                            // c01; c11
+    }
+    _MM_TRANSPOSE4_PS(lo[0], lo[1], lo[2], lo[3]);
+    const __m128 h0 = _mm_unpacklo_ps(hi[0], hi[1]), h1 = _mm_unpacklo_ps(hi[2], hi[3]), c01 = _mm_movelh_ps(h0, h1), c11 = _mm_movehl_ps(h1, h0);
+    const __m128 gu = _mm_sub_ps(_mm_set1_ps(1), fu), gv = _mm_sub_ps(_mm_set1_ps(1), fv);
+    const __m128 raw = _mm_add_ps(_mm_mul_ps(gv, _mm_add_ps(_mm_mul_ps(gu, lo[2]), _mm_mul_ps(fu, lo[3]))),
+                                  _mm_mul_ps(fv, _mm_add_ps(_mm_mul_ps(gu, c01), _mm_mul_ps(fu, c11))));
+    const __m256d o = _mm256_cvtps_pd(raw), val = _mm256_mul_pd(_mm256_load_pd(a.w + e), root_ ? _mm256_sqrt_pd(o) : o);
+    const __m128i meta = _mm_castps_si128(lo[1]), far = _mm_cmpeq_epi32(_mm_and_si128(meta, _mm_set1_epi32(0xffff)), _mm_setzero_si128());
+    const __m128i deep = _mm_and_si128(far, _mm_cmpgt_epi32(_mm_and_si128(meta, _mm_set1_epi32(0xff0000)), _mm_setzero_si128()));
+    _mm256_store_pd(part + e, val);
+    _mm_store_ps(u + e, fu);
+    _mm_store_ps(v + e, fv);
+    const __m256d t = _mm256_and_pd(val, _mm256_castsi256_pd(_mm256_cvtepi32_epi64(deep)));
+    const __m128d t2 = _mm_add_pd(_mm256_castpd256_pd128(t), _mm256_extractf128_pd(t, 1));
+    sum += _mm_cvtsd_f64(_mm_add_sd(t2, _mm_unpackhi_pd(t2, t2)));
+    in |= static_cast<uint64_t>(_mm_movemask_ps(_mm_castsi128_ps(deep))) << e;
+    border |= static_cast<uint64_t>(~_mm_movemask_ps(_mm_castsi128_ps(far)) & 15) << e;
+#else
+    for (int k = e; k < std::min(a.n, e + 4); ++k) {
+      const double p = (a.sign[k] * (a.ox[k] - (x + a.shift[k])) - a.x0[k]) * a.inv[k], q = (a.sign[k] * (a.oy[k] - y) - a.y0[k]) * a.inv[k];
+      if (!(p >= 0 && q >= 0 && p < a.nx[k] && q < a.ny[k])) continue;
+      const int i = static_cast<int>(p), j = static_cast<int>(q);
+      const Nfp::Cell& c = *(cell[k] = &a.cells[k][j * a.row[k] + i]);
+      u[k] = static_cast<float>(p - i);
+      v[k] = static_cast<float>(q - j);
+      part[k] = a.w[k] * a.f[k]->cost(c, u[k], v[k]);
+      if (c.n) border |= 1ULL << k;
+      else if (c.in) in |= 1ULL << k, sum += part[k];
+    }
+#endif
+    if (sum > limit) return sum;
+  }
+  for (uint64_t m = border; m; m &= m - 1) {
+    const int e = __builtin_ctzll(m);
+    if (part[e] <= 0) continue;
+    const double cx = x + a.shift[e];
+    const int r = a.f[e]->near_edge(*cell[e], a.sign[e] * (a.ox[e] - cx), a.sign[e] * (a.oy[e] - y), u[e], v[e], kGap);
+    if (r == 0) continue;
+    if (r < 0) {
+      Placed g;
+      g.tmpl = a.tm;
+      g.ox = cx;
+      g.oy = y;
+      const Box& b = a.tm->box;
+      g.box = {b.x0 + cx, b.y0 + y, b.x1 + cx, b.y1 + y};
+      if (!poly_poly(g, geo[a.j[e]], kGap)) continue;
+    }
+    in |= 1ULL << e;
+    sum += part[e];
+    if (sum > limit) return sum;
+  }
+  double by[kAround];  // cộng lại đúng thứ tự của eval()
+  uint64_t got = 0;
+  for (; in; in &= in - 1) {
+    const int e = __builtin_ctzll(in);
+    by[a.at[e]] = part[e];
+    got |= 1ULL << a.at[e];
+  }
+  sum = 0;
+  for (; got; got &= got - 1) sum += by[__builtin_ctzll(got)];
+  return sum;
+}
+
 int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first) const {
   prepare_row_w(i);
-  near_.clear();
-  cand_x_.clear();
   const NfpTable::View* row = tab_->row(tm.nfp_id);
   const float* b0 = axis == 0 ? by0_.data() : bx0_.data();
   const float* b1 = axis == 0 ? by1_.data() : bx1_.data();
-  const std::vector<double>&op = axis == 0 ? oy_ : ox_, &ol = axis == 0 ? ox_ : oy_;
+  const double *op = (axis == 0 ? oy_ : ox_).data(), *ol = (axis == 0 ? ox_ : oy_).data();
   const double t0 = axis == 0 ? tm.box.y0 : tm.box.x0, t1 = axis == 0 ? tm.box.y1 : tm.box.x1;
   const int n = static_cast<int>(items.size());
+  if (near_.size() < 3 * items.size()) near_.resize(3 * items.size());
+  Near* const near = near_.data();
+  int n_near = 0;
   // Bản vẽ tuần hoàn: cộng cả ảnh dời ± chu kỳ. Trục x thì dời khoảng cắt, trục y thì dời vị trí đường cắt.
   auto collect = [&](double cut) {
     const float c0 = static_cast<float>(cut + t0 - kGap), c1 = static_cast<float>(cut + t1 + kGap);
@@ -646,13 +798,13 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
       for (unsigned m = touch_mask(c0, c1, b0 + s, b1 + s); m; m &= m - 1) {
         const int j = s + __builtin_ctz(m);
         if (j == i || nid_[j] < 0) continue;
-        const Nfp* f = row[nid_[j]].get();
-        if (!f) f = &tab_->get(tm.nfp_id, nid_[j]);
         const NfpTable::View& v = row[nid_[j]];
-        const double k = (v.sign * (op[j] - cut) - v.s0[axis]) * v.sinv[axis];
-        if (!v.cells || !(k >= 0 && k < Nfp::kSlices - 1)) continue;
-        __builtin_prefetch(f->slice_address(axis, k));
-        near_.push_back({f, &v, j, k});
+        const Nfp* f = v.cut.load(std::memory_order_acquire);
+        if (!f && !(f = &tab_->get(tm.nfp_id, nid_[j]))->ok()) continue;
+        const double at_k = (v.turn * (op[j] - cut) - v.s0[axis]) * v.sinv[axis];
+        if (!(at_k >= 0 && at_k < Nfp::kSlices - 1)) continue;
+        __builtin_prefetch(f->slice_address(axis, at_k));
+        near[n_near++] = {f, at_k, v.sinv[axis], v.scale * row_w_[j], ol[j], v.turn > 0};
       }
   };
   if (periodic && axis == 1) {
@@ -660,48 +812,131 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
   } else {
     collect(at);
   }
-  // Hàm chồng dọc đường quét là tổng các hình thang; mỗi chỗ gãy cộng (dốc, chặn) vào ô chứa nó rồi cộng dồn.
-  constexpr double kBin = 8.0;
-  const int nb = static_cast<int>((hi - lo) / kBin) + 2;
-  bin_.assign(static_cast<size_t>(nb), {0.0, 0.0});
-  const double off = 1.0 - lo / kBin;
-  auto add = [&](double x, double slope) {
-    const int b = std::max(0, static_cast<int>(x * (1.0 / kBin) + off));
-    if (b >= nb) return;
-    bin_[b][0] += slope;
-    bin_[b][1] -= slope * x;
-  };
+  // Mỗi lát cắt cho vài khoảng chồng [base + a, base + b].
   const int shifts = periodic && axis == 0 ? 1 : 0;
-  for (size_t q = 0; q < near_.size(); ++q) {
-    const Near& c = near_[q];
-    const double w = c.v->scale * row_w_[c.j];
-    const bool ahead = c.v->sign > 0;
-    c.f->slice_at(axis, c.k, c.v->sinv[axis], [&](double a, double b, double edge) {
-      const double d = std::min(edge, 0.5 * (b - a));  // sườn lên, đỉnh phẳng, sườn xuống
-      for (int m = -shifts; m <= shifts; ++m) {
-        const double base = ol[c.j] + m * strip, l = ahead ? base - b : base + a, r = ahead ? base - a : base + b;
-        if (r < lo || l > hi) continue;
-        add(l, w);
-        add(l + d, -w);
-        add(r - d, -w);
-        add(r, w);
-        if (l >= lo) cand_x_.push_back(l);
-        if (r <= hi) cand_x_.push_back(r);
+  Spans& sp = spans_;
+  size_t ns = 0;
+  for (int q = 0; q < n_near; ++q) {
+    const Near& c = near[q];
+    c.f->slice_at(axis, c.k, [&](float a, float b) {
+      if (sp.a.size() < ns + 8) sp.resize(2 * ns + 64);
+      for (int m = -shifts; m <= shifts; ++m, ++ns) {
+        sp.a[ns] = c.ahead ? -b : a;
+        sp.b[ns] = c.ahead ? -a : b;
+        sp.k[ns] = c.k;
+        sp.sinv[ns] = c.sinv;
+        sp.w[ns] = c.w;
+        sp.base[ns] = c.base + m * strip;
       }
     });
   }
+  // Hàm chồng dọc đường quét là tổng các hình thang; mỗi chỗ gãy cộng (dốc, chặn) vào ô chứa nó rồi cộng dồn.
+  // Chỉ các ô có chỗ gãy (đánh dấu ở mark_) mới được cộng dồn; ngoài hàm này mọi ô đều bằng 0. Ô cuối hứng các chỗ gãy quá hi.
+  constexpr double kBin = 8.0;
+  const int nb = static_cast<int>((hi - lo) / kBin) + 2;
+  if (bin_.size() < static_cast<size_t>(nb) + 1) {
+    bin_.assign(static_cast<size_t>(nb) + 1, {0.0, 0.0});
+    mark_.assign(static_cast<size_t>(nb) + 64, 0);
+    order_.resize(static_cast<size_t>(nb) + 16);
+  }
+  if (cand_x_.size() < 2 * ns + 4) {
+    cand_x_.resize(4 * ns + 64);
+    cand_b_.resize(4 * ns + 64);
+  }
+  std::array<double, 2>* const bin = bin_.data();
+  uint8_t* const mark = mark_.data();
+  double* const cand = cand_x_.data();
+  int* const cand_b = cand_b_.data();
+  const double off = 1.0 - lo / kBin;
+  size_t nc = 0;
+  for (size_t q = 0; q < ns; q += 4) {
+    alignas(32) double l[4], r[4], val[4][4][2];  // [chỗ gãy][khoảng]: dốc, chặn
+    alignas(16) int bi[4][4];
+#if defined(__AVX2__)
+    const __m256d a = _mm256_cvtps_pd(_mm_loadu_ps(&sp.a[q])), b = _mm256_cvtps_pd(_mm_loadu_ps(&sp.b[q])), kk = _mm256_loadu_pd(&sp.k[q]);
+    const __m256d edge = _mm256_div_pd(_mm256_min_pd(kk, _mm256_sub_pd(_mm256_set1_pd(Nfp::kSlices - 1), kk)), _mm256_loadu_pd(&sp.sinv[q]));
+    const __m256d d = _mm256_min_pd(_mm256_cvtps_pd(_mm256_cvtpd_ps(edge)), _mm256_mul_pd(_mm256_set1_pd(0.5), _mm256_sub_pd(b, a)));  // sườn lên, đỉnh phẳng, sườn xuống
+    const __m256d base = _mm256_loadu_pd(&sp.base[q]), x0 = _mm256_add_pd(base, a), x3 = _mm256_add_pd(base, b);
+    const __m256d w = _mm256_loadu_pd(&sp.w[q]), mw = _mm256_sub_pd(_mm256_setzero_pd(), w);
+    _mm256_store_pd(l, x0);
+    _mm256_store_pd(r, x3);
+    const __m256d xs[4] = {x0, _mm256_add_pd(x0, d), _mm256_sub_pd(x3, d), x3};
+    for (int c = 0; c < 4; ++c) {
+      const bool up = c == 0 || c == 3;
+      const __m256d s = up ? w : mw, t = _mm256_mul_pd(up ? mw : w, xs[c]), u = _mm256_unpacklo_pd(s, t), v = _mm256_unpackhi_pd(s, t);
+      _mm256_store_pd(val[c][0], _mm256_permute2f128_pd(u, v, 0x20));
+      _mm256_store_pd(val[c][2], _mm256_permute2f128_pd(u, v, 0x31));
+      const __m128i g = _mm256_cvttpd_epi32(_mm256_add_pd(_mm256_mul_pd(xs[c], _mm256_set1_pd(1.0 / kBin)), _mm256_set1_pd(off)));
+      _mm_store_si128(reinterpret_cast<__m128i*>(bi[c]), _mm_min_epi32(_mm_max_epi32(g, _mm_setzero_si128()), _mm_set1_epi32(nb)));
+    }
+#else
+    for (int e = 0; e < 4; ++e) {
+      const double a = sp.a[q + e], b = sp.b[q + e], kk = sp.k[q + e], w = sp.w[q + e];
+      const double d = std::min<double>(static_cast<float>(std::min(kk, Nfp::kSlices - 1 - kk) / sp.sinv[q + e]), 0.5 * (b - a));
+      l[e] = sp.base[q + e] + a;
+      r[e] = sp.base[q + e] + b;
+      const double xs[4] = {l[e], l[e] + d, r[e] - d, r[e]};
+      for (int c = 0; c < 4; ++c) {
+        val[c][e][0] = c == 0 || c == 3 ? w : -w;
+        val[c][e][1] = -val[c][e][0] * xs[c];
+        bi[c][e] = std::min(std::max(0, static_cast<int>(xs[c] * (1.0 / kBin) + off)), nb);
+      }
+    }
+#endif
+    for (int e = 0, m = static_cast<int>(std::min<size_t>(4, ns - q)); e < m; ++e) {
+      if (r[e] < lo || l[e] > hi) continue;
+      for (int c = 0; c < 4; ++c) {
+        std::array<double, 2>& to = bin[bi[c][e]];
+#if defined(__SSE2__)
+        _mm_storeu_pd(to.data(), _mm_add_pd(_mm_loadu_pd(to.data()), _mm_load_pd(val[c][e])));
+#else
+        to[0] += val[c][e][0];
+        to[1] += val[c][e][1];
+#endif
+        mark[bi[c][e]] = 0xff;
+      }
+      cand[nc] = l[e];
+      cand_b[nc] = bi[0][e];
+      nc += l[e] >= lo;
+      cand[nc] = r[e];
+      cand_b[nc] = bi[3][e];
+      nc += r[e] <= hi;
+    }
+  }
+  for (double x : {lo, hi}) {
+    cand[nc] = x;
+    cand_b[nc] = std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1);
+    mark[cand_b[nc++]] = 0xff;
+  }
+  // Ghi ra số của các ô đã đánh dấu, 32 ô một lần, mỗi lần luôn ghi 8 số để khỏi rẽ nhánh.
+  int* const order = order_.data();
+  size_t no = 0;
+#if defined(__AVX2__)
+  for (int q = 0; q <= nb; q += 32) {
+    const __m256i v = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(mark + q));
+    unsigned m = static_cast<unsigned>(_mm256_movemask_epi8(v));
+    _mm256_storeu_si256(reinterpret_cast<__m256i*>(mark + q), _mm256_setzero_si256());
+    const int c = __builtin_popcount(m);
+    for (int e = 0; e < 8; ++e, m &= m - 1) order[no + e] = q + __builtin_ctz(m | 0x80000000u);
+    for (int e = 8; e < c; ++e, m &= m - 1) order[no + e] = q + __builtin_ctz(m);
+    no += static_cast<size_t>(c);
+  }
+#else
+  for (int q = 0; q <= nb; ++q)
+    if (mark[q]) order[no++] = q, mark[q] = 0;
+#endif
   double sl = 0, ic = 0;
-  for (auto& b : bin_) {
+  for (size_t q = 0; q < no; ++q) {
+    auto& b = bin[order[q]];
     b[0] = sl += b[0];
     b[1] = ic += b[1];
   }
-  cand_x_.push_back(lo);
-  cand_x_.push_back(hi);
   double best[8];
   int got = 0;
   k = std::min(k, 8);
-  for (const double x : cand_x_) {
-    const auto& b = bin_[std::clamp(static_cast<int>(x * (1.0 / kBin) + off), 0, nb - 1)];
+  for (size_t q = 0; q < nc; ++q) {
+    const double x = cand[q];
+    const auto& b = bin[cand_b[q]];
     double val = b[0] * x + b[1];
     if (first && val < 1e-3) val = (x - hi) * 1e-6;  // các chỗ trống: chỗ nhỏ tọa độ nhất trước
     if (got == k && val >= best[k - 1]) continue;
@@ -713,6 +948,7 @@ int Layout::line_minima(int i, const AxisTemplate& tm, int axis, double at, doub
     best[p] = val;
     out[p] = x;
   }
+  for (size_t q = 0; q < no; ++q) bin[order[q]] = {0.0, 0.0};
   return got;
 }
 

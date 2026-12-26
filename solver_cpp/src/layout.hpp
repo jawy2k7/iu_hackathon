@@ -154,6 +154,11 @@ class Layout {
   // Ước lượng bằng lát cắt NFP; trả về số vị trí (tối đa k), tốt nhất đứng đầu.
   int line_minima(int i, const AxisTemplate& tm, int axis, double at, double lo, double hi, double* out, int k, bool first = false) const;
   double current_cost(int i) const;                            // O(deg) exact weighted overlap at current pose
+  // Gom các mảnh mà mảnh i (khuôn tm, hộp bao b khi đặt ở (x, y)) còn có thể chạm khi dời không quá `reach` mm mỗi trục, xếp mảnh
+  // đang chồng nhiều lên trước. false: có mảnh không tra được bằng NFP hoặc quá đông, phải dùng eval().
+  bool focus(int i, const AxisTemplate& tm, const Box& b, double x, double y, double reach) const;
+  // Như eval() cho khuôn vừa gom đặt ở (x, y): cùng kết quả tới từng bit nếu không quá `upper`, quá thì trả một số lớn hơn `upper`.
+  double focus_eval(double x, double y, double upper) const;
   bool is_free(int i, const Placed& cand) const;               // i = -1 for an item not in the layout
   bool colliding(int i) const { return !coll_[i].empty(); }
   int coll_degree(int i) const { return static_cast<int>(coll_[i].size()); }
@@ -193,17 +198,42 @@ class Layout {
   mutable std::vector<uint32_t> stamp_;
   mutable uint32_t cur_stamp_ = 0;
   mutable Placed img_;    // periodic image of a candidate
+  // Các mảnh quanh mảnh đang dời, mỗi số một mảng để tính 4 mảnh một lúc; đệm cho tròn 4 bằng ô không chạm gì.
+  static constexpr int kAround = 60;
+  struct Around {
+    int n = 0;
+    const AxisTemplate* tm = nullptr;
+    alignas(32) double sign[kAround + 4], ox[kAround + 4], oy[kAround + 4], shift[kAround + 4];
+    alignas(32) double x0[kAround + 4], y0[kAround + 4], inv[kAround + 4], nx[kAround + 4], ny[kAround + 4];
+    alignas(32) double w[kAround + 4];
+    const Nfp::Cell* cells[kAround + 4];
+    const Nfp* f[kAround + 4];
+    alignas(16) int row[kAround + 4];
+    int j[kAround + 4], at[kAround + 4];  // at: thứ tự cộng của eval()
+  };
+  mutable Around ar_;
   double overhang_ = 0;   // how far items reach past x = strip (never underestimated; reset by rebuild)
 
   struct Near {
     const Nfp* f;
-    const NfpTable::View* v;
-    int j;
-    double k;  // chỉ số lát
+    double k, sinv;  // chỉ số lát, số lát mỗi mm
+    double w, base;  // hệ số phạt, tọa độ của mảnh dọc đường quét
+    bool ahead;      // cặp tra đúng chiều dấu
+  };
+  struct Spans {  // các khoảng chồng trên đường quét, mỗi số một mảng
+    std::vector<float> a, b;
+    std::vector<double> k, sinv, w, base;
+    void resize(size_t n) {
+      n += 4;
+      a.resize(n), b.resize(n), k.resize(n), sinv.resize(n), w.resize(n), base.resize(n);
+    }
   };
   mutable std::vector<Near> near_;                 // bộ nhớ tạm của line_minima
+  mutable Spans spans_;
   mutable std::vector<std::array<double, 2>> bin_;  // tổng hệ số (dốc, chặn) của các đoạn thẳng bắt đầu trong ô
+  mutable std::vector<uint8_t> mark_;               // các ô của bin_ đang khác 0
   mutable std::vector<double> cand_x_;
+  mutable std::vector<int> cand_b_, order_;         // ô của từng ứng viên; các ô khác 0 theo thứ tự
   void invalidate_row_w() const;
   void prepare_row_w(int i) const;
   void set_box(int i, const Placed& g);

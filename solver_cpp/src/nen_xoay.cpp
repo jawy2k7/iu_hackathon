@@ -2,8 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <limits>
+
+#if defined(__AVX2__)
+#include <immintrin.h>
+#endif
 
 namespace {
 
@@ -13,6 +18,20 @@ struct Row {  // a.x >= b; tối đa 7 hệ số: (dx, dy, R*dtheta) của i, c�
   int i, j;   // -1 = không có
   double ai[3], aj[3], ap;
   double b, inv, lam;
+};
+
+// Ràng buộc khi mọi mảnh chỉ dời: n.(xj - xi) + ap * dP >= b. Mảnh không có biến thì trỏ vào ô 0 ở cuối mảng tọa độ.
+struct Flat {
+  int i, j;
+  double nx, ny, ap, b, k, lam;  // k: hệ số bước chia bình phương độ dài hàng
+  double* from;  // nhân tử gốc của ràng buộc này
+};
+
+// Bốn ràng buộc không chung mảnh nào và không đụng dP: chiếu cùng một lúc được.
+struct alignas(32) Four {
+  double nx[4], ny[4], b[4], k[4], lam[4];
+  double* from[4];
+  int i[4], j[4];
 };
 
 struct Body {
@@ -216,6 +235,16 @@ struct Problem {
     }
   }
 
+  // Có ràng buộc nào không thể đạt dù mỗi biến đã dời hết `lim`: thường do các mảnh đã đè qua nhau nên hướng tách bị sai.
+  bool impossible(double lim) const {
+    for (const Row& r : rows) {
+      double most = 1e-9;
+      for (int k = 0; k < 3; ++k) most += lim * ((r.i >= 0 ? std::fabs(r.ai[k]) : 0.0) + (r.j >= 0 ? std::fabs(r.aj[k]) : 0.0));
+      if (r.ap == 0 && r.b > most) return true;
+    }
+    return false;
+  }
+
   // Hildreth: chiếu lần lượt, nhân tử >= 0; trả về vi phạm lớn nhất. Dừng sớm khi dP vượt `stop`.
   double solve(int sweeps, double stop) {
     double worst = 0;
@@ -247,6 +276,194 @@ struct Problem {
     }
     return worst;
   }
+
+  static constexpr double kOmega = 1.3, kNear = -0.3;  // hệ số bước; ràng buộc nào còn hở quá mức này thì tạm bỏ qua
+  std::vector<double> xy_;    // 2 số mỗi mảnh, thêm một mảnh giả luôn bằng 0
+  std::vector<double> edge_;  // nhân tử của vùng tin cậy: x >= -lim, x <= lim, y >= -lim, y <= lim của từng mảnh
+  std::vector<Four> full4_, act4_;
+  std::vector<Flat> full1_, act1_, pick_;  // chiếu từng cái: các ràng buộc có dP
+  std::vector<uint64_t> used_;
+  std::vector<int> color_;
+  double none_ = 0;
+
+  // Tô màu tham lam: hai ràng buộc chung mảnh thì khác màu. Cùng màu thì ghép bốn cái một; quá 64 màu thì để lại cho `one`.
+  void group(const std::vector<Flat>& rows4, std::vector<Four>& out, std::vector<Flat>& one) {
+    used_.assign(static_cast<size_t>(n) + 1, 0);
+    color_.resize(rows4.size());
+    size_t start[65] = {};
+    for (size_t z = 0; z < rows4.size(); ++z) {
+      const Flat& r = rows4[z];
+      const uint64_t m = used_[static_cast<size_t>(r.i)] | used_[static_cast<size_t>(r.j)];
+      if (m == ~0ULL) {
+        color_[z] = -1;
+        one.push_back(r);
+        continue;
+      }
+      const int c = __builtin_ctzll(~m);
+      used_[static_cast<size_t>(r.i)] |= 1ULL << c;
+      used_[static_cast<size_t>(r.j)] |= 1ULL << c;
+      used_[static_cast<size_t>(n)] = 0;
+      color_[z] = c;
+      ++start[c + 1];
+    }
+    for (int c = 0; c < 64; ++c) start[c + 1] = start[c] + (start[c + 1] + 3) / 4;
+    Four pad{};
+    for (int q = 0; q < 4; ++q) pad.b[q] = -1.0, pad.i[q] = pad.j[q] = n, pad.from[q] = &none_;
+    out.assign(start[64], pad);
+    size_t put[64];
+    for (int c = 0; c < 64; ++c) put[c] = 4 * start[c];
+    for (size_t z = 0; z < rows4.size(); ++z) {
+      if (color_[z] < 0) continue;
+      const Flat& r = rows4[z];
+      const size_t at = put[color_[z]]++;
+      Four& f = out[at / 4];
+      const size_t q = at % 4;
+      f.nx[q] = r.nx, f.ny[q] = r.ny, f.b[q] = r.b, f.k[q] = r.k, f.lam[q] = r.lam;
+      f.from[q] = r.from, f.i[q] = r.i, f.j[q] = r.j;
+    }
+  }
+
+  // Một lượt chiếu qua các nhóm bốn. near(f, mặt nạ): các ràng buộc sát hoặc đang đẩy, gọi trước khi cập nhật nhân tử.
+  template <class Near>
+  void sweep4(std::vector<Four>& fs, double& worst, Near&& near) {
+    double* const X = xy_.data();
+    double* const zero = X + 2 * n;
+#if defined(__AVX2__)
+    __m256d top = _mm256_set1_pd(worst);
+    const __m256d sign = _mm256_set1_pd(-0.0), nil = _mm256_setzero_pd();
+    for (Four& f : fs) {
+      double *a[4], *c[4];
+      for (int q = 0; q < 4; ++q) a[q] = X + 2 * f.i[q], c[q] = X + 2 * f.j[q];
+      auto both = [](const double* p, const double* q) { return _mm256_insertf128_pd(_mm256_castpd128_pd256(_mm_loadu_pd(p)), _mm_loadu_pd(q), 1); };
+      const __m256d a0 = both(a[0], a[2]), a1 = both(a[1], a[3]), c0 = both(c[0], c[2]), c1 = both(c[1], c[3]);
+      const __m256d xi = _mm256_unpacklo_pd(a0, a1), yi = _mm256_unpackhi_pd(a0, a1), xj = _mm256_unpacklo_pd(c0, c1), yj = _mm256_unpackhi_pd(c0, c1);
+      const __m256d nx = _mm256_load_pd(f.nx), ny = _mm256_load_pd(f.ny), lam = _mm256_load_pd(f.lam);
+      const __m256d v = _mm256_add_pd(_mm256_load_pd(f.b), _mm256_add_pd(_mm256_mul_pd(nx, _mm256_sub_pd(xi, xj)), _mm256_mul_pd(ny, _mm256_sub_pd(yi, yj))));
+      const __m256d d = _mm256_max_pd(_mm256_xor_pd(lam, sign), _mm256_mul_pd(v, _mm256_load_pd(f.k)));
+      top = _mm256_max_pd(top, v);
+      near(f, [&] { return _mm256_movemask_pd(_mm256_or_pd(_mm256_cmp_pd(lam, nil, _CMP_GT_OQ), _mm256_cmp_pd(v, _mm256_set1_pd(kNear), _CMP_GT_OQ))); });
+      if (!_mm256_movemask_pd(_mm256_cmp_pd(d, nil, _CMP_NEQ_OQ))) continue;
+      _mm256_store_pd(f.lam, _mm256_add_pd(lam, d));
+      const __m256d dx = _mm256_mul_pd(d, nx), dy = _mm256_mul_pd(d, ny);
+      auto put = [](double* const* p, __m256d x, __m256d y) {
+        const __m256d u = _mm256_unpacklo_pd(x, y), w = _mm256_unpackhi_pd(x, y);
+        _mm_storeu_pd(p[0], _mm256_castpd256_pd128(u));
+        _mm_storeu_pd(p[1], _mm256_castpd256_pd128(w));
+        _mm_storeu_pd(p[2], _mm256_extractf128_pd(u, 1));
+        _mm_storeu_pd(p[3], _mm256_extractf128_pd(w, 1));
+      };
+      put(a, _mm256_sub_pd(xi, dx), _mm256_sub_pd(yi, dy));
+      put(c, _mm256_add_pd(xj, dx), _mm256_add_pd(yj, dy));
+      _mm_storeu_pd(zero, _mm_setzero_pd());
+    }
+    alignas(32) double w[4];
+    _mm256_store_pd(w, top);
+    worst = std::max(std::max(w[0], w[1]), std::max(w[2], w[3]));
+#else
+    for (Four& f : fs) {
+      double v[4];
+      int mask = 0;
+      for (int q = 0; q < 4; ++q) {
+        const double *a = X + 2 * f.i[q], *c = X + 2 * f.j[q];
+        v[q] = f.b[q] + (f.nx[q] * (a[0] - c[0]) + f.ny[q] * (a[1] - c[1]));
+        mask |= (f.lam[q] > 0 || v[q] > kNear) << q;
+        worst = std::max(worst, v[q]);
+      }
+      near(f, [&] { return mask; });
+      for (int q = 0; q < 4; ++q) {
+        const double d = std::max(-f.lam[q], v[q] * f.k[q]);
+        double *a = X + 2 * f.i[q], *c = X + 2 * f.j[q];
+        f.lam[q] += d;
+        a[0] -= d * f.nx[q], a[1] -= d * f.ny[q];
+        c[0] += d * f.nx[q], c[1] += d * f.ny[q];
+        zero[0] = zero[1] = 0;
+      }
+    }
+#endif
+  }
+
+  // Một lượt chiếu từng ràng buộc một.
+  template <class Near>
+  void sweep1(std::vector<Flat>& fs, double& worst, double& p, Near&& near) {
+    double* const X = xy_.data();
+    for (Flat& r : fs) {
+      double *a = X + 2 * r.i, *c = X + 2 * r.j;
+      const double v = r.b - r.ap * p + (r.nx * (a[0] - c[0]) + r.ny * (a[1] - c[1]));
+      worst = std::max(worst, v);
+      if (r.lam > 0 || v > kNear) near(r);
+      const double d = std::max(-r.lam, v * r.k);
+      r.lam += d;
+      a[0] -= d * r.nx, a[1] -= d * r.ny;
+      c[0] += d * r.nx, c[1] += d * r.ny;
+      X[2 * n] = X[2 * n + 1] = 0;
+      p += d * r.ap * inv_mp;
+    }
+  }
+
+  // Như solve() khi không có biến xoay, chỉ khác thứ tự chiếu. `rows` chưa gồm vùng tin cậy |dx|, |dy| <= lim của từng mảnh.
+  double solve_flat(int sweeps, double stop, double lim) {
+    xy_.assign(2 * static_cast<size_t>(n) + 2, 0.0);
+    edge_.assign(4 * static_cast<size_t>(n), 0.0);
+    double xp = x[3 * static_cast<size_t>(n)], worst = 0;
+    pick_.clear();
+    full1_.clear();
+    act1_.clear();
+    act4_.clear();
+    for (const Row& r : rows) {
+      Flat f{r.i < 0 ? n : r.i, r.j < 0 ? n : r.j, 0, 0, r.ap, r.b, kOmega * r.inv, 0, nullptr};
+      if (r.j >= 0) f.nx = r.aj[0], f.ny = r.aj[1];
+      else if (r.i >= 0) f.i = n, f.j = r.i, f.nx = r.ai[0], f.ny = r.ai[1];
+      (r.ap == 0 ? pick_ : full1_).push_back(f);
+    }
+    group(pick_, full4_, full1_);
+    for (Four& f : full4_)
+      for (int q = 0; q < 4; ++q) f.from[q] = &f.lam[q];
+    for (Flat& r : full1_) r.from = &r.lam;
+    std::vector<std::pair<Four*, int>> close;
+    std::vector<Flat*> close1;
+    for (int k = 0; k < sweeps; ++k) {
+      worst = 0;
+      if (k % 8) {
+        sweep4(act4_, worst, [](Four&, auto&&) {});
+        sweep1(act1_, worst, xp, [](Flat&) {});
+        continue;
+      }
+      for (const Four& f : act4_)
+        for (int q = 0; q < 4; ++q) *f.from[q] = f.lam[q];
+      for (const Flat& r : act1_) *r.from = r.lam;
+      close.clear();
+      close1.clear();
+      pick_.clear();
+      act1_.clear();
+      sweep4(full4_, worst, [&](Four& f, auto&& mask) {
+        if (const int m = mask()) close.push_back({&f, m});
+      });
+      sweep1(full1_, worst, xp, [&](Flat& r) { close1.push_back(&r); });
+      for (int b = 0; b < n; ++b) {
+        double *at = &xy_[2 * static_cast<size_t>(b)], *lam = &edge_[4 * static_cast<size_t>(b)];
+        if (side(b) || (-lim + std::max(std::fabs(at[0]), std::fabs(at[1])) <= kNear && lam[0] + lam[1] + lam[2] + lam[3] == 0)) continue;
+        for (int q = 0; q < 4; ++q) {
+          double& t = at[q / 2];
+          const double s = q % 2 ? -1.0 : 1.0, v = -lim - s * t;
+          worst = std::max(worst, v);
+          const bool keep = lam[q] > 0 || v > kNear;
+          const double d = std::max(-lam[q], kOmega * v);
+          lam[q] += d;
+          t += s * d;
+          if (keep) pick_.push_back({n, b, q < 2 ? s : 0.0, q < 2 ? 0.0 : s, 0, -lim, kOmega, lam[q], &lam[q]});
+        }
+      }
+      for (const auto& [f, m] : close)
+        for (int q = 0; q < 4; ++q)
+          if (m >> q & 1) pick_.push_back({f->i[q], f->j[q], f->nx[q], f->ny[q], 0, f->b[q], f->k[q], f->lam[q], &f->lam[q]});
+      for (Flat* r : close1) act1_.push_back(*r);
+      group(pick_, act4_, act1_);
+      if ((k > 8 && worst < 2e-4) || xp > stop) break;
+    }
+    for (int b = 0; b < n; ++b) x[3 * static_cast<size_t>(b)] = xy_[2 * static_cast<size_t>(b)], x[3 * static_cast<size_t>(b) + 1] = xy_[2 * static_cast<size_t>(b) + 1];
+    x[3 * static_cast<size_t>(n)] = xp;
+    return worst;
+  }
 };
 
 }  // namespace
@@ -268,8 +485,9 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
   Layout C(inst, P0);
   C.periodic = T.periodic;
 
-  // Một QP quanh `cur`: kéo P về phía ngắn hơn `pull` mm, mỗi mảnh dịch tối đa `lim` mm.
-  auto step = [&](double& P, double pull, double lim, bool repair = false) {
+  // Một QP quanh `cur`: kéo P về phía ngắn hơn `pull` mm, mỗi mảnh dịch tối đa `lim` mm. Trả về vi phạm lớn nhất.
+  // sure: chắc chắn vô nghiệm thì khỏi giải, trả về vô cực và giữ nguyên `cur`.
+  auto step = [&](double& P, double pull, double lim, bool repair = false, bool sure = false) {
     const double reach = 2.0 * lim;
     q.body.clear();
     q.rows.clear();
@@ -289,7 +507,8 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
         q.wall_rows(i, 0, -1.0, P, 1.0, reach, rot);
       }
     }
-    for (int i = 0; i < n; ++i) {  // vùng tin cậy và giới hạn canh sợi
+    const bool flat = !rot && !np.rotate;
+    for (int i = 0; i < n && !flat; ++i) {  // vùng tin cậy và giới hạn canh sợi
       if (q.side(i)) continue;
       const PieceType& t = inst.types[cur[i].type];
       const double R = q.body[i].R;
@@ -312,10 +531,12 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
         q.push(r);
       }
     }
+    if (sure && q.impossible(lim)) return std::numeric_limits<double>::infinity();
     q.x.assign(3 * n + 1, 0.0);
     q.x[3 * n] = -pull;
     // Gỡ chồng: dP gần như chỉ tăng qua các lượt quét (nhánh gop-tat-ca đo 949 lượt: không ca nào vượt 0,1 mm rồi lại đạt).
-    const double w = q.solve(np.sweeps, repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity());
+    const double stop = repair ? np.limit - P + 0.1 : std::numeric_limits<double>::infinity();
+    const double w = flat ? q.solve_flat(np.sweeps, stop, lim) : q.solve(np.sweeps, stop);
     for (int i = 0; i < n; ++i) {
       if (q.side(i)) {
         if (q.side(i) == 2) cur[i].pose.x += q.x[3 * n];
@@ -379,9 +600,9 @@ bool nen_xoay(Layout& T, const NenParams& np, Deadline dl, const std::vector<cha
     double P = bestP;
     double w = step(P, 4.0 * tr, tr);
     bool ok = false;
-    for (int k = 0; k < 4 && !ok; ++k) {
+    for (int k = 0; k < 4 && !ok && w < 1e300; ++k) {  // chưa sạch thì sửa thêm; vô nghiệm thì có sửa nữa cũng hỏng (0 trên 532 lần đo)
       ok = P < bestP - 1e-3 && clean(P);
-      if (!ok) w = step(P, 0.0, std::min(tr, 1.0));
+      if (!ok && k < 3) w = step(P, 0.0, std::min(tr, 1.0), false, true);
     }
     const double gain = ok ? bestP - P : 0.0;
     if (np.trace) std::fprintf(stderr, "  nen %d: P %.3f %s gain %.3f viol %.4f rows %zu tr %.2f\n", it, P, ok ? "ok" : "hong", gain, w, q.rows.size(), tr);

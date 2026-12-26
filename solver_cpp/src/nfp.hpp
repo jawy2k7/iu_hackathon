@@ -67,50 +67,53 @@ class Nfp {
   double cost(const Cell& c, float u, float v) const { return root_ ? std::sqrt(c.raw(u, v)) : c.raw(u, v); }
 
   // (u, v): vị trí của t trong ô, từ 0 tới 1.
+  // Đo khoảng cách chỉ khi t nằm ngoài và đường thẳng qua cạnh ở gần hơn g; các cạnh khác chắc chắn xa hơn.
   int near_edge(const Cell& c, double tx, double ty, double u, double v, double g) const {
-    bool in = c.in;
+    bool in = c.in, close = false;
     // Trong/ngoài của điểm mốc trong ô đã biết; mỗi lần đoạn mốc → t cắt biên thì đổi phía.
     const double sx = (u - kRef[c.ref][0]) * size_, sy = (v - kRef[c.ref][1]) * size_;
     const Vec p{tx - sx, ty - sy};
-    const double g_hi2 = (g + kTol) * (g + kTol);
+    const double far2 = (g + 1e-6) * (g + 1e-6);
+    for (int k = c.first, e = c.first + c.n; k < e; ++k) {
+      const Edge& s = edges_[idx_[k]];
+      const double side_a = sx * (s.ay - p.y) - sy * (s.ax - p.x), side_b = sx * (s.by - p.y) - sy * (s.bx - p.x);
+      const double dx = s.bx - s.ax, dy = s.by - s.ay;
+      const double side_t = dx * (ty - s.ay) - dy * (tx - s.ax), side_p = dx * (p.y - s.ay) - dy * (p.x - s.ax);
+      in ^= ((side_a > 0) != (side_b > 0)) & ((side_t > 0) != (side_p > 0));
+      close |= side_t * side_t * s.il2 < far2;
+    }
+    if (in) return 1;
+    if (!close) return 0;
     double d2 = 1e300;
     for (int k = c.first, e = c.first + c.n; k < e; ++k) {
       const Edge& s = edges_[idx_[k]];
-      const double rx = tx - s.ax, ry = ty - s.ay;
-      const double side_a = sx * (s.ay - p.y) - sy * (s.ax - p.x), side_b = sx * (s.by - p.y) - sy * (s.bx - p.x);
-      const double dx = s.bx - s.ax, dy = s.by - s.ay;
-      const double side_t = dx * ry - dy * rx, side_p = dx * (p.y - s.ay) - dy * (p.x - s.ax);
-      in ^= ((side_a > 0) != (side_b > 0)) & ((side_t > 0) != (side_p > 0));
-      if (side_t * side_t * s.il2 <= g_hi2) {
-        double w = (rx * dx + ry * dy) * s.il2;
-        w = w < 0.0 ? 0.0 : (w > 1.0 ? 1.0 : w);
-        const double qx = rx - w * dx, qy = ry - w * dy, q = qx * qx + qy * qy;
-        d2 = q < d2 ? q : d2;
-      }
+      const double rx = tx - s.ax, ry = ty - s.ay, dx = s.bx - s.ax, dy = s.by - s.ay;
+      const double w = std::clamp((rx * dx + ry * dy) * s.il2, 0.0, 1.0);
+      const double qx = rx - w * dx, qy = ry - w * dy;
+      d2 = std::min(d2, qx * qx + qy * qy);
     }
-    if (in || d2 < (g - kTol) * (g - kTol)) return 1;
-    return d2 > g_hi2 ? 0 : -1;
+    if (d2 < (g - kTol) * (g - kTol)) return 1;
+    return d2 > (g + kTol) * (g + kTol) ? 0 : -1;
   }
-  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y). Gọi f(lo, hi, depth) cho
+  // Lát cắt của vùng va chạm (kể cả khe) trên đường thẳng song song trục `axis` (0: x, 1: y). Gọi f(lo, hi) cho
   // từng khoảng; nội suy giữa hai lát gần nhất nên chỉ dùng để đề xuất vị trí.
   // k: chỉ số lát (có phần lẻ), đã biết là nằm trong [0, kSlices - 1).
   template <class F>
-  void slice_at(int axis, double k, double sinv, F&& f) const {
+  void slice_at(int axis, double k, F&& f) const {
     const int a = static_cast<int>(k);
     const float w = static_cast<float>(k - a);
     const std::array<float, 2>* o = &one_[axis][a];
     if (o[0][0] <= o[0][1] && o[1][0] <= o[1][1]) {  // thường gặp: mỗi lát đúng một khoảng, nằm liền nhau
-      f((1 - w) * o[0][0] + w * o[1][0], (1 - w) * o[0][1] + w * o[1][1], static_cast<float>(std::min(k, kSlices - 1 - k) / sinv));
+      f((1 - w) * o[0][0] + w * o[1][0], (1 - w) * o[0][1] + w * o[1][1]);
       return;
     }
     const uint16_t* st = &start_[axis * (kSlices + 1) + a];
-    const float edge = static_cast<float>(std::min(k, kSlices - 1 - k) / sinv);  // độ sâu theo trục kia
     if (st[1] - st[0] == st[2] - st[1]) {
       for (int p = st[0], q = st[1]; p < st[1]; ++p, ++q)
-        f((1 - w) * span_[p][0] + w * span_[q][0], (1 - w) * span_[p][1] + w * span_[q][1], edge);
+        f((1 - w) * span_[p][0] + w * span_[q][0], (1 - w) * span_[p][1] + w * span_[q][1]);
     } else {
       const int r = w < 0.5f ? 0 : 1;
-      for (int p = st[r]; p < st[r + 1]; ++p) f(span_[p][0], span_[p][1], edge);
+      for (int p = st[r]; p < st[r + 1]; ++p) f(span_[p][0], span_[p][1]);
     }
   }
   const void* slice_address(int axis, double k) const { return &one_[axis][static_cast<int>(k)]; }
@@ -159,6 +162,8 @@ class NfpTable {
     int nx = 0, ny = 0;
     alignas(64) double s0[2] = {0, 0};
     double sinv[2] = {0, 0};
+    double turn = 1;                       // như sign
+    std::atomic<const Nfp*> cut{nullptr};  // như nfp, để dò lát cắt chỉ phải đọc dòng này; nullptr: chưa có hoặc không dùng được
     float scale = 1;
     const Nfp* get() const { return nfp.load(std::memory_order_acquire); }
     const Nfp::Cell* locate(double tx, double ty, float& fu, float& fv) const {  // như Nfp::locate

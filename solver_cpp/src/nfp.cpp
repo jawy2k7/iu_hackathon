@@ -546,6 +546,8 @@ const Nfp& NfpTable::make(int a, int b) const {
       w.sinv[k] = p->sinv_[k];
     }
     w.scale = p->scale_;
+    w.turn = w.sign;
+    w.cut.store(p->ok() ? p : nullptr, std::memory_order_release);
     w.nfp.store(p, std::memory_order_release);
   };
   put(a, b);

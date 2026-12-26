@@ -85,6 +85,15 @@ struct SearchParams {
   double nen_cap_deg = 90.0;   // độ lệch canh sợi tối đa khi nén (>= 45: không giới hạn)
   int void_ops = 0;            // phá quanh hốc trống lớn (void_move): 1 xếp lại cụm mảnh, 2 kéo mảnh khác vào, 4 đổi mảnh kề lấy mảnh lớn hơn, 8 cắt dải ở hốc
   bool compaction = true;      // left-bottom gravity pass after every successful separation
+  double luyen = 0;            // > 0: ép bằng luyện kim (anneal_strip), nhiệt độ đầu tính theo phần nghìn chiều dài
+  double luyen_cuoi = 0.1;     // nhiệt độ cuối, phần của nhiệt độ đầu
+  int luyen_qp = 1;            // 1: QP chỉ giải vùng quanh chỗ vừa xáo, hai bên dồn nguyên khối
+  int luyen_it = 1;            // số vòng nén QP sau khi QP gỡ xong phần chồng còn lại
+  int luyen_it0 = 1;           // như trên, khi bước gỡ chồng ngắn đã tự gỡ hết (0: khỏi nén, chỉ đổi bố cục)
+  double luyen_tr = 1.5;        // bước dịch tối đa ban đầu của QP nén trong lúc luyện (mm)
+  int luyen_quet = 150;        // số lượt quét tối đa mỗi QP trong lúc luyện
+  int luyen_kl = 3;            // số vòng nén cả bản mỗi khi lập kỷ lục
+  int luyen_ni = 12;           // số vòng gỡ chồng không cải thiện trước khi thử gỡ bằng QP rồi bỏ
 };
 
 struct SearchStats {
@@ -112,6 +121,8 @@ class Searcher {
   void minimize_periodic_strip(Layout& L, int n_sets);   // periodic wrap-around shrinking from scratch
   void minimize_periodic_pool(Layout& L, std::vector<int> pool);
   void continue_strip(Layout& L, TileShared* coop = nullptr);  // keeps shrinking a feasible strip layout
+  // Ép bằng luyện kim trên các bản HỢP LỆ: xáo nhẹ, gỡ chồng ngắn, để QP trả bản hợp lệ dù dài hơn chút, rồi nhận theo nhiệt độ.
+  void anneal_strip(Layout& L, TileShared* coop = nullptr);
   bool shrink_to(Layout& T, double goal, TileShared* coop = nullptr);
   bool separate(Layout& L);
   // Ép một đoạn của bản vẽ thẳng: `fix[i]` = 0 mảnh trong đoạn (được dời), 1 mảnh cố định bên trái, 2 mảnh bên
@@ -133,6 +144,7 @@ class Searcher {
   size_t n_pinned_ = 0;
   double pin_floor_ = 0.0;   // minimum strip length imposed by pinned pieces
   std::vector<char> fixed_;  // non-empty in tail-window/pin mode: 1 = frozen obstacle, 0 = movable
+  bool in_anneal_ = false;   // đang luyện: QP dùng luyen_tr, luyen_quet
   double nen_limit_ = 0.0;   // > 0: separate() được gỡ chồng bằng QP, nhận chiều dài < nen_limit_
   double win_x0_ = 0.0;      // left x bound for sampling/squeezing in tail-window mode
 
@@ -154,7 +166,9 @@ class Searcher {
   bool find_void(const Layout& T, double out[3]);
   bool void_move(Layout& T);
   bool persist(Layout& T);
-  bool nen(Layout& T, Deadline dl, double limit = 0);
+  bool swap_near(Layout& T);
+  bool local_qp(Layout& L, const std::vector<Item>& before, double len, double limit, int max_it);
+  bool nen(Layout& T, Deadline dl, double limit = 0, int max_it = 0);
   void move_item(Layout& L, int i);
   bool scan_move(Layout& L, int i, Pose& best, double& best_c);
   void refine(Layout& L, int i, Pose& p, Placed& g, double& cost);
