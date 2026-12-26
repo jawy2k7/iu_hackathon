@@ -142,6 +142,8 @@ class BanLe(unittest.TestCase):
         self.assertEqual(k["tra_loi"], "Khoảng 1.420,8 mét.")
         g = gia("Khoảng 57 ký.", "Mình chưa có thông tin đó.")
         self.assertEqual(dien_ho.de_nghi("size M mấy ký", DANG_CO, goi=g)["tra_loi"], "Mình chưa có thông tin đó.")
+        dai = "Khổ vải là bề ngang của cây vải. Thường gặp 90 hoặc 115 cm."
+        self.assertEqual(dien_ho.de_nghi("khổ vải là gì", DANG_CO, goi=gia(dai, dai))["tra_loi"], "Khổ vải là bề ngang của cây vải.")
         for x in ("__import__('os')", "2**99", "1/0", "a+1", "9e12*9"):
             self.assertRaises(ValueError, dien_ho.tinh, x)
 

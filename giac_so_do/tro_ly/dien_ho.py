@@ -9,6 +9,7 @@ import copy
 import json
 import math
 import operator
+import re
 from typing import Any, Callable, Mapping
 
 from . import bao_gia, khung
@@ -32,7 +33,7 @@ HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng 
 - Hỏi về giá bán, vốn, lời, số mét, số cái: lấy từ KẾT QUẢ BÁO GIÁ ĐANG HIỆN mà trả lời. Bán bao nhiêu là hợp lý thì nêu giá bán gợi ý, vốn và phần lời; chưa có báo giá thì chỉ ô còn thiếu và nút Tính báo giá.
 - Chỉ ba chuyện sau là phần mềm không có số liệu: người bao nhiêu ký mặc cỡ nào (hỏi người làm rập), vải co bao nhiêu khi giặt (hỏi chỗ bán vải), xưởng lấy công bao nhiêu (hỏi giá xưởng). Gặp đúng ba chuyện này thì nói thật là chưa biết, chỉ người để hỏi, không đoán số.
 - Hỏi bán giá nào đó có lời không: gọi dat_tien với gia_ban, phần mềm tự hiện lời hay lỗ.
-- Ngoài việc báo giá, vải, rập và cách dùng trang này thì nói mình chưa giúp được việc đó và gợi ý một việc mình làm được.
+- Hỏi về file, ảnh, phần mềm vẽ rập, gửi xưởng, các nút trên trang: trả lời theo CÁCH DÙNG TRANG. Chuyện không dính tới may mặc hay trang này thì nói mình chưa giúp được việc đó và gợi ý một việc mình làm được.
 
 CÁCH DÙNG TRANG (nhắc đúng tên ô, nút khi chỉ dẫn):
 - Bước 1 chọn mẫu có sẵn, hoặc bấm "Tải rập của bạn". Chỉ nhận file .dxf hoặc .json xuất từ phần mềm rập. Ảnh chụp, PDF, file Corel hay Illustrator chưa dùng được, cần nhờ người làm rập xuất ra .dxf.
@@ -122,6 +123,20 @@ def tinh(phep: str) -> float:
     if not math.isfinite(x) or abs(x) > 1e13:
         raise ValueError("kết quả quá lớn")
     return round(x, 4)
+
+
+def bo_so_la(chu: str, nguon: set[float]) -> str:
+    """Bỏ các câu có số không truy được về dữ liệu, giữ phần còn lại. Không còn gì dùng được thì trả chuỗi rỗng.
+
+    >>> bo_so_la("Khổ vải là bề ngang của cây vải. Thường là 90 hoặc 115 cm. Khổ của bạn là 150 cm.", {150.0})
+    'Khổ vải là bề ngang của cây vải. Khổ của bạn là 150 cm.'
+    """
+    la = khung.so_la(chu, nguon)
+    if not la:
+        return chu
+    dong = [" ".join(c for c in re.split(r"(?<=[.!?:])\s+", d) if not any(re.search(rf"(?<![\d.,]){re.escape(x)}(?![\d]|[.,]\d)", c) for x in la)) for d in chu.split("\n")]
+    con = re.sub(r"\n{3,}", "\n\n", "\n".join(dong)).strip()
+    return con if len(con) >= 20 and not con.endswith(":") and not khung.so_la(con, nguon) else ""
 
 
 def _lam(ten: str, a: dict[str, Any], o: dict[str, Any], rap: Mapping[str, dict[str, Any]], vai: Mapping[str, dict[str, Any]], von: float | None = None) -> dict[str, Any]:
@@ -264,6 +279,6 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
         hoi = "Bạn cho mình con số cụ thể hơn được không?"
     if doi or xem or hoi or lua:  # đã có thẻ đề nghị do phần mềm viết, không cần lời của mô hình
         chu = ""
-    elif chu.lower().strip(" .!") in ("", "xong") or khung.so_la(chu, co_can_cu):
+    elif (chu := bo_so_la(chu, co_can_cu)).lower().strip(" .!") in ("", "xong"):
         chu = "Mình chưa hiểu chắc câu này. Bạn nói rõ hơn giúp, ví dụ: “Làm 50 cái size M, vải kaki”."
     return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "lua_chon": lua, "tra_loi": khung.viet_so(chu, co_can_cu)}
