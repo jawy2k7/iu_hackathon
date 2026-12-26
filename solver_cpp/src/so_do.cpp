@@ -361,6 +361,7 @@ struct Draft {
   double full = std::numeric_limits<double>::infinity();  // đủ mảnh, đã nén LP
   double small = 0;           // diện tích các mảnh `rest` chia khổ vải (mm)
   int style = -1;             // kiểu quy hoạch làn (-1: bản hàng)
+  uint64_t family = 0;        // bản dựng mới mở ra một họ, bản sửa cùng họ với bản nó sửa từ đó
   int rounds = 0, fills = 0;  // số lượt luyện thêm, số lần đã chèn mảnh nhỏ bằng gỡ chồng
   bool busy = false;          // có luồng đang làm
 };
@@ -456,9 +457,10 @@ class DraftPool {
       if (act == kPolish) ++d->rounds;
       if (act != kMake) continue;
       if (!d->items.empty()) {
+        d->family = parent ? parent->family : salt;
         all_.push_back(d);
         made[parent != nullptr].push_back(d->full);
-      } else if (all_.empty() && ++failed_ >= 6) {
+      } else if (all_.empty() && lane_length(*d->rows) == 0 && ++failed_ >= 6) {  // không kể bản bị bỏ vì làn dài
         return false;
       }
     }
@@ -487,6 +489,9 @@ class DraftPool {
   static constexpr double kHope = 0.003;   // bản mới luyện một lượt còn rút được chừng này phần
   static constexpr double kHot = 0.0007;   // co rút được hơn chừng này phần thì co tiếp ngay, không tính vào kMostShrink
   static constexpr double kAgain = 0.003;  // chèn lại vào bản cũ kém hứa hẹn hơn bản chưa chèn dài hơn chừng này phần
+  static constexpr double kDrop = 0.007;   // làn dài hơn bản làn ngắn nhất quá chừng này phần thì bỏ, khỏi luyện: 1/3 số bản, chưa thấy bản nào trong đó thành bản ngắn nhất
+  static constexpr double kCoarse = 0.5;   // nén LP: ba vòng liền rút được ít hơn chừng này (mm) thì dừng; bớt nửa số vòng, bản nén ra dài thêm 0,01 tới 0,05 %
+  static constexpr double kFine = 0.001;   // bản dài hơn bản ngắn nhất chưa tới chừng này phần thì nén tiếp cho kỹ
   static constexpr double kTurn = 0.005;   // bản đủ mảnh dài hơn bản ngắn nhất chừng này phần thì khỏi thử nén có xoay
   static constexpr int kRounds = 3, kFills = 3, kElite = 6;
   const Instance& inst_;
@@ -501,6 +506,7 @@ class DraftPool {
   bool shrink_ = false, shrinking_ = false;               // nên / đang co best_plain_
   bool hot_ = false;                                      // lượt co vừa rồi còn rút được nhiều
   double spent_[kActs] = {};                              // giây đã dùng cho mỗi việc
+  double lane_best_ = kNone;                              // bản làn ngắn nhất, chưa luyện
   uint64_t count_ = 0;
   int failed_ = 0, dry_ = 0;     // số lần dựng hỏng; số lượt chèn bằng gỡ chồng liền nhau không cho bản ngắn hơn
   std::atomic<int> plans_{0};    // số kiểu quy hoạch làn đã có luồng nhận
@@ -521,12 +527,15 @@ class DraftPool {
   }
   double guess(const Draft& d) const { return loose(d) ? std::min(d.full, model(d)) : d.full; }
 
-  // Một trong các bản hứa hẹn nhất: u trong [0, 1), càng nhỏ càng đứng đầu.
+  // Bản tốt nhất của một trong các họ đứng đầu: u trong [0, 1), càng nhỏ càng đứng đầu. Mỗi họ chỉ góp một bản, không thì các bản gần giống
+  // nhau của họ dẫn đầu chiếm hết chỗ, họ kém vài mm không được sửa lần nào.
   std::shared_ptr<Draft> elite(double u) const {
-    std::vector<std::shared_ptr<Draft>> v = all_;
-    const size_t k = std::min(v.size() - 1, static_cast<size_t>(u * u * kElite));
-    std::nth_element(v.begin(), v.begin() + static_cast<long>(k), v.end(), [&](const auto& a, const auto& b) { return guess(*a) < guess(*b); });
-    return v[k];
+    std::vector<std::shared_ptr<Draft>> v = all_, lead;
+    std::sort(v.begin(), v.end(), [&](const auto& a, const auto& b) { return guess(*a) < guess(*b); });
+    const size_t k = static_cast<size_t>(u * u * kElite);
+    for (size_t i = 0; i < v.size() && lead.size() <= k; ++i)
+      if (std::none_of(lead.begin(), lead.end(), [&](const auto& x) { return x->family == v[i]->family; })) lead.push_back(v[i]);
+    return lead.back();
   }
 
   // Kiểu quy hoạch cho một bản làn mới: chia đều các kiểu đã lập xong, về sau nghiêng về kiểu của các bản đứng đầu.
@@ -561,6 +570,11 @@ class DraftPool {
       d->ro = &s_.lanes;
       d->rows = share_rows(tables_[0].get(), parent ? parent->rows.get() : nullptr);
       stack_rows(inst_, types_, seed, within(dl, (parent ? kChild : 1.0) * s_.lane_s), ro, d->rows.get());
+      if (const double len = lane_length(*d->rows); len > 0) {
+        std::lock_guard<std::mutex> lk(m_);
+        lane_best_ = std::min(lane_best_, len);
+        if (len > (1 + kDrop) * lane_best_) return d;
+      }
       polish(*d, seed + 1, kShort * s_.lane_s, dl);
     } else {  // bản hàng: luyện từ đầu, hoặc luyện tiếp một bản sao của bản đứng đầu
       d->ro = parent ? parent->ro : &s_.rows[kind - 1];
@@ -578,6 +592,7 @@ class DraftPool {
     Layout L(inst_, R.len + 1e-6);
     L.rebuild(R.items, R.len + 1e-6);
     NenLpParams q;
+    q.enough = kCoarse;
     if (L.n_pairs() > 0) q.limit = 1.02 * R.len;
     nen_lp(L, q, dl);
     if (L.n_pairs() > 0 || L.strip >= d.len) return;
@@ -635,6 +650,7 @@ class DraftPool {
     L.rebuild(s.items, s.len + 1e-6);
     NenLpParams q;
     q.goal = s_.dich;
+    q.enough = kCoarse;
     if (L.n_pairs() > 0) q.limit = 1.02 * s.len;
     nen_lp(L, q, dl);
     if (L.n_pairs() > 0) return kNone;
@@ -652,10 +668,13 @@ class DraftPool {
     if (s.len > (1 + kTurn) * best_.load()) return moved;
     q.rotate = true;
     q.cap_deg = s_.cap_deg;
-    if (nen_lp(L, q, dl)) {
-      s.items = L.items;
-      s.len = L.strip;
+    nen_lp(L, q, dl);
+    if (L.strip < (1 + kFine) * best_turned_.load()) {
+      q.enough = NenLpParams().enough;
+      nen_lp(L, q, dl);
     }
+    s.items = L.items;
+    s.len = L.strip;
     std::lock_guard<std::mutex> lk(m_);
     full.insert(std::upper_bound(full.begin(), full.end(), s, [](const Start& x, const Start& y) { return x.len < y.len; }), s);
     if (full.size() > s_.keep) full.pop_back();

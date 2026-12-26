@@ -121,6 +121,7 @@ struct RowShared {
   std::atomic<double> len{1e300};
   Stack best;
   std::shared_ptr<const LaneState> parent, state;  // bản làn để sửa tiếp; bản làn vừa dựng
+  double lane_len = 0;                             // chiều dài của `state`
 };
 
 std::shared_ptr<RowShared> share_rows(const RowShared* like, const RowShared* parent) {
@@ -1060,6 +1061,7 @@ void plan_rows(const Instance& inst, const std::vector<int>& types, const RowOpt
   if (ready(inst, types, dl, ro, *sh->tables)) make_plan(inst, *sh->tables, style, dl);
 }
 bool has_plan(const RowShared& sh, int style) { return sh.tables->planned[style]; }
+double lane_length(const RowShared& sh) { return sh.lane_len; }
 
 RowStack fill_rows(const Instance& inst, const std::vector<int>& types, const std::vector<Item>& items, const std::vector<int>& small, uint64_t seed,
                    Deadline dl, double max_table, RowShared* sh) {
@@ -1109,6 +1111,7 @@ RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_
     if (!sh->parent) make_plan(inst, S, ro.lane_style, plan_end);
     const LaneLayout B = build_lanes(S.lane_in, S.plan[S.planned[ro.lane_style] ? ro.lane_style : 0], seed ^ 0x9e3779b97f4a7c15ULL, S.first.exchange(false) ? 0.0 : ro.lane_noise, end, sh->parent.get());
     sh->state = B.state;
+    sh->lane_len = B.items.empty() ? 0 : B.len;
     if (!B.items.empty()) A.adopt(B.items);
     if (std::getenv("SASTAT"))
       std::fprintf(stderr, "làn: %zu mảnh, LP %.1f, dựng được %.1f (%lld lần thử, %.2f s)\n", B.items.size(), B.bound, B.len, B.tries, t1 - left_s(dl));

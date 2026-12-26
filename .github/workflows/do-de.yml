@@ -13,7 +13,7 @@ permissions:
 env:
   LENH: scripts/do_de.py --tap tat_ca --giay 290
   BIEN: >-
-    {"nhieu": {"NEST_CO": "--ca-tam 0.8 --khoi-a 0.2 --ca-tam-khoi 1200 --ca-tam-lan 3 --ca-tam-lp 1 --ca-tam-nhieu 1 --ca-tam-phu 0.91"}}
+    {"ho": {"co": "--verbose", "NEST_CO": "--ca-tam 0.8 --khoi-a 0.2 --ca-tam-khoi 1200 --ca-tam-lan 3 --ca-tam-lp 1 --ca-tam-nhieu 1 --ca-tam-phu 0.91"}}
 
 jobs:
   do:
@@ -38,7 +38,10 @@ jobs:
       - name: Ghi bảng số vào phần chú thích của lần chạy
         if: always()
         run: |
-          echo "::notice title=kq-${{ matrix.manh }}::$(tr -d '%\r' < "$RUNNER_TEMP/ra/kq.csv" | sed -z 's/\n/%0A/g')"
+          # Một chú thích chỉ giữ được khoảng 4.000 ký tự nên cột mốc đi riêng, chia hai phần.
+          gon() { tr -d '%\r' | sed -z 's/\n/%0A/g'; }
+          echo "::notice title=kq-${{ matrix.manh }}::$(cut -d, -f1-7 "$RUNNER_TEMP/ra/kq.csv" | gon)"
+          for k in 0 1; do echo "::notice title=moc-${{ matrix.manh }}-$k::$(cut -d, -f1,8 "$RUNNER_TEMP/ra/kq.csv" | awk "NR > 1 && NR % 2 == $k" | gon)"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -10,7 +10,7 @@ struct NenLpParams {
   bool rotate = false;    // cho xoay nhẹ
   double cap_deg = 8.0;   // độ lệch canh sợi tối đa so với 0/90/180/270 (>= 45: không giới hạn)
   int max_it = 60;        // số vòng tuyến tính hóa
-  double tr = 2.0;        // mỗi vòng một mảnh dời tối đa chừng này theo mỗi trục (mm)
+  double tr = 2.0;        // mỗi vòng một mảnh dời tối đa chừng này theo mỗi trục (mm); chỉ dời, không xoay: gấp đôi
   double enough = 0.02;   // ba vòng liền rút được ít hơn chừng này (mm) thì dừng
   double goal = 0;        // > 0: đủ ngắn tới mức này (mm) thì dừng ngay
   double limit = 0;       // > 0: T được phép còn chồng nhẹ; gỡ chồng trước, chỉ nhận bản sạch ngắn hơn mức này

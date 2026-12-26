@@ -77,7 +77,7 @@ Bước dựng cũng dừng sớm: mảnh lớn đã đủ ngắn để chèn n�
 | Cờ | Ý nghĩa | Trạng thái |
 |---|---|---|
 | `--ca-tam F` | Dành F phần giờ cuối cho bước cả tấm, khi n+1 bộ cần phủ không quá 88,5% | F = 0,5 trên 1.000 đề: 19.357 so với 19.318 bộ (+0,039 ± 0,011 bộ/đề), độ phủ +0,21 ± 0,05 điểm, 0 lỗi |
-| `--ca-tam 0.8 --khoi-a 0.2` | Dành 80% giờ cho bước cả tấm, lượt dựng khối đầu rút còn 20% phần giờ của nó. Bản cả tấm của `bo3` dày tương đương ít nhất n + 0,25 bộ ở cả 32 đề, nên phần xếp n bộ chỉ cần đủ để biết n | Đo cùng làn và nén LP (biến thể `lp80`, 290 giây mỗi đề), xem bảng "Hạn 5 phút" ở mục cuối |
+| `--ca-tam 0.8 --khoi-a 0.2` | Dành 80% giờ cho bước cả tấm, lượt dựng khối đầu rút còn 20% phần giờ của nó. Bản cả tấm của `bo3` dày tương đương ít nhất n + 0,25 bộ ở cả 32 đề, nên phần xếp n bộ chỉ cần đủ để biết n | Cùng làn và nén LP (biến thể `lp80`), 1.000 đề, 290 giây mỗi đề: +0,206 ± 0,013 bộ/đề so với `--ca-tam 0.5` ở 110 giây, 0 lỗi (bảng "Hạn 5 phút" ở mục cuối) |
 | `--ca-tam-ep P` | Chừa P phần giờ của bước cả tấm để ép tiếp bản còn dài hơn tấm (trước đây bản này bị bỏ) | Chưa đo |
 | `--ca-tam-gan X` | Khối ghép n+1 bộ chỉ còn dài hơn tấm X% thì dồn hết giờ cho khối, không chuyển sang cả tấm | Chưa đo |
 | `--ca-tam-khoi T` | Luồng không xếp theo hàng thì dựng khối dài T mm rồi lặp, thay vì xếp thẳng cả tấm | T = 1200 trên 62 đề, 50 giây, 4 luồng: ngắn hơn 0,20 ± 0,08% |
@@ -176,7 +176,7 @@ Dùng nén này cho pha dựng khối thì kém đi (24 đề, 22 giây, 4 luồ
 nên chiều dài chủ yếu do cách xếp mảnh lớn quyết định.
 
 **Lỗi đã sửa ngày 26/12: mảnh nghiêng quá 8° một chút.** Mảnh đã nghiêng tới mức cho phép vẫn được nhích thêm 0,001 mm mỗi vòng nén; với mảnh nhỏ,
-vài chục vòng cộng lại thành tới 0,18°. Lượt đo `lp80` có 4 trong 500 đề bị (lớn nhất 8,18°). Đề thi cho xoay góc bất kỳ nên các nghiệm này vẫn hợp lệ,
+vài chục vòng cộng lại thành tới 0,18°. Lượt đo `lp80` có 11 trong 1.000 đề bị (lớn nhất 8,18°). Đề thi cho xoay góc bất kỳ nên các nghiệm này vẫn hợp lệ,
 nhưng vượt mức 8° đội tự đặt. Nay cận của biến xoay tính theo góc còn lại nên không vượt được nữa (`test_khong_qua_lech_canh_soi`).
 
 ### Dựng nhiều bản, dồn giờ cho bản đứng đầu (`DraftPool` trong `src/so_do.cpp`, `--ca-tam-nhieu 1`)
@@ -217,19 +217,40 @@ Cho lệch nhiều hơn 0,34 lần bề dài thì giới hạn của quy hoạch
 | Nhiều bản cùng dự thi, chèn bằng quét, chỉ làn thẳng | −0,25 ± 0,16% | 3 |
 | Thêm làn so le và bản hàng mới (`--ca-tam-nhieu 1`) | −0,83 ± 0,20% | 6 |
 
-**Hạn 5 phút.** Mỗi đề chạy 290 giây, 4 luồng trên máy GitHub, 500 đề rải đều, mọi nghiệm qua `src/verifier.py`, 0 lỗi, lâu nhất 287,2 giây:
+**Hạn 5 phút.** Mỗi đề chạy 290 giây, 4 luồng trên máy GitHub, đủ 1.000 đề, mọi nghiệm qua `src/verifier.py`, 0 lỗi, lâu nhất 287,3 giây
+(`results/xep_ca_tam/ca_1000_de_290s.csv`):
 
-| Bản | Hạn mỗi đề | Tổng số bộ của 500 đề | Độ phủ trung bình |
-|---|---:|---:|---:|
-| Mặc định hiện tại (`moi`) | 110 giây | 9.615 | 83,46% |
-| `--ca-tam 0.5` | 110 giây | 9.630 | 83,63% |
-| `lp80` | 290 giây | 9.738 | 84,56% |
-| `nhieu` | 290 giây | đang đo | |
+| Bản | Hạn mỗi đề | Tổng số bộ | Độ phủ trung bình | So với `--ca-tam 0.5` |
+|---|---:|---:|---:|---:|
+| Mặc định hiện tại (`moi`) | 110 giây | 19.318 | 83,41% | |
+| `--ca-tam 0.5` | 110 giây | 19.357 | 83,62% | 0 |
+| `lp80` | 290 giây | 19.563 | 84,46% | +0,206 ± 0,013 bộ/đề (209 đề hơn, 5 kém) |
+| `nhieu` | 290 giây | đang đo | | |
 
 **Thử nhanh nhiều nghiệm quy hoạch hơn.** Làn so le tìm lâu mới ổn: cho 5 giây thay vì 1,2 giây thì bản làn ngắn thêm 0,78 ± 0,28%, cho 20 giây thì
 1,25 ± 0,31% (8 đề, 6 hạt, 1 luồng). Mà điểm xuất phát quyết định nhiều nhất, nên mỗi bản nay thử nhanh tới 16 nghiệm quy hoạch (0,025 giây trở lên mỗi
 nghiệm) thay vì 2 tới 4. Với 1,2 giây mỗi bản, bản làn ngắn thêm khoảng 0,5% ở cả làn so le lẫn làn thẳng (12 đề, 8 hạt). Đo cả bước cả tấm, 12 đề,
 60 giây, 3 luồng: ngắn thêm 0,34 ± 0,15% (9/12 đề). Bảng 12 đề, 120 giây ở trên đo trước khi có thay đổi này.
 
+**Mỗi họ góp một bản.** Một bản dựng mới và mọi bản sửa từ nó là một họ. Trước đây các bản đứng đầu thường cùng một họ và gần giống nhau, nên họ dẫn đầu
+chiếm gần hết lượt sửa (đề 911: 65 bản, còn một họ chỉ dài hơn 2 mm được 2 bản). Nay bản để sửa lấy từ 6 họ đứng đầu, mỗi họ một bản tốt nhất:
+ngắn thêm 0,32 ± 0,11% (12 đề đã dùng để chỉnh, 120 giây, 3 luồng, 11/12 đề).
+
+**Bỏ sớm bản làn dài.** Bản làn dài hơn bản làn ngắn nhất quá 0,7% thì bỏ, khỏi luyện và nén. Tính lại trên 24 lượt đã ghi: bớt khoảng 38% số bản phải làm tiếp,
+chiều dài cuối chỉ thiệt khoảng 0,01%.
+
+**Nén LP nhanh gấp đôi.** Phân rã ma trận theo khối 2 hoặc 3 biến của một mảnh, bỏ các cặp đỉnh chắc chắn thừa khi có xoay, và cho mỗi vòng dời 4 mm thay vì 2 mm khi
+chỉ dời. Cùng 3 bộ bài đã ghi (đề 339, 123, 911): 24,5 giây còn 12,2 giây, chiều dài sau nén chênh không quá 0,08%, không bản nào còn chồng. Khi chỉ cần xếp hạng thì
+còn dừng sớm hơn (`kCoarse`), bản sát bản ngắn nhất mới nén kỹ.
+
+Cả ba thay đổi, 12 đề **chưa từng dùng để chỉnh**, 120 giây, 3 luồng: ngắn hơn 0,185 ± 0,083% so với bản trước (9/12 đề), vừa tấm 7 đề thay vì 5.
+Số bộ trên 1.000 đề đang đo (biến thể `ho` trong `do-de.yml`).
+
+**Hướng tiếp theo.** Đo 383 bản làn ở 6 đề: chiều dài sau khi nén LP bản làn gần như đã là chiều dài cuối (tương quan 0,96 trở lên ở 4 đề), luyện kim sau đó
+chỉ rút thêm 0 tới 0,1%. Vậy có thể tìm thẳng trên cách chia làn và chấm bằng nén LP. Hiện mỗi lần chấm mất khoảng 0,15 giây nên bản thử đầu tiên còn thua
+(+0,54 ± 0,26%, 2 đề, 60 giây); muốn có lợi thì phép chấm phải nhanh hơn nhiều lần.
+
 Đã thử mà không có lợi: tháo một cụm mảnh lớn rồi xếp lại, cho cả mảnh nhỏ hơn vào luyện kim, đẩy mảnh nhỏ đang làm nêm theo lực của bài LP,
-chấm bản vẽ theo diện tích lỗ trống, chia lại giờ giữa các việc (−0,03 ± 0,08%), xếp hạng bản theo chiều dài sau khi xoay (−0,04 ± 0,16%).
+chấm bản vẽ theo diện tích lỗ trống, chia lại giờ giữa các việc (−0,03 ± 0,08%), xếp hạng bản theo chiều dài sau khi xoay (−0,04 ± 0,16%),
+cấm dựng lại bản làn đã có (+0,08 ± 0,10%), nửa đầu mỗi luồng giữ riêng các bản đứng đầu (−0,14 ± 0,11%, kém cách mỗi họ một bản), chỉ luyện thêm bản tốt nhất
+của mỗi họ (−0,120 ± 0,123%, không hơn), xô ngẫu nhiên rồi nén lại (ngắn thêm 0,007% sau 20 lần).

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import random
 import re
 import subprocess
 import tempfile
@@ -43,6 +44,18 @@ class TestNenLp(unittest.TestCase):
         manh = [{"id": "A", "quantity": 30, "vertices": chu_nhat(100, 40)}]
         dai, _ = self._nen(manh, 50, [(0, 0, 60 + 107 * k, 25) for k in range(30)])
         self.assertAlmostEqual(dai, 30 * 100 + 29 * KHE, delta=0.05)
+
+    def test_nhieu_hang(self) -> None:
+        """Ba hàng, mỗi hàng 10 mảnh, khe ngẫu nhiên: mảnh nào cũng kề mảnh ở hàng khác nên hệ phương trình có dải rộng. Cả ba hàng phải dồn sát."""
+        rd = random.Random(1)
+        ban = []
+        for hang in range(3):
+            x = 60.0
+            for _ in range(10):
+                ban.append((0, 0, x, 21 + 41.5 * hang))
+                x += 100 + rd.uniform(2, 30)
+        dai, _ = self._nen([{"id": "A", "quantity": 30, "vertices": chu_nhat(100, 40)}], 125, ban)
+        self.assertAlmostEqual(dai, 10 * 100 + 9 * KHE, delta=0.05)
 
     def test_xoay_ve_thang(self) -> None:
         """Mảnh đang nghiêng 5 độ: xoay về thẳng thì ngắn nhất, dài đúng bằng cạnh của nó."""

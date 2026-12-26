@@ -53,6 +53,7 @@ constexpr int kLaneStyles = 5;
 // Lập trước quy hoạch làn kiểu `style`. Trong lúc đó luồng khác cần tới kiểu này thì dùng tạm kiểu 0.
 void plan_rows(const Instance& inst, const std::vector<int>& types, const RowOpts& ro, int style, Deadline dl, RowShared* sh);
 bool has_plan(const RowShared& sh, int style);
+double lane_length(const RowShared& sh);  // chiều dài bản làn vừa dựng, chưa luyện (0: không có)
 
 // Các luồng gọi với cùng `sh` thì hợp tác: luồng nào xếp vừa ở chiều dài ngắn hơn thì các luồng kia đi tiếp từ bản đó.
 RowStack stack_rows(const Instance& inst, const std::vector<int>& types, uint64_t seed, Deadline dl, const RowOpts& ro = {},

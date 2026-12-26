@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace {
 
@@ -18,10 +19,35 @@ double dot(const double* a, const double* b, int n) {  // cộng theo 8 cột m�
   return all;
 }
 
+// Tích vô hướng của R hàng a với C hàng b cùng lúc: hàng ma trận dải rất ngắn (vài chục số) nên tính từng cặp một thì phần lớn thời gian mất vào đầu đuôi vòng lặp.
+template <int R, int C>
+void dots(const double* const* a, const double* const* b, int n, double (*out)[3]) {
+  typedef double Four __attribute__((vector_size(32)));
+  Four s[R][C] = {};
+  int k = 0;
+  for (; k + 4 <= n; k += 4) {
+    Four x[R], y[C];
+    for (int r = 0; r < R; ++r) std::memcpy(&x[r], a[r] + k, sizeof(Four));
+    for (int c = 0; c < C; ++c) std::memcpy(&y[c], b[c] + k, sizeof(Four));
+    for (int r = 0; r < R; ++r)
+      for (int c = 0; c < C; ++c) s[r][c] += x[r] * y[c];
+  }
+  for (int r = 0; r < R; ++r)
+    for (int c = 0; c < C; ++c) {
+      double v = (s[r][c][0] + s[r][c][1]) + (s[r][c][2] + s[r][c][3]);
+      for (int q = k; q < n; ++q) v += a[r][q] * b[c][q];
+      out[r][c] = v;
+    }
+}
+
+using Dots = void (*)(const double* const*, const double* const*, int, double (*)[3]);
+constexpr Dots kDots[3][3] = {{dots<1, 1>, dots<1, 2>, dots<1, 3>}, {dots<2, 1>, dots<2, 2>, dots<2, 3>}, {dots<3, 1>, dots<3, 2>, dots<3, 3>}};
+
 constexpr double kSpare = 0.05;  // gỡ chồng: cố tách các mảnh ra thêm tới chừng này (mm)
 
 // Quy hoạch tuyến tính nhỏ: tìm x nhỏ nhất theo cost, với các hàng a.x >= b (mỗi hàng vài hệ số) và lo <= x <= hi (lo <= 0 <= hi).
 // Điểm trong kiểu Mehrotra. Ma trận A'DA được phân rã Cholesky theo đường bao: mỗi dòng chỉ giữ từ phần tử khác 0 đầu tiên.
+// Biến đi theo khối `block` biến liền nhau (các biến của một mảnh), `single` biến cuối cùng đứng riêng; phân rã làm từng khối một.
 class SmallLp {
  public:
   struct Row {
@@ -36,16 +62,25 @@ class SmallLp {
   };
   std::vector<Row> rows;
   std::vector<double> lo, hi, cost, x;
+  int block = 1, single = 0;  // block <= 3
 
   // false: ma trận hỏng, chưa hội tụ hoặc hết giờ, khi đó x không dùng được.
   bool solve(double tol, Deadline dl) {
     const int n = static_cast<int>(lo.size()), m = static_cast<int>(rows.size());
+    head_.clear();  // biến đầu của từng khối
+    for (int v = 0; v < n; v += v < n - single ? block : 1) head_.push_back(v);
     first_.resize(n);
-    for (int v = 0; v < n; ++v) first_[v] = v;
-    for (const Row& r : rows) {
-      int least = n;
-      for (int q = 0; q < r.k; ++q) least = std::min(least, r.at[q]);
+    for (size_t g = 0; g < head_.size(); ++g)
+      for (int v = head_[g]; v < end(g); ++v) first_[v] = head_[g];
+    for (Row& r : rows) {
+      for (int q = 1; q < r.k; ++q)  // sắp theo biến
+        for (int t = q; t > 0 && r.at[t] < r.at[t - 1]; --t) std::swap(r.at[t], r.at[t - 1]), std::swap(r.c[t], r.c[t - 1]);
+      const int least = r.k ? first_of(r.at[0]) : 0;
       for (int q = 0; q < r.k; ++q) first_[r.at[q]] = std::min(first_[r.at[q]], least);
+    }
+    for (size_t g = 0; g < head_.size(); ++g) {  // các dòng của một khối bắt đầu ở cùng một cột
+      const int f = *std::min_element(first_.begin() + head_[g], first_.begin() + end(g));
+      std::fill(first_.begin() + head_[g], first_.begin() + end(g), f);
     }
     start_.resize(static_cast<size_t>(n) + 1);
     start_[0] = 0;
@@ -55,7 +90,7 @@ class SmallLp {
     for (auto* v : {&s_, &z_, &ds_, &dz_, &miss_}) v->resize(m);
     for (auto* v : {&sl_, &su_, &zl_, &zu_, &dx_, &g_}) v->resize(n);
     double mu = 0, worst = 0;
-    const double z0 = 0.05;
+    const double z0 = 0.01;
     for (int r = 0; r < m; ++r) {
       s_[r] = std::max(-rows[r].b, 0.05);
       z_[r] = z0 / s_[r];
@@ -106,7 +141,7 @@ class SmallLp {
   }
 
  private:
-  std::vector<int> first_;
+  std::vector<int> first_, head_;
   std::vector<size_t> start_;
   std::vector<double> M_, s_, z_, ds_, dz_, miss_, sl_, su_, zl_, zu_, dzl_, dzu_, dx_, g_, sa_, za_, sla_, sua_, zla_, zua_;
 
@@ -118,29 +153,49 @@ class SmallLp {
   double dsl(int v) const { return dx_[v] + (x[v] - lo[v] - sl_[v]); }
   double dsu(int v) const { return -dx_[v] + (hi[v] - x[v] - su_[v]); }
 
+  int end(size_t g) const { return g + 1 < head_.size() ? head_[g + 1] : static_cast<int>(lo.size()); }
+  int first_of(int v) const { return v < static_cast<int>(lo.size()) - single ? v / block * block : v; }
+
   bool factor() {
     const int n = static_cast<int>(lo.size());
     std::fill(M_.begin(), M_.end(), 0.0);
     double* const M = M_.data();
+    auto row = [&](int i) { return M + start_[i] - first_[i]; };  // row(i)[j]: dòng i cột j
     for (size_t r = 0; r < rows.size(); ++r) {
       const Row& R = rows[r];
       const double d = z_[r] / s_[r];
-      for (int q = 0; q < R.k; ++q)
-        for (int t = 0; t < R.k; ++t)
-          if (R.at[t] <= R.at[q]) M[start_[R.at[q]] + (R.at[t] - first_[R.at[q]])] += d * R.c[q] * R.c[t];
-    }
-    for (int i = 0; i < n; ++i) {
-      const int fi = first_[i];
-      double* const Li = M + start_[i];
-      Li[i - fi] += zl_[i] / sl_[i] + zu_[i] / su_[i] + 1e-12;
-      for (int j = fi; j < i; ++j) {
-        const int fj = first_[j], f = std::max(fi, fj);
-        const double* const Lj = M + start_[j];
-        Li[j - fi] = (Li[j - fi] - dot(Li + (f - fi), Lj + (f - fj), j - f)) * Lj[j - fj];  // đường chéo giữ sẵn nghịch đảo
+      for (int q = 0; q < R.k; ++q) {
+        double* const to = row(R.at[q]);
+        const double w = d * R.c[q];
+        for (int t = 0; t <= q; ++t) to[R.at[t]] += w * R.c[t];
       }
-      const double d = Li[i - fi] - dot(Li, Li, i - fi);
-      if (!(d > 0)) return false;
-      Li[i - fi] = 1.0 / std::sqrt(d);
+    }
+    for (int i = 0; i < n; ++i) row(i)[i] += zl_[i] / sl_[i] + zu_[i] / su_[i] + 1e-12;
+    double D[3][3];
+    for (size_t g = 0; g < head_.size(); ++g) {
+      const int i0 = head_[g], ni = end(g) - i0, fi = first_[i0];
+      double *L[3], *K[3];
+      const double *a[3], *b[3];
+      for (int r = 0; r < ni; ++r) L[r] = row(i0 + r);
+      size_t h = static_cast<size_t>(std::lower_bound(head_.begin(), head_.end(), fi) - head_.begin());
+      for (; h <= g; ++h) {  // khối h của các dòng này, từ trái sang; cuối cùng là khối trên đường chéo
+        const int j0 = head_[h], nj = end(h) - j0, f = std::max(fi, first_[j0]);
+        for (int c = 0; c < nj; ++c) K[c] = row(j0 + c), b[c] = K[c] + f;
+        for (int r = 0; r < ni; ++r) a[r] = L[r] + f;
+        kDots[ni - 1][nj - 1](a, b, j0 - f, D);
+        for (int r = 0; r < ni; ++r)
+          for (int c = 0; c < (h == g ? r + 1 : nj); ++c) {
+            double v = L[r][j0 + c] - D[r][c];
+            for (int t = 0; t < c; ++t) v -= L[r][j0 + t] * K[c][j0 + t];
+            if (h == g && c == r) {
+              if (!(v > 0)) return false;
+              v = 1.0 / std::sqrt(v);  // đường chéo giữ sẵn nghịch đảo
+            } else {
+              v *= K[c][j0 + c];
+            }
+            L[r][j0 + c] = v;
+          }
+      }
     }
     return true;
   }
@@ -266,7 +321,7 @@ struct Near {  // hai cạnh gần nhau
 };
 
 struct Wall {  // đường ngăn hướng n giữa hai mảnh
-  struct Touch { size_t a, b; double s; };  // đỉnh a của mảnh này, đỉnh b của mảnh kia, còn cách nhau thừa s theo hướng ngăn
+  struct Touch { size_t a, b; double s, ta, tb; };  // đỉnh a của mảnh này, đỉnh b của mảnh kia, còn cách nhau thừa s theo hướng ngăn; tay đòn
   Vec n;
   double least;
   std::vector<Touch> at;  // chỉ dùng khi có xoay
@@ -303,6 +358,8 @@ class Step {
     vP_ = dof_ * n;
     const size_t all = static_cast<size_t>(vP_) + 1 + apart_;
     lp_.rows.clear();
+    lp_.block = dof_;
+    lp_.single = static_cast<int>(all) - vP_;
     lp_.lo.assign(all, -tr);
     lp_.hi.assign(all, tr);
     lp_.cost.assign(all, 0.0);
@@ -421,18 +478,30 @@ class Step {
       for (size_t a : us)
         for (size_t b : vs) {
           const double slack = dot(w.n, B.pts[b] + o - A.pts[a]) - G;
-          const double turn = std::fabs(cross(A.pts[a] - A.c, w.n)) / A.R + std::fabs(cross(B.pts[b] - B.c, w.n)) / B.R;
-          if (slack < tr_ * (2 * (std::fabs(w.n.x) + std::fabs(w.n.y)) + turn) &&
+          const double ta = cross(A.pts[a] - A.c, w.n) / A.R, tb = cross(B.pts[b] - B.c, w.n) / B.R;
+          if (slack < tr_ * (2 * (std::fabs(w.n.x) + std::fabs(w.n.y)) + std::fabs(ta) + std::fabs(tb)) &&
               std::none_of(w.at.begin(), w.at.end(), [&](const Wall::Touch& c) { return c.a == a && c.b == b; }))
-            w.at.push_back({a, b, slack});
+            w.at.push_back({a, b, slack, ta, tb});
         }
     }
-    for (const Wall& w : wall_) {
+    for (Wall& w : wall_) {
       const double back = dot(w.n, o);  // khe thật tính ở chỗ chưa dời ra
-      if (rotate_)
-        for (const Wall::Touch& c : w.at) push(i, j, w.n, c.s - back, cross(A.pts[c.a] - A.c, w.n) / A.R, cross(B.pts[c.b] - B.c, w.n) / B.R);
-      else if (w.least < 2 * tr_ * (std::fabs(w.n.x) + std::fabs(w.n.y)))
-        push(i, j, w.n, w.least - back, 0, 0);
+      if (!rotate_) {
+        if (w.least < 2 * tr_ * (std::fabs(w.n.x) + std::fabs(w.n.y))) push(i, j, w.n, w.least - back, 0, 0);
+        continue;
+      }
+      // Mỗi mảnh xoay không quá tr_ nên cặp đỉnh nào chắc chắn còn xa hơn một cặp khác của cùng đường ngăn thì thừa: bỏ được hơn nửa số hàng.
+      std::sort(w.at.begin(), w.at.end(), [](const Wall::Touch& x, const Wall::Touch& y) { return x.s < y.s; });
+      size_t kept = 0;
+      for (size_t q = 0; q < w.at.size(); ++q) {
+        const Wall::Touch c = w.at[q];
+        if (std::any_of(w.at.begin(), w.at.begin() + static_cast<long>(kept), [&](const Wall::Touch& k) {
+              return c.s - k.s >= tr_ * (std::fabs(c.ta - k.ta) + std::fabs(c.tb - k.tb));
+            }))
+          continue;
+        w.at[kept++] = c;
+        push(i, j, w.n, c.s - back, c.ta, c.tb);
+      }
     }
   }
 
@@ -470,7 +539,8 @@ bool nen_lp(Layout& T, const NenLpParams& np, Deadline dl) {
   const double P0 = T.strip;
   // best: bản sạch ngắn nhất, dài len. cur: bản đang đi, được phép còn chồng rất nhẹ (sai số bậc hai của phép xoay), vòng sau gỡ tiếp.
   std::vector<Item> best = T.items, cur = best;
-  double len = dirty ? np.limit : P0, now = P0, tr = dirty ? 8.0 : np.tr;
+  const double most = np.rotate ? np.tr : 2 * np.tr;  // chỉ dời thì đường ngăn vẫn đúng dù dời xa, nên cho bước dài hơn
+  double len = dirty ? np.limit : P0, now = P0, tr = dirty ? 8.0 : most;
   bool have = !dirty;
   Step step(inst, np);
   Layout C(inst, P0);
@@ -499,7 +569,7 @@ bool nen_lp(Layout& T, const NenLpParams& np, Deadline dl) {
     if (!have) {  // còn gỡ chồng
       if (!ok || it >= 19 || (it >= 7 && step.loose > 0.1)) return false;
       have = clean();
-      tr = have ? np.tr : it < 3 ? 8.0 : 3.0;
+      tr = have ? most : it < 3 ? 8.0 : 3.0;
       continue;
     }
     const bool good = ok && clean();
@@ -512,7 +582,7 @@ bool nen_lp(Layout& T, const NenLpParams& np, Deadline dl) {
       tr = std::max(0.5, 0.5 * tr);
     } else {
       bad = 0;
-      tr = std::clamp(3.0 * step.far, 0.3, std::min(np.tr, 1.5 * tr));
+      tr = std::clamp(3.0 * step.far, 0.3, std::min(most, 1.5 * tr));
     }
     weak = was - now < np.enough ? weak + 1 : 0;
     if (weak >= 3 || tr < 0.1) break;
