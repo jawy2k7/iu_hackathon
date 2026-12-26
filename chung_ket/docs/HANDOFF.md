@@ -16,6 +16,8 @@ Cập nhật 26/12, nhánh `ck/loi-giac-tu-do`.
 - Sau khi lấy mã mới phải chạy lại `sh build.sh`, nếu không lõi cũ làm hiệu suất tụt 5 đến 8 điểm.
 
 ## Số đo bản hiện tại (`4bd738b`)
+Bản `0e13e58` ghép thêm phần nhiều size và khổ vải; đơn từ 6 size trở xuống vẫn chạy cách chọn sơ đồ cũ. Trên bản đó: 113 test đạt, 11 file x 3 chế độ, 10 giây, hợp lệ 33/33. Hiệu suất 1 và 5 phút chưa đo lại trên bản ghép.
+
 Hiệu suất gộp theo mục 7 của đề (%), 11 file BTC, khe 0, biên 0, mọi lượt hợp lệ. Dùng số gộp này để chọn ý.
 
 | Chế độ | Khổ gốc, 1 phút | Khổ gốc, 5 phút | Kiểu test ẩn, 1 phút | 2 phút | 5 phút | 10 phút |
@@ -72,6 +74,17 @@ Lượt 51921890146: 11 file BTC, mỗi file một máy GitHub, 0 lỗi. Hiệu 
 Nên chạy 5 phút khi ra số nộp: +1,05 điểm so với 60 giây.
 
 ## Đã thử và bỏ
+- Chia giờ khác ở 300 giây, ghép cặp cùng máy, so với `4bd738b`. Lượt 51959869346 (4 file, 2 seed, khổ gốc) thấy cả ba cách đều dương nhẹ, nhưng lượt xác nhận 51967298813 (10 file, seed mới, kiểu test ẩn) không lặp lại, nên không ghép. Mã ở nhánh `ck/loi-giac-thu-them`.
+
+| Cách | `free` | `set_way` | `one_way` |
+|---|---|---|---|
+| Thử 8 sơ đồ dài ở đầu thay vì 4, lượt đầu | +0,12 ± 0,12 | +0,38 ± 0,18 | +0,20 ± 0,15 |
+| Như trên, lượt xác nhận | +0,15 ± 0,11 | -0,07 ± 0,16 | -0,01 ± 0,10 |
+| 8 sơ đồ và chỉ ép tiếp, lượt xác nhận | +0,20 ± 0,17 | +0,05 ± 0,11 | -0,08 ± 0,15 |
+| Thay lượt giác lại bằng sơ đồ mới, lượt đầu | +0,10 ± 0,15 | +0,16 ± 0,24 | +0,07 ± 0,08 |
+
+- Bàn tự chọn dài nhất 8 m hoặc 6 m thay vì 10 m, khổ gốc, 300 giây (lượt 51963523011, 8 cặp mỗi ô): 8 m -0,16 ± 0,14 / +0,30 ± 0,23 / +0,06 ± 0,16; 6 m -0,18 ± 0,22 / +0,07 ± 0,19 / +0,05 ± 0,26 (`free` / `set_way` / `one_way`). Giữ 10 m.
+- Xáo cỡ giữa các bộ của sơ đồ đã bão hòa rồi ép lại 16 giây: -0,31 điểm (9 sơ đồ), ép tiếp thẳng thì +0,06.
 - Lượt 51938303040, 4 file BTC, 3 seed, 60 giây, ghép cặp cùng máy so với `9c3ab93`, 108/108 lượt đạt: sơ đồ dài không chia hết thì luyện cả đơn thay vì lặp khối (nhánh `ck/loi-giac-lap-du`), `free` -0,14 ± 0,22, `set_way` +0,02 ± 0,13, `one_way` -0,09 ± 0,12; `--loose-build` ở `free` +0,20 ± 0,16, dưới mốc 0,3 điểm nên để tắt.
 - Lập kế hoạch theo họ sơ đồ (mỗi khuôn đi kèm một bản đổi cỡ): -0,09 ± 0,16, 6 cặp.
 - Lượt 51908121944: 9 cách chỉnh (`--loose-build`, `--cycle`, ngưỡng đổi lõi...), tốt nhất +0,105 điểm, trong mức nhiễu.
