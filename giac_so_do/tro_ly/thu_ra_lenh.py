@@ -147,7 +147,7 @@ CAU_CHOT: list[tuple[str | tuple[str, ...], Kiem]] = [  # viết sau khi đã s�
     ("thợ may báo 32k 1 cái, chỉ nút thêm 4k", _dien(tien_cong=32000, phu_lieu=4000)),
     ("cần giao trong 10 ngày", _dien(so_ngay=10)),
     ("may túi có dây 80 cái, vải dù", lambda k: _o(k).get("rap") == "dev3-105-pcs" and _o(k).get("so_luong.M") == 80 and _o(k).get("vai") == "du"),
-    ("may 40 áo khoác size M, thợ lấy 50 ngàn", lambda k: _o(k).get("so_luong.M", 40) == 40 and _o(k).get("tien_cong") == 50000
+    ("may 40 áo khoác size M, thợ lấy 50 ngàn", lambda k: {"so_luong.S": 0, "so_luong.L": 0, "so_luong.XL": 0, "tien_cong": 50000}.items() <= _o(k).items() and _o(k).get("so_luong.M", 40) == 40
      and (_o(k).get("rap") in ("54304", "IN51") or len(k["lua_chon"]) == 2)),
     ("nên lấy vải gì may quần cho cứng cáp", _vai("kaki", "jean")),
     ("vải này có lông, chỉ xếp xuôi được thôi", _dien(co_chieu=True)),

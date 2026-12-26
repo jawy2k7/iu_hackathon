@@ -173,6 +173,9 @@ async function hoiAi(e) {
     if (k.thay_doi.length) {
       the.append(tao('p', {}, tao('b', {}, 'Mình đề nghị điền như sau:')),
         tao('ul', { class: 'doi' }, ...k.thay_doi.map((t) => tao('li', {}, tao('span', {}, t.nhan), tao('span', { class: 'cu-moi' }, tao('s', {}, t.cu), tao('span', { class: 'an' }, ' đổi thành '), tao('b', {}, t.moi))))));
+      const sau = Object.fromEntries(k.thay_doi.map((t) => [t.khoa, t.gia_tri])), mau = D.rap.find((x) => x.ma === (sau.rap || S.rap));
+      const sl = (mau ? mau.co : Object.keys(S.so_luong)).map((c) => [c, +(sau[`so_luong.${c}`] ?? S.so_luong[c] ?? 0)]).filter(([, n]) => n > 0);
+      if (sl.length) the.append(tao('p', { class: 'tong-don' }, 'Cả đơn sẽ là ', tao('b', {}, `${vn(sl.reduce((a, [, n]) => a + n, 0))} cái`), `: ${sl.map(([c, n]) => `${c} ${vn(n)}`).join(', ')}. Dư cỡ nào thì bạn sửa ở bước 2.`));
       the.append(tao('div', { class: 'hang' },
         tao('button', { type: 'button', class: 'nut chinh', onclick: () => { if (truoc !== JSON.stringify(S)) { xong('Bạn đã sửa biểu mẫu sau khi hỏi, nên đề nghị này không còn đúng. Bạn hỏi lại giúp.'); return; } apDung(k.thay_doi); xong(`Đã điền: ${tomTat}.`); if (k.xem_gia) tinh(); } }, k.xem_gia ? 'Đồng ý và tính giá' : 'Đồng ý'),
         tao('button', { type: 'button', class: 'nut', onclick: () => xong('Đã bỏ qua, các ô giữ nguyên.') }, 'Bỏ qua')));
