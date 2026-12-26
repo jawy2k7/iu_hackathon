@@ -52,7 +52,8 @@ def bang(rows: list[dict]) -> str:
     out = []
     for cach, files in nhom.items():
         n = {len(v) for v in files.values()}
-        out += [f"### {cach} ({min(n)} lần chạy mỗi file)", "", "| File | Hiệu suất (%) | Tổng vải (m) | Số sơ đồ | Dài trung bình một sơ đồ (m) | Dài nhất (m) |", "|---|---|---|---|---|---|"]
+        out += [f"### {cach} ({min(n)} lần chạy mỗi file)", "",
+                "| File | Hiệu suất (%) | Tổng vải (m) | Số sơ đồ | Dài trung bình một sơ đồ (m) | Dài nhất (m) |", "|---|---|---|---|---|---|"]
         ds = [[tb(v, c) for c in ("hieu_suat", "tong_vai_m", "so_so_do", "dai_tb_so_do_m")] + [max(r["dai_nhat_m"] for r in v)] for v in files.values()]
         dong = lambda t, x: f"| {t} | {x[0]:.2f} | {x[1]:.1f} | {x[2]:.1f} | {x[3]:.2f} | {x[4]:.2f} |"  # noqa: E731
         out += [dong(f, x) for f, x in zip(files, ds)]
