@@ -40,6 +40,10 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
 | 17 | Web demo cho người dùng thử (`web/`) | | 19/12 | ✅ | `uv run python web/server.py`: 4 phiên bản (thêm SPOON v2 của mihu, 4 luồng), đề mẫu + tải đề, hình PNG/SVG + JSON, bảng phân tích, khe tùy chỉnh, tab Thuật toán có hoạt cảnh, tab Hướng dẫn; chia sẻ ra ngoài bằng `sh web/chia_se.sh`; nhánh `web-thuat-toan` |
 | 18 | Dùng lõi `so-do` mới cho `giac_so_do` (nhánh `claude/doi-loi`) | | 25/12 | ✅ | Đo ghép cặp trên Kaggle xong (12 mã × 3 seed, 1.008 lượt, 0 lỗi): lõi mới hơn `wave6` ở mọi chế độ, +1,6 đến +4,0 điểm độ phủ khi chạy 4 giây, +1,2 đến +3,7 khi chạy 15 giây, đều vượt 2 lần sai số. Mặc định đổi sang `nfp`; canh sọc, vùng lỗi vải và góc riêng từng chi tiết vẫn dùng `wave6` |
 | 19 | Kế hoạch cắt theo kho cuộn thật (`ke_hoach/kho_cuon.py`, nhánh `claude/kho-cuon`) | | 25/12 | ✅ | Kaggle 66 đơn, kho cuộn **giả lập**: chi phí −3,36% ± 0,17 so với lấy cuộn theo danh sách (rẻ hơn 62/62 đơn so được), −0,38% ± 0,15 so với lập kế hoạch trước rồi chia cuộn tối ưu. Còn cần danh sách cuộn thật của một xưởng |
+| 20 | Lõi vòng chung kết `chung_ket/`: đọc đề, kế hoạch cắt, giác, bộ kiểm, 8 chỉ tiêu, file kết quả, báo cáo (nhánh `chung-ket-nang-cap`) | | 27/12 | 🟡 | 70 test đạt ở `273b433`; còn đo thêm rồi chốt. Chưa có trong repo nộp bài |
+| 21 | Bộ dữ liệu chung kết BTC, train, test, ca khó (nhánh `dataset-chung-ket`) | | 26/12 | ✅ | 47 file: 11 BTC, 14 train, 12 test, 10 ca khó |
+| 22 | Kế hoạch nâng lõi giác (3 agent bảo vệ, 1 agent phản biện) | | 26/12 | ✅ | Lưu ngoài repo |
+| 23 | Giao diện web vòng chung kết | | 27/12 | 🟡 | Đồng đội làm, không thuộc nhánh này |
 
 ## Quyết định của team
 
@@ -181,3 +185,16 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · 🔴 bị chặn
   ![Ví dụ một đơn 19 cuộn](results/fig/kho_cuon_vi_du.png)
 - Vướng: kho cuộn khi đo là giả lập; xưởng có nối vải giữa lớp thì mức lợi so với lấy cuộn theo danh sách sẽ nhỏ hơn. Giá một lần cắt (8 m vải) và công cất lại cuộn dở (3 m) là số tạm.
 - Ngày mai: xin danh sách cuộn của một xưởng để kiểm lại.
+
+### 26/12 (nhánh `chung-ket-nang-cap`)
+- Đã làm:
+  - Đọc đề chung kết, Thể lệ, 4 slide và 8 điều kiểm trước khi nộp; viết bản nghiên cứu và kế hoạch đầu ngày.
+  - Viết `chung_ket/`: kế hoạch cắt đúng số lượng, ba chế độ hướng, khe và chừa biên, ba giới hạn, 3 phương án, khóa chi tiết rồi giác lại, báo thiếu bộ, bộ kiểm độc lập, file JSON kết quả, báo cáo HTML. Kế thừa `solver_cpp/` và `ke_hoach/`, thêm lõi giác `chung_ket/engine/nester.cpp`.
+  - Đưa mô hình đoán chiều dài sơ đồ (`ke_hoach/doan_dai.py`) từ nhánh `ml-ke-hoach` sang.
+  - Tạo bộ dữ liệu ở nhánh `dataset-chung-ket`, sinh bằng `cong_cu/tao_du_lieu.py` sau khi phân tích 11 file BTC.
+  - 3 chế độ × 11 file BTC (20 giây mỗi lần, bản `08ef4cf`): 33/33 hợp lệ; gộp 11 file: tất cả 1 chiều 83,37 %, mỗi bộ 1 chiều 85,57 %, tự do 85,14 %.
+  - Đo trên 20 máy GitHub Actions (`chung_ket/bench/`, bản `fa14822`, 14 file train, 60 giây, 322 lượt, 0 lỗi): bản mới so với bộ lập kế hoạch cũ +0,14 ± 0,10 điểm (hơn ở 8/14 file); tự do so với mỗi bộ 1 chiều +0,22 ± 0,12 (10/14); chạy 2 phút và 5 phút so với 1 phút +0,40 và +0,92.
+  - Sau lượt đo đó (`273b433`): đơn ít cỡ thử hết mọi số bộ (mã dev3-105-pcs từ khoảng 92,9 % lên 95,1 %), thêm bước xoay riêng từng chi tiết ở chế độ tự do; phần này mới đo nhỏ, chưa đo trên 20 máy.
+  - Đẩy một bản lõi lên repo nộp bài (nhánh `loi-giac`, 12:20); nhánh bị xóa ngay sau đó, chưa đẩy lại.
+- Vướng: chưa đạt mốc hơn bản cũ ở 11/14 file train; 10 file khó chưa chạy lại ở bản mới nhất, 12 file test chưa chạy.
+- Ngày mai: đo lượt hai, chốt cách chạy, chạy kiểm chứng rồi mới đưa sang repo nộp bài.

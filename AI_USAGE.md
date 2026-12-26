@@ -102,6 +102,14 @@ Cột **Mức độ** dùng một trong các giá trị sau:
 | 25/12/2026 | `ke_hoach/kho_cuon.py`, `tests/test_kho_cuon.py`, `benchmarks/kho_cuon/{do_kho,day_kaggle,ve,ve_cuon}.py`, `results/fig/kho_cuon{,_vi_du}.png` | Claude Code (Opus 5.6) | Sinh toàn bộ | Kế hoạch cắt theo kho cuộn thật: chọn sơ đồ và chia lớp cho từng cuộn (SCIP, CP-SAT trong OR-Tools), 17 test, phép đo ghép cặp 66 đơn trên Kaggle với kho cuộn giả lập | |
 | 25/12/2026 | `ke_hoach/{chay,don,dong_goi,gop,server,sua,xuat}.py`, `ke_hoach/static/{app,chung,nhap,phieu}.js`, `ke_hoach/static/{index.html,style.css}`, `.gitignore` | Claude Code (Opus 5.6) | Sinh một phần | Nối phần kho cuộn vào công cụ: nhập danh sách cuộn, phiếu trải (web, bản in, CSV), báo thiếu vải, tính lại khi cắt dở; sửa tay sơ đồ kiểm theo khổ của chính nó | |
 | 25/12/2026 | `ke_hoach/README.md`, `ke_hoach/API.md`, `PROGRESS.md`, `AI_USAGE.md` | Claude Code (Opus 5.6) | Tài liệu | Cách dùng, API và số đo của kế hoạch theo kho cuộn | |
+| 26/12/2026 | Nghiên cứu đề, kế hoạch đầu ngày và trang giải thích (tài liệu ngoài repo) | Claude Code (Claude Opus 5.6, có agent phụ) | Tài liệu | Đọc đề, Thể lệ, tìm hiểu cách làm, phản biện, vẽ trang giải thích | |
+| 26/12/2026 | chung_ket/app, chung_ket/tools, chung_ket/tests, chung_ket/build.sh, chung_ket/README.md | Claude Code (Claude Opus 5.6) | Sinh toàn bộ | Đọc đề, kế hoạch cắt, chia giờ, bộ kiểm, 8 chỉ tiêu, file kết quả, báo cáo, test | |
+| 26/12/2026 | chung_ket/engine/ (nester.cpp, geometry.hpp) | Claude Code (Claude Opus 5.6) | Sinh toàn bộ | Lõi giác thứ hai, có khóa chi tiết và ép tiếp từ bản có sẵn | |
+| 26/12/2026 | ke_hoach/chay.py, tron_co.py, doan_dai.py, tests/test_doan_dai.py | Claude Code (Claude Opus 5.6) | Sinh một phần | Đưa mô hình đoán chiều dài từ nhánh ml-ke-hoach sang, sửa cách chia lớp để không chạy quá giờ, chỉnh cho sơ đồ ngắn | |
+| 26/12/2026 | chung_ket/bench/, .github/workflows/do-chung-ket.yml | Claude Code (Claude Opus 5.6) | Sinh toàn bộ | Đo nhiều cách chạy trên 20 máy và gộp kết quả | |
+| 26/12/2026 | nhánh dataset-chung-ket (cong_cu/tao_du_lieu.py, bộ train, test, ca khó, README) | Claude Code (Claude Opus 5.6) | Sinh toàn bộ | Phân tích 11 file BTC và sinh bộ dữ liệu tương tự | |
+| 26/12/2026 | Kế hoạch nâng lõi giác (tài liệu ngoài repo) | Claude Code (Claude Opus 5.6, 4 agent phụ) | Tài liệu | 3 agent bảo vệ ba hướng, 1 agent bắt lỗi, đo thử từng ý | |
+| 26/12/2026 | PROGRESS.md, AI_USAGE.md (phần ngày 26/12), ghi chú bàn giao | Claude Code (Claude Sonnet 5.6, Opus 5.6) | Tài liệu | Ghi lại việc đã làm trong ngày | |
 
 ## Phần do đội tự viết hoàn toàn
 
