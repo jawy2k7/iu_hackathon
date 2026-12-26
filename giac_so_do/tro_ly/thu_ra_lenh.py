@@ -99,6 +99,7 @@ CAU_KHO: list[tuple[str | tuple[str, ...], Kiem]] = [
     ("tiền công trả thợ 1 triệu 2 cho 120 cái", _dien(tien_cong=10000)),
     ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and _o(k).get("rap") in ("54304", "IN51") and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
      and _o(k).get("so_luong.L") == 50 and _o(k).get("so_luong.S") == 0),
+    ("mình tính bán 150 ngàn một cái thì lời nhiêu", lambda k: _o(k) == {"gia_ban": 150000}),
     (("làm cho mình một ít size nhỏ thôi", "chừng 15 cái"), lambda k: _o(k).get("so_luong.S") == 15 or bool(k["hoi"])),
     (("vải mắc quá, đổi loại rẻ hơn đi", "dưới 60 ngàn một mét"), _vai("kate", "du")),
     (("cho mình vải jean", "ủa mắc vậy, quay lại kaki đi"), _dien(vai="kaki", gia_vai=75000)),

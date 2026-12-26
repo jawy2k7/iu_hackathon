@@ -12,7 +12,7 @@ from . import bao_gia, khung
 
 SO_VONG = 8
 CO_MAC_DINH = ["S", "M", "L", "XL"]
-O_SO = ("kho_vai_mm", "gia_vai", "tien_cong", "phu_lieu", "loi_pct", "du_pct", "so_lop", "dai_ban_mm")
+O_SO = ("kho_vai_mm", "gia_vai", "tien_cong", "phu_lieu", "gia_ban", "loi_pct", "du_pct", "so_lop", "dai_ban_mm")
 HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng nhỏ. Họ có rập hoặc chọn rập có sẵn, không rành thuật ngữ. Bạn đổi lời họ nói thành lệnh gọi công cụ để điền biểu mẫu.
 - Người dùng xem lại và bấm Đồng ý thì thay đổi mới có hiệu lực. Đừng nói là đã làm xong.
 - Chỉ điền điều họ nói ra, tuyệt đối không bịa số. Thiếu số hoặc câu có nhiều cách hiểu thì gọi hoi_lai với một câu hỏi ngắn.
@@ -34,7 +34,8 @@ def cong_cu(co: list[str], rap: list[str], vai: list[str]) -> list[dict[str, Any
         khung._cc("chon_vai", "Chọn loại vải trong DANH SÁCH VẢI theo mã; khổ, giá mẫu và chiều vải được điền theo.", {"ma": {"type": "string", "enum": vai}}, ["ma"]),
         khung._cc("dat_vai", "Đặt khổ vải và giá vải người dùng tự nói. Đơn vị: mm và đồng mỗi mét. Cách nói tắt thường gặp: khổ 'mét hai' là 1200 mm; giá 'trăm hai' là 120000 đồng, 'sáu lăm' là 65000 đồng. "
                   "co_chieu: true nếu vải có lông, tuyết hoặc hình in chỉ được xếp một chiều; false nếu vải trơn.", {"kho_vai_mm": so, "gia_vai": so, "co_chieu": {"type": "boolean"}}),
-        khung._cc("dat_tien", "Đặt tiền công may mỗi cái, tiền phụ liệu mỗi cái (đồng), phần trăm lời trên giá vốn, phần trăm vải mua dư.", {"tien_cong": so, "phu_lieu": so, "loi_pct": so, "du_pct": so}),
+        khung._cc("dat_tien", "Đặt tiền công may mỗi cái, tiền phụ liệu mỗi cái (đồng), phần trăm lời trên giá vốn, phần trăm vải mua dư. gia_ban: chỉ khi người dùng đã định sẵn giá bán mỗi cái (đồng), phần mềm tính ngược ra lời.",
+                  {"tien_cong": so, "phu_lieu": so, "loi_pct": so, "du_pct": so, "gia_ban": so}),
         khung._cc("dat_xuong", "Đặt điều kiện cắt: số lớp vải chồng tối đa, chiều dài bàn cắt tính bằng mm.", {"so_lop": nguyen, "dai_ban_mm": so}),
         khung._cc("xem_bao_gia", "Tính số mét vải và báo giá với các ô đang điền.", {}),
         khung._cc("hoi_lai", "Hỏi lại khi thiếu số hoặc câu có nhiều cách hiểu. Không tự đoán số.", {"cau_hoi": {"type": "string"}}, ["cau_hoi"]),
@@ -95,6 +96,8 @@ def _lam(ten: str, a: dict[str, Any], o: dict[str, Any], rap: Mapping[str, dict[
         moi = {k: bao_gia.so(a, k) for k in a if k in O_SO and a[k] is not None}
         if not moi and "co_chieu" not in a:
             raise bao_gia.LoiYeuCau("Chưa có số nào để điền")
+        if "loi_pct" in moi and "gia_ban" not in moi:
+            o["gia_ban"] = None  # đổi sang tính theo phần trăm lời
         o |= moi
         if isinstance(a.get("co_chieu"), bool):
             o["co_chieu"] = a["co_chieu"]

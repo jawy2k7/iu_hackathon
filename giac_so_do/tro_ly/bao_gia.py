@@ -21,7 +21,7 @@ from web import app as web_app
 THU_MUC = Path(__file__).resolve().parent
 LoiYeuCau = web_app.LoiYeuCau
 # Khoảng nhận của từng ô: (thấp nhất, cao nhất). Ngoài khoảng này gần như chắc chắn là gõ nhầm đơn vị.
-KHOANG = {"so_luong": (0, 5000), "kho_vai_mm": (500, 3200), "gia_vai": (1000, 5_000_000), "tien_cong": (0, 5_000_000), "phu_lieu": (0, 5_000_000),
+KHOANG = {"so_luong": (0, 5000), "kho_vai_mm": (500, 3200), "gia_vai": (1000, 5_000_000), "tien_cong": (0, 5_000_000), "phu_lieu": (0, 5_000_000), "gia_ban": (1000, 50_000_000),
           "loi_pct": (0, 500), "du_pct": (0, 30), "so_lop": (1, 200), "dai_ban_mm": (1000, 30_000)}
 _khoa, _cho = threading.Lock(), threading.Semaphore(2)  # tối đa hai lượt xếp cùng lúc
 _nho: OrderedDict[str, dict[str, Any]] = OrderedDict()  # kết quả đã tính, theo dữ liệu đầu vào
@@ -136,7 +136,7 @@ def so(d: Mapping[str, Any], khoa: str, mac_dinh: float | None = None) -> float 
 
 
 # Tên ô, đơn vị hiện cho người dùng, và số đơn vị máy trong một đơn vị hiện
-NHAN = {"so_luong": ("Số lượng", " cái", 1), "kho_vai_mm": ("Khổ vải", " cm", 10), "gia_vai": ("Giá vải", " đ/m", 1), "tien_cong": ("Công may mỗi cái", " đ", 1), "phu_lieu": ("Phụ liệu mỗi cái", " đ", 1),
+NHAN = {"so_luong": ("Số lượng", " cái", 1), "kho_vai_mm": ("Khổ vải", " cm", 10), "gia_vai": ("Giá vải", " đ/m", 1), "tien_cong": ("Công may mỗi cái", " đ", 1), "phu_lieu": ("Phụ liệu mỗi cái", " đ", 1), "gia_ban": ("Giá bán bạn định", " đ", 1),
         "loi_pct": ("Tiền lời", "%", 1), "du_pct": ("Mua dư vải", "%", 1), "so_lop": ("Số lớp vải tối đa", " lớp", 1), "dai_ban_mm": ("Bàn cắt dài", " m", 1000)}
 
 
@@ -202,9 +202,14 @@ def tinh_vai(d: Mapping[str, Any]) -> dict[str, Any]:
 def tinh_tien(d: Mapping[str, Any]) -> dict[str, Any]:
     """Từ số mét vải ra tiền vải, giá vốn và giá bán mỗi cái. Lời tính trên giá vốn, giá bán làm tròn lên 1.000 đ.
 
+    Người bán đã định sẵn giá bán (`gia_ban`) thì giữ giá đó và tính ngược ra phần trăm lời, có thể âm.
+
     >>> k = tinh_tien({"met": 40, "so_cai": 100, "gia_vai": 80000, "tien_cong": 25000, "phu_lieu": 5000, "loi_pct": 30, "du_pct": 5})
     >>> k["met_mua"], k["tien_vai"], k["gia_von"], k["gia_ban"], k["loi_ca_don"]
     (42.0, 3360000, 63600, 83000, 1940000)
+    >>> k = tinh_tien({"met": 40, "so_cai": 100, "gia_vai": 80000, "du_pct": 5, "loi_pct": 30, "gia_ban": 30000})
+    >>> k["gia_ban"], k["loi_pct"], k["loi_ca_don"]
+    (30000, -10.7, -360000)
     """
     met, n = d.get("met"), d.get("so_cai")
     if isinstance(met, bool) or not isinstance(met, (int, float)) or not 0 < met < 1e6 or isinstance(n, bool) or not isinstance(n, int) or n < 1:
@@ -215,5 +220,5 @@ def tinh_tien(d: Mapping[str, Any]) -> dict[str, Any]:
     met_mua = math.ceil(round(met * (1 + (so(d, "du_pct", 0) or 0) / 100) * 10, 6)) / 10
     vai = met_mua * gia
     von = vai / n + (so(d, "tien_cong", 0) or 0) + (so(d, "phu_lieu", 0) or 0)
-    ban = math.ceil(round(von * (1 + (so(d, "loi_pct", 0) or 0) / 100) / 1000, 6)) * 1000
-    return {"met_mua": met_mua, "tien_vai": round(vai), "vai_moi_cai": round(vai / n), "gia_von": round(von), "gia_ban": ban, "von_ca_don": round(von * n), "loi_ca_don": round((ban - von) * n)}
+    ban = round(so(d, "gia_ban") or math.ceil(round(von * (1 + (so(d, "loi_pct", 0) or 0) / 100) / 1000, 6)) * 1000)
+    return {"met_mua": met_mua, "tien_vai": round(vai), "vai_moi_cai": round(vai / n), "gia_von": round(von), "gia_ban": ban, "loi_pct": round((ban - von) / von * 100, 1), "von_ca_don": round(von * n), "loi_ca_don": round((ban - von) * n)}

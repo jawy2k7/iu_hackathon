@@ -97,6 +97,11 @@ class BanLe(unittest.TestCase):
         self.assertEqual(k["tra_loi"], "")
         self.assertIn({"khoa": "gia_vai", "nhan": "Giá vải", "cu": "chưa có", "moi": "75.000 đ/m", "gia_tri": 75000}, k["thay_doi"])
 
+    def test_dien_ho_gia_ban(self):
+        """Đổi sang phần trăm lời thì bỏ giá bán đã định, để số mới có tác dụng."""
+        self.assertEqual(doi(dien_ho.de_nghi("bán 150k", DANG_CO, goi=gia(("dat_tien", {"gia_ban": 150000}), "ok"))), {"gia_ban": 150000})
+        self.assertEqual(doi(dien_ho.de_nghi("lời 40%", {**DANG_CO, "gia_ban": 150000}, goi=gia(("dat_tien", {"loi_pct": 40}), "ok"))), {"gia_ban": None, "loi_pct": 40})
+
     def test_dien_ho_mau_it_co(self):
         k = dien_ho.de_nghi("đổi qua cái túi", DANG_CO, goi=gia(("chon_rap", {"ma": "dev3-105-pcs"}), "ok"))
         self.assertEqual(doi(k), {"rap": "dev3-105-pcs", "so_luong.S": 0, "so_luong.L": 0, "so_luong.XL": 0})

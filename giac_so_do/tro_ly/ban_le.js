@@ -1,6 +1,6 @@
 // Trang báo giá cho người bán hàng nhỏ. Mọi con số đều do máy chủ tính; trang chỉ nhập và hiện.
 'use strict';
-const HE_SO = { gia_vai: 1, tien_cong: 1, phu_lieu: 1, loi_pct: 1, du_pct: 1, so_lop: 1, kho_vai_mm: 10, dai_ban_mm: 1000 }; // ô trên trang -> đơn vị của máy chủ
+const HE_SO = { gia_vai: 1, tien_cong: 1, phu_lieu: 1, gia_ban: 1, loi_pct: 1, du_pct: 1, so_lop: 1, kho_vai_mm: 10, dai_ban_mm: 1000 }; // ô trên trang -> đơn vị của máy chủ
 const O_XEP = ['kho_vai_mm', 'so_lop', 'dai_ban_mm']; // đổi các ô này thì phải xếp lại
 let D = { rap: [], vai: [], ai: false };
 let S = { rap: null, so_luong: {}, vai: null, co_chieu: false, loi_pct: 30, du_pct: 3 };
@@ -72,13 +72,14 @@ function hienKq() {
   const v = vai(), mau = v && v.gia_vai === S.gia_vai, s = kq.so_do;
   g.replaceChildren(...[
     cu ? tao('p', { class: 'nhac' }, 'Bạn đã đổi mẫu, số lượng hoặc vải. Bấm Tính lại để có số mới.') : null,
-    tao('div', { class: 'gia-ban' + (cu ? ' cu' : '') }, tao('span', {}, 'Nên bán'), tao('b', {}, `${vn(tien.gia_ban)} đ`), tao('span', {}, `mỗi cái, lời ${vn(S.loi_pct || 0, 1)}%`)),
+    tao('div', { class: 'gia-ban' + (cu ? ' cu' : '') }, tao('span', {}, S.gia_ban ? 'Giá bạn định bán' : 'Nên bán'), tao('b', {}, `${vn(tien.gia_ban)} đ`), tao('span', {}, tien.loi_pct < 0 ? 'mỗi cái' : `mỗi cái, lời ${vn(S.gia_ban ? tien.loi_pct : S.loi_pct || 0, 1)}%`)),
+    tien.loi_pct < 0 ? tao('p', { class: 'loi' }, `Bán giá này lỗ ${vn(tien.gia_von - tien.gia_ban)} đ mỗi cái.`) : null,
     tao('dl', { class: cu ? 'cu' : '' },
       dong('Vốn mỗi cái', `${vn(tien.gia_von)} đ`, S.tien_cong || S.phu_lieu ? `gồm ${vn(tien.vai_moi_cai)} đ tiền vải` : 'mới có tiền vải, chưa có công may'),
       dong('Vải cần mua', `${vn(tien.met_mua, 1)} m`, S.du_pct ? `xếp hết ${vn(kq.met, 1)} m, mua dư ${vn(S.du_pct, 1)}%` : null),
       dong('Tiền vải', `${vn(tien.tien_vai)} đ`, `${vn(S.gia_vai)} đ/m, ${mau ? 'giá mẫu' : 'giá bạn nhập'}`),
       dong('Vốn cả đợt', `${vn(tien.von_ca_don)} đ`, `${vn(kq.so_cai)} cái`),
-      dong('Lời nếu bán hết', `${vn(tien.loi_ca_don)} đ`)),
+      dong(tien.loi_ca_don < 0 ? 'Lỗ nếu bán hết' : 'Lời nếu bán hết', `${vn(Math.abs(tien.loi_ca_don))} đ`)),
     tao('figure', {}, veSoDo(s[0]), tao('figcaption', { class: 'nho' }, `Cách xếp rập trên vải: dài ${vn(s[0].dai_mm / 1000, 1)} m, ${tenBo(s[0])}. Rập che ${vn(kq.hieu_suat_pct, 0)}% mặt vải.`)),
     s.length > 1 ? tao('details', {}, tao('summary', {}, `Xem ${s.length - 1} cách xếp còn lại`), ...s.slice(1).map((x) => tao('figure', {}, veSoDo(x), tao('figcaption', { class: 'nho' }, `Dài ${vn(x.dai_mm / 1000, 1)} m, ${tenBo(x)}`)))) : null,
     cu ? null : tao('details', { id: 'so-vai' }, tao('summary', {}, 'So với loại vải khác'), tao('div', {}))].filter(Boolean));
@@ -159,7 +160,7 @@ async function hoiAi(e) {
   const o = $('#ai-cau'), cau = o.value.trim(), ra = $('#ai-ra');
   if (!cau) { o.focus(); return; }
   try {
-    const tt = kq && tien && kq.khoa === khoaXep() ? { 'vải cần mua (m)': tien.met_mua, 'tiền vải (đ)': tien.tien_vai, 'vốn mỗi cái (đ)': tien.gia_von, 'giá bán gợi ý (đ)': tien.gia_ban, 'lời cả đợt (đ)': tien.loi_ca_don, 'số cái': kq.so_cai, 'rập che mặt vải (%)': Math.round(kq.hieu_suat_pct) } : null;
+    const tt = kq && tien && kq.khoa === khoaXep() ? { 'vải cần mua (m)': tien.met_mua, 'tiền vải (đ)': tien.tien_vai, 'vốn mỗi cái (đ)': tien.gia_von, [S.gia_ban ? 'giá người bán định (đ)' : 'giá bán gợi ý (đ)']: tien.gia_ban, 'lời (%)': tien.loi_pct, 'lời cả đợt (đ)': tien.loi_ca_don, 'số cái': kq.so_cai, 'rập che mặt vải (%)': Math.round(kq.hieu_suat_pct) } : null;
     const truoc = JSON.stringify(S), k = await cho($('#ai-gui'), 'Đang đọc…', () => goi('/api/ban-le/dien-ho', { cau, dang_co: don(), luot, ket_qua: tt, cua_so: cuaSo }));
     const tomTat = k.thay_doi.map((t) => `${t.nhan}: ${t.moi}`).join(', ');
     luot = [...luot, [cau, k.hoi || k.tra_loi || `Đề nghị: ${tomTat || 'tính báo giá'}`]].slice(-3);
@@ -220,7 +221,7 @@ async function mo() {
   try { cuaSo = sessionStorage.getItem('cua-so') || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('cua-so', cuaSo); } catch { cuaSo = cuaSo || String(Math.random()).repeat(2).slice(0, 24); }
   for (const [k, h] of Object.entries(HE_SO)) {
     const o = $('#' + k);
-    o.addEventListener('input', () => { const n = docSo(o.value); o.setCustomValidity(Number.isNaN(n) ? 'Chỉ nhập số' : ''); if (!Number.isNaN(n)) doi({ [k]: n === null ? null : n * h }); });
+    o.addEventListener('input', () => { const n = docSo(o.value); o.setCustomValidity(Number.isNaN(n) ? 'Chỉ nhập số' : ''); if (!Number.isNaN(n)) doi({ ...(k === 'loi_pct' && { gia_ban: null }), [k]: n === null ? null : n * h }); });
     o.addEventListener('blur', () => { if (o.validity.valid) o.value = S[k] == null ? '' : vn(S[k] / h, 2); });
   }
   $('#co_chieu').addEventListener('change', (e) => doi({ co_chieu: e.target.checked }));
