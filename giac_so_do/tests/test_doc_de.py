@@ -18,7 +18,7 @@ from unittest import mock
 from urllib.parse import quote
 
 from giac.cau_hinh import NEST, NEST_NFP
-from giac.doc_de import LoiDe, de_xuat_gioi_han, doc_de
+from giac.doc_de import LoiDe, de_xuat_gioi_han, doc_de, ket_qua_nop
 from web.app import tao_server
 
 
@@ -177,6 +177,81 @@ class TestApiDe(unittest.TestCase):
         self.assertEqual(kq["de"]["gioi_han"]["ao_toi_da"], {"gia_tri": da_thu[-1], "de_xuat": True})
         # Ít bộ hơn thì phải nhiều lớp hơn, nếu không sức chứa thấp hơn đơn hàng
         self.assertGreaterEqual(kq["de"]["gioi_han"]["lop_toi_da"]["gia_tri"] * da_thu[-1], sum(de_mau()["order"].values()))
+
+    @unittest.skipUnless(NEST_NFP.exists(), "chưa biên dịch lõi")
+    def test_xuat_file_ket_qua(self) -> None:
+        de = de_mau()
+        hinh = {(p["size"], p["id"]): p for p in de["pieces"]}
+        for huong in ("mot_chieu", "moi_bo", "tu_do"):
+            with self.subTest(huong=huong):
+                ma, kq = self.goi("/api/plan", {"de": de, "ten_file": "mau 1.json", "huong": huong, "lop_toi_da": 3,
+                                                "giay_moi_so_do": 0.5, "so_lan_giac": 6})
+                self.assertEqual(ma, 200, kq)
+                goi = {"session_id": kq["session_id"], "vi_tri": [
+                    [{k: c[k] for k in ("ma", "goc", "tx", "ty")} for c in sd["chi_tiet"]] for sd in kq["so_do"]]}
+                ma, nop = self.goi("/api/export-de", goi)
+                self.assertEqual(ma, 200, nop)
+                lop = {m["marker_id"]: m["spreads"] for m in nop["markers"]}
+                self.assertLessEqual(max(map(max, lop.values())), 3)
+                bo: dict[tuple[int, int], list[dict[str, Any]]] = {}
+                for p in nop["placements"]:
+                    bo.setdefault((p["marker_id"], p["set_id"]), []).append(p)
+                cat: Counter[str] = Counter()
+                for (ma_sd, _), ds in bo.items():
+                    co = ds[0]["size"]
+                    self.assertEqual(Counter((p["size"], p["piece_id"]) for p in ds), {(co, "THAN"): 1, (co, "TAY-DX"): 2})
+                    cat[co] += sum(lop[ma_sd])
+                    chieu = set()
+                    for p in ds:  # cạnh đầu của chi tiết cho biết góc: cùng dấu là 0°, ngược dấu là 180°
+                        a, b = p["vertices"][:2]
+                        c, d = hinh[co, p["piece_id"]]["vertices"][:2]
+                        self.assertAlmostEqual(abs(b[0] - a[0]), d[0] - c[0], places=5)
+                        chieu.add(b[0] > a[0])
+                    if huong != "tu_do":
+                        self.assertEqual(len(chieu), 1)
+                    if huong == "mot_chieu":
+                        self.assertEqual(chieu, {True})
+                self.assertEqual(dict(cat), {"S": 12, "M": 7})
+                ma, bc = self.goi("/api/export-report", {"session_id": kq["session_id"]})
+                self.assertEqual(ma, 200, bc)
+                for chu in ("Bảng chỉ tiêu", "Lượng vải thừa", "Định mức (m/sản phẩm)", "Thời gian xử lý", "Lớp từng bàn"):
+                    self.assertIn(chu, bc["html"])
+                self.assertNotIn("Tổng chi phí", bc["html"])  # đề không cho giá
+
+                goi["vi_tri"][0][1] = {**goi["vi_tri"][0][0], "ma": goi["vi_tri"][0][1]["ma"]}  # đè lên chi tiết đầu
+                ma, loi = self.goi("/api/export-de", goi)
+                self.assertEqual(ma, 422, loi)
+                goi["vi_tri"][0].pop()
+                self.assertEqual(self.goi("/api/export-de", goi)[0], 400)
+        self.assertEqual(self.goi("/api/export-de", {"session_id": "khong-co"})[0], 404)
+
+    def test_bo_lech_chieu_thi_khong_xuat(self) -> None:
+        rap = doc_de(de_mau()).rap
+        ct = [("S", c.ten, 0.0, c.hinh) for c in rap["S"] for _ in range(c.so_luong)]
+        ket_qua_nop(rap, "moi_bo", [(1, 1, ct)])
+        ct[0] = ("S", "THAN", 180.0, ct[0][3])
+        ket_qua_nop(rap, "tu_do", [(1, 1, ct)])
+        with self.assertRaisesRegex(LoiDe, "khác chiều"):
+            ket_qua_nop(rap, "moi_bo", [(1, 1, ct)])
+
+    @unittest.skipUnless(NEST_NFP.exists(), "chưa biên dịch lõi")
+    def test_giac_mot_so_do_theo_ty_le(self) -> None:
+        nen = {"de": de_mau(), "huong": "moi_bo", "giay_moi_so_do": 0.5, "so_lan_giac": 6}
+        ma, kq = self.goi("/api/plan", {**nen, "ty_le": {"S": 2, "M": 1}})
+        self.assertEqual(ma, 200, kq)
+        self.assertEqual([(sd["ty_le"], sd["lop"], sd["ban"], sd["hop_le"]) for sd in kq["so_do"]], [({"S": 2, "M": 1}, 1, 1, True)])
+        self.assertEqual(kq["de"]["ty_le"], {"S": 2, "M": 1})
+        ma, loi = self.goi("/api/export-de", {"session_id": kq["session_id"], "vi_tri": []})
+        self.assertEqual(ma, 400, loi)
+        self.assertEqual(self.goi("/api/plan", {**nen, "ty_le": {"S": 0, "M": 2}})[1]["so_do"][0]["ty_le"], {"M": 2})
+        for sai, chu in (({"S": 0}, "Tổng số bộ"), ({"S": 51}, "Tổng số bộ"), ({"XXL": 1}, "XXL"), ({"S": 1.5}, "số nguyên")):
+            with self.subTest(sai=sai):
+                ma, loi = self.goi("/api/plan", {**nen, "ty_le": sai})
+                self.assertEqual(ma, 400)
+                self.assertIn(chu, loi["loi"])
+        ma, loi = self.goi("/api/plan", {**nen, "ty_le": {"S": 12}, "dai_toi_da": 600})
+        self.assertEqual(ma, 400)
+        self.assertIn("bớt số bộ", loi["loi"])
 
     @unittest.skipUnless(NEST.exists() and NEST_NFP.exists(), "chưa biên dịch lõi")
     def test_giac_dung_don_o_moi_che_do(self) -> None:

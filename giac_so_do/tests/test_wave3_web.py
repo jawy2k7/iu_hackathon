@@ -357,6 +357,44 @@ class TestGiaoDien(unittest.TestCase):
         self.assertEqual(kq, [[100, 75], [80, 100], [100, 90.91], []])
 
     @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
+    def test_bang_chi_tieu_cua_de(self) -> None:
+        """Hai sơ đồ khổ 1000 mm; số mong đợi tính tay theo mục 3.2 của đề."""
+        kq = self._chay_js("  function dienTichDaGiac", "  function renderKeHoach", """
+        const o = (size, r, c) => ({size, hinh_goc: [[0, 0], [r, 0], [r, c], [0, c]]});
+        print(JSON.stringify(tinhChiTieu([
+          {kho_vai: 1000, dai_mm: 1000, lop: 10, ban: 2, ty_le: {S: 1, M: 1}, chi_tiet: [o("S", 500, 400), o("M", 500, 1200)]},
+          {kho_vai: 1000, dai_mm: 500, lop: 4, ban: 1, ty_le: {S: 1, M: 0}, chi_tiet: [o("S", 500, 400)]}])));
+        """)
+        # Vải: 10 x 1 m + 4 x 0,5 m = 12 m; chi tiết chiếm 10 x 0,8 + 4 x 0,2 = 8,8 m; 24 sản phẩm
+        dinh_muc = kq.pop("dinh_muc_co_m")
+        mong = {"so_so_do": 2, "so_ban": 3, "tong_vai_m": 12, "vai_thua_m": 3.2, "hieu_suat_pct": 100 * 8.8 / 12, "dinh_muc_m": 0.5}
+        self.assertEqual(kq.keys(), mong.keys())
+        for k, v in mong.items():
+            self.assertAlmostEqual(kq[k], v, msg=k)
+        self.assertAlmostEqual(dinh_muc["S"], (10 * 0.25 + 4 * 0.5) / 14)
+        self.assertAlmostEqual(dinh_muc["M"], 0.75)
+
+    def test_moi_o_nhap_va_nut_deu_co_ghi_chu(self) -> None:
+        """Di chuột vào ô nhập, nút hay phần nào của trang cũng phải có ghi chú, kể cả ghi chú đặt ở khung bao ngoài."""
+        thieu, chong = [], []
+
+        class Doc(HTMLParser):
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                a = dict(attrs)
+                co = bool((a.get("data-chu-thich") or "").strip()) or (chong[-1][1] if chong else False)
+                if tag in ("input", "select", "textarea", "button", "summary") and a.get("type") != "hidden" and not co:
+                    thieu.append(a.get("id") or f"{tag} dòng {self.getpos()[0]}")
+                if tag not in ("input", "meta", "link", "br", "hr", "img"):
+                    chong.append((tag, co))
+
+            def handle_endtag(self, tag: str) -> None:
+                while chong and chong.pop()[0] != tag:
+                    pass
+
+        Doc(convert_charrefs=True).feed(self.html)
+        self.assertEqual(thieu, [])
+
+    @unittest.skipUnless(os.path.exists(JSC), "không có JavaScriptCore")
     def test_khoa_manh_va_giac_lai(self) -> None:
         kq = self._chay_js("  // --- Khóa mảnh, giác phần còn lại", "  // --- Phân tích sơ đồ", """
         const ra = [];

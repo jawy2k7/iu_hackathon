@@ -35,7 +35,7 @@ from giac import cau_hinh as cau_hinh_mod
 from giac import vong_lap as vong_lap_mod
 from giac import xuat as xuat_mod
 from giac.cau_hinh import CauHinh
-from giac.doc_de import HUONG, KHE_CHAM, DeThi, LoiDe, de_xuat_gioi_han, doc_de, lop_va_ban
+from giac.doc_de import HUONG, KHE_CHAM, DeThi, LoiDe, de_xuat_gioi_han, doc_de, goi_y_ty_le, ket_qua_nop, lop_va_ban
 from giac.doc_rap import ChiTiet, doc_rap, doc_rap_kem_rul, tach_rap_theo_ma_vai
 from giac.erp import (
     canh_bao_quy_tac_chua_ap_dung,
@@ -51,7 +51,7 @@ from giac.giac import SoDo, ViTri, dinh_dat, hinh_theo_ma
 from giac.hinh_hoc import doi, trong_tam, xoay
 from giac.ke_hoach import KeHoach
 from giac.kiem_tra import kiem_tra
-from giac.quy_tac import ap_dung_do_co, goc_cho_phep
+from giac.quy_tac import ap_dung_do_co, giac_co_quy_tac, goc_cho_phep
 from giac.rap_mau import tao_rap_mau, tao_rap_mau_san_xuat
 from giac.ty_le import TyLe, dien_tich
 from giac.vong_lap import KhongXepVua, toi_uu
@@ -375,16 +375,38 @@ def _doc_goc_de(raw: Any, huong: str, de: DeThi) -> dict[str, list[float]]:
     return ra
 
 
+def _doc_ty_le_de(raw: Any, de: DeThi, bo_nhap: int | None) -> dict[str, int]:
+    """Số bộ từng cỡ người dùng chọn cho một sơ đồ (mục 1.3 của đề); chỉ giữ các cỡ có ít nhất một bộ."""
+    if not isinstance(raw, Mapping):
+        raise LoiYeuCau("Trường 'ty_le' phải là bảng {cỡ: số bộ}")
+    for co, n in raw.items():
+        if co not in de.rap:
+            raise LoiYeuCau(f"File đề không có rập cho cỡ '{co}'")
+        if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+            raise LoiYeuCau(f"Số bộ cỡ {co} phải là số nguyên từ 0 trở lên, nhận {n!r}")
+    ra = {co: raw[co] for co in de.don_hang if raw.get(co)}
+    tran = min(50, bo_nhap or 50)
+    if not 0 < sum(ra.values()) <= tran:
+        raise LoiYeuCau(f"Tổng số bộ trên sơ đồ phải từ 1 đến {tran}, đang là {sum(ra.values())}")
+    return ra
+
+
 def _yeu_cau_tu_de(payload: Mapping[str, Any]) -> tuple[dict[str, Any], DeThi, dict[str, Any]]:
     """Đổi yêu cầu có file đề thành yêu cầu cùng dạng với đường nhập DXF.
 
     Trả về (yêu cầu mới, đề đã đọc, giới hạn đã dùng). Khổ vải, đơn hàng và các luật của đề luôn lấy từ file đề,
-    kể cả khi trình duyệt gửi giá trị khác.
+    kể cả khi trình duyệt gửi giá trị khác. Có `ty_le` thì chỉ giác một sơ đồ gồm đúng số bộ đó, trải một lớp.
     """
+    ty_le = None
     try:
         de = doc_de(payload["de"])
         nhap = _doc_gioi_han_de(payload)
-        gioi_han = de_xuat_gioi_han(de, nhap["lop_toi_da"], nhap["ao_toi_da"], nhap["dai_toi_da"])
+        if payload.get("ty_le") is None:
+            gioi_han = de_xuat_gioi_han(de, nhap["lop_toi_da"], nhap["ao_toi_da"], nhap["dai_toi_da"])
+        else:
+            ty_le = _doc_ty_le_de(payload["ty_le"], de, nhap["ao_toi_da"])
+            de = dataclasses.replace(de, don_hang=ty_le, rap={co: de.rap[co] for co in ty_le})
+            gioi_han = {**de_xuat_gioi_han(de, 1, sum(ty_le.values()), nhap["dai_toi_da"]), "ban_toi_da": 1}
     except LoiDe as exc:
         raise LoiYeuCau(str(exc)) from exc
     if gioi_han["ao_toi_da"] > 50:
@@ -408,6 +430,7 @@ def _yeu_cau_tu_de(payload: Mapping[str, Any]) -> tuple[dict[str, Any], DeThi, d
         "huong": huong,
         "gioi_han": {k: {"gia_tri": gioi_han[k], "de_xuat": nhap[k] is None} for k in GIOI_HAN_DE},
         "thieu_chi_tiet": de.thieu,
+        "ty_le": ty_le,
     }
     return moi, de, thong_tin
 
@@ -440,12 +463,21 @@ def _doc_dau_vao(
 
 def _toi_uu_de(
     rap: Mapping[str, Sequence[ChiTiet]], cfg: CauHinh, uu_tien: str, gioi_han: Mapping[str, dict[str, Any]],
+    ty_le: Mapping[str, int] | None = None,
 ) -> tuple[Any, CauHinh]:
     """`toi_uu` cho file đề: sơ đồ không vừa bàn thì tự bớt số bộ, vì một đơn lỗi bị xếp dưới mọi đơn kém khít.
 
     Bớt số bộ không bao giờ phạm giới hạn: số bộ người dùng nhập là số nhiều nhất. Mỗi lần bớt phải tính lại số lớp
-    (chỉ khi tự đề xuất) và số bàn, nếu không sức chứa tụt dưới đơn hàng. Trả về cả cấu hình đã dùng.
+    (chỉ khi tự đề xuất) và số bàn, nếu không sức chứa tụt dưới đơn hàng. Có `ty_le` thì số bộ do người dùng chọn:
+    giác đúng một sơ đồ đó, không bớt. Trả về cả cấu hình đã dùng.
     """
+    if ty_le:
+        r = tuple(ty_le[co] for co in cfg.sizes)
+        sd = giac_co_quy_tac(rap, r, cfg)
+        if not sd.vi_tri:
+            raise LoiYeuCau(f"{sum(r)} bộ này không xếp vừa bàn cắt {cfg.dai_toi_da:g} mm. Hãy bớt số bộ, tăng chiều dài "
+                            "bàn cắt hoặc số giây mỗi sơ đồ")
+        return ({r: (1, 1)}, {r: sd}, True), cfg
     lop_nhap = None if gioi_han["lop_toi_da"]["de_xuat"] else cfg.lop_toi_da
     while True:
         try:
@@ -482,7 +514,44 @@ def _xu_ly_doc_de(payload: Mapping[str, Any]) -> dict[str, Any]:
         "m2_mot_bo": {co: round(de.dien_tich_bo(co) / 1e6, 4) for co in de.rap},
         "met_vai_toi_thieu": round(de.dien_tich_bo_tb * de.tong_san_pham / de.W / 1000, 2),
         "ten_chi_tiet": ten,
+        "ty_le_goi_y": goi_y_ty_le(de.don_hang, min(moi["ao_toi_da"], de.tong_san_pham)),
     }
+
+
+def _xu_ly_xuat_de(payload: Mapping[str, Any], kho_phien: KhoPhien) -> tuple[bytes, str]:
+    """`POST /api/export-de`: file kết quả JSON theo mục 3.2 của đề, trả về (nội dung, tên file).
+
+    `vi_tri` là vị trí các chi tiết của từng sơ đồ đang hiện trên trang, gồm cả phần sửa tay. Kế hoạch được kiểm lại
+    toàn bộ; còn một lỗi cũng không xuất, vì bộ dữ liệu có lỗi bị xếp dưới mọi kết quả kém khít.
+    """
+    phien = kho_phien.lay(str(payload.get("session_id") or ""))
+    if phien is None:
+        raise LoiYeuCau("Phiên làm việc không tồn tại hoặc đã hết hạn", HTTPStatus.NOT_FOUND)
+    tt = phien.thong_tin_de
+    if tt is None or tt["ty_le"]:
+        raise LoiYeuCau("Chỉ xuất được file kết quả khi đã lập kế hoạch cho cả đơn của file đề")
+    ds = payload.get("vi_tri")
+    if not isinstance(ds, list) or len(ds) != len(phien.ds_ty_le):
+        raise LoiYeuCau(f"Trường 'vi_tri' phải gồm đủ {len(phien.ds_ty_le)} sơ đồ của phiên")
+    da_giac, so_do = {}, []
+    for ty_le, vt in zip(phien.ds_ty_le, ds):
+        sd, dinh = _dung_so_do_tu_vi_tri(ty_le, vt, phien.rap_cat, phien.cfg_chay)
+        if Counter(v.ma for v in sd.vi_tri) != Counter(v.ma for v in phien.so_do_goc[ty_le].vi_tri):
+            raise LoiYeuCau("'vi_tri' phải có đủ và đúng các mảnh của sơ đồ trong phiên")
+        da_giac[ty_le] = sd
+        ct = [(*reversed(v.ma.split("|", 1)), v.goc, d) for v, d in zip(sd.vi_tri, dinh)]
+        so_do.append((*phien.ke_hoach[ty_le], ct))
+    if loi := kiem_tra(phien.rap_cat, phien.ke_hoach, da_giac, phien.cfg_chay):
+        chu = "; ".join(loi[:3])
+        for i, ty_le in enumerate(phien.ds_ty_le, 1):
+            chu = chu.replace(f"{ty_le}: ", f"Sơ đồ {i}: ")
+        raise LoiYeuCau(f"Chưa xuất vì kết quả còn {len(loi)} lỗi. {chu}", HTTPStatus.UNPROCESSABLE_ENTITY)
+    try:
+        kq = ket_qua_nop(phien.rap_cat, tt["huong"], so_do)
+    except LoiDe as exc:
+        raise LoiYeuCau(f"Chưa xuất: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
+    goc = re.sub(r"[^\w-]+", "_", re.sub(r"\.json$", "", phien.ten_rap, flags=re.IGNORECASE)).strip("_") or "de"
+    return json.dumps(kq, ensure_ascii=False).encode(), f"ket_qua_{goc}.json"
 
 
 def _ham_tuy_chon(ten_module: str, ten_ham: str) -> Callable[..., Any] | None:
@@ -821,7 +890,8 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
         if thong_tin_de is None:
             ke_hoach, da_giac, xong = toi_uu(rap_cat, cfg_chay, uu_tien, in_ra=lambda _s: None)
         else:
-            (ke_hoach, da_giac, xong), cfg_chay = _toi_uu_de(rap_cat, cfg_chay, uu_tien, thong_tin_de["gioi_han"])
+            (ke_hoach, da_giac, xong), cfg_chay = _toi_uu_de(rap_cat, cfg_chay, uu_tien, thong_tin_de["gioi_han"],
+                                                              thong_tin_de["ty_le"])
             cfg_goc = cfg_chay  # file đề không có độ co nên hai cấu hình là một
             for khoa, o in thong_tin_de["gioi_han"].items():
                 if o["de_xuat"]:
@@ -831,6 +901,8 @@ def _xu_ly_chay_ke_hoach(payload: Mapping[str, Any]) -> tuple[PhienLamViec, dict
     except RuntimeError as exc:
         raise LoiYeuCau(f"Lỗi bộ giác nest: {exc}", HTTPStatus.UNPROCESSABLE_ENTITY) from exc
     thoi_gian_s = time.monotonic() - bat_dau
+    if thong_tin_de is not None:
+        thong_tin_de["thoi_gian_s"] = round(thoi_gian_s, 3)
 
     if not ke_hoach and thong_tin_de is not None:
         raise LoiYeuCau("Chưa tìm được kế hoạch cắt đúng số lượng từng cỡ. Hãy tăng số sơ đồ thử hoặc nới giới hạn đã nhập",
@@ -1496,6 +1568,7 @@ TEN_CANH_SOI = {
     "hai_chieu": "2 chiều (0° / 180°)", "mot_chieu": "1 chiều (0°)", "nghieng_nhe": "Nghiêng nhẹ",
     "cung_chieu_ao": "Cùng chiều mỗi áo", "bon_chieu": "4 chiều (0° / 90° / 180° / 270°)", "tu_do": "Xoay tự do",
 }
+TEN_HUONG_DE = {"mot_chieu": "Cả đơn 1 chiều", "moi_bo": "Mỗi bộ 1 chiều", "tu_do": "Tự do 0° / 180° từng chi tiết"}
 TEN_UU_TIEN = {"it_vai": "Ít vải nhất", "re_nhat": "Rẻ nhất", "it_ban": "Ít bàn cắt nhất"}
 TEN_Y_BAND = {"TOT": "Tốt", "TRUNG_BINH": "Trung bình", "CANH_BAO": "Cảnh báo"}
 CSS_BAO_CAO = """
@@ -1682,6 +1755,33 @@ def _html_da_cuon(mr: Mapping[str, Any]) -> str:
                         "Chi phí"], dong) if dong else "")
 
 
+def _bang_chi_tieu_de(ds_so_do: Sequence[Mapping[str, Any]], dt_bo: Mapping[str, float], giay: float) -> str:
+    """Tám chỉ tiêu ở mục 3.2 của đề. `dt_bo` là diện tích một bộ của từng cỡ (mm²)."""
+    vai_co: Counter[str] = Counter()
+    sp_co: Counter[str] = Counter()
+    vai = chiem = 0.0  # mm dài, đã nhân số lớp
+    for sd in ds_so_do:
+        ca = sum(dt_bo[s] * n for s, n in sd["ty_le"].items())
+        vai += sd["dai_mm"] * sd["lop"]
+        chiem += ca / sd["kho_vai"] * sd["lop"]
+        for s, n in sd["ty_le"].items():  # vải của một sơ đồ chia cho các cỡ theo diện tích chi tiết
+            vai_co[s] += sd["dai_mm"] * sd["lop"] * dt_bo[s] * n / ca
+            sp_co[s] += n * sd["lop"]
+    tung = lambda khoa, chia, le, dv: "; ".join(  # noqa: E731
+        f"#{int(sd['index']) + 1}: {_so_vn(sd[khoa] / chia, le, dv)}" for sd in ds_so_do)
+    dinh_muc = "; ".join(f"{_chu(s)}: {_so_vn(vai_co[s] / 1000 / n, 4)}" for s, n in sp_co.items() if n)
+    return "<h2>Bảng chỉ tiêu</h2>" + _bang(["Chỉ tiêu", "Kết quả"], [
+        ["Số lượng sơ đồ", _so_vn(len(ds_so_do), 0)],
+        ["Số bàn trải", _so_vn(sum(sd["ban"] for sd in ds_so_do), 0)],
+        ["Chiều dài từng sơ đồ", tung("dai_mm", 1000, 3, "m")],
+        ["Hiệu suất giác sơ đồ", f"Cả đơn: {_so_vn(100 * chiem / vai, 2, '%')}; " + tung("hieu_suat_pct", 1, 2, "%")],
+        ["Tổng lượng vải sử dụng", _so_vn(vai / 1000, 2, "m")],
+        ["Định mức (m/sản phẩm)", f"Bình quân: {_so_vn(vai / 1000 / sum(sp_co.values()), 4)}; {dinh_muc}"],
+        ["Lượng vải thừa", _so_vn((vai - chiem) / 1000, 2, "m")],
+        ["Thời gian xử lý", _so_vn(giay / 60, 2, "phút")],
+    ])
+
+
 def tao_bao_cao_html(
     ten_rap: str,
     cfg: CauHinh,
@@ -1691,15 +1791,19 @@ def tao_bao_cao_html(
     pareto: Mapping[str, Any] | None = None,
     multi_roll: Mapping[str, Any] | None = None,
     thoi_diem: datetime | None = None,
+    de: Mapping[str, Any] | None = None,
 ) -> str:
     """Báo cáo sản xuất A4 một file: không URL ngoài, không script tải thêm, mọi chuỗi đều được escape.
 
     `ds_so_do` là kết quả của `_dong_goi_so_do`; `shadow`/`pareto`/`multi_roll` là JSON các API tương ứng đã trả.
+    `de` (`huong`, `thoi_gian_s`, `dt_bo`) chỉ có khi nhập bằng file đề: thêm bảng chỉ tiêu, bỏ chi phí vì đề không cho giá.
     """
     mau_size = {s: MAU_SIZE_BAO_CAO[i % len(MAU_SIZE_BAO_CAO)] for i, s in enumerate(cfg.sizes)}
     canh_soi = TEN_CANH_SOI.get(cfg.che_do_canh_soi, cfg.che_do_canh_soi)
     if cfg.nghieng_toi_da and cfg.che_do_canh_soi not in ("bon_chieu", "tu_do"):
         canh_soi += f", nghiêng tối đa ±{cfg.nghieng_toi_da:g}°"
+    if de:
+        canh_soi = TEN_HUONG_DE[de["huong"]]
     if erp["hop_le"]:
         bao = '<div class="bao dat"><b>HỢP LỆ</b>: mọi sơ đồ đạt kiểm tra khe cắt, biên vải và góc canh sợi.</div>'
     else:
@@ -1711,10 +1815,12 @@ def tao_bao_cao_html(
         ("Hiệu suất trung bình", _so_vn(erp["hieu_suat_tb_pct"], 2, "%")),
         ("Số bàn cắt", _so_vn(erp["so_ban"], 0)),
         ("Tổng chi phí", _so_vn(erp["tong_chi_phi_dong"], 0, "VNĐ")),
-    ))
+    )[:4 if de else 5])
 
     dong, hinh = [], []
     for sd in ds_so_do:
+        if de:  # điểm nối vải và lệch màu là gợi ý cho xưởng, đề không hỏi
+            sd = {**sd, "phan_tich": {}}
         so = int(sd["index"]) + 1
         ty_le = _chu(", ".join(f"{s}×{n}" for s, n in sd["ty_le"].items() if n))
         noi_vai, y_band = sd["phan_tich"].get("noi_vai"), sd["phan_tich"].get("lech_mau_y")
@@ -1723,7 +1829,9 @@ def tao_bao_cao_html(
             chu_y = _chu(TEN_Y_BAND.get(y_band.get("muc_do_tong"), y_band.get("muc_do_tong")))
             if y_band.get("so_size_canh_bao"):
                 chu_y += f" ({int(y_band['so_size_canh_bao'])} size)"
-        dong.append([f"#{so}", ty_le, _so_vn(sd["lop"], 0), _so_vn(sd["ban"], 0), _so_vn(sd["dai_mm"], 1),
+        q, r = divmod(sd["lop"], sd["ban"])
+        lop = " + ".join(_so_vn(q + (i < r), 0) for i in range(sd["ban"])) if de else _so_vn(sd["lop"], 0)
+        dong.append([f"#{so}", ty_le, lop, _so_vn(sd["ban"], 0), _so_vn(sd["dai_mm"], 1),
                      _so_vn(sd["hieu_suat_pct"], 2), _so_vn(sd["min_gap_mm"], 4),
                      "Đạt" if sd["hop_le"] else "<b>KHÔNG ĐẠT</b>", chu_y,
                      _so_vn(noi_vai["so_goi_y"], 0) if noi_vai else "—"])
@@ -1732,8 +1840,10 @@ def tao_bao_cao_html(
         hinh.append(f'<section class="so-do"><h3>Sơ đồ #{so}: {ty_le} · {_so_vn(sd["lop"], 0)} lớp · dài '
                     f'{_so_vn(sd["dai_mm"], 1, "mm")} · {_so_vn(sd["hieu_suat_pct"], 2, "%")}{chu_giai}</h3>'
                     f"{_svg_so_do(sd, mau_size)}</section>")
-    bang_so_do = _bang(["Sơ đồ", "Tỷ lệ size", "Số lớp", "Số bàn", "Dài (mm)", "Hiệu suất (%)", "Khe nhỏ nhất (mm)",
-                        "Kiểm định", "Y-band", "Splice Marks"], dong) if dong else "<p>Chưa có sơ đồ nào.</p>"
+    cot = ["Sơ đồ", "Tỷ lệ size", "Lớp từng bàn" if de else "Số lớp", "Số bàn", "Dài (mm)", "Hiệu suất (%)",
+           "Khe nhỏ nhất (mm)", "Kiểm định", "Y-band", "Splice Marks"]
+    so_cot = 8 if de else 10  # hai cột cuối là gợi ý cho xưởng, đề không hỏi
+    bang_so_do = _bang(cot[:so_cot], [d[:so_cot] for d in dong]) if dong else "<p>Chưa có sơ đồ nào.</p>"
 
     than = "".join((
         f'<header><div><h1>Báo cáo sản xuất: {_chu(ten_rap)}</h1><dl>'
@@ -1744,11 +1854,12 @@ def tao_bao_cao_html(
         f'<dt>Mã lưu vết SHA-256</dt><dd class="ma">{_chu((erp.get("luu_vet") or {}).get("hash_tong"))}</dd>'
         '</dl></div><button type="button" class="no-print" onclick="window.print()">In / Lưu PDF</button></header>',
         bao, f'<div class="kpi">{kpi}</div>',
+        _bang_chi_tieu_de(ds_so_do, de["dt_bo"], de["thoi_gian_s"]) if de else "",
         _html_shadow(shadow, float(erp["tong_vai_m"])) if shadow else "",
         _html_pareto(pareto) if pareto else "",
         _html_da_cuon(multi_roll) if multi_roll else "",
         "<h2>Chi tiết sơ đồ cắt</h2>", bang_so_do,
-        '<p class="ghi-chu">Y-band: mức lệch màu theo khổ vải giữa các chi tiết cùng size. '
+        "" if de else '<p class="ghi-chu">Y-band: mức lệch màu theo khổ vải giữa các chi tiết cùng size. '
         f"Splice Marks: số điểm nối vải gợi ý, hình vẽ tối đa {SO_SPLICE_VE} điểm tốt nhất. "
         "Ô gạch chéo đỏ là vùng lỗi vải.</p>", *hinh,
     ))
@@ -1786,7 +1897,12 @@ def _xu_ly_xuat_bao_cao(payload: Mapping[str, Any], kho_phien: KhoPhien) -> dict
                         phien.quy_tac_mo_rong)
         for i, ty_le in enumerate(phien.ds_ty_le)
     ]
-    noi_dung = tao_bao_cao_html(phien.ten_rap, phien.cfg_chay, erp, ds_so_do, **kem)
+    de = None
+    if phien.thong_tin_de:
+        sizes = phien.cfg_chay.sizes
+        don_vi = {s: tuple(int(s == x) for x in sizes) for s in sizes}
+        de = {**phien.thong_tin_de, "dt_bo": {s: dien_tich(phien.rap_cat, v, phien.cfg_chay) for s, v in don_vi.items()}}
+    noi_dung = tao_bao_cao_html(phien.ten_rap, phien.cfg_chay, erp, ds_so_do, **kem, de=de)
     return {
         "ten_file": f"bao_cao_san_xuat_{_slug(phien.ten_rap)}.html",
         "html": noi_dung,
@@ -1938,6 +2054,10 @@ class GiacRequestHandler(BaseHTTPRequestHandler):
                 self._gui_json(HTTPStatus.OK, _xu_ly_xuat_bao_cao(self._doc_json(), self.server.kho_phien))
             elif path == "/api/export":
                 self._api_export()
+            elif path == "/api/export-de":
+                raw, ten = _xu_ly_xuat_de(self._doc_json(), self.server.kho_phien)
+                self._gui_bytes(HTTPStatus.OK, raw, MIME_TYPES[".json"], extra_headers={
+                    "Content-Disposition": f"attachment; filename*=UTF-8''{urllib.parse.quote(ten)}"})
             elif path == "/api/erp/quote":
                 self._api_erp_quote()
             else:

@@ -149,6 +149,12 @@ git clone https://github.com/miqua2308/dataset-FinalHackathon.git du_lieu_de
 ```
 Chưa tải thì vẫn chọn được file `.json` từ máy.
 
+Hai việc làm được với file đề:
+- **Kế hoạch cả đơn:** chia bàn cắt và giác mọi sơ đồ, hiện bảng kế hoạch cắt cùng 8 chỉ tiêu của đề. Nút **File kết quả nộp** tải JSON `markers`/`placements`; trang kiểm lại toàn bộ trước khi xuất và từ chối nếu còn lỗi.
+- **Một sơ đồ theo tỷ lệ:** nhập số bộ từng cỡ (hoặc bấm **Phần mềm gợi ý**) để giác riêng một sơ đồ.
+
+Di chuột (hoặc nhấn Tab) tới một ô, nút hay tiêu đề để xem ghi chú ngắn về phần đó.
+
 ### Chạy lại bộ kiểm thử & benchmark
 ```bash
 cd giac_so_do

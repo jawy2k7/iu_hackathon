@@ -9,8 +9,9 @@ Khác đường nhập DXF ở chỗ luật do đề ấn định, không phải
 from __future__ import annotations
 
 import math
+from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 from .doc_rap import ChiTiet
 from .hinh_hoc import dien_tich
@@ -163,3 +164,48 @@ def de_xuat_gioi_han(de: DeThi, lop: int | None = None, bo: int | None = None,
         bo = max(1, min(bo, BO_TRAN, de.tong_san_pham))
     lop, ban = lop_va_ban(de.don_hang, bo, lop)
     return {"lop_toi_da": lop, "ao_toi_da": bo, "dai_toi_da": float(dai), "ban_toi_da": ban}
+
+
+def goi_y_ty_le(don_hang: Mapping[str, int], bo: int) -> dict[str, int]:
+    """Số bộ từng cỡ trên một sơ đồ `bo` bộ, chia theo tỷ lệ đơn hàng (phần dư lớn nhất được thêm trước).
+
+    >>> goi_y_ty_le({"S": 200, "M": 275, "L": 250, "XL": 200}, 8), goi_y_ty_le({"S": 900, "M": 10}, 3)
+    ({'S': 2, 'M': 2, 'L': 2, 'XL': 2}, {'S': 3, 'M': 0})
+    """
+    tong = sum(don_hang.values())
+    ra = {co: bo * n // tong for co, n in don_hang.items()}
+    for co in sorted(don_hang, key=lambda c: -(bo * don_hang[c] % tong))[:bo - sum(ra.values())]:
+        ra[co] += 1
+    return ra
+
+
+def ket_qua_nop(rap: Mapping[str, Sequence[ChiTiet]], huong: str,
+                so_do: Iterable[tuple[int, int, Sequence[tuple[str, str, float, Sequence[Sequence[float]]]]]]) -> dict[str, Any]:
+    """File kết quả ở mục 3.2 của đề. Mỗi sơ đồ là (tổng số lớp, số bàn trải, [(cỡ, tên chi tiết, góc, đỉnh)]).
+
+    Bộ giác không ghi chi tiết nào thuộc bộ nào nên ở đây ghép lại: cùng cỡ thì chi tiết nào ghép với chi tiết nào
+    cũng được, riêng chế độ "Mỗi bộ 1 chiều" phải cùng góc. Không ghép đủ bộ thì báo `LoiDe`.
+
+    >>> o = ((0.0, 0.0), (60.0, 0.0), (60.0, 80.0))
+    >>> kq = ket_qua_nop({"S": [ChiTiet("R1", "S", o, 1)]}, "moi_bo", [(7, 2, [("S", "R1", 0.0, o), ("S", "R1", 180.0, o)])])
+    >>> kq["markers"], [p["set_id"] for p in kq["placements"]]
+    ([{'marker_id': 1, 'spreads': [4, 3]}], [1, 2])
+    """
+    sl = {(c.size, c.ten): c.so_luong for ds in rap.values() for c in ds}
+    markers, placements = [], []
+    for ma, (lop, ban, chi_tiet) in enumerate(so_do, 1):
+        q, du = divmod(lop, ban)
+        markers.append({"marker_id": ma, "spreads": [q + (i < du) for i in range(ban)]})
+        dem: Counter[tuple[tuple[str, float], str]] = Counter()
+        so_bo: dict[tuple[tuple[str, float], int], int] = {}
+        for co, ten, goc, dinh in chi_tiet:
+            nhom = (co, goc if huong == "moi_bo" else 0.0)
+            bo = (nhom, dem[nhom, ten] // sl[co, ten])
+            dem[nhom, ten] += 1
+            placements.append({"marker_id": ma, "set_id": so_bo.setdefault(bo, len(so_bo) + 1), "size": co, "piece_id": ten,
+                               "vertices": [[round(float(x), 6), round(float(y), 6)] for x, y in dinh]})
+        for nhom in {n for n, _ in dem}:
+            if len({dem[nhom, c.ten] / c.so_luong for c in rap[nhom[0]]}) != 1:
+                raise LoiDe(f"Sơ đồ {ma}: không ghép được đủ bộ cỡ {nhom[0]}"
+                            + (" vì có bộ gồm chi tiết khác chiều nhau" if huong == "moi_bo" else ""))
+    return {"markers": markers, "placements": placements}
