@@ -58,14 +58,14 @@ lay_tro_ly; mo_web
 cho http://127.0.0.1:8200/health 300 200 || tail -15 sv.log | cut -c1-300
 cho http://127.0.0.1:8765/api/health 60 "200|401"
 nvidia-smi --query-gpu=memory.used --format=csv,noheader
-[ -f tu_thu.py ] && { buoc "tự hỏi thử"; timeout 420 python3 tu_thu.py; }
 
 buoc "mở đường dẫn"
 ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8765 >cf.log 2>&1 &
-for _ in $(seq 40); do URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cf.log | head -1); [ -n "$URL" ] && break; sleep 1; done
+for _ in $(seq 40); do URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' cf.log | grep -v '//api\.' | head -1); [ -n "$URL" ] && break; sleep 1; done
 sleep 8
 echo "DUONG DAN: ${URL:-không có}"
 echo "KHÔNG mật khẩu: $(curl -s -o /dev/null -w '%{http_code}' "$URL/") | có mật khẩu: $(curl -s -u "demo:$MAT_KHAU_DEMO" -o /dev/null -w '%{http_code}' "$URL/")"
+[ -f tu_thu.py ] && { buoc "tự hỏi thử"; MAT_KHAU_DEMO=$MAT_KHAU_DEMO timeout 420 python3 tu_thu.py; buoc "xong tự hỏi"; }
 
 # Đẩy bản tro_ly mới lên nhánh thì máy tự lấy về và mở lại web
 HET=$(($(date +%s) + ${GIO_CHAY:-7200}))
