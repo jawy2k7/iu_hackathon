@@ -170,9 +170,9 @@ class MayChu(web_app.GiacHTTPServer):
 
     def khach(self, cach: str, duong: str, vao_duoc: bool) -> None:
         """Ghi lại lượt mở trang và lượt hỏi (không ghi địa chỉ người dùng) để biết yêu cầu có tới máy chủ không."""
-        if duong == "/api/tro-ly" and vao_duoc:
+        if duong in ("/api/tro-ly", "/api/ban-le/dien-ho") and vao_duoc:
             self.khach_luc = time.monotonic()
-        if self.nhat_ky and (duong in ("/", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
+        if self.nhat_ky and (duong in ("/", "/bao-gia", "/xuong", "/api/tro-ly", "/api/tro-ly/viec") or (cach == "POST" and duong.startswith("/api/"))):
             print("KHACH", time.strftime("%T"), cach, duong, "" if vao_duoc else "CHƯA QUA MẬT KHẨU", flush=True)
 
     def chay_viec(self, duong: str, than: str) -> str:
@@ -307,7 +307,8 @@ def main() -> int:
         thu, ban = DUONG_TAM.with_name("da_thu_ra_lenh.txt"), hashlib.sha256(b"".join((THU_MUC / x).read_bytes() for x in ("thu_ra_lenh.py", "dien_ho.py"))).hexdigest()
         if not thu.exists() or thu.read_text() != ban:
             thu.write_text(ban)
-            subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.thu_ra_lenh"])
+            subprocess.run(["pkill", "-f", "tro_ly.thu_ra_lenh"])  # bài thử của bản trước còn chạy thì bỏ
+            subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.thu_ra_lenh", f"http://127.0.0.1:{s.server_address[1]}"])
         if "DO_WEB" in os.environ and not (do := DUONG_TAM.with_name("do_web.csv")).exists():  # đo chất lượng xếp: chiếm nhiều nhân, chỉ bật khi không có ai dùng thử
             subprocess.Popen([sys.executable, "-u", "-m", "tro_ly.do_web", "--ra", str(do), "--song-song", "3"])
     try:

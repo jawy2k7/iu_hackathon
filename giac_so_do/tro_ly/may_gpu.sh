@@ -53,7 +53,7 @@ mo_web() {
 cho() { for _ in $(seq "$2"); do curl -s -o /dev/null -w '%{http_code}' "$1" | grep -qE "$3" && return 0; sleep 1; done; echo "KHÔNG MỞ ĐƯỢC $1"; return 1; }
 
 buoc "mở mô hình và web"
-root/envs/lc/bin/llama-server -m m.gguf --host 127.0.0.1 --port 8200 -ngl 99 -c 16384 -np 1 --jinja --reasoning-budget 0 >sv.log 2>&1 &
+root/envs/lc/bin/llama-server -m m.gguf --host 127.0.0.1 --port 8200 -ngl 99 -c 32768 -np 2 --jinja --reasoning-budget 0 >sv.log 2>&1 &
 lay_tro_ly; mo_web
 cho http://127.0.0.1:8200/health 300 200 || tail -15 sv.log | cut -c1-300
 cho http://127.0.0.1:8765/api/health 60 "200|401"

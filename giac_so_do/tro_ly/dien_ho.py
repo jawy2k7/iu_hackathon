@@ -19,6 +19,7 @@ HE = """Bạn là trợ lý trên trang báo giá nhanh cho người bán hàng 
 - Họ chưa biết chọn vải hay chưa có giá: chọn trong DANH SÁCH VẢI loại hợp nhất với mẫu và điều họ cần, gọi chon_vai. Giá trong danh sách là giá mẫu, chưa phải báo giá của nhà cung cấp.
 - Muốn biết hết bao nhiêu tiền, bao nhiêu vải thì gọi xem_bao_gia sau khi điền xong các ô họ nhắc tới.
 - Chỉ hỏi nghĩa hoặc hỏi về kết quả đang có thì trả lời ngắn, dễ hiểu bằng tiếng Việt, không gọi công cụ, chỉ dùng số có trong dữ liệu dưới đây. Chồng nhiều lớp chỉ giúp cắt nhanh hơn, không làm bớt vải.
+- Đã gọi đủ công cụ cho mọi điều họ nói thì chỉ trả lời một chữ "xong", phần mềm tự hiện các ô thay đổi.
 - Ngoài việc báo giá, vải và rập thì nói bạn không giúp được phần đó."""
 Goi = Callable[..., dict[str, Any]]
 
@@ -132,10 +133,10 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
     vai = {v["ma"]: v for v in bao_gia.loai_vai()}
     o["so_luong"] = o["so_luong"] or {c: 0 for c in CO_MAC_DINH}
     cu = copy.deepcopy(o)
-    nen = {"BIỂU MẪU ĐANG CÓ": o, "KẾT QUẢ BÁO GIÁ ĐANG HIỆN": ket_qua if isinstance(ket_qua, dict) else "chưa có",
-           "DANH SÁCH MẪU": [{"ma": r["ma"], "tên": r["ten"], "cỡ": r["co"]} for r in rap.values()],
-           "DANH SÁCH VẢI": [{"ma": v["ma"], "tên": v["ten"], "khổ (mm)": v["kho_vai_mm"], "giá mẫu (đ/m)": v["gia_vai"], "mô tả": v["mo_ta"], "hợp với": v["hop_voi"]} for v in vai.values()]}
-    tin: list[dict[str, Any]] = [{"role": "system", "content": HE + "\n\n" + json.dumps(nen, ensure_ascii=False)[:9000]}]
+    nen = {"DANH SÁCH MẪU": [{"ma": r["ma"], "tên": r["ten"], "cỡ": r["co"]} for r in rap.values()],
+           "DANH SÁCH VẢI": [{"ma": v["ma"], "tên": v["ten"], "khổ (mm)": v["kho_vai_mm"], "giá mẫu (đ/m)": v["gia_vai"], "mô tả": v["mo_ta"], "hợp với": v["hop_voi"]} for v in vai.values()],
+           "BIỂU MẪU ĐANG CÓ": o, "KẾT QUẢ BÁO GIÁ ĐANG HIỆN": ket_qua if isinstance(ket_qua, dict) and len(json.dumps(ket_qua)) < 1500 else "chưa có"}  # phần hay đổi để cuối, máy chủ mô hình khỏi đọc lại phần đầu
+    tin: list[dict[str, Any]] = [{"role": "system", "content": HE + "\n\n" + json.dumps(nen, ensure_ascii=False)}]
     for h, d in [x for x in (luot if isinstance(luot, list) else [])[-3:] if isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)]:
         tin += [{"role": "user", "content": h[:500]}, {"role": "assistant", "content": d[:600]}]
     tin.append({"role": "user", "content": cau})
@@ -168,6 +169,6 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
         hoi = "Bạn cho mình con số cụ thể hơn được không?"
     if doi or xem or hoi:  # đã có thẻ đề nghị do phần mềm viết, không cần lời của mô hình
         chu = ""
-    elif not chu or khung.so_la(chu, co_can_cu):
+    elif chu.lower().strip(" .!") in ("", "xong") or khung.so_la(chu, co_can_cu):
         chu = "Mình chưa hiểu chắc câu này. Bạn nói rõ hơn giúp, ví dụ: “Làm 50 cái size M, vải kaki”."
     return {"thay_doi": doi, "xem_gia": xem, "hoi": hoi, "tra_loi": chu}

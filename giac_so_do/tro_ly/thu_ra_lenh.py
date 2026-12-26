@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
 import time
 from typing import Any, Callable
 
-from . import dien_ho
+from . import dien_ho, tu_hoi
 
 DANG_CO: dict[str, Any] = {"rap": "228", "so_luong": {"S": 20, "M": 40, "L": 40, "XL": 20}, "vai": None, "kho_vai_mm": 1500, "gia_vai": None, "co_chieu": False, "loi_pct": 20}
 KET_QUA = {"vải cần mua (m)": 118.4, "tiền vải (đ)": 9472000, "vốn mỗi cái (đ)": 78933, "giá bán gợi ý (đ)": 95000, "số cái": 120}
@@ -123,12 +124,20 @@ def noi(cau: str | tuple[str, ...]) -> dict[str, Any]:
     return k
 
 
+def nhuong() -> None:
+    """Chạy trên máy demo (có địa chỉ web ở tham số đầu): có người đang hỏi thì chờ họ ngưng 90 giây."""
+    while len(sys.argv) > 1 and tu_hoi.goi(sys.argv[1], "/api/tro-ly/ranh")["giay"] < 90:
+        time.sleep(5)
+
+
 def main() -> None:
     for ten, bo in (("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO)):
         dat = 0
         for cau, dung in bo:
             t = time.time()
             try:
+                nhuong()
+                t = time.time()
                 k = noi(cau)
                 ok = dung(k)
             except Exception as e:  # noqa: BLE001 - một câu hỏng không được làm dừng cả bài thử

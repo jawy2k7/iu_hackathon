@@ -114,6 +114,7 @@ class BanLe(unittest.TestCase):
         self.assertNotIn("123.456", k["tra_loi"])
         self.assertEqual(sum("loi" in json.loads(t["content"]) for t in g.tin if t["role"] == "tool"), 4)
         self.assertEqual(dien_ho.de_nghi("rẻ hơn", DANG_CO, goi=gia(("hoi_lai", {"cau_hoi": "Bạn muốn giá 77.000 đ hay sao?"})))["hoi"], "Bạn cho mình con số cụ thể hơn được không?")
+        self.assertIn("chưa hiểu", dien_ho.de_nghi("abc", DANG_CO, goi=gia("Xong."))["tra_loi"])
         self.assertEqual(dien_ho.de_nghi("chào", {"rap": 5, "so_luong": "x", "gia_vai": "y"}, luot="z", goi=gia("Chào bạn"))["tra_loi"], "Chào bạn")
 
     def test_khach_va_xuong(self):
