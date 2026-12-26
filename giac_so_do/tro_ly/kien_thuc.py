@@ -24,7 +24,7 @@ Các ô người dùng chỉnh được trên trang:
 - Mục Giới hạn: số lớp tối đa trên một bàn trải, số bộ tối đa trên một sơ đồ, chiều dài bàn cắt.
 - Mục Chiều hướng giác: tất cả 1 chiều, mỗi bộ 1 chiều, hoặc tự do; đặt được góc riêng cho từng chi tiết.
 - Mục Thời gian tính: số giây cho mỗi sơ đồ và số sơ đồ thử tối đa.
-Khổ vải và số lượng đặt lấy theo file đề, không sửa trên trang; muốn đổi thì sửa trong file.
+Khổ vải và hình chi tiết lấy theo file đề, không sửa trên trang. Số lượng từng cỡ cũng lấy từ file nhưng sửa được ngay trong bảng ở mục File đề; bấm Về số trong file để lấy lại số gốc.
 Ngoài ra còn thẻ Rập DXF của xưởng: nhận file rập DXF, tự gõ đơn hàng, giá vải và các quy tắc vải như canh sọc, độ co, vùng lỗi, nhiều cuộn.""",
     "dau_ra": """Sau khi chạy, trang cho ra:
 - Hàng ô số ở trên cùng: hiệu suất trung bình, tổng vải và định mức, số bàn và sản lượng, kiểm định hình học.
@@ -142,6 +142,12 @@ Cần phân biệt: phần mềm không ghép hay nối hai chi tiết rập l�
 - Nhiều cuộn vải khác khổ, khác độ co: chia đơn theo từng nhóm cuộn.
 - Vải chính, vải lót và keo: lập kế hoạch cùng một lúc, số áo khớp nhau.
 Càng nhiều quy tắc thì càng khó xếp khít, nên thường tốn vải hơn.""",
+    "duong_cat": """Ô Đường cắt ở hàng nút trên hình sơ đồ vẽ thứ tự đầu cắt của máy đi qua các chi tiết. Có ba lựa chọn:
+- Tắt: không vẽ.
+- Trước: cắt lần lượt theo thứ tự gốc của sơ đồ, khi phần mềm chưa sắp lại.
+- Sau: thứ tự đã được phần mềm sắp lại để đầu cắt bớt chạy không, tức là bớt di chuyển lúc dao đang nhấc lên.
+Trên hình, số là thứ tự cắt, chấm tròn là chỗ dao bắt đầu cắt, mũi tên là đoạn dao chạy không. Dòng Dao chạy không cho biết quãng đường này giảm từ bao nhiêu xuống bao nhiêu milimét.
+Việc này chỉ giúp máy cắt xong nhanh hơn. Vị trí chi tiết và lượng vải không đổi. File ISO .cut dùng thứ tự đã sắp lại.""",
     "mot_so_do": """Có hai việc ở mục Việc cần làm:
 - Kế hoạch cả đơn: phần mềm tự chia cỡ, tính số sơ đồ, số lớp, số bàn để cắt đúng số lượng đặt.
 - Một sơ đồ theo tỷ lệ: người dùng nhập số bộ từng cỡ, phần mềm chỉ xếp đúng một sơ đồ đó và báo chiều dài, hiệu suất. Nút Phần mềm gợi ý điền số bộ theo tỷ lệ các cỡ trong đơn.

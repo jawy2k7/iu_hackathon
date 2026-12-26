@@ -45,7 +45,7 @@ class _Doc(HTMLParser):
         khung = {"tren": tren["khung"]} if tag in ("section", "details") or "modal" in lop else tren["khung"]
         dong = None
         if gc := a.get("data-chu-thich"):
-            dong = {"ten": a.get("aria-label") or "", "ghi_chu": gc.replace("\n", " "), "khung": khung, "pham_vi": pv}
+            dong = {"ten": a.get("aria-label") or "", "ghi_chu": gc.replace("\n", " "), "khung": khung, "pham_vi": pv, "chon": []}
             self.ra.append(dong)
         self.ngan.append({"tag": tag, "pv": pv, "chu": [], "khung": khung, "dong": dong})
 
@@ -63,12 +63,18 @@ class _Doc(HTMLParser):
                 return
 
     def handle_data(self, data: str) -> None:
-        if (t := re.sub(r"\s+", " ", data).strip()) and not (self.ngan and self.ngan[-1]["tag"] in ("script", "style")):
-            for m in self.ngan:
-                m["chu"].append(t)
+        t, trong = re.sub(r"\s+", " ", data).strip(), self.ngan[-1]["tag"] if self.ngan else ""
+        if not t or trong in ("script", "style"):
+            return
+        if trong == "option":  # lựa chọn của một danh sách, không phải tên của nó
+            if d := next((m["dong"] for m in reversed(self.ngan) if m["dong"]), None):
+                d["chon"].append(t)
+            return
+        for m in self.ngan:
+            m["chu"].append(t)
 
 
-def _doc(tep: Path) -> list[dict[str, str]]:
+def _doc(tep: Path) -> list[dict[str, Any]]:
     p = _Doc()
     p.feed(tep.read_text(encoding="utf-8"))
     ra = []
@@ -78,12 +84,12 @@ def _doc(tep: Path) -> list[dict[str, str]]:
             k = k["tren"]
         ten = re.sub(r"^\d+ |\s*[:(—]*$", "", d["ten"])[:80]
         if ten:
-            ra.append({"ten": ten, "ghi_chu": d["ghi_chu"], "muc": k.get("ten") or "đầu trang hoặc cuối cột trái", "pham_vi": d["pham_vi"]})
+            ra.append({"ten": ten, "ghi_chu": d["ghi_chu"], "muc": k.get("ten") or "đầu trang hoặc cuối cột trái", "pham_vi": d["pham_vi"], "chon": d["chon"]})
     return ra
 
 
 @lru_cache(maxsize=1)
-def danh_sach() -> list[dict[str, str]]:
+def danh_sach() -> list[dict[str, Any]]:
     """Mọi phần có ghi chú trên trang; rỗng nếu bản web chưa có ghi chú."""
     return _doc(STATIC_DIR / "index.html")
 
@@ -97,7 +103,7 @@ def tim(tu_khoa: str, toi_da: int = 8) -> dict[str, Any]:
         s = sum(3 * (t in ten) + (t in gc) for t in tu) + 4 * (bool(tu) and " ".join(tu) in _khong_dau(d["ten"]))
         if s >= 3:
             diem.append((-s, i, d))
-    khop = [{"tên trên trang": d["ten"], "công dụng": d["ghi_chu"], "nằm ở": d["muc"], **({"chỉ hiện": d["pham_vi"]} if d["pham_vi"] else {})} for _, _, d in sorted(diem, key=lambda x: x[:2])[:toi_da]]
+    khop = [{"tên trên trang": d["ten"], "công dụng": d["ghi_chu"], "nằm ở": d["muc"], **({"các lựa chọn": d["chon"][:12]} if d["chon"] else {}), **({"chỉ hiện": d["pham_vi"]} if d["pham_vi"] else {})} for _, _, d in sorted(diem, key=lambda x: x[:2])[:toi_da]]
     ra: dict[str, Any] = {"khớp": khop} if khop else {"khớp": "không có mục nào khớp chữ; hãy xem tên các mục dưới đây có mục nào gần nghĩa không"}
     theo: dict[str, list[str]] = {}
     for d in danh_sach():

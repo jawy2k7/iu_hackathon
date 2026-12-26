@@ -60,7 +60,7 @@ CONG_CU = [
         "xoa: xóa đơn, xóa sơ đồ. quy_trinh_cat: nên dùng sơ đồ nào, các bước cắt ở xưởng. thuat_toan_xep: thuật toán xếp chi tiết lên vải, từng bước. thuat_toan_chia_don: thuật toán chọn sơ đồ và số lớp. "
         "vi_sao_cach_nay: vì sao chọn cách làm này, đã so với lõi cũ. mo_hinh_ai: các mô hình AI, kết quả thử và giới hạn. do_tin_cay: kết quả có đáng tin không, đã kiểm thế nào. "
         "kha_nang_toi_da: hiệu suất và quy mô tối đa. noi_vai: điểm nối vải, điểm nối mảnh, splice. quy_tac_vai: canh sọc, độ co, ép keo, lệch màu, vùng lỗi, nhiều cuộn, vải lót. "
-        "mot_so_do: một sơ đồ theo tỷ lệ khác kế hoạch cả đơn ra sao. Còn lại theo tên: hieu_suat, dinh_muc, so_do_la_gi, lop_va_ban, huong_vai, gioi_han, thoi_gian, khe_ho, kiem_tra, sua_tay, khoa_manh, xuat_file, "
+        "mot_so_do: một sơ đồ theo tỷ lệ khác kế hoạch cả đơn ra sao. duong_cat: ô Đường cắt Tắt/Trước/Sau, dao chạy không. Còn lại theo tên: hieu_suat, dinh_muc, so_do_la_gi, lop_va_ban, huong_vai, gioi_han, thoi_gian, khe_ho, kiem_tra, sua_tay, khoa_manh, xuat_file, "
         "so_phuong_an, chi_phi, thieu_chi_tiet, ve_tro_ly.",
         {"chu_de": {"type": "array", "items": {"type": "string", "enum": list(KIEN_THUC)}, "minItems": 1, "maxItems": 3}}, ["chu_de"]),
     _cc("tra_tinh_nang", "Tìm nút, ô nhập, khung trên trang theo chữ người dùng gõ; trả về công dụng, vị trí và tên của mọi mục trên trang. Dùng cho mọi câu hỏi về chức năng của phần mềm.",
@@ -86,6 +86,11 @@ def _sai_kieu(gt: Any, khuon: dict[str, Any]) -> bool:
     return not isinstance(gt, kieu) or isinstance(gt, bool) or (kieu is list and not all(isinstance(x, str) for x in gt))
 
 
+# Nút hoặc mục có phần giải thích dài hơn ghi chú trên trang: chữ có trong mục khớp nhất -> chủ đề
+GIAI_THICH_THEM = {"Điểm nối vải": "noi_vai", "Đường cắt": "duong_cat", "Một sơ đồ theo tỷ lệ": "mot_so_do", "So 3 mục tiêu": "so_phuong_an", "File kết quả nộp": "xuat_file", "Quy tắc & Tối ưu nâng cao": "quy_tac_vai",
+                   "Kế hoạch Đa khổ cuộn": "quy_tac_vai", "Đồng bộ đa mã vải": "quy_tac_vai"}
+
+
 def chay_cong_cu(ten: str, a: Any, ds_phien: Sequence[Any]) -> dict[str, Any]:
     """Chạy một công cụ. Mọi kiểm tra nằm ở đây, không trông vào mô hình. `ds_phien`: các lần tính của cửa sổ này, đang mở đứng cuối."""
     khuon = _KHUON.get(ten)
@@ -105,7 +110,10 @@ def chay_cong_cu(ten: str, a: Any, ds_phien: Sequence[Any]) -> dict[str, Any]:
             ra[c] = KIEN_THUC[c] + (f"\nVí dụ từ đơn đang mở: {vd}" if vd else f"\nVí dụ với số giả định: {VI_DU_CHUNG[c]}" if c in VI_DU_CHUNG else "")
         return {"noi_dung": ra}
     if ten == "tra_tinh_nang":
-        return tinh_nang.tim(a["tu_khoa"][:80])
+        r = tinh_nang.tim(a["tu_khoa"][:80])
+        if isinstance(r["khớp"], list) and (t := next((t for k, t in GIAI_THICH_THEM.items() if k in str(r["khớp"][0])), None)):
+            r["giải thích kỹ"] = KIEN_THUC[t]
+        return r
     if ten == "so_lieu_thu_nghiem":
         dong = thu_nghiem.doc()
         return thu_nghiem.tong_hop(dong, a.get("don")) if dong else {"loi": "Bản này chưa có số liệu thử nghiệm"}
@@ -286,6 +294,10 @@ def tra_loi(hoi: str, ds_phien: Sequence[Any], ht: HoiThoai, goi: Callable[..., 
     tin: list[dict[str, Any]] = [{"role": "system", "content": f"{HE}\n\n{nen}"}]
     for h, d in ht.luot[-4:]:
         tin += [{"role": "user", "content": h}, {"role": "assistant", "content": d}]
+    # Mô hình có lúc đoán nghĩa của một nút thay vì tra, nên các ghi chú khớp với câu hỏi được đưa sẵn
+    if isinstance(gan := tinh_nang.tim(hoi)["khớp"], list):
+        tin[0]["content"] += ("\n\nGHI CHÚ TRÊN TRANG khớp chữ với câu hỏi hiện tại (có thể không liên quan; nếu câu hỏi nói về một trong các mục này thì phải theo đúng ghi chú, "
+                              "cần kỹ hơn thì gọi tra_tinh_nang):\n" + json.dumps(gan[:4], ensure_ascii=False))
     tin.append({"role": "user", "content": hoi})
     can_cu, sua, moi, chu = [], 0, set(), DU_PHONG
     du_phong = True

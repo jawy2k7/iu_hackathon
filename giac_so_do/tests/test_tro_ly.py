@@ -55,7 +55,13 @@ class TroLy(unittest.TestCase):
         self.assertEqual(tinh_nang.tim("điểm nối mảnh")["khớp"][0]["tên trên trang"], "Điểm nối vải")
         self.assertEqual(tinh_nang.tim("shadow mode")["khớp"][0]["chỉ hiện"], tinh_nang._DXF)
         self.assertIsInstance(tinh_nang.tim("qwerty")["khớp"], str)
-        self.assertNotIn("loi", khung.chay_cong_cu("tra_tinh_nang", {"tu_khoa": "canh sọc"}, []))
+        self.assertEqual(khung.chay_cong_cu("tra_tinh_nang", {"tu_khoa": "điểm nối mảnh"}, [])["giải thích kỹ"], khung.KIEN_THUC["noi_vai"])
+        dc = khung.chay_cong_cu("tra_tinh_nang", {"tu_khoa": "đường cắt trước và sau là gì"}, [])
+        self.assertEqual((dc["khớp"][0]["tên trên trang"], dc["khớp"][0]["các lựa chọn"]), ("Đường cắt", ["Tắt", "Trước", "Sau"]))
+        goi = gia("Là thứ tự đầu cắt chạy.")
+        khung.tra_loi("đường cắt trước và sau là gì", [], khung.HoiThoai(), goi)
+        self.assertIn("sắp lại thứ tự cắt", goi.tin[0]["content"])
+        self.assertNotIn("giải thích kỹ", khung.chay_cong_cu("tra_tinh_nang", {"tu_khoa": "phóng to"}, []))
 
     def test_diem_noi_vai(self):
         kq = so_lieu.diem_noi_vai(self.phien[0], 1)
