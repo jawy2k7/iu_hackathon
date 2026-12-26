@@ -49,7 +49,7 @@
 .bl ::placeholder { color: #64748b; opacity: 1; }
 .bl :is(input, textarea, select, button, a, summary, .tai):focus-visible, .bl .tai:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
 .bl .tich { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; min-height: 44px; }
-.bl .tich input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; }
+.bl .tich input { accent-color: var(--primary); width: 22px; height: 22px; margin: 1px 0 0; flex: none; }
 .bl .tich .nho { display: block; }
 .bl details > :not(summary) { margin-top: 12px; }
 .bl summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; color: var(--primary); }
@@ -115,14 +115,46 @@
 .ma-xuong { max-width: 420px; margin: 48px auto; }
 .ma-xuong h1 { font-size: 25px; }
 .ma-xuong form, #bang-gia form { display: grid; gap: 12px; }
-#bang-gia { margin-top: 20px; }
-#bang-gia h3 { font-size: 16px; }
-#bang-gia > form + form { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 16px; }
-.cuon { overflow-x: auto; }
-.bang { width: 100%; max-width: 640px; border-collapse: collapse; }
-.bang :is(th, td) { text-align: left; padding: 6px 12px 6px 0; font-weight: 400; background: none; color: inherit; }
-.bang thead th { font-size: 14px; color: var(--muted); }
-.bang td { width: 30%; min-width: 96px; }
+.ma-xuong form { display: grid; gap: 12px; }
+.bl-tab { display: flex; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--border-strong); }
+.bl-tab button { font: 600 16px/1.3 var(--font-sans); color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; padding: 12px 14px; min-height: 48px; cursor: pointer; }
+.bl-tab button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--primary); }
+#phan-vai { padding-bottom: 48px; }
+#phan-vai > form + form { margin-top: 16px; }
+.chon-mau { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px; }
+.bl .chon-mau .mau { flex: 0 0 116px; display: grid; gap: 6px; justify-items: center; align-content: start; text-align: center; font-weight: 400; font-size: 14px; line-height: 1.3; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
+.bl .chon-mau .mau:has(:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); background: var(--primary-soft); }
+.bl :is(.chon-mau .mau, .doi-anh):has(:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+.chon-mau svg { width: 100%; height: 56px; }
+.chon-mau path { fill: #cbd5e1; stroke: #334155; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.luoi-gia { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.bl .the-vai { border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 0 14px 12px; gap: 10px; align-content: start; min-width: 0; }
+.the-vai > .hinh-vai { margin: 0 -14px; }
+.the-vai .anh-vai { display: block; width: 100%; height: 130px; object-fit: cover; border-radius: var(--radius) var(--radius) 0 0; }
+.the-vai.tat .anh-vai { filter: grayscale(1); opacity: .45; }
+.the-vai h3 { font-size: 17px; }
+.the-vai .hang > label:not(.tich, .doi-anh) { flex: 1 1 90px; }
+.the-vai .moi { display: grid; gap: 10px; }
+.bl .ghi-anh { justify-content: space-between; align-items: center; }
+.bl .ghi-anh > .nho { padding: 0; }
+.bl .doi-anh { flex: none; position: relative; color: var(--primary); font-size: 14px; text-decoration: underline; cursor: pointer; padding: 10px 0; border-radius: 4px; }
+.don-vi { display: flex; align-items: center; gap: 6px; font-weight: 400; font-size: 14px; color: var(--muted); }
+.bl .khach-thay { font-size: 15px; background: var(--surface-subtle); border-radius: var(--radius); padding: 9px 11px; margin-top: auto; }
+.bl .cuoi { justify-content: space-between; align-items: center; }
+.bl .cuoi .tich { flex: 1; align-items: center; min-height: 46px; }
+.bl .them-vai { font: 400 15px/1.35 var(--font-sans); color: var(--text); background: none; border: 1px dashed #64748b; border-radius: var(--radius); min-height: 160px; padding: 14px; cursor: pointer; display: grid; gap: 4px; align-content: center; text-align: center; }
+.bl .them-vai:hover { background: var(--surface-subtle); }
+.bl .luu { align-items: center; position: sticky; bottom: 0; background: var(--surface); padding: 12px 0; border-top: 1px solid var(--border); }
+.trong-don { justify-items: start; }
+.mau-vai { display: flex; align-items: center; gap: 10px; }
+.mau-vai .anh-vai { flex: none; width: 56px; height: 40px; object-fit: cover; border-radius: 4px; }
+#phan-vai .bl-mo { padding-bottom: 20px; }
+.nhan-mau { font-size: 13px; font-weight: 600; color: var(--warn-ink, #92400e); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 999px; padding: 2px 10px; }
+.yc-xuong .nhac { display: grid; gap: 10px; }
+.o-vai .anh-vai { display: block; width: calc(100% + 24px); height: 84px; object-fit: cover; margin: -12px -12px 6px; border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; }
+.bl .o-vai[aria-checked="true"] .anh-vai { border-radius: 0; margin: -10px -10px 6px; width: calc(100% + 20px); }
+.chat-vai { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: center; background: var(--surface-subtle); border-radius: var(--radius); padding: 12px; }
+.chat-vai > .anh-vai { display: block; width: 100%; height: 120px; object-fit: cover; border-radius: 6px; }
 .bl .loc { justify-content: space-between; align-items: center; padding-top: 20px; }
 .ds { display: grid; gap: 16px; padding: 16px 0 48px; }
 .yc-xuong { grid-template-columns: 160px 1fr 320px; gap: 24px; align-items: start; }
@@ -148,5 +180,8 @@
   .luoi-rap, .luoi-vai { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bl .o-rap, .bl .o-vai { padding: 10px; }
   .o-rap svg { height: 84px; }
+  .o-vai .anh-vai { width: calc(100% + 20px); height: 72px; margin: -10px -10px 6px; }
+  .chat-vai { grid-template-columns: 1fr; }
+  .bl-tab button { flex: 1; padding: 10px 6px; }
   .ai form { grid-template-columns: 1fr; }
 }

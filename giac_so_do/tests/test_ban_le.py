@@ -104,10 +104,47 @@ class BanLe(unittest.TestCase):
         self.assertEqual((v["kate"]["gia_vai"], v["kate"]["gia_mau"], v["du"]["gia_mau"]), (50000, False, True))
         m = bao_gia.tinh_vai(DON)
         self.assertEqual((m["ma"], m["tien_vai"]), (k["ma"], round(k["met_mua"] * 50000)))
-        for sai in ({}, {"vai": {}}, {"vai": {"la": {"gia_vai": 50000, "kho_vai_mm": 1500}}}, {"vai": {"kate": {"gia_vai": 60000}}}, {"vai": {"kate": {"gia_vai": 60000, "kho_vai_mm": 1500}, "du": {"gia_vai": 5, "kho_vai_mm": 1500}}}):
+        for sai in ({}, {"vai": {}}, {"vai": {"la": {"gia_vai": 50000, "kho_vai_mm": 1500}}}, {"vai": {"kate": {"gia_vai": None}}}, {"vai": {"kate": {"gia_vai": 60000, "kho_vai_mm": 1500}, "du": {"gia_vai": 5, "kho_vai_mm": 1500}}}):
             with self.assertRaises(bao_gia.LoiYeuCau, msg=str(sai)):
                 bao_gia.doi_gia_vai(sai)
         self.assertEqual({x["ma"]: x["gia_vai"] for x in bao_gia.loai_vai()}["kate"], 50000)
+
+    def test_vai_xuong_chon(self):
+        """Xưởng tắt, thêm, xóa loại vải và đổi ảnh; khách chỉ thấy loại đang bật."""
+        bao_gia.doi_gia_vai({"vai": {"du": {"ban": False}, "ni": {"ban": False}}})
+        self.assertNotIn("du", [v["ma"] for v in bao_gia.loai_vai()])
+        self.assertTrue(next(v for v in bao_gia.loai_vai(tat_ca=True) if v["ma"] == "du")["gia_mau"])  # tắt đi chứ chưa đặt giá
+        with self.assertRaises(bao_gia.LoiYeuCau):
+            bao_gia.chon_vai({"vai": "du"})
+        anh = b"\xff\xd8\xff" + b"0" * 50
+        ds = bao_gia.doi_gia_vai({"vai": {"moi1": {"ten": " Cotton  lụa ", "kieu": "kate", "mo_ta": "mềm", "gia_vai": 99000, "kho_vai_mm": 1450, "anh": base64.b64encode(anh).decode()}}})["vai"]
+        v = ds[-1]
+        self.assertEqual((v["ten"], v["gia_vai"], v["hop_voi"], v["rieng"], v["chat"]), ("Cotton lụa", 99000, ["ao", "tui"], True, ""))
+        self.assertEqual(bao_gia.anh_vai(v["ma"]), anh)
+        self.assertEqual(bao_gia.chon_vai({"vai": v["ma"]})["kho_vai_mm"], 1450)
+        self.assertIsNone(bao_gia.anh_vai("../gia"))
+        for sai in ({"moi2": {"ten": "", "kieu": "kate", "gia_vai": 9000, "kho_vai_mm": 1500}}, {"moi2": {"ten": "A", "kieu": v["ma"], "gia_vai": 9000, "kho_vai_mm": 1500}}, {"moi2": {"ten": "A", "kieu": "kate"}},
+                    {"kate": None}, {"kate": {"anh": base64.b64encode(b"<svg/>").decode()}}, {"kate": {"ban": 1}}, {m["ma"]: {"ban": False} for m in ds}):
+            with self.assertRaises(bao_gia.LoiYeuCau, msg=str(sai)):
+                bao_gia.doi_gia_vai({"vai": sai})
+        bao_gia.doi_gia_vai({"vai": {v["ma"]: None}})
+        self.assertNotIn(v["ma"], [x["ma"] for x in bao_gia.loai_vai(tat_ca=True)])
+
+    def test_don_mau(self):
+        """Đơn mẫu để xưởng tập: báo giá rồi đóng vai khách; không áp dụng cho đơn thật, xóa không đụng đơn thật."""
+        that = cho_xuong.gui({**KHACH, "don": DON})
+        self.assertEqual((cho_xuong.don_mau()["them"], cho_xuong.don_mau()["them"]), (3, 0))
+        ds = cho_xuong.danh_sach()
+        mau = [y for y in ds if y["mau"]]
+        self.assertEqual({(y["loai"], y["so_cai"]) for y in mau}, {("quan", 120), ("ao_khoac", 60), ("tui", 100)})
+        bao = lambda ma: {"ma": ma, **cho_xuong.tra_loi({"ma": ma, "ten_xuong": "A", "gia_moi_cai": 90000, "so_ngay": 7})}
+        self.assertEqual(cho_xuong.khach_mau({**bao(mau[0]["ma"]), "chon_ban": True})["trang_thai"], "duoc_chon")
+        self.assertEqual(cho_xuong.khach_mau({**bao(mau[1]["ma"]), "chon_ban": False})["trang_thai"], "khong_chon")
+        for sai in ({**bao(that["ma"]), "chon_ban": True}, {"ma": mau[2]["ma"], "khoa_xuong": "sai", "chon_ban": True}):
+            with self.assertRaises(bao_gia.LoiYeuCau):
+                cho_xuong.khach_mau(sai)
+        cho_xuong.xoa_mau()
+        self.assertEqual([y["ma"] for y in cho_xuong.danh_sach()], [that["ma"]])
 
     def test_tinh_trung_chi_xep_mot_lan(self):
         """Nhiều người hỏi cùng một đơn cùng lúc thì chỉ xếp một lần; lượt đầu hỏng thì người sau được báo, không treo."""
@@ -310,12 +347,13 @@ class BanLe(unittest.TestCase):
         gia_moi = {"vai": {"kate": {"gia_vai": 1000, "kho_vai_mm": 1600}}}
         for ve in ("", "xuong=" + "0" * 64):
             self.assertEqual([hoi(d, t, ve)[0] for d, t in (("/api/xuong/danh-sach", None), ("/api/xuong/de/ABC", None), ("/api/xuong/bang-gia", gia_moi), ("/api/xuong/tra-loi", {}))], [403] * 4)
+            self.assertEqual([hoi(d, t, ve)[0] for d, t in (("/api/xuong/bang-gia", None), ("/api/xuong/don-mau", {}), ("/api/xuong/xoa-mau", {}), ("/api/xuong/khach-mau", {}))], [403] * 4)
         self.assertEqual(hoi("/api/xuong/vao", {"ma": "sai"}), (403, ""))
         ma, ve = hoi("/api/xuong/vao", {"ma": " ABC123 "})
         self.assertEqual(ma, 200)
         self.assertIn("HttpOnly", ve)
         self.assertEqual((hoi("/api/xuong/danh-sach", ve=ve.split(";")[0])[0], hoi("/api/xuong/bang-gia", gia_moi, ve.split(";")[0])[0]), (200, 200))
-        self.assertEqual(hoi("/api/ban-le/danh-muc")[0], 200)
+        self.assertEqual([hoi(d)[0] for d in ("/api/ban-le/danh-muc", "/tro-ly/hinh_vai.js", "/api/ban-le/anh-vai/kate")], [200, 200, 404])
         self.assertEqual([hoi("/api/xuong/vao", {"ma": "sai"})[0] for _ in range(9)][-1], 429)
 
     def test_dong_nguoi_hoi(self):

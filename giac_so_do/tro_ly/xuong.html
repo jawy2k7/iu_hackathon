@@ -26,35 +26,49 @@
     </section>
 
     <div id="trong" hidden>
-      <div class="bl-mo">
-        <h1>Đơn khách đang chờ báo giá</h1>
-        <p>Số mét vải do phần mềm xếp thử. Bạn báo giá trọn gói mỗi cái; khách chọn xưởng nào thì xưởng đó mới thấy tên và liên hệ.</p>
+      <div class="bl-tab" role="tablist" aria-label="Phần của xưởng">
+        <button type="button" role="tab" id="tab-don" aria-controls="phan-don" aria-selected="true">Đơn của khách</button>
+        <button type="button" role="tab" id="tab-vai" aria-controls="phan-vai" aria-selected="false" tabindex="-1">Vải và giá</button>
       </div>
 
-      <details class="the" id="bang-gia">
-        <summary><b>Bảng giá của xưởng</b> <span class="nho" id="bang-gia-ghi"></span></summary>
-        <form id="gia-vai-form">
-          <h3>Giá vải, khách nhìn thấy</h3>
-          <div class="cuon"><table class="bang"><thead><tr><th scope="col">Vải</th><th scope="col">Giá (đ/m)</th><th scope="col">Khổ (cm)</th></tr></thead><tbody id="gia-vai"></tbody></table></div>
-          <div class="hang"><button class="nut chinh">Lưu giá vải</button><span class="nho" id="gia-vai-xong" role="status"></span></div>
+      <section id="phan-don" role="tabpanel" aria-labelledby="tab-don">
+        <div class="bl-mo">
+          <h1>Đơn của khách</h1>
+          <p>Khách gửi yêu cầu ở trang Đặt may thì đơn hiện ở đây. Bạn báo giá trọn gói mỗi cái; khách chọn xưởng nào thì xưởng đó mới thấy tên và liên hệ.</p>
+        </div>
+        <div class="hang loc">
+          <div class="goi-y" id="loc" role="group" aria-label="Lọc đơn"></div>
+          <div class="hang"><button type="button" class="nut" id="mau"></button><button type="button" class="nut" id="lam-moi">Tải lại danh sách</button></div>
+        </div>
+        <p class="loi" id="loi" role="alert" hidden></p>
+        <div id="ds" class="ds" aria-live="polite"></div>
+      </section>
+
+      <section id="phan-vai" role="tabpanel" aria-labelledby="tab-vai" hidden>
+        <div class="bl-mo">
+          <h1>Vải và giá</h1>
+          <p>Khách chỉ chọn được các loại vải bạn đang bật ở đây. Tiền vải khách thấy bằng số mét cần dùng nhân với giá bạn đặt.</p>
+        </div>
+        <form id="gia-vai-form" class="the">
+          <h2>Vải xưởng có</h2>
+          <fieldset><legend>Xem thử giá với mẫu</legend><div class="chon-mau" id="chon-mau"></div></fieldset>
+          <p class="nho" id="gia-ghi"></p>
+          <div class="luoi-gia" id="gia-vai"></div>
+          <div class="hang luu"><button class="nut chinh">Lưu bảng vải</button><span id="gia-vai-xong" role="status"></span></div>
           <p class="loi" role="alert" hidden></p>
         </form>
-        <form id="gia-rieng-form">
-          <h3>Công, phụ liệu và lời, chỉ mình bạn thấy</h3>
-          <p class="nho">Dùng để gợi ý giá cho từng đơn. Chỉ lưu trên trình duyệt này, không gửi cho khách hay xưởng khác.</p>
+        <form id="gia-rieng-form" class="the">
+          <h2>Công, phụ liệu và lời</h2>
+          <p>Chỉ bạn thấy. Phần mềm cộng các số này với tiền vải để gợi ý sẵn giá báo cho từng đơn. Số được lưu ngay trên trình duyệt này.</p>
           <div class="hang" id="gia-rieng"></div>
+          <div class="hang"><button type="button" class="nut" id="so-mau">Điền số mẫu để thử</button><span class="nho">Số mẫu do nhóm đặt để tập, không phải giá thị trường.</span></div>
+          <p class="nhac" id="vi-du" aria-live="polite"></p>
         </form>
-      </details>
-
-      <div class="hang loc">
-        <div class="goi-y" id="loc" role="group" aria-label="Lọc đơn"></div>
-        <button type="button" class="nut" id="lam-moi">Tải lại danh sách</button>
-      </div>
-      <p class="loi" id="loi" role="alert" hidden></p>
-      <div id="ds" class="ds" aria-live="polite"></div>
+      </section>
     </div>
   </main>
   <script src="/tro-ly/ban_le_chung.js"></script>
+  <script src="/tro-ly/hinh_vai.js"></script>
   <script src="/tro-ly/xuong.js"></script>
 </body>
 </html>

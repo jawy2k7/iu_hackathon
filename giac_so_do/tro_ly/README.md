@@ -38,10 +38,13 @@ uv run python -m unittest tests.test_ban_le tests.test_tro_ly
 
 ## Chỗ sửa dữ liệu
 
-- `loai_vai.csv`: loại vải, khổ, giá mẫu mỗi mét. Xưởng sửa giá trên trang `/xuong` thì giá đó thay giá mẫu.
+- `loai_vai.csv`: loại vải, khổ, giá mẫu mỗi mét. Ở trang `/xuong`, mục Vải và giá, xưởng sửa giá, tắt loại không bán, thêm loại mới và thay hình minh họa bằng ảnh thật.
+- `hinh_vai.js`: vẽ vân vải minh họa bằng công thức, dùng khi xưởng chưa có ảnh thật.
 - `rap_co_san.csv`: mã file đề và tên mẫu hiện trên trang. Cột `che_pct` là phần trăm mặt vải mẫu đó thường che được, lấy trung bình từ các đơn xếp thật, dùng để tạm tính số mét ngay trên trang.
 - `BAN_LE_KHO`: biến môi trường chỉ chỗ lưu yêu cầu gửi xưởng, mặc định là một tệp trong thư mục tạm.
-- `BAN_LE_GIA`: chỗ lưu bảng giá vải của xưởng, mặc định cũng trong thư mục tạm.
+- `BAN_LE_GIA`: chỗ lưu bảng giá vải của xưởng, mặc định cũng trong thư mục tạm. Ảnh vải nằm ở thư mục cùng tên, đuôi `.anh`.
+
+Trang xưởng có nút Thêm đơn mẫu để thử: tạo 3 đơn giả có nhãn Đơn mẫu để tập báo giá, xóa được cả ba một lần.
 - `MA_XUONG`: mã vào trang xưởng. Không đặt thì máy chủ có mật khẩu tự sinh mã và in ra lúc mở; máy chủ không mật khẩu (chạy trên máy mình) thì không hỏi mã.
 
 ## Khi nhiều người dùng cùng lúc

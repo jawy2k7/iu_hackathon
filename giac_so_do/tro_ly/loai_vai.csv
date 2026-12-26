@@ -1,9 +1,9 @@
-ma,ten,kho_vai_mm,gia_vai,co_chieu,hop_voi,mo_ta
-kaki,Kaki cotton,1500,75000,0,quan|ao_khoac,"Dày vừa, đứng dáng"
-jean,Jean,1500,95000,0,quan|ao_khoac,"Dày, bền, bụi"
-linen,Linen (đũi),1400,90000,0,quan|ao,"Mỏng, mát, dễ nhăn"
-thun,Thun cotton,1600,80000,0,ao|tui,"Co giãn, mềm"
-kate,Kate,1600,45000,0,ao|tui,"Mỏng nhẹ, giá mềm"
-du,Vải dù,1500,40000,0,ao_khoac|tui,"Nhẹ, cản gió"
-ni,Nỉ,1600,85000,1,ao_khoac|quan,"Ấm, mặt có lông nên xếp một chiều"
-nhung,Nhung tăm,1500,110000,1,quan|ao_khoac,"Có tuyết, xếp một chiều"
+ma,ten,kho_vai_mm,gia_vai,co_chieu,hop_voi,mo_ta,do_day,co_gian,chat
+kaki,Kaki cotton,1500,75000,0,quan|ao_khoac,"Dày vừa, đứng dáng",Dày vừa,Ít co giãn,"Dệt chéo nên mặt vải có vân xiên nhỏ, sờ mịn. Hay may quần tây, đồng phục, áo khoác mỏng."
+jean,Jean,1500,95000,0,quan|ao_khoac,"Dày, bền, bụi",Dày,Ít co giãn,"Dệt chéo từ sợi chàm và sợi trắng, mặt hơi nhám. Vài lần giặt đầu có thể phai màu."
+linen,Linen (đũi),1400,90000,0,quan|ao,"Mỏng, mát, dễ nhăn",Mỏng,Không co giãn,"Sợi to nhỏ không đều nên mặt vải thô tự nhiên. Thoáng, mặc mát, nhưng dễ nhăn."
+thun,Thun cotton,1600,80000,0,ao|tui,"Co giãn, mềm",Vừa,Co giãn nhiều,"Dệt kim nên kéo giãn được, mềm, thấm mồ hôi. Hay may áo thun, đồ mặc nhà."
+kate,Kate,1600,45000,0,ao|tui,"Mỏng nhẹ, giá mềm",Mỏng,Không co giãn,"Dệt trơn, mặt phẳng, ít nhăn. Hay may áo sơ mi, đồng phục, túi vải mỏng."
+du,Vải dù,1500,40000,0,ao_khoac|tui,"Nhẹ, cản gió",Mỏng,Không co giãn,"Sợi tổng hợp dệt khít nên cản gió, mau khô. Hay may áo khoác gió, túi, ba lô."
+ni,Nỉ,1600,85000,1,ao_khoac|quan,"Ấm, mặt có lông nên xếp một chiều",Dày,Co giãn vừa,"Mặt có lông ngắn giữ ấm. Hay may áo hoodie, áo khoác, quần mặc trời lạnh."
+nhung,Nhung tăm,1500,110000,1,quan|ao_khoac,"Có tuyết, xếp một chiều",Dày,Ít co giãn,"Mặt có gân nổi và tuyết mịn, nhìn xuôi và ngược ra hai sắc khác nhau. Hay may quần, áo khoác."

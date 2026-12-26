@@ -54,10 +54,13 @@ function hienVai() {
   const loai = rap()?.loai, hop = (v) => v.hop_voi.includes(loai);
   const ds = [...D.vai].sort((a, b) => hop(b) - hop(a));
   $('#vai').replaceChildren(...ds.map((v) => tao('button', { type: 'button', class: 'o-vai', role: 'radio', 'aria-checked': String(v.ma === S.vai),
-    onclick: () => chonVai(v) },
+    onclick: () => chonVai(v) }, anhVai(v),
   tao('b', {}, v.ten), hop(v) ? tao('span', { class: 'hop' }, 'Hợp mẫu này') : null, tao('span', { class: 'nho' }, v.mo_ta), tao('span', {}, `${v.gia_mau ? 'khoảng ' : ''}${vn(v.gia_vai)} đ/m`))));
   const mau = D.vai.filter((v) => v.gia_mau).length;
-  $('#vai-ghi').textContent = `Giá vải do xưởng đặt.${mau ? ` ${mau === D.vai.length ? 'Hiện tất cả' : `${mau} loại ghi “khoảng”`} đang là giá mẫu để ước lượng.` : ''}`;
+  $('#vai-ghi').textContent = `Giá vải do xưởng đặt.${mau ? ` ${mau === D.vai.length ? 'Hiện tất cả' : `${mau} loại ghi “khoảng”`} đang là giá mẫu để ước lượng.` : ''}${D.vai.some((v) => !v.anh) ? ' Hình vải là hình vẽ minh họa vân vải, màu thật tùy xưởng.' : ''}`;
+  const c = vai();
+  $('#chat-vai').hidden = !c;
+  if (c) $('#chat-vai').replaceChildren(anhVai(c), tao('div', {}, tao('b', {}, c.ten), tao('p', {}, noiChu(c.do_day, c.co_gian, `Khổ ${vn(c.kho_vai_mm / 10)} cm`)), tao('p', { class: 'nho' }, c.chat || c.mo_ta), c.co_chieu ? tao('p', { class: 'nho' }, 'Vải có chiều nên phải xếp mọi miếng cùng hướng, thường tốn vải hơn.') : null));
 }
 
 function hien() {
@@ -183,7 +186,7 @@ async function hoiAi(e) {
           if (chuaSua) truoc = JSON.stringify(S);
           khung.replaceChildren(tao('p', {}, `Đã chọn ${l.ten}. Bạn bấm Đồng ý ở trên để điền các ô còn lại.`));
         } else { xong(`Đã chọn ${l.ten}.`); if (k.xem_gia) tinh(); }
-      } }, tao('b', {}, l.ten), tao('span', { class: 'nho' }, l.mo_ta)))));
+      } }, l.khoa === 'vai' && D.vai.some((x) => x.ma === l.gia_tri) ? anhVai(D.vai.find((x) => x.ma === l.gia_tri)) : null, tao('b', {}, l.ten), tao('span', { class: 'nho' }, l.mo_ta)))));
       the.append(khung);
     }
     if (k.don_sau.length) {
