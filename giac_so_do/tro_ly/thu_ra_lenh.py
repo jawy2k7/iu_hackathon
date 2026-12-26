@@ -124,11 +124,11 @@ CAU_KHO: list[tuple[str | tuple[str, ...], Kiem]] = [
 ]
 
 
-def noi(cau: str | tuple[str, ...]) -> dict[str, Any]:
+def noi(cau: str | tuple[str, ...], dang_co: dict[str, Any] = DANG_CO, nhap_giup: bool = False) -> dict[str, Any]:
     """Nói lần lượt từng câu; sau mỗi lượt coi như người dùng bấm Đồng ý. Trả về kết quả của câu cuối."""
-    dang, luot, k = copy.deepcopy(DANG_CO), [], {}
+    dang, luot, k = {"so_luong": {}, **copy.deepcopy(dang_co)}, [], {}
     for c in (cau,) if isinstance(cau, str) else cau:
-        k = dien_ho.de_nghi(c, dang, luot, KET_QUA)
+        k = dien_ho.de_nghi(c, dang, luot, None if nhap_giup else KET_QUA, nhap_giup=nhap_giup)
         for t in k["thay_doi"]:
             if t["khoa"].startswith("so_luong."):
                 dang["so_luong"][t["khoa"][9:]] = t["gia_tri"]
@@ -259,7 +259,45 @@ CAU_NUT: list[tuple[str | tuple[str, ...], Kiem]] = [  # đúng các câu gợi 
 ]
 
 
+def _tin(loai: str, so_luong: dict[str, int], vai: str | None = None, so_ngay: int | None = None, dan: tuple[str, ...] = ()) -> Kiem:
+    """Tin nhắn của khách, biểu mẫu đang trống: đúng loại mẫu (hoặc đưa các mẫu loại đó để chọn), đủ số cái, vải, hạn và lời dặn; không thêm điều khách không nói."""
+    ma = {r["ma"] for r in bao_gia.rap_co_san() if r["loai"] == loai}
+
+    def kiem(k: dict[str, Any]) -> bool:
+        o = _o(k)
+        dung_mau = o.get("rap") in ma or ("rap" not in o and {x["gia_tri"] for x in k["lua_chon"]} & ma)
+        chu = str(o.get("ghi_chu", "")).lower()
+        return bool(dung_mau) and {c[9:]: n for c, n in o.items() if c.startswith("so_luong.") and n} == so_luong and (o.get("vai"), o.get("so_ngay")) == (vai, so_ngay) and (all(c in chu for c in dan) if dan else not chu)
+    return kiem
+
+
+CAU_DAN: list[tuple[str | tuple[str, ...], Kiem]] = [  # xưởng dán tin nhắn của khách; viết đáp án trước khi chạy lần đầu
+    ("Chào xưởng, mình cần 60 quần dài, S 10 M 20 L 20 XL 10, vải kaki, thêu logo túi sau, 3 tuần nữa lấy nha. Có gì gọi", _tin("quan", {"S": 10, "M": 20, "L": 20, "XL": 10}, "kaki", 21, ("logo",))),
+    ("Alo xưởng ơi\nCho em đặt 80 cái áo khoác nỉ\nM 40, L 40\nBao nhiêu tiền 1 cái ạ?", _tin("ao_khoac", {"M": 40, "L": 40}, "ni")),
+    ("chị Hoa chợ Tân Bình, 150 túi vải dù, 10 ngày lấy", _tin("tui", {"M": 150}, "du", 10)),
+    ("e ơi làm a 30 quần short size L, 20 size XL, vải jean nha", _tin("quan", {"L": 30, "XL": 20}, "jean")),
+    ("Dạ em bên trường mầm non, cần 100 quần ngắn chia đều các size, vải thun cotton, in tên trường lên ống quần giúp em, 2 tuần nữa khai giảng rồi ạ", _tin("quan", {"S": 25, "M": 25, "L": 25, "XL": 25}, "thun", 14, ("tên trường",))),
+    ("quần tây kaki 45 cái: S15 M15 L15. nhà ở quận 7, số nhà 120", _tin("quan", {"S": 15, "M": 15, "L": 15}, "kaki")),
+    ("cho mình hỏi may 200 áo khoác vải dù giá sao, M với L mỗi size 100, đóng túi từng cái", _tin("ao_khoac", {"M": 100, "L": 100}, "du", None, ("túi",))),
+    ("khách quen anh Tư, y như bữa trước 50 quần dài size M", _tin("quan", {"M": 50})),
+]
+
+
 def main() -> None:
+    dat = 0
+    for cau, dung in CAU_DAN:
+        t = time.time()
+        try:
+            nhuong()
+            t = time.time()
+            k = noi(cau, {}, True)
+            ok = dung(k)
+        except Exception as e:  # noqa: BLE001
+            k, ok = {"loi": repr(e)}, False
+        dat += ok
+        k["thay_doi"] = {x["khoa"]: x["gia_tri"] for x in k.get("thay_doi", [])}
+        print(f"RA LENH DAN {'DAT' if ok else 'TRUOT'} {time.time() - t:.1f} s | {cau!r} | {json.dumps(k, ensure_ascii=False)}", flush=True)
+    print(f"RA LENH DAN XONG {dat}/{len(CAU_DAN)}", flush=True)
     for ten, bo in (("NUT", CAU_NUT), ("TAP", CAU_TAP), ("KIN", CAU_KIN), ("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO), ("CHOT", CAU_CHOT)):
         dat = 0
         for cau, dung in bo:

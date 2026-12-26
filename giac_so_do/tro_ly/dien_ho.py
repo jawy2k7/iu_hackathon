@@ -19,6 +19,7 @@ KIEU = ["chi_lay", "dat_bang", "them", "bot"]  # cách hiểu số lượng tron
 CO_MAC_DINH = ["S", "M", "L", "XL"]
 O_SO = ("so_ngay",)
 GHI_CHU_DAI = 300
+TIN_DAI = 1500  # ký tự, cho tin nhắn của khách mà xưởng dán vào
 HE = """Bạn là trợ lý trên trang đặt may dành cho khách: chủ shop nhỏ, người đặt may cho nhà mình hay cho nhóm. Họ chọn mẫu, số cái, loại vải; không rành thuật ngữ. Bạn đổi lời họ nói thành lệnh gọi công cụ để điền biểu mẫu. Xưng "mình", gọi người dùng là "bạn", trả lời gọn trong 1 đến 3 câu.
 - Người dùng xem lại và bấm Đồng ý thì thay đổi mới có hiệu lực. Đừng nói là đã làm xong.
 - Chỉ điền điều họ nói ra, tuyệt đối không bịa số. Thiếu số hoặc câu có nhiều cách hiểu thì gọi hoi_lai với một câu hỏi ngắn.
@@ -44,6 +45,12 @@ CÁCH DÙNG TRANG (nhắc đúng tên ô, nút khi chỉ dẫn):
 - Bắt buộc chỉ có ba thứ: mẫu, số cái từng cỡ, loại vải. Hạn giao và lời dặn không bắt buộc.
 - Đủ ba thứ là trang hiện ngay tiền vải tạm tính, lấy diện tích các miếng rập chia cho phần vải thường dùng được. Nút "Xếp thử lên vải" thì xếp thật các miếng rập lên khổ vải để ra số mét chính xác hơn. Làm nhiều thì thường xếp khít hơn chút ít.
 - Muốn biết giá trọn gói: điền mục "Hỏi giá xưởng may" rồi bấm "Gửi cho các xưởng"; người dùng tự bấm, trợ lý không gửi thay được. Xưởng trả giá ở mục "Yêu cầu đã gửi" cuối trang, khách chọn xưởng nào thì xưởng đó mới thấy tên và số điện thoại. Đây là bản thử, chưa có xưởng thật."""
+HE_NHAP = """
+
+LƯỢT NÀY LÀ XƯỞNG NHẬP ĐƠN GIÙM KHÁCH: người gõ là nhân viên xưởng, chữ họ gửi thường là tin nhắn của khách chép nguyên hoặc ghi vội khi nghe điện thoại.
+- Bỏ qua lời chào, hỏi thăm, tên, địa chỉ. Lấy đủ: mẫu, số cái từng cỡ, vải, cần trong mấy ngày, lời dặn. Khách nói số cái của từng cỡ thì đó là cả đơn, dùng kieu 'chi_lay'.
+- Khách hỏi giá, hỏi bao lâu xong: không phải lời dặn, bỏ qua, xưởng tự báo sau.
+- Điều gì khách không nói thì để nguyên, đừng đoán. Đừng bảo họ gửi cho các xưởng; điền xong thì họ bấm "Lưu đơn" rồi báo giá ở trang Xưởng may."""
 Goi = Callable[..., dict[str, Any]]
 
 
@@ -230,11 +237,13 @@ def noi_da_lam(chu: str) -> bool:
 
     >>> noi_da_lam("Mình đã tăng gấp đôi cỡ L lên 160 cái."), noi_da_lam("Mình chưa đổi được giá vải."), noi_da_lam("Bạn đã chọn vải kaki.")
     (True, False, False)
+    >>> noi_da_lam("Đề nghị: Cỡ L: 80 cái")  # nhại lại lượt trước, chưa gọi công cụ
+    True
     """
-    return bool(re.search(r"(?:\bmình|^|[.!?]\s*)\s*(?:đã|vừa)\s+(?:tăng|giảm|đổi|chuyển|điền|chọn|thêm|bớt|đặt|ghi|cập nhật|bỏ|sửa|chia|nhân|gửi)\b", chu.strip().lower()))
+    return chu.strip().lower().startswith("đề nghị:") or bool(re.search(r"(?:\bmình|^|[.!?]\s*)\s*(?:đã|vừa)\s+(?:tăng|giảm|đổi|chuyển|điền|chọn|thêm|bớt|đặt|ghi|cập nhật|bỏ|sửa|chia|nhân|gửi)\b", chu.strip().lower()))
 
 
-def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: Goi = khung.goi_mo_hinh) -> dict[str, Any]:
+def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: Goi = khung.goi_mo_hinh, nhap_giup: bool = False) -> dict[str, Any]:
     """Một câu nói -> {"thay_doi": [...], "xem_gia": bool, "hoi": str|None, "lua_chon": [...], "don_sau": [câu cho mẫu khác], "tra_loi": str}. Không đổi gì trên trang."""
     o = sach_o(dang_co)
     rap = {r["ma"]: r for r in bao_gia.rap_co_san()}
@@ -244,7 +253,7 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
     nen = {"DANH SÁCH MẪU": [{"ma": r["ma"], "tên": r["ten"], "cỡ": r["co"]} for r in rap.values()],
            "DANH SÁCH VẢI": [{"ma": v["ma"], "tên": v["ten"], "khổ (cm)": v["kho_vai_mm"] / 10, "giá mẫu (đ/m)" if v["gia_mau"] else "giá (đ/m)": v["gia_vai"], "mô tả": v["mo_ta"], **({"chất liệu": f"{v['do_day']}, {v['co_gian'].lower()}. {v['chat']}"} if v["chat"] else {}), "hợp với": v["hop_voi"]} for v in vai.values()],
            "BIỂU MẪU ĐANG CÓ": _doc_cho_may(o, rap, vai), "KẾT QUẢ ĐANG HIỆN": ket_qua if isinstance(ket_qua, dict) and len(json.dumps(ket_qua)) < 1500 else "chưa có"}  # phần hay đổi để cuối, máy chủ mô hình khỏi đọc lại phần đầu
-    tin: list[dict[str, Any]] = [{"role": "system", "content": HE + "\n\n" + json.dumps(nen, ensure_ascii=False)}]
+    tin: list[dict[str, Any]] = [{"role": "system", "content": HE + (HE_NHAP if nhap_giup else "") + "\n\n" + json.dumps(nen, ensure_ascii=False)}]
     for h, d in [x for x in (luot if isinstance(luot, list) else [])[-3:] if isinstance(x, list) and len(x) == 2 and all(isinstance(y, str) for y in x)]:
         tin += [{"role": "user", "content": h[:500]}, {"role": "assistant", "content": d[:600]}]
     tin.append({"role": "user", "content": cau})
