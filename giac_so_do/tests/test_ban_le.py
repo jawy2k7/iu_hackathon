@@ -6,6 +6,7 @@ import csv
 import doctest
 import http.client
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -13,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from giac.rap_mau import tao_rap_mau
-from tro_ly import bao_gia, cho_xuong, dien_ho
+from tro_ly import bao_gia, cho_xuong, dien_ho, thu_ra_lenh
 from tro_ly.may_chu import MayChu
 from web import app as web_app
 
@@ -124,6 +125,34 @@ class BanLe(unittest.TestCase):
         self.assertEqual((len(k["lua_chon"]), [t["khoa"] for t in k["thay_doi"]]), (2, ["tien_cong"]))
         self.assertIn('"khổ vải": "150 cm"', g.tin[0]["content"])
 
+    def test_dien_ho_tinh_va_co_khac(self):
+        """Cỡ không nhắc tới về 0 khi mô hình chọn vậy; lời theo đồng cộng vào vốn; số tính ra được dùng, số bịa phải viết lại."""
+        k = dien_ho.de_nghi("may 40 cái size M", DANG_CO, goi=gia(("dat_so_luong", {"M": 40, "kieu": "chi_lay"}), "xong"))
+        self.assertEqual({c: n for c, n in {**DANG_CO["so_luong"], **{x["khoa"][9:]: x["gia_tri"] for x in k["thay_doi"]}}.items() if n}, {"M": 40})
+        k = dien_ho.de_nghi("đổi M thành 55", DANG_CO, goi=gia(("dat_so_luong", {"M": 55, "kieu": "dat_bang"}), "xong"))
+        self.assertEqual([x["khoa"] for x in k["thay_doi"]], ["so_luong.M"])
+        n = DANG_CO["so_luong"]
+        for kieu, mong in (("them", n["S"] + 10), ("bot", max(0, n["S"] - 10))):
+            self.assertEqual(doi(dien_ho.de_nghi("thêm bớt S", DANG_CO, goi=gia(("dat_so_luong", {"S": 10, "kieu": kieu}), "xong"))), {"so_luong.S": mong})
+        von = {"vốn mỗi cái (đ)": 78933, "vải cần mua (m)": 118.4}
+        k = dien_ho.de_nghi("lời 20 ngàn mỗi cái", DANG_CO, ket_qua=von, goi=gia(("dat_tien", {"loi_dong": 20000}), "xong"))
+        self.assertEqual({x["khoa"]: x["gia_tri"] for x in k["thay_doi"]}, {"gia_ban": 99000})
+        self.assertEqual(dien_ho.de_nghi("lời 20 ngàn mỗi cái", DANG_CO, goi=gia(("dat_tien", {"loi_dong": 20000}), "Bạn bấm Tính báo giá trước nhé."))["thay_doi"], [])
+        k = dien_ho.de_nghi("một năm hết mấy mét", DANG_CO, ket_qua=von, goi=gia(("tinh", {"phep_tinh": "118.4*12"}), "Khoảng 1.420,8 mét."))
+        self.assertEqual(k["tra_loi"], "Khoảng 1.420,8 mét.")
+        g = gia("Khoảng 57 ký.", "Mình chưa có thông tin đó.")
+        self.assertEqual(dien_ho.de_nghi("size M mấy ký", DANG_CO, goi=g)["tra_loi"], "Mình chưa có thông tin đó.")
+        dai = "Khổ vải là bề ngang của cây vải. Thường gặp 90 hoặc 115 cm."
+        self.assertEqual(dien_ho.de_nghi("khổ vải là gì", DANG_CO, goi=gia(dai, dai))["tra_loi"], "Khổ vải là bề ngang của cây vải.")
+        for x in ("__import__('os')", "2**99", "1/0", "a+1", "9e12*9"):
+            self.assertRaises(ValueError, dien_ho.tinh, x)
+
+    def test_cau_goi_y_deu_duoc_cham(self):
+        """Mọi câu gợi ý bấm sẵn trên trang đều nằm trong bộ câu thử với mô hình thật."""
+        js = (bao_gia.THU_MUC / "ban_le.js").read_text(encoding="utf-8")
+        doan = js[js.index("function hienGoiY"):js.index("async function hoiAi")]
+        self.assertEqual(set(re.findall(r"'([A-ZĐ][^']{12,})'", doan)), {c for c, _ in thu_ra_lenh.CAU_NUT})
+
     def test_dien_ho_gia_ban(self):
         """Đổi sang phần trăm lời thì bỏ giá bán đã định, để số mới có tác dụng."""
         self.assertEqual(doi(dien_ho.de_nghi("bán 150k", DANG_CO, goi=gia(("dat_tien", {"gia_ban": 150000}), "ok"))), {"gia_ban": 150000})
@@ -135,7 +164,7 @@ class BanLe(unittest.TestCase):
 
     def test_dien_ho_chan_sai(self):
         """Số ngoài khoảng, cỡ lạ, công cụ lạ đều không thành đề nghị; số tự nghĩ ra không tới người dùng."""
-        g = gia(("dat_vai", {"gia_vai": 0}), ("dat_so_luong", {"XXL": 5}), ("xoa_het", {}), ("chia_tong", {"tong": 10, "so_phan": {}}), "Giá vải khoảng 123.456 đ")
+        g = gia(("dat_vai", {"gia_vai": 0}), ("dat_so_luong", {"XXL": 5}), ("xoa_het", {}), ("chia_tong", {"tong": 10, "so_phan": {}}), "Giá vải khoảng 123.456 đ", "Vẫn là 123.456 đ")
         k = dien_ho.de_nghi("sao cao vậy", DANG_CO, goi=g)
         self.assertEqual((k["thay_doi"], k["xem_gia"]), ([], False))
         self.assertNotIn("123.456", k["tra_loi"])

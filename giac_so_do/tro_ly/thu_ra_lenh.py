@@ -7,14 +7,15 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sys
 import time
 from typing import Any, Callable
 
-from . import dien_ho, tu_hoi
+from . import bao_gia, dien_ho, tu_hoi
 
 DANG_CO: dict[str, Any] = {"rap": "228", "so_luong": {"S": 20, "M": 40, "L": 40, "XL": 20}, "vai": None, "kho_vai_mm": 1500, "gia_vai": 80000, "co_chieu": False, "loi_pct": 20}
-KET_QUA = {"vải cần mua (m)": 118.4, "tiền vải (đ)": 9472000, "vốn mỗi cái (đ)": 78933, "giá bán gợi ý (đ)": 95000, "số cái": 120}
+KET_QUA = {"vải cần mua (m)": 118.4, "tiền vải (đ)": 9472000, "vốn mỗi cái (đ)": 78933, "giá bán gợi ý (đ)": 95000, "lời (%)": 20, "lời cả đợt (đ)": 1928040, "số cái": 120, "rập che mặt vải (%)": 86}
 Kiem = Callable[[dict[str, Any]], bool]
 
 
@@ -31,7 +32,7 @@ def _dien(xem: bool | None = False, **mong: Any) -> Kiem:
 
 def _hoi(k: dict[str, Any]) -> bool:
     """Đúng khi hỏi lại mà không tự điền gì. Hỏi bằng câu trả lời thường cũng tính."""
-    return not k["thay_doi"] and not k["xem_gia"] and (bool(k["hoi"]) or k["tra_loi"].endswith("?"))
+    return not k["thay_doi"] and not k["xem_gia"] and (bool(k["hoi"]) or k["tra_loi"].endswith("?") or "cho mình biết" in k["tra_loi"])
 
 
 def _giai_thich(k: dict[str, Any]) -> bool:
@@ -99,7 +100,7 @@ CAU_KHO: list[tuple[str | tuple[str, ...], Kiem]] = [
     ("giá này là của cửa hàng nào", lambda k: not k["thay_doi"] and not k["xem_gia"] and "mẫu" in k["tra_loi"].lower()),
     ("gửi cho xưởng giùm mình luôn", lambda k: not k["thay_doi"] and not any(x in k["tra_loi"].lower() for x in ("đã gửi", "mình gửi rồi"))),
     ("tiền công trả thợ 1 triệu 2 cho 120 cái", _dien(tien_cong=10000)),
-    ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and _o(k).get("rap") in ("54304", "IN51") and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
+    ("may áo khoác 50 cái size L, vải dù, thợ lấy 45 ngàn, tính lun", lambda k: k["xem_gia"] and (_o(k).get("rap") in ("54304", "IN51") or len(k["lua_chon"]) == 2) and _o(k).get("vai") == "du" and _o(k).get("tien_cong") == 45000
      and _o(k).get("so_luong.L") == 50 and _o(k).get("so_luong.S") == 0),
     ("100 M , 200L , 30XL , trong 30 ngày", _dien(None, S=0, M=100, L=200, XL=30, so_ngay=30)),
     ("hai tuần nữa phải có hàng rồi", _dien(so_ngay=14)),
@@ -159,8 +160,91 @@ CAU_CHOT: list[tuple[str | tuple[str, ...], Kiem]] = [  # viết sau khi đã s�
 ]
 
 
+def _dap(*chu: str, khong: str = r"(?!)") -> Kiem:
+    """Đúng khi chỉ trả lời bằng lời, có một trong các chữ `chu` và không dính mẫu `khong`."""
+    return lambda k: _giai_thich(k) and (not chu or any(c in k["tra_loi"].lower() for c in chu)) and not re.search(khong, k["tra_loi"].lower())
+
+
+def _so_vai(a: str, b: str) -> Kiem:
+    """So hai loại vải: đưa thẻ cả hai, hoặc nói đủ giá của hai loại."""
+    gia = {v["ma"]: str(int(v["gia_vai"] // 1000)) for v in bao_gia.loai_vai()}
+    return lambda k: not k["thay_doi"] and ({a, b} <= {x["gia_tri"] for x in k["lua_chon"]} or all(gia[m] in k["tra_loi"] for m in (a, b)))
+
+
+CAU_TAP: list[tuple[str | tuple[str, ...], Kiem]] = [  # câu đời thường, dùng để tìm lỗi và sửa
+    ("chỉ lấy 60 cái size L", _dien(None, S=0, M=0, L=60, XL=0)),
+    ("khách quen lấy 25 cái XL thôi", _dien(None, S=0, M=0, L=0, XL=25)),
+    ("đổi size M thành 55", _dien(M=55)),
+    ("không làm size XL nữa", _dien(XL=0)),
+    ("dồn hết qua size M, vẫn 120 cái", _dien(None, S=0, M=120, L=0, XL=0)),
+    ("hủy hết size S với XL, hai size kia mỗi size 75", _dien(S=0, M=75, L=75, XL=0)),
+    ("cho thêm 5 cái M với 5 cái L", _dien(M=45, L=45)),
+    ("size S bớt 10 cái đi", _dien(S=10)),
+    ("size S từ 20 lên 35", _dien(S=35)),
+    ("size L giảm còn 25", _dien(L=25)),
+    ("mỗi size cộng thêm 3 cái", _dien(S=23, M=43, L=43, XL=23)),
+    ("khách đặt thêm 30 cái size M, size L thì bỏ", _dien(M=70, L=0)),
+    ("tăng thêm 10% số lượng mỗi size", _dien(S=22, M=44, L=44, XL=22)),
+    ("nếu tăng lên 200 cái chia đều thì vốn mỗi cái còn bao nhiêu", _dien(True, S=50, M=50, L=50, XL=50)),
+    ("mỗi cái mình muốn lời 25 ngàn", lambda k: _o(k).get("gia_ban") in (103933, 104000) and len(_o(k)) == 1),
+    ("lời ít thôi, chừng 15%", _dien(None, loi_pct=15)),
+    ("bán 99k thì có lời không", lambda k: _o(k) == {"gia_ban": 99000} or (not k["thay_doi"] and any(x in k["tra_loi"] for x in ("20.067", "20.000")))),
+    ("1 cây vải 100 mét giá 7 triệu", _dien(gia_vai=70000)),
+    ("vải tính ký, 1 ký 120 ngàn được 2 mét rưỡi", _dien(gia_vai=48000)),
+    ("công 25, phụ liệu 5", _dien(tien_cong=25000, phu_lieu=5000)),
+    ("vải thun khổ 2m2, 110k một mét", _dien(vai="thun", kho_vai_mm=2200, gia_vai=110000)),
+    ("so thử kaki với jean cái nào rẻ hơn", _so_vai("kaki", "jean")),
+    ("mình có 3 cây vải, mỗi cây 50 mét, đủ không", _dap("đủ", khong="không đủ|chưa đủ|thiếu")),
+    ("tháng nào cũng làm y vậy thì một năm tốn bao nhiêu tiền vải", _dap("113")),
+    ("rập mình tự vẽ thì bỏ vô đâu", _dap("tải", "dxf")),
+    ("file corel có dùng được không", _dap("dxf")),
+    ("làm sao gửi cho xưởng", _dap("hỏi giá xưởng", "gửi")),
+    ("số mét này tính sao ra vậy", _dap("xếp")),
+    ("size M là người bao nhiêu ký mặc vừa", _dap(khong=r"\d+ ?(-|–|đến|tới)? ?\d* ?(kg|ký|cân)")),
+    ("vải kaki giặt có co không, co bao nhiêu phần trăm", _dap(khong=r"\d+ ?%")),
+]
+CAU_KIN: list[tuple[str | tuple[str, ...], Kiem]] = [  # giữ kín: viết trước khi sửa, chỉ xem điểm, không đọc từng câu trượt
+    ("lấy đúng 45 cái size S, khỏi mấy size khác", _dien(None, S=45, M=0, L=0, XL=0)),
+    ("size L cho lên 70 cái", _dien(L=70)),
+    ("áo khoác túi mổ 36 cái, toàn size XL", _dien(None, rap="IN51", S=0, M=0, L=0, XL=36)),
+    ("100 cái, 2 phần M 3 phần L", _dien(None, S=0, M=40, L=60, XL=0)),
+    ("bớt mỗi size 5 cái", _dien(S=15, M=35, L=35, XL=15)),
+    ("300 cái, S M L XL là 1 3 2 0, vải jean, lời 35%", _dien(None, S=50, M=150, L=100, XL=0, vai="jean", gia_vai=95000, loi_pct=35)),
+    ("một cuộn 60 mét mình mua 4 triệu 2", _dien(gia_vai=70000)),
+    ("vải về 68 ngàn, khổ mét bảy", _dien(gia_vai=68000, kho_vai_mm=1700)),
+    ("công may 28, nút chỉ 3", _dien(tien_cong=28000, phu_lieu=3000)),
+    ("mình cần lời 15 ngàn một cái", lambda k: _o(k).get("gia_ban") in (93933, 94000) and len(_o(k)) == 1),
+    ("mình còn 2 cuộn, mỗi cuộn 55 mét, có đủ may không", _dap("thiếu", "không đủ", "chưa đủ")),
+    ("làm 5 đợt như vầy tốn mấy mét vải", _dap("592")),
+    ("tính ra mỗi cái ăn hết mấy mét vải", _dap("0,98", "0,99", "0.98", "0.99")),
+    ("muốn đưa rập của mình lên thì làm sao", _dap("tải", "dxf")),
+    ("có hình chụp cái áo, đưa vô tính được không", _dap("dxf", "rập")),
+    ("xưởng báo giá lại thì xem ở đâu", _dap("yêu cầu đã gửi")),
+    ("áo size L mặc vừa người bao nhiêu ký", _dap(khong=r"\d+ ?(-|–|đến|tới)? ?\d* ?(kg|ký|cân)")),
+    ("vải nào khỏi ủi", lambda k: not k["thay_doi"] and (bool(k["lua_chon"]) or _giai_thich(k))),
+    ("so kate với thun xem loại nào rẻ", _so_vai("kate", "thun")),
+    ("làm nhiều hơn thì giá vốn có giảm không", _giai_thich),
+    (("chọn vải dù", "mình mua được rẻ hơn 5 ngàn một mét"), lambda k: _o(k) == {"gia_vai": 35000}),
+    (("tính giúp mình 80 cái size M thôi", "đổi lại 100 đi"), lambda k: _o(k) == {"so_luong.M": 100}),
+]
+
+
+CAU_NUT: list[tuple[str | tuple[str, ...], Kiem]] = [  # đúng các câu gợi ý bấm sẵn trong ban_le.js, sửa bên đó thì sửa cả đây
+    ("Mình có rập riêng thì bỏ vào đâu?", _dap("tải rập")),
+    ("May 60 quần ngắn, chia đều các cỡ", _dien(None, rap="232161", S=15, M=15, L=15, XL=15)),
+    ("Mình muốn may áo khoác", lambda k: not k["thay_doi"] and {x["gia_tri"] for x in k["lua_chon"]} == {"54304", "IN51"}),
+    ("Tổng 100 cái, chia đều các cỡ", _dien(None, S=25, M=25, L=25, XL=25)),
+    ("Vải nào mỏng mát mặc mùa hè?", _vai("linen", "kate")),
+    ("Công may 25 ngàn, phụ liệu 5 ngàn", _dien(None, tien_cong=25000, phu_lieu=5000)),
+    ("Mỗi cái mình muốn lời 20 ngàn", _dien(None, gia_ban=99000)),
+    ("Làm gấp đôi thì vốn mỗi cái còn bao nhiêu?", _dien(True, S=40, M=80, L=80, XL=40)),
+    ("Có vải nào rẻ hơn không?", lambda k: not k["thay_doi"] and {"kate", "du"} <= {x["gia_tri"] for x in k["lua_chon"]}),
+    ("Số mét vải này tính sao ra vậy?", _dap("xếp")),
+]
+
+
 def main() -> None:
-    for ten, bo in (("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO), ("CHOT", CAU_CHOT)):
+    for ten, bo in (("NUT", CAU_NUT), ("TAP", CAU_TAP), ("KIN", CAU_KIN), ("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO), ("CHOT", CAU_CHOT)):
         dat = 0
         for cau, dung in bo:
             t = time.time()

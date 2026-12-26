@@ -51,6 +51,7 @@ function hienVai() {
 }
 
 function hien() {
+  hienGoiY();
   hienRap(); hienCo(); hienVai();
   for (const [k, h] of Object.entries(HE_SO)) { const o = $('#' + k); if (o !== document.activeElement) o.value = S[k] == null ? '' : vn(S[k] / h, 2); }
   $('#co_chieu').checked = S.co_chieu;
@@ -61,6 +62,7 @@ function hien() {
 function dong(nhan, gia, ghi) { return tao('div', { class: 'dong' }, tao('dt', {}, nhan, ghi ? tao('span', { class: 'nho' }, ghi) : null), tao('dd', {}, gia)); }
 
 function hienKq() {
+  hienGoiY();
   const g = $('#kq-than'), cu = kq && kq.khoa !== khoaXep(), nut = $('#tinh'), thieu = [!S.rap && 'chọn mẫu', !tongCai() && 'nhập số lượng', !S.gia_vai && 'chọn vải hoặc nhập giá vải'].filter(Boolean);
   $('#day-gia').textContent = tien && !cu ? `Bán ${vn(tien.gia_ban)} đ/cái` : thieu.length ? `Còn thiếu: ${thieu[0]}` : 'Sẵn sàng tính';
   if (!dangTinh) { nut.textContent = kq ? 'Tính lại' : 'Tính báo giá'; $('#day-nut').textContent = tien && !cu ? 'Xem báo giá' : nut.textContent; }
@@ -154,6 +156,14 @@ function apDung(ds) {
   const moi = { so_luong: { ...S.so_luong } };
   for (const { khoa, gia_tri } of ds) { if (khoa.startsWith('so_luong.')) moi.so_luong[khoa.slice(9)] = gia_tri; else moi[khoa] = gia_tri; }
   doi(moi);
+}
+
+function hienGoiY() { // câu mẫu theo bước người dùng đang làm; bấm là hỏi luôn
+  const ds = kq && tien && kq.khoa === khoaXep()
+    ? ['Mỗi cái mình muốn lời 20 ngàn', 'Làm gấp đôi thì vốn mỗi cái còn bao nhiêu?', 'Có vải nào rẻ hơn không?', 'Số mét vải này tính sao ra vậy?']
+    : !S.rap ? ['Mình có rập riêng thì bỏ vào đâu?', 'May 60 quần ngắn, chia đều các cỡ', 'Mình muốn may áo khoác']
+      : ['Tổng 100 cái, chia đều các cỡ', 'Vải nào mỏng mát mặc mùa hè?', 'Công may 25 ngàn, phụ liệu 5 ngàn'];
+  $('#ai-goi-y').replaceChildren(...(D.ai ? ds : []).map((c) => tao('button', { type: 'button', class: 'nut-goi-y', onclick: () => { if ($('#ai-gui').disabled) return; $('#ai-cau').value = c; $('#ai-form').requestSubmit(); } }, c)));
 }
 
 async function hoiAi(e) {

@@ -13,6 +13,7 @@ MO_HINH=${MO_HINH:-https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/reso
 W=${W:-/w}
 mkdir -p "$W" && cd "$W" || exit 1
 buoc() { echo "== $(date +%T) $*"; }
+dung_loi() { (cd web && sh solver_cpp/build.sh && sh solver_cpp_giac/build.sh) >dung.log 2>&1 || { buoc "dựng lõi LỖI"; tail -5 dung.log; }; }
 
 buoc "cài gói"
 export DEBIAN_FRONTEND=noninteractive
@@ -31,7 +32,7 @@ buoc "tải mô hình, dựng lõi, cài thư viện"
   git clone -q --depth 1 -b "$NHANH_WEB" "$KHO" web
   git clone -q --depth 1 "$KHO_DE" de
   mkdir -p web/giac_so_do/du_lieu_de && cp de/*.json web/giac_so_do/du_lieu_de/
-  (cd web && sh solver_cpp/build.sh && sh solver_cpp_giac/build.sh) >dung.log 2>&1 || tail -5 dung.log
+  dung_loi
   curl -LsSf https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz | tar xz --strip-components=1
   (cd web/giac_so_do && "$W/uv" sync -q) && buoc "xong web"
 ) & P3=$!
@@ -47,6 +48,14 @@ lay_tro_ly() {  # chép gói tro_ly mới nhất từ nhánh trợ lý vào web;
   MA_CU=$ma
   rm -rf web/giac_so_do/tro_ly && git -C web archive FETCH_HEAD giac_so_do/tro_ly | tar x -C web
 }
+lay_web() {  # nhánh web có bản mới thì lấy về, dựng lại lõi; trả về 0 nếu có đổi
+  git -C web fetch -q --depth 1 origin "$NHANH_WEB" || return 1
+  local ma; ma=$(git -C web rev-parse FETCH_HEAD) || return 1
+  [ "$ma" = "$(git -C web rev-parse HEAD)" ] && return 1
+  git -C web reset -q --hard "$ma" && dung_loi
+  (cd web/giac_so_do && "$W/uv" sync -q)
+  MA_CU=; lay_tro_ly
+}
 mo_web() {
   (cd web/giac_so_do && MAT_KHAU_DEMO=$MAT_KHAU_DEMO TRO_LY_URL=http://127.0.0.1:8200 exec .venv/bin/python -u -m tro_ly.may_chu --port 8765 --nhat-ky) & WEB=$!
 }
@@ -54,7 +63,7 @@ cho() { for _ in $(seq "$2"); do curl -s -o /dev/null -w '%{http_code}' "$1" | g
 
 buoc "mở mô hình và web"
 root/envs/lc/bin/llama-server -m m.gguf --host 127.0.0.1 --port 8200 -ngl 99 -c 32768 -np 2 --jinja --reasoning-budget 0 >sv.log 2>&1 &
-lay_tro_ly; mo_web
+lay_tro_ly; buoc "web $NHANH_WEB $(git -C web rev-parse --short HEAD), trợ lý $NHANH_TRO_LY"; mo_web
 cho http://127.0.0.1:8200/health 300 200 || tail -15 sv.log | cut -c1-300
 cho http://127.0.0.1:8765/api/health 60 "200|401"
 nvidia-smi --query-gpu=memory.used --format=csv,noheader
@@ -69,11 +78,12 @@ echo "KHÔNG mật khẩu: $(curl -s -o /dev/null -w '%{http_code}' "$URL/") | c
 # Mở lại web để nó tự kiểm đường dẫn và tự hỏi bộ câu thử (web chỉ làm hai việc này khi đã có cf.log)
 kill $WEB; wait $WEB 2>/dev/null; mo_web
 
-# Đẩy bản tro_ly mới lên nhánh thì máy tự lấy về và mở lại web
+# Đẩy bản mới lên nhánh web hoặc nhánh trợ lý thì máy tự lấy về và mở lại web
 HET=$(($(date +%s) + ${GIO_CHAY:-7200}))
 while [ "$(date +%s)" -lt $HET ]; do
   sleep 45
-  if lay_tro_ly; then buoc "bản trợ lý mới $MA_CU"; kill $WEB; wait $WEB 2>/dev/null; mo_web
+  if lay_web; then buoc "bản web mới $(git -C web rev-parse --short HEAD)"; kill $WEB; wait $WEB 2>/dev/null; mo_web
+  elif lay_tro_ly; then buoc "bản trợ lý mới $MA_CU"; kill $WEB; wait $WEB 2>/dev/null; mo_web
   elif ! kill -0 $WEB 2>/dev/null; then buoc "web tắt, mở lại"; mo_web; fi
 done
 buoc "hết giờ"
