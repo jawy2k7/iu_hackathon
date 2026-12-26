@@ -1,12 +1,9 @@
 set_way cu - -
-set_way tam - - --focus 8
-set_way moi - - --explore
-set_way ep - - --cycle press
-one_way cu - -
-one_way tam - - --focus 8
-one_way moi - - --explore
-one_way ep - - --cycle press
+set_way ban8 - - --table 8000
+set_way ban6 - - --table 6000
 free cu - -
-free tam - - --focus 8
-free moi - - --explore
-free ep - - --cycle press
+free ban8 - - --table 8000
+free ban6 - - --table 6000
+one_way cu - -
+one_way ban8 - - --table 8000
+one_way ban6 - - --table 6000
