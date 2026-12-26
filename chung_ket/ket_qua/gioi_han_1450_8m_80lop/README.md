@@ -2,16 +2,18 @@
 
 Khe 0, biên 0. File 9968 có khổ 1390 mm nên giữ 1390. Máy GitHub 4 nhân. Mọi lượt đạt `app/check.py`. Số từng lượt, kể cả bản cũ, ở `../so_lieu.csv`.
 
+**Hiệu suất gộp theo đề** (mục 7) là số xếp hạng: cộng diện tích chi tiết của cả 11 file, chia cho tổng diện tích vải của cả 11 file. Mẫu số dùng khổ đã giới hạn (1450, riêng 9968 là 1390).
+
 Dài trung bình một sơ đồ: trung bình chiều dài các sơ đồ khác nhau trong kế hoạch của một file, rồi lấy trung bình các file.
 
-| Chế độ | Mã | Giây | Số lần chạy | Hiệu suất trung bình (%) | Tổng vải 11 file (m) | Dài trung bình một sơ đồ (m) | Sơ đồ dài nhất (m) |
-|---|---|---|---|---|---|---|---|
-| Tự do | `4bd738b` | 60 | 2 | 87,83 | 7132,0 | 3,14 | 7,74 |
-| Tự do | `4bd738b` | 300 | 1 | 88,56 | 7067,4 | 3,42 | 7,80 |
-| Mỗi bộ một chiều | `cc644f4` | 60 | 2 | 87,35 | 7176,2 | 3,32 | 7,74 |
-| Mỗi bộ một chiều | `cc644f4` | 300 | 1 | 87,87 | 7129,9 | 3,57 | 7,93 |
-| Một chiều | `cc644f4` | 60 | 2 | 85,51 | 7350,4 | 3,73 | 7,89 |
-| Một chiều | `cc644f4` | 300 | 1 | 86,14 | 7291,6 | 4,04 | 7,89 |
+| Chế độ | Mã | Giây | Số lần chạy | Hiệu suất gộp theo đề (%) | Hiệu suất trung bình (%) | Tổng vải 11 file (m) | Dài trung bình một sơ đồ (m) | Sơ đồ dài nhất (m) |
+|---|---|---|---|---|---|---|---|---|
+| Tự do | `4bd738b` | 60 | 2 | 88,12 | 87,83 | 7132,0 | 3,14 | 7,74 |
+| Tự do | `4bd738b` | 300 | 1 | 88,93 | 88,56 | 7067,4 | 3,42 | 7,80 |
+| Mỗi bộ một chiều | `cc644f4` | 60 | 2 | 87,58 | 87,35 | 7176,2 | 3,32 | 7,74 |
+| Mỗi bộ một chiều | `cc644f4` | 300 | 1 | 88,15 | 87,87 | 7129,9 | 3,57 | 7,93 |
+| Một chiều | `cc644f4` | 60 | 2 | 85,53 | 85,51 | 7350,4 | 3,73 | 7,89 |
+| Một chiều | `cc644f4` | 300 | 1 | 86,22 | 86,14 | 7291,6 | 4,04 | 7,89 |
 
 300 giây, mỗi file chạy 1 lần. Mỗi ô: hiệu suất (%) / tổng vải (m) / dài trung bình một sơ đồ (m).
 

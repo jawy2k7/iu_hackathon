@@ -1,4 +1,4 @@
-"""Lưu vết số liệu 11 file BTC từ log của lượt `Do BTC`: từng file, trung bình các file, tổng vải, chiều dài trung bình một sơ đồ.
+"""Lưu vết số liệu 11 file BTC từ log của lượt `Do BTC`: từng file, hiệu suất gộp theo đề, trung bình các file, tổng vải, chiều dài trung bình một sơ đồ.
 
 python bench/tong_hop.py LOG_DIR --ma COMMIT --luot RUN_ID [--width 1450 --table 8000 --plies 80] [--ghi so_lieu.csv] [--luu DIR]
 Tên cách chạy trong bench/btc.txt phải mở đầu bằng chế độ và kết thúc bằng số giây, ví dụ free_60, free_xoay_60, set_way_300.
@@ -43,6 +43,12 @@ def doc(o) -> list[dict]:
     return rows
 
 
+def gop(rows: list[dict]) -> float:
+    """Hiệu suất chung theo mục 7 của đề: cộng diện tích chi tiết, cộng diện tích vải của mọi bộ dữ liệu rồi mới chia."""
+    vai = [float(r["tong_vai_m"]) * float(r["kho_mm"]) for r in rows]
+    return sum(v * float(r["hieu_suat"]) for v, r in zip(vai, rows)) / sum(vai)
+
+
 def bang(rows: list[dict]) -> str:
     """Mỗi cách chạy một dòng cho từng file (trung bình các seed) và dòng trung bình các file."""
     nhom = defaultdict(lambda: defaultdict(list))
@@ -59,7 +65,8 @@ def bang(rows: list[dict]) -> str:
         out += [dong(f, x) for f, x in zip(files, ds)]
         k = len(ds)
         out += [dong(f"**Trung bình {k} file**", [sum(x[i] for x in ds) / k for i in range(4)] + [max(x[4] for x in ds)]),
-                f"\nTổng vải cả {k} file: {sum(x[1] for x in ds):.1f} m. Hợp lệ: {sum(r['hop_le'] == 'co' for v in files.values() for r in v)}/{sum(map(len, files.values()))}.\n"]
+                f"\nHiệu suất gộp theo đề (mục 7): {gop([r for v in files.values() for r in v]):.2f}%.",
+                f"Tổng vải cả {k} file: {sum(x[1] for x in ds):.1f} m. Hợp lệ: {sum(r['hop_le'] == 'co' for v in files.values() for r in v)}/{sum(map(len, files.values()))}.\n"]
     return "\n".join(out)
 
 

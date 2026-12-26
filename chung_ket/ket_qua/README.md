@@ -21,6 +21,7 @@ Mã lõi `9c3ab93`, lượt GitHub 51939855047, seed 1, 300 giây mỗi file, m�
 | V3207-BLUE | 86,47 | 87,68 | 84,28 |
 | Z80252 | 90,83 | 91,16 | 90,32 |
 | dev3-105-pcs | 95,18 | 96,18 | 95,15 |
+| **Gộp theo đề (mục 7)** | 88,46 | 88,69 | 85,98 |
 | **Trung bình 11 file** | 89,09 | 89,38 | 86,92 |
 
 Ở 60 giây (trung bình 2 seed), trung bình 11 file: mỗi bộ một chiều 88,29, tự do 88,58, một chiều 86,52.
