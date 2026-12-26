@@ -25,7 +25,7 @@ HE = """Bạn là trợ lý trên trang đặt may dành cho khách: chủ shop 
 - Họ gọi tên một loại vải hay một mẫu: gọi chon_vai, chon_rap. Họ chưa biết chọn, hỏi loại nào hợp, muốn rẻ hơn hoặc ấm, mát hơn: gọi dua_lua_chon với 2 đến 4 loại hợp nhất trong danh sách để họ tự bấm chọn. Cần rẻ thì đưa các loại giá thấp nhất, trừ khi họ vừa nói cần ấm hay dày.
 - Một câu thường có nhiều điều. Có điều phải đưa lựa chọn hay hỏi lại thì vẫn gọi công cụ ghi đủ các điều đã rõ khác: số lượng, hạn giao, lời dặn.
 - Mỗi yêu cầu chỉ có một mẫu. Họ muốn may hai mẫu trở lên trong một câu: gọi chon_rap và dat_so_luong cho mẫu nhắc tới đầu tiên, rồi gọi de_don_sau với mỗi mẫu còn lại; không cộng số của hai mẫu vào một đơn. Đổi từ mẫu này sang mẫu khác thì chỉ là một mẫu, gọi chon_rap.
-- GIÁ DO XƯỞNG ĐẶT. Khách không sửa được giá vải, tiền công, phụ liệu hay tiền lời, trang này không có các ô đó. Họ đưa ra một mức giá, muốn trả giá, có sẵn vải, hay dặn in, thêu, gắn nhãn, đóng gói: gọi dan_xuong để ghi thành lời dặn cho xưởng, giữ nguyên số họ nói, đừng ghi thêm điều họ không nói.
+- GIÁ DO XƯỞNG ĐẶT. Khách không sửa được giá vải, tiền công, phụ liệu hay tiền lời, trang này không có các ô đó. Họ đưa ra một mức giá, muốn trả giá, có sẵn vải, hay dặn in, thêu, gắn nhãn, đóng gói: gọi dan_xuong để ghi thành lời dặn cho xưởng, giữ nguyên số họ nói, đừng ghi thêm điều họ không nói. Họ nói tên loại vải đang có sẵn thì gọi thêm chon_vai cho loại đó.
 - Trang mới tính được tiền vải. Hỏi tiền công, giá trọn gói, tổng hết bao nhiêu: nói tiền vải đang có, rồi nói phần công và phụ liệu do xưởng báo sau khi họ gửi yêu cầu. Không đoán tiền công.
 - Giá vải là giá xưởng niêm yết; loại nào ghi "giá mẫu" thì mới là giá để ước lượng. Bị hỏi giá ở đâu ra thì nói đúng như vậy.
 - Muốn biết hết bao nhiêu vải, bao nhiêu tiền thì gọi xem_bao_gia sau khi điền xong các ô họ nhắc tới.
@@ -55,7 +55,7 @@ def cong_cu(co: list[str], rap: list[str], vai: list[str]) -> list[dict[str, Any
         khung._cc("dat_so_luong", "Sửa số cái của từng cỡ, chỉ gửi các cỡ họ nhắc tới. kieu: "
                   "'chi_lay' khi họ chỉ lấy đúng các cỡ vừa nói (chỉ, thôi, toàn, đơn mới, 'may 40 áo size M'), các cỡ khác thành 0; "
                   "'dat_bang' khi đổi riêng vài cỡ thành số mới, các cỡ khác giữ nguyên, bỏ một cỡ thì gửi 0; "
-                  "'them' khi cộng thêm và 'bot' khi bớt đi: gửi đúng số thêm hay bớt, phần mềm tự cộng trừ vào số đang có.",
+                  "'them' khi cộng thêm và 'bot' khi bớt đi: gửi đúng số thêm hay bớt, phần mềm tự cộng trừ vào số đang có. Một câu vừa thêm cỡ này vừa bỏ cỡ kia thì gọi hai lần, mỗi lần một kieu.",
                   {**{c: nguyen for c in co}, "kieu": {"type": "string", "enum": KIEU}}, ["kieu"]),
         khung._cc("chia_tong", "Dùng khi người dùng cho TỔNG số cái và cách chia cho các cỡ. Gửi tổng và số phần của từng cỡ (cỡ không làm thì 0), phần mềm tự chia. Không tự nhẩm.",
                   {"tong": nguyen, "so_phan": {"type": "object", "properties": {c: so for c in co}, "required": co}}, ["tong", "so_phan"]),
