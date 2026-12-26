@@ -6,6 +6,7 @@ import csv
 import doctest
 import http.client
 import json
+import re
 import tempfile
 import threading
 import unittest
@@ -13,7 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 from giac.rap_mau import tao_rap_mau
-from tro_ly import bao_gia, cho_xuong, dien_ho
+from tro_ly import bao_gia, cho_xuong, dien_ho, thu_ra_lenh
 from tro_ly.may_chu import MayChu
 from web import app as web_app
 
@@ -143,6 +144,12 @@ class BanLe(unittest.TestCase):
         self.assertEqual(dien_ho.de_nghi("size M mấy ký", DANG_CO, goi=g)["tra_loi"], "Mình chưa có thông tin đó.")
         for x in ("__import__('os')", "2**99", "1/0", "a+1", "9e12*9"):
             self.assertRaises(ValueError, dien_ho.tinh, x)
+
+    def test_cau_goi_y_deu_duoc_cham(self):
+        """Mọi câu gợi ý bấm sẵn trên trang đều nằm trong bộ câu thử với mô hình thật."""
+        js = (bao_gia.THU_MUC / "ban_le.js").read_text(encoding="utf-8")
+        doan = js[js.index("function hienGoiY"):js.index("async function hoiAi")]
+        self.assertEqual(set(re.findall(r"'([A-ZĐ][^']{12,})'", doan)), {c for c, _ in thu_ra_lenh.CAU_NUT})
 
     def test_dien_ho_gia_ban(self):
         """Đổi sang phần trăm lời thì bỏ giá bán đã định, để số mới có tác dụng."""

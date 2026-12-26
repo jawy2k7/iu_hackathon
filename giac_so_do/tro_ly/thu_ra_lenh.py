@@ -229,8 +229,22 @@ CAU_KIN: list[tuple[str | tuple[str, ...], Kiem]] = [  # giữ kín: viết trư
 ]
 
 
+CAU_NUT: list[tuple[str | tuple[str, ...], Kiem]] = [  # đúng các câu gợi ý bấm sẵn trong ban_le.js, sửa bên đó thì sửa cả đây
+    ("Mình có rập riêng thì bỏ vào đâu?", _dap("tải rập")),
+    ("May 60 quần ngắn, chia đều các cỡ", _dien(None, rap="232161", S=15, M=15, L=15, XL=15)),
+    ("Mình muốn may áo khoác", lambda k: not k["thay_doi"] and {x["gia_tri"] for x in k["lua_chon"]} == {"54304", "IN51"}),
+    ("Tổng 100 cái, chia đều các cỡ", _dien(None, S=25, M=25, L=25, XL=25)),
+    ("Vải nào mỏng mát mặc mùa hè?", _vai("linen", "kate")),
+    ("Công may 25 ngàn, phụ liệu 5 ngàn", _dien(None, tien_cong=25000, phu_lieu=5000)),
+    ("Mỗi cái mình muốn lời 20 ngàn", _dien(None, gia_ban=99000)),
+    ("Làm gấp đôi thì vốn mỗi cái còn bao nhiêu?", _dien(True, S=40, M=80, L=80, XL=40)),
+    ("Có vải nào rẻ hơn không?", lambda k: not k["thay_doi"] and {"kate", "du"} <= {x["gia_tri"] for x in k["lua_chon"]}),
+    ("Số mét vải này tính sao ra vậy?", _dap("xếp")),
+]
+
+
 def main() -> None:
-    for ten, bo in (("TAP", CAU_TAP), ("KIN", CAU_KIN), ("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO), ("CHOT", CAU_CHOT)):
+    for ten, bo in (("NUT", CAU_NUT), ("TAP", CAU_TAP), ("KIN", CAU_KIN), ("CU", CAU), ("MOI", CAU_MOI), ("KHO", CAU_KHO), ("CHOT", CAU_CHOT)):
         dat = 0
         for cau, dung in bo:
             t = time.time()
