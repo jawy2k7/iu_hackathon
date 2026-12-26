@@ -34,6 +34,16 @@ python tools/solve.py data/228.json --time 60 --table 8000 --plies 80 --gap 1 --
 
 Khổ vải là `W` trong file dữ liệu, cố định theo đề. Web không được tự đổi `W`: file ghi 1500 thì giác khổ 1500, file ghi 1450 thì giác khổ 1450.
 
+## Size và khổ vải nào cũng nhận
+
+- **Size:** phần mềm không quy đổi size. Rập của từng size lấy đúng từ `pieces`, số lượng lấy từ `order`, nên nhãn nào cũng chạy: `XXS` đến `10XL`, `28`, `34`, `W32L30`, `2T`, `6-7Y`, `110cm`, `Size A`... Đã thử tới 30 size một đơn.
+- **Thứ tự:** nhãn cùng một hệ thì xếp theo hệ đó (XS trước S, 34 trước 100). Nhãn lạ hoặc lẫn hệ thì xếp theo diện tích một bộ rập và có một dòng lưu ý. Thứ tự này nằm ở `problem.sizes`, web nên dùng luôn. Lưu ý nằm ở `problem.warnings`.
+- **Nhãn viết khác nhau** giữa `order` và `pieces` (`2XL` và `XXL`, `34` và `"34"`) được nối lại, file kết quả ghi theo nhãn trong `order`.
+- **Màu:** `app.drawing.palette(problem)` trả màu cho từng size. Đơn chỉ có S đến XL giữ 4 màu cũ.
+- **Khổ vải:** đọc `W` từ file, số lẻ cũng được. Chi tiết cao hơn khổ thì báo lỗi rõ, vì rập không được xoay 90 độ.
+- Đơn trên 6 size dùng cách chọn sơ đồ khác (`MANY` trong `app/plan.py`), đơn S đến XL chạy như cũ.
+- Tạo đơn thử nhiều size (dữ liệu tự tạo): `python bench/nhieu_co.py 228 --nhan XS,S,M,L,XL,XXL --kho 1422.4 --ra don.json`
+
 ## Các file
 
 | File | Việc |
