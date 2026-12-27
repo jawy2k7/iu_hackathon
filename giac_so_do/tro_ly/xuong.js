@@ -279,7 +279,7 @@ function bieuMau(y) {
     try {
       const k = await cho($('button', e.target), 'Đang gửi…', () => goi('/api/xuong/tra-loi', { ma: y.ma, khoa_xuong: khoa, khoa_nhap: daNhap()[y.ma], ten_xuong: d.get('ten_xuong'), gia_moi_cai: docSo(d.get('gia')), so_ngay: docSo(d.get('ngay')), gom: d.getAll('gom'), loi_nhan: d.get('loi_nhan') }));
       nho.ghi('xuong-da-bao', { ...daBao(), [y.ma]: k.khoa_xuong }); nho.ghi('ten-xuong', d.get('ten_xuong'));
-      if (y.nhap) loc = 'cho'; // đơn tự nhập thì đi theo đơn để gửi giá cho khách ngay
+      loc = 'cho'; // đi theo đơn vừa báo giá, để thấy là đã gửi
       await xem();
     } catch (x) { loi(o, x); }
   } },

@@ -206,6 +206,22 @@
   tin.append(the("div", "tl-dap", "Chào bạn, mình là trợ lý AI. Mình giải thích kết quả đang mở và cách dùng trang này."));
   veGoiY();
 
+  // Người khác đang chạy thì lượt này phải chờ: nói rõ, để khỏi tưởng trang treo.
+  const vuaLam = document.getElementById("chay-vua-lam");
+  if (vuaLam) {
+    const cho = the("p", "tl-cho-luot");
+    cho.hidden = true;
+    vuaLam.after(cho);
+    setInterval(async () => {
+      let n = 0;
+      if (document.getElementById("khung-ket-qua")?.dataset.khu === "dang_chay" && vuaLam.textContent === "Đang chuẩn bị.") {
+        try { n = (await (await fetch("/api/tro-ly/hang")).json()).luot_cho || 0; } catch { /* mất mạng thì trang chính tự báo */ }
+      }
+      cho.hidden = !n;
+      cho.textContent = "Máy đang tính cho người khác. Lượt của bạn tự chạy ngay khi tới phiên.";
+    }, 2000);
+  }
+
   // Lối về trang hỏi vai trò, và mở đơn khách gửi (/ke-hoach?don=MÃ) như thể người dùng tự chọn file.
   document.querySelector(".topbar-actions")?.append(Object.assign(document.createElement("a"), { href: "/", className: "btn btn-sm btn-topbar", textContent: "Đổi vai trò" }));
   const thamSo = new URLSearchParams(location.search), don = thamSo.get("don"), oFile = document.getElementById("de-file");

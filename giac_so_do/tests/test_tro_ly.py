@@ -11,7 +11,6 @@ import threading
 import time
 import types
 import unittest
-import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -101,40 +100,50 @@ class TroLy(unittest.TestCase):
         self.assertTrue(all(0 < g["cách đầu sơ đồ (m)"] < kq["sơ đồ dài (m)"] for g in kq["gợi ý"]))
         self.assertIn("loi", so_lieu.diem_noi_vai(self.phien[0], 99))
 
-    def test_giu_duong_dan(self):
-        """Đường dẫn trả 401 là sống; không có địa chỉ thì báo hỏng để mở đường mới."""
-        loi = urllib.error.HTTPError("https://a-b.trycloudflare.com", 401, "", {}, None)
-        with tempfile.TemporaryDirectory() as t, mock.patch.object(may_chu.time, "sleep"), mock.patch("builtins.print"):
-            f = Path(t) / "cf.log"
-            f.write_text("INF https://a-b.trycloudflare.com")
-            with mock.patch.object(may_chu.urllib.request, "urlopen", side_effect=loi):
-                self.assertTrue(may_chu.kiem_duong_dan(f))
-            f.write_text("INF https://api.trycloudflare.com")
-            self.assertFalse(may_chu.kiem_duong_dan(f))
+    def test_xep_luot(self):
+        """Một lượt chạy thì lượt sau chờ; đang chờ mà bấm dừng thì thôi; đông quá thì báo bận; xong thì trả chỗ."""
+        mo, dang = threading.Event(), threading.Event()
+
+        def giai(payload, **k):
+            dang.set()
+            mo.wait(10)
+            return payload["so"]
+        x = may_chu.XepLuot(1, 1)
+        chay, ra = x.boc(giai), []
+        a = threading.Thread(target=lambda: ra.append(chay({"so": 1})))
+        a.start()
+        self.assertTrue(dang.wait(5))
+        with self.assertRaises(web_app.LoiYeuCau) as loi:
+            chay({"so": 2}, dung=lambda: True)
+        self.assertEqual(int(loi.exception.status), 409)
+        b = threading.Thread(target=lambda: ra.append(chay({"so": 3})))
+        b.start()
+        while x.dang_co < 2:
+            time.sleep(0.01)
+        with self.assertRaises(web_app.LoiYeuCau) as loi:
+            chay({"so": 4})
+        self.assertEqual((int(loi.exception.status), ra), (503, []))
+        mo.set()
+        a.join(5), b.join(5)
+        self.assertEqual((ra, x.dang_co), ([1, 3], 0))
+        with mock.patch.object(may_chu, "SO_LUONG", 64):  # số luồng đặt chung, nhưng người gửi tự chọn thì theo họ
+            self.assertEqual([x.boc(lambda p: p["luong"])(p) for p in ({}, {"luong": 4})], [64, 4])
 
     def test_so_lieu_thu_nghiem(self):
-        """Tách từng chế độ hướng, đếm lượt hỏng, tính đúng phần tăng khi chạy lâu và độ lệch khi chạy lại."""
-        def d(huong, seed, giay, lan, hs, dat="1", de="X1"):
-            return {"de": de, "huong": huong, "seed": seed, "giay_moi_so_do": giay, "so_lan": lan, "san_pham": "100", "tong_vai_m": "80.5" if dat == "1" else "", "hieu_suat_pct": hs, "so_ban": "2",
-                    "so_so_do": "2", "hop_le": dat, "dung_so_luong": dat, "khe_nho_nhat_mm": "0.001", "giay_chay": "30"}
-        dong = [d("moi_bo", "1", "6", "18", "85.0"), d("moi_bo", "2", "6", "18", "84.0"), d("moi_bo", "3", "6", "18", "86.5"), d("moi_bo", "1", "15", "18", "85.4"),
-                d("mot_chieu", "1", "6", "18", "80.0"), d("tu_do", "1", "6", "18", "82.0"), d("moi_bo", "1", "6", "18", "99.0", de="X2"), d("tu_do", "1", "6", "18", "", "0", "X2")]
-        self.assertFalse([k for k in thu_nghiem.tong_hop(dong) if k.startswith("tính lâu hơn")])  # mới đo một đơn thì chưa nói trung bình
-        with mock.patch.object(thu_nghiem, "IT_NHAT", 1):
-            t = thu_nghiem.tong_hop(dong)
-        self.assertEqual(t["số lượt ra kết quả đạt kiểm định và cắt đúng số lượng"], "7 trên 8")
-        nen = next(v for k, v in t.items() if k.startswith("theo chế độ"))  # X2 thiếu chế độ nên không được kéo trung bình lên
-        self.assertEqual({k: v["hiệu suất trung bình (%)"] for k, v in nen.items()}, {"Mỗi bộ 1 chiều": 85.0, "Tất cả 1 chiều": 80.0, "Tự do (xoay 180°)": 82.0})
-        self.assertIn("X2", t["không tính vào trung bình"])
-        self.assertEqual(next(v for k, v in t.items() if k.startswith("tính lâu hơn")), {"Mỗi bộ 1 chiều": 0.4})
-        self.assertEqual(t["chênh nhiều nhất giữa ba lần chạy (điểm phần trăm)"], 2.5)
-        self.assertEqual(len(thu_nghiem.tong_hop(dong, "x1.json")["các lượt"]), 6)
+        """Tách từng chế độ hướng và mức giờ, bỏ lượt không đạt kiểm, tính đúng phần tăng khi chạy lâu."""
+        def d(de, huong, giay, hs, dat="1", luong="32"):
+            return {"de": de, "huong": huong, "luong": luong, "giay": giay, "hieu_suat_pct": hs, "tong_vai_m": "80.5", "so_so_do": "2", "dat": dat}
+        dong = [d("X1", "moi_bo", "60", "85.0"), d("X1", "moi_bo", "600", "85.4"), d("X2", "moi_bo", "60", "89.0"), d("X2", "moi_bo", "600", "90.0"),
+                d("X1", "tu_do", "60", "86.0"), d("X1", "tu_do", "600", "99.0", "0"), d("X1", "mot_chieu", "600", "80.0", luong="4")]
+        t = thu_nghiem.tong_hop(dong)
+        self.assertEqual(t["số lượt đạt kiểm định và cắt đúng số lượng"], "6 trên 7")
+        self.assertEqual({h: v["hiệu suất trung bình (%)"] for h, v in t["tính 10 phút cho cả đơn, máy 32 luồng"].items()}, {"Mỗi bộ 1 chiều": 87.7})
+        self.assertEqual(next(v for k, v in t.items() if k.startswith("tính 10 phút thay vì")), {"Mỗi bộ 1 chiều": 0.7})
+        self.assertEqual(len(thu_nghiem.tong_hop(dong, "x1.json")["các lượt"]), 5)
         self.assertIn("loi", thu_nghiem.tong_hop(dong, "khac"))
-        dai = [{"de": de, "huong": "moi_bo", "luong": "4", "giay": "600", "hieu_suat_pct": hs, "dat": dat} for de, hs, dat in (("X1", "88", "1"), ("X2", "90", "1"), ("X2", "99.5", "0"))]
-        self.assertEqual(next(v for k, v in thu_nghiem.tong_hop(dong, None, dai).items() if k.startswith("cho tính lâu")), {"tính 10 phút cho cả đơn, máy 4 luồng": {"Mỗi bộ 1 chiều": 89.0}})
-        self.assertEqual(thu_nghiem.tong_hop(dong, "X1", dai)["hiệu suất khi cho tính lâu (%)"], {"tính 10 phút cho cả đơn, máy 4 luồng": {"Mỗi bộ 1 chiều": 88.0}})
-        with mock.patch.object(thu_nghiem, "doc", lambda *_: dong if not _ else dai):  # hỏi được cả khi chưa mở đơn nào
-            kq = khung.tra_loi("hiệu suất trung bình?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), "Mỗi bộ 1 chiều đạt trung bình 85%, tất cả 1 chiều 80%."))
+        self.assertEqual(thu_nghiem.bang(dong), [{"huong": "Mỗi bộ 1 chiều", "dong": [("X1", 85.0, 85.4), ("X2", 89.0, 90.0)], "tb": (87.0, 87.7)}])
+        with mock.patch.object(thu_nghiem, "doc", lambda: dong):  # hỏi được cả khi chưa mở đơn nào
+            kq = khung.tra_loi("hiệu suất trung bình?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), "Mỗi bộ 1 chiều đạt trung bình 87,7% khi tính 10 phút."))
             self.assertEqual((kq["du_phong"], kq["can_cu"]), (False, ["Số liệu thử nghiệm"]))
             self.assertTrue(khung.tra_loi("?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), *["Trung bình đạt 93%."] * 3))["du_phong"])
 
@@ -255,6 +264,7 @@ class TroLy(unittest.TestCase):
             for duong in re.findall(r'<li><a href="([^"]+)"', gui("GET", "/")[1].decode()):  # trang đầu hỏi vai trò, mọi lựa chọn đều mở được
                 self.assertEqual(gui("GET", duong)[0], 200, duong)
             self.assertEqual(gui("GET", "/tro-ly/tro_ly.js")[0], 200)
+            self.assertIn("Trung bình", gui("GET", "/ket-qua")[1].decode())
             self.assertEqual(gui("GET", "/api/health")[0], 200)
             q = {"hoi": "chào", "cua_so": "x" * 32, "phien": [self.phien[0].session_id, "không có"]}
             ma, d = gui("POST", "/api/tro-ly", q)

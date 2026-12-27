@@ -209,20 +209,19 @@ def nhan_rap(d: Mapping[str, Any]) -> dict[str, Any]:
     except LoiDe as e:
         raise LoiYeuCau(str(e)) from e
     thieu = [f"Cỡ {c} thiếu chi tiết {', '.join(ds)}" for c, ds in sach.thieu.items()]
-    de = {"W": de.get("W") or 1500, "order": {c: 1 for c in sach.rap}, "pieces": de["pieces"]}
+    de = {"W": de.get("W") or 1500, "order": {c: 1 for c in sach.rap}, "pieces": [
+        {"id": ct.ten, "size": c, "quantity": ct.so_luong, "vertices": [[float(x), float(y)] for x, y in ct.hinh]} for c, ds in sach.rap.items() for ct in ds]}
+    tt = _thong_tin_rap("", ten.rsplit(".", 1)[0], "rieng", de)  # dựng hình trước, rập hỏng thì không cất
     ma = "rieng-" + hashlib.sha256(json.dumps(de, sort_keys=True).encode()).hexdigest()[:12]
     with _khoa:
         _rap_rieng[ma] = de
         while len(_rap_rieng) > 40:
             _rap_rieng.popitem(last=False)
-    return {**_thong_tin_rap(ma, ten.rsplit(".", 1)[0], "rieng", de), "luu_y": thieu}
+    return {**tt, "ma": ma, "luu_y": thieu}
 
 
 def _de_tu_dxf(b64: str) -> dict[str, Any]:
     """Đổi rập DXF kiểu AAMA thành dạng file đề. Nhiều mã vải thì chỉ lấy vải chính."""
-    import base64
-    import tempfile
-
     with tempfile.TemporaryDirectory() as t:
         tep = Path(t) / "rap.dxf"
         try:
@@ -328,14 +327,14 @@ def giam_tai(luong: int) -> None:
     """Gọi một lần lúc mở máy chủ, để nhiều người dùng cùng lúc không tranh hết máy. Không sửa file nào của web:
     - bộ giải mặc định mở một luồng cho mỗi nhân của cả máy, nay tối đa `luong`; chỗ nào web tự đặt thì theo web;
     - riêng lúc báo giá thì dừng sớm và không ghép thêm phương án, vì trang của khách chỉ cần một con số. Trang Chạy của xưởng giữ nguyên."""
-    tao, giai, them = cp_model.CpSolver.__init__, cp_model.CpSolver.solve, getattr(web_app, "_cac_phuong_an", None)
+    tao, giai, them = cp_model.CpSolver.__init__, cp_model.CpSolver.solve, getattr(web_app, "chon_phuong_an", None)
 
     def tao_moi(s: Any, *a: Any, **k: Any) -> None:
         tao(s, *a, **k)
         s.parameters.num_workers = luong
 
     def giai_moi(s: Any, m: Any, goi_lai: Any = None) -> Any:
-        if goi_lai is not None or not getattr(_luong, "bao_gia", False):
+        if goi_lai is not None or not dang_bao_gia():
             return giai(s, m, goi_lai)
         d = _DungSom()
         try:
@@ -345,7 +344,12 @@ def giam_tai(luong: int) -> None:
 
     cp_model.CpSolver.__init__, cp_model.CpSolver.solve = tao_moi, giai_moi
     if them:
-        web_app._cac_phuong_an = lambda rap, cfg, kh, dg: [kh] if getattr(_luong, "bao_gia", False) else them(rap, cfg, kh, dg)
+        web_app.chon_phuong_an = lambda *a, **k: [] if dang_bao_gia() else them(*a, **k)
+
+
+def dang_bao_gia() -> bool:
+    """Luồng này đang tính báo giá nhanh, không phải lượt Chạy của trang /ke-hoach."""
+    return getattr(_luong, "bao_gia", False)
 
 
 def xep(de: Mapping[str, Any], co_chieu: bool) -> dict[str, Any]:

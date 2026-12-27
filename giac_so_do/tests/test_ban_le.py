@@ -224,15 +224,15 @@ class BanLe(unittest.TestCase):
 
     def test_giam_tai(self):
         """Báo giá thì bỏ phần ghép phương án, trang Chạy vẫn ghép đủ; bộ giải có trần luồng và vẫn ra kế hoạch đủ số cái."""
-        ghep = mock.Mock(side_effect=lambda rap, cfg, kh, dg: [kh, kh])
+        ghep = mock.Mock(side_effect=lambda *a, **k: [1, 2])
         with mock.patch.object(cp_model.CpSolver, "__init__", cp_model.CpSolver.__init__), mock.patch.object(cp_model.CpSolver, "solve", cp_model.CpSolver.solve), \
-                mock.patch.object(web_app, "_cac_phuong_an", ghep, create=True):
+                mock.patch.object(web_app, "chon_phuong_an", ghep, create=True):
             bao_gia.giam_tai(3)
             self.assertEqual(cp_model.CpSolver().parameters.num_workers, 3)
             k = bao_gia.tinh_vai({**DON, "rap": "232161", "so_luong": {"S": 7, "M": 12, "L": 9}})
             ghep.assert_not_called()
             self.assertEqual({c: sum(s["lop"] * s["bo"].get(c, 0) for s in k["so_do"]) for c in "SML"}, {"S": 7, "M": 12, "L": 9})
-            self.assertEqual(len(web_app._cac_phuong_an(None, None, {}, {})), 2)
+            self.assertEqual(len(web_app.chon_phuong_an(None, None, {}, None)), 2)
             ghep.assert_called_once()
 
     def test_o_nhap_sai(self):

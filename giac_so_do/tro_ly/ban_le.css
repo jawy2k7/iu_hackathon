@@ -122,7 +122,7 @@
 #phan-vai { padding-bottom: 48px; }
 #phan-vai > form + form { margin-top: 16px; }
 .chon-mau { display: flex; gap: 10px; overflow-x: auto; padding: 8px 2px; }
-.bl .chon-mau .mau { flex: 0 0 116px; display: grid; gap: 6px; justify-items: center; align-content: start; text-align: center; font-weight: 400; font-size: 14px; line-height: 1.3; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
+.bl .chon-mau .mau { position: relative; flex: 0 0 116px; display: grid; gap: 6px; justify-items: center; align-content: start; text-align: center; font-weight: 400; font-size: 14px; line-height: 1.3; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
 .bl .chon-mau .mau:has(:checked) { border-color: var(--primary); box-shadow: inset 0 0 0 2px var(--primary); background: var(--primary-soft); }
 .bl :is(.chon-mau .mau, .doi-anh):has(:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
 .chon-mau svg { width: 100%; height: 56px; }
@@ -188,3 +188,13 @@
   .bl-tab button { flex: 1; padding: 10px 6px; }
   .ai form { grid-template-columns: 1fr; }
 }
+
+/* Trang /ket-qua: ba bảng số đo cạnh nhau, màn hẹp thì xếp dọc */
+.ket-qua-thu{max-width:1360px;padding-block:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 32px}
+.ket-qua-thu>:not(section){grid-column:1/-1}
+.ket-qua-thu section{margin:12px 0;overflow-x:auto}
+.ket-qua-thu table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ket-qua-thu th,.ket-qua-thu td{padding:6px 10px;text-align:right;border-bottom:1px solid #dfe4ea}
+.ket-qua-thu th:first-child{text-align:left}
+.ket-qua-thu tbody th{font-weight:500}
+.ket-qua-thu tfoot th,.ket-qua-thu tfoot td{font-weight:700;border-top:2px solid #0f766e}

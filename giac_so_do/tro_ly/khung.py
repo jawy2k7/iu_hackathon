@@ -67,7 +67,7 @@ CONG_CU = [
         {"tu_khoa": _CHU}, ["tu_khoa"]),
     _cc("diem_noi_vai", "Các vị trí nên nối vải trên một sơ đồ của đơn đang mở: cách đầu sơ đồ bao nhiêu mét, phải chồng vải bao nhiêu.", {"so_do": _SO}, ["so_do"]),
     _cc("so_lieu_thu_nghiem", "Số liệu nhóm phát triển đã đo khi thử phần mềm trên nhiều đơn: hiệu suất trung bình, thấp nhất, cao nhất theo từng chế độ hướng, tỉ lệ đạt kiểm định, "
-        "độ lệch khi chạy lại, tính lâu hơn được thêm bao nhiêu. Dùng được cả khi chưa mở đơn nào. Nêu tên đơn (ví dụ 9968) để xem riêng các lượt của đơn đó; bỏ trống để xem tổng hợp.", {"don": _CHU}),
+        "tính lâu hơn được thêm bao nhiêu. Dùng được cả khi chưa mở đơn nào. Nêu tên đơn (ví dụ 9968) để xem riêng các lượt của đơn đó; bỏ trống để xem tổng hợp.", {"don": _CHU}),
     _cc("chi_tiet_so_do", "Xem kỹ một sơ đồ: các mảnh, số mảnh quay ngược, bàn còn thừa, nhận xét về hiệu suất của sơ đồ đó.", {"so_do": _SO}, ["so_do"]),
     _cc("so_sanh_so_do", "So hai sơ đồ trong đơn đang mở.", {"so_do_1": _SO, "so_do_2": _SO}, ["so_do_1", "so_do_2"]),
     _cc("phan_tich_hieu_suat", "Căn cứ để giải thích vì sao hiệu suất của cả đơn được chừng này."),
@@ -116,7 +116,7 @@ def chay_cong_cu(ten: str, a: Any, ds_phien: Sequence[Any]) -> dict[str, Any]:
         return r
     if ten == "so_lieu_thu_nghiem":
         dong = thu_nghiem.doc()
-        return thu_nghiem.tong_hop(dong, a.get("don"), thu_nghiem.doc(thu_nghiem.TEP_LAU)) if dong else {"loi": "Bản này chưa có số liệu thử nghiệm"}
+        return thu_nghiem.tong_hop(dong, a.get("don")) if dong else {"loi": "Bản này chưa có số liệu thử nghiệm"}
     if not ds_phien:
         return {"loi": "Chưa có kết quả nào đang mở. Người dùng cần bấm Chạy chia đơn & giác trước."}
     p = ds_phien[-1]
