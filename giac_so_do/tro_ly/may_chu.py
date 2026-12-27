@@ -298,7 +298,9 @@ class MayChu(web_app.GiacHTTPServer):
 
 
 def lay_web_moi(kho: Path, nhanh: str = "ck/ghep-web-loi-ai") -> bool:
-    """Bản demo trên máy thuê: lấy phần web mới nhất của đội. Trả về True nếu có đổi, khi đó phải khởi động lại để nạp mã mới."""
+    """Bản demo trên máy thuê: lấy phần web mới nhất của đội. Trả về True nếu có đổi, khi đó phải khởi động lại để nạp mã mới. Đặt GIU_WEB thì giữ nguyên web đang có."""
+    if os.environ.get("GIU_WEB"):
+        return False
     git = lambda *a: subprocess.run(["git", "-C", str(kho), *a], capture_output=True, text=True, timeout=60)  # noqa: E731
     if git("fetch", "-q", "--depth", "1", "origin", nhanh).returncode:
         return False

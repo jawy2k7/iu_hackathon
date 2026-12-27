@@ -25,7 +25,7 @@ def chay(tep: Path, huong: str, seed: int, giay: float, lan: int) -> tuple[dict[
     """Một lượt tính như người dùng bấm nút trên trang. Trả về (dòng kết quả, phiên làm việc)."""
     t = time.monotonic()
     phien, erp, *_ = web_app._xu_ly_chay_ke_hoach({"de": json.loads(tep.read_text()), "ten_file": tep.name, "huong": huong, "seed": seed, "giay_moi_so_do": giay, "so_lan_giac": lan,
-                                                   "song_song_so_do": 2, "dung_uoc_tinh_thong_minh": True})
+                                                   "song_song_so_do": 2, "luong": 8, "dung_uoc_tinh_thong_minh": True})
     return dict(zip(COT, (tep.stem, huong, seed, giay, lan, erp["tong_ao_dat"], round(erp["tong_vai_m"], 3), erp["hieu_suat_tb_pct"], erp["so_ban"], len(erp["so_do"]), int(erp["hop_le"]),
                           int(all(v["du"] == 0 for v in erp["chi_tiet_size"].values())), erp["min_gap_mm"], round(time.monotonic() - t, 1)))), phien
 
@@ -33,7 +33,7 @@ def chay(tep: Path, huong: str, seed: int, giay: float, lan: int) -> tuple[dict[
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ra", type=Path, required=True)
-    ap.add_argument("--song-song", type=int, default=1, help="số lượt chạy cùng lúc; mỗi lượt dùng tới 8 luồng")
+    ap.add_argument("--song-song", type=int, default=1, help="số lượt chạy cùng lúc; mỗi lượt dùng 8 luồng như web")
     a = ap.parse_args()
     viec = [(tep, h, *l) for l in LUOT for tep in sorted(web_app.DE_CO_SAN_DIR.glob("*.json")) for h in HUONG]
     with a.ra.open("w", newline="") as f, ThreadPoolExecutor(a.song_song) as tho:
