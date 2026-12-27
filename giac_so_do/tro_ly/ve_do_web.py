@@ -36,10 +36,10 @@ def main() -> None:
                 b.barh(y, l - n, height=0.2, color=MAU[h])
     a.set_yticks(range(len(de)), de)
     a.set_xlabel("Hiệu suất cả đơn (%), mỗi chấm là một lần chạy")
-    a.set_title("Mức điền sẵn: 6 giây mỗi sơ đồ, thử 8 sơ đồ", loc="left", fontsize=10)
+    a.set_title(f"Mức điền sẵn: {MAC_DINH[0]} giây mỗi sơ đồ, {MAC_DINH[1]} lượt tính", loc="left", fontsize=10)
     if du:
         b.set_xlabel("Điểm phần trăm tăng thêm")
-        b.set_title("Tính lâu hơn: 15 giây, thử 16 sơ đồ", loc="left", fontsize=10)
+        b.set_title(f"Tính lâu hơn: {LAU[0]} giây, {LAU[1]} lượt tính", loc="left", fontsize=10)
         b.axvline(0, color=PHU, lw=0.8)
     for t in o[0]:
         t.set_facecolor(NEN)

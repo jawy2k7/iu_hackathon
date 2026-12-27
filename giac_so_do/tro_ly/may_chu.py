@@ -98,7 +98,7 @@ class XuLy(web_app.GiacRequestHandler):
         if not self._la_xuong(d):
             return
         if d in ("/ke-hoach", "/index.html"):  # trang chính của web, cho người làm rập
-            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if DUONG_TAM.exists() else b""))), "text/html; charset=utf-8")
+            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"<body>", b'<body data-tro-ly="co">', 1).replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if DUONG_TAM.exists() else b""))), "text/html; charset=utf-8")
         elif d == "/api/tro-ly/ranh":  # bộ câu tự hỏi xem có ai đang dùng không để nhường
             self._gui_json(HTTPStatus.OK, {"giay": time.monotonic() - self.server.khach_luc})
         elif d == "/api/tro-ly/hang":  # số câu đang chờ tới lượt, để trang nói thật với người dùng

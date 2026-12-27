@@ -117,8 +117,8 @@ class TroLy(unittest.TestCase):
         def d(huong, seed, giay, lan, hs, dat="1", de="X1"):
             return {"de": de, "huong": huong, "seed": seed, "giay_moi_so_do": giay, "so_lan": lan, "san_pham": "100", "tong_vai_m": "80.5" if dat == "1" else "", "hieu_suat_pct": hs, "so_ban": "2",
                     "so_so_do": "2", "hop_le": dat, "dung_so_luong": dat, "khe_nho_nhat_mm": "0.001", "giay_chay": "30"}
-        dong = [d("moi_bo", "1", "6", "8", "85.0"), d("moi_bo", "2", "6", "8", "84.0"), d("moi_bo", "3", "6", "8", "86.5"), d("moi_bo", "1", "15", "16", "85.4"),
-                d("mot_chieu", "1", "6", "8", "80.0"), d("tu_do", "1", "6", "8", "82.0"), d("moi_bo", "1", "6", "8", "99.0", de="X2"), d("tu_do", "1", "6", "8", "", "0", "X2")]
+        dong = [d("moi_bo", "1", "6", "18", "85.0"), d("moi_bo", "2", "6", "18", "84.0"), d("moi_bo", "3", "6", "18", "86.5"), d("moi_bo", "1", "15", "18", "85.4"),
+                d("mot_chieu", "1", "6", "18", "80.0"), d("tu_do", "1", "6", "18", "82.0"), d("moi_bo", "1", "6", "18", "99.0", de="X2"), d("tu_do", "1", "6", "18", "", "0", "X2")]
         self.assertFalse([k for k in thu_nghiem.tong_hop(dong) if k.startswith("tính lâu hơn")])  # mới đo một đơn thì chưa nói trung bình
         with mock.patch.object(thu_nghiem, "IT_NHAT", 1):
             t = thu_nghiem.tong_hop(dong)
@@ -130,7 +130,10 @@ class TroLy(unittest.TestCase):
         self.assertEqual(t["chênh nhiều nhất giữa ba lần chạy (điểm phần trăm)"], 2.5)
         self.assertEqual(len(thu_nghiem.tong_hop(dong, "x1.json")["các lượt"]), 6)
         self.assertIn("loi", thu_nghiem.tong_hop(dong, "khac"))
-        with mock.patch.object(thu_nghiem, "doc", lambda: dong):  # hỏi được cả khi chưa mở đơn nào
+        dai = [{"de": de, "huong": "moi_bo", "luong": "4", "giay": "600", "hieu_suat_pct": hs, "dat": dat} for de, hs, dat in (("X1", "88", "1"), ("X2", "90", "1"), ("X2", "99.5", "0"))]
+        self.assertEqual(next(v for k, v in thu_nghiem.tong_hop(dong, None, dai).items() if k.startswith("cho tính lâu")), {"tính 10 phút cho cả đơn, máy 4 luồng": {"Mỗi bộ 1 chiều": 89.0}})
+        self.assertEqual(thu_nghiem.tong_hop(dong, "X1", dai)["hiệu suất khi cho tính lâu (%)"], {"tính 10 phút cho cả đơn, máy 4 luồng": {"Mỗi bộ 1 chiều": 88.0}})
+        with mock.patch.object(thu_nghiem, "doc", lambda *_: dong if not _ else dai):  # hỏi được cả khi chưa mở đơn nào
             kq = khung.tra_loi("hiệu suất trung bình?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), "Mỗi bộ 1 chiều đạt trung bình 85%, tất cả 1 chiều 80%."))
             self.assertEqual((kq["du_phong"], kq["can_cu"]), (False, ["Số liệu thử nghiệm"]))
             self.assertTrue(khung.tra_loi("?", [], khung.HoiThoai(), gia(("so_lieu_thu_nghiem", {}), *["Trung bình đạt 93%."] * 3))["du_phong"])
@@ -248,6 +251,7 @@ class TroLy(unittest.TestCase):
             self.assertEqual(gui("GET", "/", mk="sai")[0], 401)
             self.assertEqual(gui("POST", "/api/tro-ly", {}, mk="sai")[0], 401)
             self.assertIn(b"/tro-ly/tro_ly.js", gui("GET", "/ke-hoach")[1])
+            self.assertIn(b'<body data-tro-ly="co">', gui("GET", "/ke-hoach")[1])  # khung hướng dẫn của web chỉ hiện nút mở trợ lý khi có cờ này
             for duong in re.findall(r'<li><a href="([^"]+)"', gui("GET", "/")[1].decode()):  # trang đầu hỏi vai trò, mọi lựa chọn đều mở được
                 self.assertEqual(gui("GET", duong)[0], 200, duong)
             self.assertEqual(gui("GET", "/tro-ly/tro_ly.js")[0], 200)

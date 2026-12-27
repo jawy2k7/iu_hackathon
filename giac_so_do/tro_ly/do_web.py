@@ -17,8 +17,8 @@ from web import app as web_app
 
 COT = ["de", "huong", "seed", "giay_moi_so_do", "so_lan", "san_pham", "tong_vai_m", "hieu_suat_pct", "so_ban", "so_so_do", "hop_le", "dung_so_luong", "khe_nho_nhat_mm", "giay_chay"]
 HUONG = ("mot_chieu", "moi_bo", "tu_do")
-# (hạt giống, giây mỗi sơ đồ, số sơ đồ thử): dòng đầu là mức điền sẵn trên trang
-LUOT = [(1, 6, 8), (1, 15, 16), (2, 6, 8), (3, 6, 8)]
+# (hạt giống, giây mỗi sơ đồ, số lượt tính): dòng đầu là mức điền sẵn trên trang
+LUOT = [(1, 6, 18), (2, 6, 18), (3, 6, 18), (1, 15, 18)]
 
 
 def chay(tep: Path, huong: str, seed: int, giay: float, lan: int) -> tuple[dict[str, Any], Any]:

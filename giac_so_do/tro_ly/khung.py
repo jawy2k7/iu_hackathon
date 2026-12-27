@@ -116,7 +116,7 @@ def chay_cong_cu(ten: str, a: Any, ds_phien: Sequence[Any]) -> dict[str, Any]:
         return r
     if ten == "so_lieu_thu_nghiem":
         dong = thu_nghiem.doc()
-        return thu_nghiem.tong_hop(dong, a.get("don")) if dong else {"loi": "Bản này chưa có số liệu thử nghiệm"}
+        return thu_nghiem.tong_hop(dong, a.get("don"), thu_nghiem.doc(thu_nghiem.TEP_LAU)) if dong else {"loi": "Bản này chưa có số liệu thử nghiệm"}
     if not ds_phien:
         return {"loi": "Chưa có kết quả nào đang mở. Người dùng cần bấm Chạy chia đơn & giác trước."}
     p = ds_phien[-1]

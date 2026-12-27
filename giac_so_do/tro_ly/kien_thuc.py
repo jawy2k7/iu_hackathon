@@ -164,8 +164,8 @@ Cắt xong mọi sơ đồ thì đối chiếu với bảng Chi tiết cắt the
 Muốn ít lần trải hơn thì chạy So 3 mục tiêu và xem cách Ít bàn cắt nhất. Phần mềm chưa tính vải hao ở hai đầu bàn và lỗi vải, nên xưởng cần cộng thêm theo thực tế của mình.""",
     "thuat_toan_xep": """Phần xếp chi tiết lên vải (lõi hình học, viết bằng C++) làm bốn bước cho mỗi sơ đồ:
 1. Lập bảng va chạm: với mỗi cặp chi tiết, tính sẵn vùng mà nếu đặt chi tiết thứ hai vào đó thì hai chi tiết chồng nhau (gọi là NFP). Nhờ vậy, kiểm chồng nhau chỉ còn là xem một điểm nằm trong hay ngoài vùng, nên thử được rất nhiều vị trí mỗi giây.
-2. Dựng bản đầu: xếp các mảnh lớn thành từng hàng, rồi đổi chỗ mảnh giữa các hàng để tìm cách ngắn hơn. Lúc đầu máy chấp nhận cả vài bước đổi xấu đi để khỏi kẹt, về sau thì khắt khe dần (gọi là luyện kim). Mảnh nhỏ được chèn vào chỗ trống sau. Đơn không hợp xếp hàng thì máy xếp khít một khối nhỏ rồi lặp lại khối đó.
-3. Ép ngắn: cắt bớt một chút chiều dài, một số mảnh sẽ chồng nhau; máy dời từng mảnh tới chỗ ít chồng nhất cho tới khi hết chồng. Cặp mảnh nào chồng mãi thì bị phạt nặng dần để buộc phải tìm chỗ khác (gọi là tìm kiếm cục bộ có dẫn hướng). Gỡ được thì giữ bản ngắn hơn rồi ép tiếp, không gỡ được thì quay về bản trước.
+2. Dựng bản đầu: xếp các mảnh lớn thành từng hàng, rồi đổi chỗ mảnh giữa các hàng để tìm cách ngắn hơn. Lúc đầu máy chấp nhận cả vài bước đổi xấu đi để khỏi kẹt, về sau thì khắt khe dần (gọi là luyện kim). Mảnh nhỏ được chèn vào chỗ trống sau. Đơn không hợp xếp hàng thì máy xếp khít một khối nhỏ rồi lặp lại khối đó; máy thử cả hai kiểu trên sơ đồ ngắn rồi dùng kiểu hợp với đơn.
+3. Ép ngắn: cắt bớt một chút chiều dài, một số mảnh sẽ chồng nhau; máy dời từng mảnh tới chỗ ít chồng nhất cho tới khi hết chồng. Cặp mảnh nào chồng mãi thì bị phạt nặng dần để buộc phải tìm chỗ khác (gọi là tìm kiếm cục bộ có dẫn hướng). Gỡ được thì giữ bản ngắn hơn rồi ép tiếp, không gỡ được thì quay về bản trước. Khi kẹt, máy tạm nhận bản dài hơn khoảng 1 mm để tìm lối khác, nhưng luôn giữ lại bản tốt nhất.
 4. Kiểm lại trên hình gốc bằng hình học chính xác.
 Nhiều luồng máy tính cùng làm với điểm xuất phát khác nhau rồi giữ bản ngắn nhất. Bản đang giữ luôn là bản hợp lệ, nên dừng lúc nào cũng dùng được; cho thêm thời gian thì thường khít hơn.
 Phần này không dùng AI và không dùng ảnh, chỉ dùng tọa độ các đỉnh.""",
@@ -210,7 +210,8 @@ Giới hạn của trợ lý: nhớ 4 lượt hỏi gần nhất, câu dài mấ
     "vi_sao_cach_nay": """Vì sao không để AI xếp luôn: xếp rập đòi chính xác tới phần trăm milimét, chồng nhau một chút là hỏng cả lớp vải. Mô hình học máy chỉ đoán gần đúng, nên vị trí phải do hình học tính và kiểm được.
 Vì sao không thử hết mọi cách: một sơ đồ có hàng chục đến hàng trăm mảnh, số cách sắp xếp quá lớn, nên phải tìm kiếm có định hướng.
 Vì sao tách làm hai phần chia đơn và xếp: chọn ghép cỡ là bài toán số nguyên, có bộ giải chuyên dụng; xếp mảnh là bài toán hình học. Tách ra thì mỗi phần dùng đúng công cụ, rồi lặp qua lại để số liệu của phần xếp sửa cho phần chia.
-Nhóm đã đo đổi lõi xếp trước khi chọn: trên 12 mã hàng khác với đơn của đề, mỗi mã 3 lần chạy, tổng 1.008 lượt, lõi hiện tại phủ vải cao hơn lõi cũ 1,84 điểm phần trăm khi mảnh được xoay ngược từng cái, 3,08 điểm khi tất cả 1 chiều và 3,99 điểm khi mỗi bộ 1 chiều, ở mức 4 giây mỗi sơ đồ.""",
+Nhóm đã đo đổi lõi xếp trước khi chọn: trên 12 mã hàng khác với đơn của đề, mỗi mã 3 lần chạy, tổng 1.008 lượt, lõi hiện tại phủ vải cao hơn lõi cũ 1,84 điểm phần trăm khi mảnh được xoay ngược từng cái, 3,08 điểm khi tất cả 1 chiều và 3,99 điểm khi mỗi bộ 1 chiều, ở mức 4 giây mỗi sơ đồ.
+Bản lõi sáng 27/12 (thêm bước tạm nhận bản dài hơn để thoát chỗ kẹt) được đo với bản liền trước trên 11 đơn của đề, 3 chế độ hướng, 10 phút mỗi đơn, máy 4 luồng: hiệu suất trung bình tăng 0,23 điểm phần trăm, sai số chuẩn 0,08, khít hơn ở 22 trên 33 kết quả. Riêng chế độ Tự do, mức tăng 0,14 nhỏ hơn sai số nên chưa kết luận được.""",
     "ve_tro_ly": """Tôi là trợ lý AI, không phải nhân viên. Tôi có thể:
 - Tóm tắt và giải thích kết quả đang mở, so hai sơ đồ hoặc so các lần chạy.
 - Giải thích từ chuyên môn và chỉ cách dùng trang này.
