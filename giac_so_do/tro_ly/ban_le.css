@@ -198,3 +198,4 @@
 .ket-qua-thu th:first-child{text-align:left}
 .ket-qua-thu tbody th{font-weight:500}
 .ket-qua-thu tfoot th,.ket-qua-thu tfoot td{font-weight:700;border-top:2px solid #0f766e}
+.bl .ten-nhom { margin-bottom: 72px; } /* chừa chỗ cho thanh "Xem tiền vải" ở đáy màn hình */

@@ -12,6 +12,7 @@ import dataclasses
 import hashlib
 import hmac
 import http.client
+import json
 import os
 import pickle
 import re
@@ -22,6 +23,7 @@ import time
 import uuid
 from collections import OrderedDict
 from contextlib import contextmanager
+from html import escape
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable, Iterator, Mapping
@@ -48,6 +50,15 @@ LUOT_CUNG_LUC, LUOT_CHO = int(os.environ.get("SO_LUOT_CHAY", "2")), 10  # một 
 SO_LUONG = min(64, int(os.environ.get("SO_LUONG", "0")))  # số luồng mỗi lượt; 0 là theo mặc định của web (tối đa 8)
 MOI_PHUT = 12  # số câu mỗi phút của một cửa sổ
 AI_CUNG_LUC, AI_CHO = 2, 8  # máy chủ mô hình trả lời 2 câu một lúc (-np 2 trong may_gpu.sh); quá 8 câu chờ thì báo bận ngay thay vì để người dùng đợi mãi
+
+
+def chan_trang(tep: Path = THU_MUC / "nhom.json") -> bytes:
+    """Dòng tên nhóm và thành viên ở cuối mọi trang; không có `nhom.json` thì bỏ."""
+    if not tep.exists():
+        return b""
+    n = json.loads(tep.read_text(encoding="utf-8"))
+    return (f'<footer class="ten-nhom" style="padding:20px 24px;text-align:center;font:14px/1.6 var(--font-sans,sans-serif);color:var(--muted,#475569)">'
+            f'<b>Nhóm {escape(n["ten"])}</b><br />{" · ".join(map(escape, n["thanh_vien"]))}</footer>\n').encode()
 
 
 class XepLuot:
@@ -143,7 +154,7 @@ class XuLy(web_app.GiacRequestHandler):
         if not self._la_xuong(d):
             return
         if d in ("/ke-hoach", "/index.html"):  # trang chính của web, cho người làm rập
-            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"<body>", b'<body data-tro-ly="co">', 1).replace(b"</body>", CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if "Cf-Ray" in self.headers else b""))), "text/html; charset=utf-8")
+            self._gui_bytes(HTTPStatus.OK, (web_app.STATIC_DIR / "index.html").read_bytes().replace(b"<body>", b'<body data-tro-ly="co">', 1).replace(b"</body>", chan_trang() + CHEN % ((b" data-nhat-ky" if self.server.nhat_ky else b"") + (b" data-duong-tam" if "Cf-Ray" in self.headers else b""))), "text/html; charset=utf-8")
         elif d == "/api/tro-ly/ranh":  # bộ câu tự hỏi xem có ai đang dùng không để nhường
             self._gui_json(HTTPStatus.OK, {"giay": time.monotonic() - self.server.khach_luc})
         elif d == "/api/tro-ly/hang":  # số câu hỏi và số lượt tính đang chờ, để trang nói thật với người dùng
@@ -154,9 +165,9 @@ class XuLy(web_app.GiacRequestHandler):
         elif d in TINH:
             self._gui_bytes(HTTPStatus.OK, (THU_MUC / d.rsplit("/", 1)[1]).read_bytes(), TINH[d])
         elif d == "/ket-qua":  # bảng số đo, cho người muốn xem phần mềm xếp khít tới đâu
-            self._gui_bytes(HTTPStatus.OK, thu_nghiem.trang((THU_MUC / "ket_qua.html").read_text(encoding="utf-8")).encode(), _HTML)
+            self._gui_bytes(HTTPStatus.OK, thu_nghiem.trang((THU_MUC / "ket_qua.html").read_text(encoding="utf-8")).encode().replace(b"</body>", chan_trang() + b"</body>"), _HTML)
         elif d in TRANG:
-            self._gui_bytes(HTTPStatus.OK, (THU_MUC / TRANG[d]).read_bytes(), _HTML)
+            self._gui_bytes(HTTPStatus.OK, (THU_MUC / TRANG[d]).read_bytes().replace(b"</body>", chan_trang() + b"</body>"), _HTML)
         elif d == "/api/ban-le/danh-muc":
             self._gui_json(HTTPStatus.OK, {"rap": bao_gia.rap_co_san(), "vai": bao_gia.loai_vai(), "du_pct": bao_gia.DU_PCT, "ai": khung.dang_chay()})
         elif d.startswith("/api/ban-le/anh-vai/"):

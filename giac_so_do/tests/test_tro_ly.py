@@ -100,6 +100,13 @@ class TroLy(unittest.TestCase):
         self.assertTrue(all(0 < g["cách đầu sơ đồ (m)"] < kq["sơ đồ dài (m)"] for g in kq["gợi ý"]))
         self.assertIn("loi", so_lieu.diem_noi_vai(self.phien[0], 99))
 
+    def test_chan_trang(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "nhom.json"
+            self.assertEqual(may_chu.chan_trang(f), b"")
+            f.write_text('{"ten": "A<b>", "thanh_vien": ["Tí", "Sửu"]}', encoding="utf-8")
+            self.assertIn("Nhóm A&lt;b&gt;</b><br />Tí · Sửu", may_chu.chan_trang(f).decode())
+
     def test_xep_luot(self):
         """Một lượt chạy thì lượt sau chờ; đang chờ mà bấm dừng thì thôi; đông quá thì báo bận; xong thì trả chỗ."""
         mo, dang = threading.Event(), threading.Event()
