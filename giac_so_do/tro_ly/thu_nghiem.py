@@ -14,6 +14,7 @@ from .so_lieu import TEN_HUONG
 
 TEP = Path(__file__).with_name("so_do_thu.csv")
 MUC = (("60", "32"), ("600", "4"), ("600", "32"))  # (giây cả đơn, số luồng máy); mức cuối là mức chính
+MAY_DO = "máy 32 luồng: AMD Ryzen 9 9950X và các máy cùng hạng (dòng 7950X, 7945HX, Threadripper 9970X)"
 Dong = Mapping[str, str]
 
 
@@ -50,6 +51,7 @@ def tong_hop(dong: Sequence[Dong], ten_de: str | None = None) -> dict[str, Any]:
             {"hiệu suất (%)": float(d["hieu_suat_pct"]), "tổng vải (m)": round(float(d["tong_vai_m"]), 1), "số sơ đồ": int(d["so_so_do"])} if d["dat"] == "1" else {"kết quả": "không đạt kiểm định"})} for d in loc]}
     ra: dict[str, Any] = {
         "cách đo": f"{len({d['de'] for d in dong})} đơn của ban tổ chức, đủ ba chế độ hướng, tổng {len(dong)} lượt; mỗi lượt chạy bộ lập kế hoạch cho cả đơn, cùng lõi với trang này. Bấm Chạy trên trang ở mức điền sẵn chỉ tính khoảng 1 phút rưỡi",
+        "máy đo": f"Các mức ghi máy 32 luồng chạy trên {MAY_DO}. Mức máy 4 luồng chạy trên máy chủ GitHub Actions",
         "số lượt đạt kiểm định và cắt đúng số lượng": f"{sum(d['dat'] == '1' for d in dong)} trên {len(dong)}",
         "chưa đo": "độ lệch khi chạy lại cùng một đơn: mỗi đơn ở mỗi mức mới chạy một lần"}
     for muc in MUC:
@@ -77,6 +79,6 @@ def trang(mau: str) -> str:
     """Điền các bảng vào trang `/ket-qua`."""
     def hang(ten: str, *so: float) -> str:
         return f"<tr><th>{escape(ten)}</th>" + "".join(f"<td>{x:.2f}</td>".replace(".", ",") for x in so) + "</tr>"
-    return mau.replace("<!-- BANG -->", "".join(
+    return mau.replace("<!-- MAY -->", MAY_DO).replace("<!-- BANG -->", "".join(
         f'<section><h2>{escape(b["huong"])}</h2><table><thead><tr><th>Đơn</th><th>Tính 1 phút</th><th>Tính 10 phút</th></tr></thead>'
         f'<tbody>{"".join(hang(*d) for d in b["dong"])}</tbody><tfoot>{hang("Trung bình", *b["tb"])}</tfoot></table></section>' for b in bang(doc())))

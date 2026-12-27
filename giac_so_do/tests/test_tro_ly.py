@@ -271,7 +271,8 @@ class TroLy(unittest.TestCase):
             for duong in re.findall(r'<li><a href="([^"]+)"', gui("GET", "/")[1].decode()):  # trang đầu hỏi vai trò, mọi lựa chọn đều mở được
                 self.assertEqual(gui("GET", duong)[0], 200, duong)
             self.assertEqual(gui("GET", "/tro-ly/tro_ly.js")[0], 200)
-            self.assertIn("Trung bình", gui("GET", "/ket-qua")[1].decode())
+            kq = gui("GET", "/ket-qua")[1].decode()
+            self.assertTrue("Trung bình" in kq and "Ryzen 9 9950X" in kq and "<!--" not in kq)
             self.assertEqual(gui("GET", "/api/health")[0], 200)
             q = {"hoi": "chào", "cua_so": "x" * 32, "phien": [self.phien[0].session_id, "không có"]}
             ma, d = gui("POST", "/api/tro-ly", q)
