@@ -9,6 +9,7 @@ MO_HINH=${MO_HINH:-https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/reso
 [ -d "$REPO/giac_so_do/tro_ly" ] || { echo "Chạy lệnh này ở thư mục gốc của repo"; exit 1; }
 mkdir -p "$W" && cd "$W" || exit 1
 buoc() { echo "== $(date +%T) $*"; }
+tai() { curl -sSfL --connect-timeout 15 --speed-limit 10000 --speed-time 20 --retry 6 --retry-all-errors "$@"; }  # mạng treo thì bỏ và tải lại
 
 buoc "cài gói"
 export DEBIAN_FRONTEND=noninteractive
@@ -17,20 +18,20 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 echo "CPU:$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2), $(nproc) luồng"
 
 buoc "tải mô hình, cài llama.cpp, dựng lõi"  # bốn việc không phụ thuộc nhau, chạy cùng lúc
-{ aria2c -q -x 16 -s 16 -k 4M --auto-file-renaming=false -o m.gguf "$MO_HINH" || { rm -f m.gguf*; curl -sSfL --retry 5 -o m.gguf "$MO_HINH"; }; } && buoc "xong mô hình" & P1=$!
+{ aria2c -q -x 16 -s 16 -k 4M --auto-file-renaming=false -o m.gguf "$MO_HINH" || { rm -f m.gguf*; tai -o m.gguf "$MO_HINH"; }; } && buoc "xong mô hình" & P1=$!
 (
-  curl -sSL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-1.tar.bz2 | tar xj bin/micromamba
+  tai -o mm.tar.bz2 https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-1.tar.bz2 && tar xjf mm.tar.bz2 bin/micromamba
   CONDA_OVERRIDE_CUDA=12.9 ./bin/micromamba create -y -q -r root -n lc -c conda-forge --override-channels "llama.cpp=13636=cuda129*" >mamba.log 2>&1 || tail -5 mamba.log
   buoc "xong llama.cpp"
 ) & P2=$!
 (
   cd "$REPO" && { sh solver_cpp/build.sh && sh chung_ket/build.sh; } >"$W/dung.log" 2>&1 || { buoc "dựng lõi LỖI"; tail -5 "$W/dung.log"; }
   ls solver_cpp/bin chung_ket/bin 2>/dev/null | tr '\n' ' '
-  curl -LsSf https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz | tar xz --strip-components=1 -C "$W"
+  tai -o "$W/uv.tar.gz" https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz && tar xzf "$W/uv.tar.gz" --strip-components=1 -C "$W"
   cd giac_so_do && "$W/uv" sync -q && buoc "xong web"
 ) & P3=$!
-curl -sSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared
-wait $P1 $P2 $P3
+( tai -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared && buoc "xong cloudflared" ) & P4=$!
+wait $P1 $P2 $P3 $P4
 
 mo_web() {
   (cd "$REPO/giac_so_do" && TRO_LY_URL=http://127.0.0.1:8200 GIU_PHIEN="$W/phien.pkl" BAN_LE_KHO="$W/yeu_cau.json" BAN_LE_GIA="$W/gia_vai.json" SO_LUONG="${LUONG:-$(nproc)}" \

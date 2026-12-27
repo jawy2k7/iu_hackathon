@@ -301,6 +301,11 @@ def de_nghi(cau: str, dang_co: Any, luot: Any = None, ket_qua: Any = None, goi: 
                 kq = {"loi": "Lệnh gọi sai cách. Kiểm lại tên công cụ và tham số."}
             tin.append({"role": "tool", "tool_call_id": c.get("id", ""), "name": ten, "content": json.dumps(kq, ensure_ascii=False)})
         if hoi:
+            if nhac and cu == o and not (xem or lua or sau) and re.search(r"\d", cau):  # câu có số mà chỉ hỏi lại: nhắc ghi luôn phần đã rõ
+                nhac = False
+                tin.append({"role": "user", "content": "(Phần mềm kiểm: câu hỏi lại đã được ghi. Trong câu trên còn điều nào đã rõ, như số cái của một cỡ hay hạn giao, "
+                            "thì gọi công cụ ghi luôn; không có thì trả lời xong.)"})
+                continue
             break
     doi = _so_sanh(cu, o, rap, vai)
     if hoi and khung.so_la(hoi, co_can_cu):  # câu hỏi lại cũng không được chứa số tự nghĩ ra

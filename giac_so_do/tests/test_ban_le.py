@@ -341,6 +341,8 @@ class BanLe(unittest.TestCase):
         self.assertEqual((k["thay_doi"], k["xem_gia"]), ([], False))
         self.assertNotIn("123.456", k["tra_loi"])
         self.assertEqual(sum("loi" in json.loads(t["content"]) for t in g.tin if t["role"] == "tool"), 4)
+        k = dien_ho.de_nghi("y như bữa trước, 50 cái size M", DANG_CO, goi=gia(("hoi_lai", {"cau_hoi": "Bữa trước là mẫu nào ạ?"}), ("dat_so_luong", {"M": 50, "kieu": "dat_bang"}), "xong"))
+        self.assertEqual((k["hoi"], [(t["khoa"], t["gia_tri"]) for t in k["thay_doi"]]), ("Bữa trước là mẫu nào ạ?", [("so_luong.M", 50)]))  # hỏi lại mà vẫn ghi phần đã rõ
         self.assertEqual(dien_ho.de_nghi("rẻ hơn", DANG_CO, goi=gia(("hoi_lai", {"cau_hoi": "Bạn muốn giá 77.000 đ hay sao?"})))["hoi"], "Bạn cho mình con số cụ thể hơn được không?")
         self.assertIn("chưa hiểu", dien_ho.de_nghi("abc", DANG_CO, goi=gia("Xong."))["tra_loi"])
         self.assertEqual(dien_ho.de_nghi("chào", {"rap": 5, "so_luong": "x", "ghi_chu": 7}, luot="z", goi=gia("Chào bạn"))["tra_loi"], "Chào bạn")
