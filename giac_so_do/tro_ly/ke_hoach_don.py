@@ -141,7 +141,7 @@ def chon_phuong_an(ds: Sequence[Any], dai: Mapping[tuple[int, ...], float], so: 
 
 
 def noi() -> bool:
-    """Gắn bộ lập kế hoạch vào web; trả về True nếu gắn được."""
+    """Gắn bộ lập kế hoạch vào web; trả về True nếu gắn được. Web từ sáng 27/12 đã tự nối bộ này (`giac/loi_chung_ket.py`) thì không gắn thêm."""
     chay_cu, tinh_cu, ghep_cu = (getattr(web_app, x, None) for x in ("_xu_ly_chay_ke_hoach", "_toi_uu_de", "_cac_phuong_an"))
     if os.environ.get("BO_KE_HOACH") == "cu" or tinh_cu is None or ghep_cu is None or not san_sang():
         return False

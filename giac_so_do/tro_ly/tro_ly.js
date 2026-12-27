@@ -44,18 +44,24 @@
     return new Response(JSON.stringify({ loi: "Máy chủ demo vừa mở lại nhiều lần. Bạn chạy lại giúp." }), { status: 503, headers: { "Content-Type": "application/json" } });
   }
 
+  // Có kết quả của một lượt chạy mới, từ /api/plan hoặc từ lượt chạy nền /api/chay/<mã>
+  function ketQuaMoi(ma) {
+    if (!ma) return;
+    phien.push(ma);
+    moPA = { 0: ma };
+    if (tin.childElementCount > 1) ghiChu("Đã có kết quả mới. Từ giờ trợ lý trả lời theo kết quả này.");
+    veGoiY();
+  }
+
   window.fetch = async (...a) => {
     const url = new URL(typeof a[0] === "string" ? a[0] : a[0].url, location.href);
     const lau = duongTam && VIEC_LAU.includes(url.pathname) && typeof a[1]?.body === "string";
     const r = await (lau ? chayLau(url.pathname, a[1]) : goc(...a));
     if (url.pathname === "/api/plan" && r.ok) {
-      r.clone().json().then((d) => {
-        if (!d.session_id) return;
-        phien.push(d.session_id);
-        moPA = { 0: d.session_id };
-        if (tin.childElementCount > 1) ghiChu("Đã có kết quả mới. Từ giờ trợ lý trả lời theo kết quả này.");
-        veGoiY();
-      }).catch(() => {});
+      r.clone().json().then((d) => ketQuaMoi(d.session_id)).catch(() => {});
+    }
+    if (url.pathname.startsWith("/api/chay/") && r.ok) {
+      r.clone().json().then((d) => { if (d.xong) ketQuaMoi(d.ket_qua?.session_id); }).catch(() => {});
     }
     if (url.pathname === "/api/phuong-an" && r.ok) {
       const so = JSON.parse(a[1].body).so;
@@ -68,7 +74,7 @@
   let moPA = {};
   const khungPA = document.getElementById("phuong-an-ds");
   function theoPA() {
-    const ma = moPA[khungPA.querySelector('[aria-pressed="true"]')?.dataset.so];
+    const ma = window.GiacSoDo?.state?.sessionId || moPA[khungPA.querySelector('[aria-pressed="true"]')?.dataset.so];
     if (ma && phien.length) phien[phien.length - 1] = ma;
   }
   if (khungPA) {
@@ -153,6 +159,7 @@
     const dap = the("div", "tl-dap", "Đang trả lời…");
     tin.append(dap);
     cuon();
+    theoPA();
     try {
       const r = await goc("/api/tro-ly", guiJson({ hoi: chu, cua_so: cuaSo, phien: phien.slice(-5) }));
       const d = await r.json();

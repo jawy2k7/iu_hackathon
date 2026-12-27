@@ -30,5 +30,5 @@
 .tl-nhap button{border:0;border-radius:10px;padding:0 16px;background:var(--primary,#1d4ed8);color:#fff;font:600 15px var(--font-sans,sans-serif);cursor:pointer}
 .tl-nhap button:disabled{background:var(--muted,#475569);cursor:default}
 /* Màn rộng: neo sát phải và nhường chỗ, để vừa hỏi vừa xem sơ đồ */
-@media (min-width:1200px){body.tl-mo{padding-right:400px}.tl-khung{right:0;top:0;bottom:0;height:100dvh;border-radius:0;border-width:0 0 0 1px}}
+@media (min-width:1200px){body.tl-mo{padding-right:400px}body.tl-mo .khu-chon~.topbar-actions #session-badge{display:none}.tl-khung{right:0;top:0;bottom:0;height:100dvh;border-radius:0;border-width:0 0 0 1px}}
 @media (max-width:560px){.tl-khung{right:0;bottom:0;width:100%;height:88dvh;border-radius:14px 14px 0 0}.tl-nhap textarea{font-size:16px}}

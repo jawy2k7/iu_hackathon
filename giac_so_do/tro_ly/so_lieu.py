@@ -41,25 +41,56 @@ def _bo(ty_le: Mapping[str, int]) -> dict[str, int]:
     return {sach(c, 8): int(n) for c, n in ty_le.items() if n}
 
 
+def ten_the(ds: Sequence[Mapping[str, Any]], gia: Any) -> list[str]:
+    """Tên các thẻ phương án, đặt như trang (`tenPhuongAn` trong app.js) để người dùng tìm đúng thẻ được nhắc tới.
+
+    >>> from types import SimpleNamespace as N
+    >>> p = lambda hs, vai, ban, *nhan: {"hieu_suat_pct": hs, "tong_vai_m": vai, "so_ban_trai": ban, "dai_nhat_m": 5.0, "lop_nhat": 40, "nhan": nhan}
+    >>> ten_the([p(88.0, 100.0, 5, "vai"), p(87.0, 101.0, 3, "ban"), p(87.5, 100.6, 4, "can_bang")], N(vai_m=60000, ban=500000))
+    ['Hiệu suất cao nhất', 'Ít bàn, rẻ nhất', 'Cân bằng']
+    """
+    so = range(len(ds))
+    dau = {"hs": min(so, key=lambda i: (-ds[i]["hieu_suat_pct"], ds[i]["so_ban_trai"])), "ban": min(so, key=lambda i: (ds[i]["so_ban_trai"], ds[i]["tong_vai_m"])),
+           "tien": min(so, key=lambda i: (ds[i]["tong_vai_m"] * gia.vai_m + ds[i]["so_ban_trai"] * gia.ban, ds[i]["tong_vai_m"]))}
+    ra = []
+    for i, p in enumerate(ds):
+        nhat = [m for m, k in dau.items() if k == i]
+        gon = {"hs": "Ít vải", "ban": "Ít bàn", "tien": "Rẻ"}
+        ten = ["Ít vải, ít bàn, rẻ nhất"] if len(nhat) == 3 else [f"{gon[nhat[0]]}, {gon[nhat[1]].lower()} nhất"] if len(nhat) == 2 else [
+            {"hs": "Hiệu suất cao nhất", "ban": "Ít bàn nhất", "tien": "Rẻ nhất"}[m] for m in nhat]
+        rieng = {"can_bang": "Cân bằng", "ngan": f"Bàn ngắn {vn(p['dai_nhat_m'])} m", "mong": f"Xấp mỏng {p['lop_nhat']} lớp", "du_phong": "Dự phòng"}
+        ra.append(" · ".join(ten + [rieng[m] for m in p["nhan"] if m in rieng]) or "Bản khác")
+    return ra
+
+
 def cac_phuong_an(phien: Any, dang_xem: Mapping[str, Any]) -> dict[str, Any]:
-    """Các phương án của khung "Các phương án" (web từ chiều 26/12). `dang_xem`: số của phương án đang mở, gồm cả phần chỉnh tay."""
-    ds, dang = [], None
-    for i, kh in enumerate(getattr(phien, "cac_phuong_an", []), 1):
+    """Các phương án của khung "Các phương án" (web từ chiều 26/12). `dang_xem`: số của phương án đang mở, gồm cả phần chỉnh tay.
+
+    Web từ sáng 27/12 giữ mỗi phương án trong một đối tượng có `ke_hoach` và `nhan`, thẻ mang tên đặc trưng; bản trước giữ thẳng kế hoạch, thẻ tên PA 1, PA 2."""
+    ds, dang, cac_pa = [], None, getattr(phien, "cac_phuong_an", [])
+    for i, pa in enumerate(cac_pa):
+        kh = getattr(pa, "ke_hoach", pa)
         with phien.lock:
             sd = {r: phien.da_giac[r] for r in kh}
         vai = sum(lop * sd[r].dai for r, (lop, _) in kh.items())
         ct = sum(lop * dien_tich_ty_le(phien.rap_cat, r, phien.cfg_chay) for r, (lop, _) in kh.items())
-        ds.append({"ten": f"PA {i}", "tong_vai_m": round(vai / 1000, 2), "hieu_suat_pct": round(100 * ct / (vai * float(phien.cfg_chay.kho_vai)), 2),
-                   "so_so_do": len(kh), "so_ban_trai": sum(ban for _, ban in kh.values())})
+        ds.append({"ten": f"PA {i + 1}", "tong_vai_m": round(vai / 1000, 2), "hieu_suat_pct": round(100 * ct / (vai * float(phien.cfg_chay.kho_vai)), 2),
+                   "so_so_do": len(kh), "so_ban_trai": sum(ban for _, ban in kh.values()),
+                   "dai_nhat_m": round(max(sd[r].dai for r in kh) / 1000, 2), "lop_nhat": max(-(-lop // ban) for lop, ban in kh.values()), "nhan": getattr(pa, "nhan", ())})
         if kh == phien.ke_hoach:
-            dang = f"PA {i}"
+            dang = i
             ds[-1].update(tong_vai_m=dang_xem["tong_vai_m"], hieu_suat_pct=dang_xem["hieu_suat_trung_binh_pct"])
     if len(ds) < 2:
         return {}
+    if hasattr(cac_pa[0], "ke_hoach"):
+        for i, (p, ten) in enumerate(zip(ds, ten_the(ds, phien.gia)), 1):
+            p["ten"] = f"thẻ {i}: {ten}"
+    for p in ds:
+        del p["nhan"]
     it, ban = min(p["tong_vai_m"] for p in ds), min(p["so_ban_trai"] for p in ds)
     for p in ds:
         p["ton_them_so_voi_it_vai_nhat_m"] = round(p["tong_vai_m"] - it, 2)
-    return {"cac_phuong_an": {"dang_xem": dang, "it_vai_nhat": [p["ten"] for p in ds if p["tong_vai_m"] == it], "it_ban_nhat": [p["ten"] for p in ds if p["so_ban_trai"] == ban], "ds": ds}}
+    return {"cac_phuong_an": {"dang_xem": "cách khác do người dùng tự mở, không nằm trong danh sách" if dang is None else ds[dang]["ten"], "it_vai_nhat": [p["ten"] for p in ds if p["tong_vai_m"] == it], "it_ban_nhat": [p["ten"] for p in ds if p["so_ban_trai"] == ban], "ds": ds}}
 
 
 def tom_tat(phien: Any) -> dict[str, Any]:

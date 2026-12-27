@@ -28,6 +28,7 @@ def chay(**them):
     return web_app._xu_ly_chay_ke_hoach({"de": DE, "ten_file": "a.json", "huong": "moi_bo", "giay_moi_so_do": 2.5, "so_lan_giac": 4, "song_song_so_do": 2, "luong": 2, **them})
 
 
+@unittest.skipUnless(hasattr(web_app, "_cac_phuong_an"), "web này đã tự nối bộ lập kế hoạch, xem tests/test_loi_chung_ket.py")
 class KeHoachDon(unittest.TestCase):
     def setUp(self):
         for ten in ("_xu_ly_chay_ke_hoach", "_toi_uu_de", "_cac_phuong_an"):  # trả web về như cũ sau mỗi test

@@ -361,7 +361,7 @@ def main() -> int:
         if lay_web_moi(THU_MUC.parents[1]):
             os.execv(sys.executable, [sys.executable, "-u", "-m", "tro_ly.may_chu", *sys.argv[1:]])
     bao_gia.giam_tai(min(8, os.cpu_count() or 8))
-    print("Lập kế hoạch cả đơn:", "bộ lập kế hoạch chung_ket" if ke_hoach_don.noi() else "cách cũ của web", flush=True)
+    print("Lập kế hoạch cả đơn:", "bộ lập kế hoạch chung_ket" if ke_hoach_don.noi() else "phần có sẵn của web", flush=True)
     ma_xuong = os.environ.get("MA_XUONG") or (hashlib.sha256(f"xuong|{mk}".encode()).hexdigest()[:6] if mk else "")  # chạy trên máy mình thì không hỏi mã
     s = MayChu((a.host, a.port), mk, a.nhat_ky, ma_xuong)
     if ma_xuong:

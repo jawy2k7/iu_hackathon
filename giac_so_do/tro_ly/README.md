@@ -9,32 +9,84 @@ Gói này bọc ngoài `web/app.py`, không sửa file nào của `web/` hay `gi
 | `/bao-gia` | Khách đặt may | Chọn mẫu, số lượng, vải; ra số mét và tiền vải; gửi yêu cầu, chọn xưởng, xem tiến độ. Không sửa được giá. AI điền hộ, người dùng bấm Đồng ý mới đổi |
 | `/xuong` | Xưởng may, cần mã xưởng | Đặt giá và khổ vải, xem đơn, báo giá trọn gói theo giá gợi ý, sửa báo giá, nhận liên hệ khi được chọn, báo tiến độ |
 
-## Ghép vào nhánh web
+## Cài đặt
+
+### Yêu cầu máy
+
+| Phần | Cần có |
+|---|---|
+| Web, xếp vải, báo giá | Linux hoặc macOS, `g++` hoặc `clang++`, Python 3.13 (`uv` tự tải), CPU x86 có AVX2 để dùng đủ các lõi. Không cần card đồ họa |
+| Trợ lý AI | Thêm một card NVIDIA từ 24 GB, driver hỗ trợ CUDA 12.9, trống khoảng 20 GB đĩa. Đã thử trên RTX 4090, Ubuntu 24.04 |
+
+Thư viện Python: `ezdxf`, `ortools` (bản cụ thể ở `requirements.txt` cạnh tệp này). Phần trợ lý không dùng thêm thư viện nào khác.
+
+### Bước 1. Cài thư viện và dựng lõi
+
+Đứng ở thư mục gốc của repo. Lần đầu cần mạng.
 
 ```bash
-git fetch origin
-git checkout origin/ck/ghep-web-loi-ai -- giac_so_do/tro_ly giac_so_do/tests/test_ban_le.py giac_so_do/tests/test_tro_ly.py giac_so_do/tests/test_ke_hoach_don.py
+sh solver_cpp/build.sh
+sh chung_ket/build.sh
+cd giac_so_do && uv sync
 ```
 
-Không cần thêm thư viện. Muốn có sẵn mẫu để chọn thì chép các file đề `.json` của BTC vào `giac_so_do/du_lieu_de/`; không có thì trang chỉ còn ô tải rập.
+`solver_cpp/bin/` phải có `nest` và `nest_giac`; thiếu `nest_giac` thì chạy thêm `sh solver_cpp_giac/build.sh`. Lấy mã mới về thì dựng lại lõi.
 
-## Chạy
+Không dùng `uv` thì tự tạo môi trường Python 3.13:
 
-Trong `giac_so_do/`, dùng lệnh này thay cho lệnh mở web cũ:
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install -r tro_ly/requirements.txt
+```
+
+Muốn có sẵn mẫu để chọn thì chép các file đề `.json` của BTC vào `giac_so_do/du_lieu_de/`; không có thì trang chỉ còn ô tải rập.
+
+### Bước 2. Mở web kèm trợ lý
+
+Trong `giac_so_do/`, dùng lệnh này thay cho lệnh mở web cũ, rồi mở http://127.0.0.1:8765:
 
 ```bash
 uv run python -m tro_ly.may_chu --port 8765
 ```
 
-AI cần một máy chủ mô hình (llama.cpp) ở địa chỉ đặt trong biến `TRO_LY_URL`, mặc định `http://127.0.0.1:8200`. Không có thì phần AI tự tắt, báo giá và xếp vải vẫn chạy. `may_gpu.sh` dựng cả hai trên một máy có GPU 24 GB.
+Chưa có mô hình AI thì mọi trang vẫn chạy; riêng khung chat báo trợ lý chưa sẵn sàng và ô nhờ AI điền ở trang đặt may tự tắt.
+
+### Bước 3. Cài mô hình AI (tùy chọn)
+
+Mô hình là Muse Glimmer 1.5 30B, giấy phép Apache 2.0, bản nén 4 bit, tệp 15,7 GB. Chạy bằng llama.cpp trên máy của mình, câu hỏi không gửi ra ngoài.
+
+```bash
+curl -L -o muse.gguf https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/resolve/main/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf
+conda create -y -n lc -c conda-forge --override-channels "llama.cpp=13636=cuda129*"
+conda run -n lc llama-server -m muse.gguf --host 127.0.0.1 --port 8200 -ngl 99 -c 32768 -np 2 --jinja --reasoning-budget 0
+```
+
+Để cửa sổ đó mở và chạy bước 2 ở cửa sổ khác. Tải xong một lần thì không cần mạng nữa.
+
+`may_gpu.sh` làm trọn cả ba bước trên một máy thuê trống rồi mở đường dẫn tạm có mật khẩu.
+
+### Biến môi trường
+
+| Biến | Ý nghĩa | Mặc định |
+|---|---|---|
+| `TRO_LY_URL` | Địa chỉ máy chủ mô hình | `http://127.0.0.1:8200` |
+| `MAT_KHAU_DEMO` | Mật khẩu vào web, bắt buộc khi mở ra ngoài bằng `--host` | không có |
+| `MA_XUONG` | Mã vào trang xưởng | tự sinh khi có mật khẩu, chạy trên máy mình thì không hỏi |
+| `BAN_LE_KHO`, `BAN_LE_GIA` | Tệp lưu yêu cầu của khách và bảng giá vải. Nên đặt khi dùng thật, vì mặc định ở thư mục tạm, có thể mất khi khởi động lại máy | thư mục tạm |
+
+## Ghép vào nhánh web
+
+Chỉ thêm tệp, không sửa tệp nào của web. Chạy ở thư mục gốc của repo cần ghép, repo khác cũng được:
+
+```bash
+git fetch https://github.com/jawy2k7/iu_hackathon ck/ghep-web-loi-ai
+git checkout FETCH_HEAD -- giac_so_do/tro_ly giac_so_do/tests/test_ban_le.py giac_so_do/tests/test_tro_ly.py giac_so_do/tests/test_ke_hoach_don.py
+```
+
+Chạy được với cả web cũ và web từ sáng 27/12 (có khu Chi phí & báo giá). Sau khi ghép, cần sửa hai chỗ ngoài thư mục này: README của repo đang ghi "Sản phẩm không gọi dịch vụ AI nào", và `AI_USAGE.md` phải khai thêm mô hình ở bước 3.
 
 ## Bộ lập kế hoạch cả đơn
 
-Lượt "Chạy chia đơn & giác" cho cả đơn từ file đề được tính bằng bộ lập kế hoạch ở `chung_ket/app`, nối qua `ke_hoach_don.py`. Cần dựng lõi một lần, khoảng 2 phút:
-
-```bash
-sh ../chung_ket/build.sh
-```
+Web từ sáng 27/12 đã tự nối bộ lập kế hoạch `chung_ket/app`, phần dưới không áp dụng. Với web cũ hơn, `ke_hoach_don.py` nối giúp cho lượt "Chạy chia đơn & giác" của cả đơn từ file đề:
 
 - Giữ đúng ba giới hạn người dùng nhập. Tổng thời gian tính bằng 0,8 x (giây mỗi sơ đồ) x (số sơ đồ thử).
 - Kết quả đổi về dạng của web, nên bộ kiểm, các phương án, chỉnh tay và xuất file dùng như cũ.
@@ -45,7 +97,7 @@ sh ../chung_ket/build.sh
 ## Test
 
 ```bash
-uv run python -m unittest tests.test_ban_le tests.test_tro_ly tests.test_ke_hoach_don
+uv run python -m unittest tests.test_ban_le tests.test_tro_ly tests.test_ke_hoach_don   # khoảng 3 phút, cần dựng lõi trước
 ```
 
 `test_tro_ly` đọc ghi chú `data-chu-thich` trong `web/static/index.html`; đổi tên hay bỏ ô "Điểm nối vải" thì sửa test theo.

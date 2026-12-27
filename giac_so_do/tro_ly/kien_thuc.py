@@ -246,9 +246,30 @@ SUA_TAY_MOI = """Cách chỉnh tay một chi tiết:
 3. Xoay: phím R quay ngược 180°, phím Q và E xoay sang góc được phép kế tiếp; cũng có các nút xoay trên thanh công cụ. Ở chế độ Mỗi bộ 1 chiều thì phải xoay cả bộ: dùng nút Xoay bộ 180° hoặc phím R.
 Phần mềm kiểm lại chồng lấn sau mỗi lần sửa. Bấm Hoàn tác (Ctrl+Z) để lùi lại, tối đa 50 bước; bấm Đặt lại gốc để bỏ hết các chỗ đã sửa.
 Xem cho rõ: lăn chuột để phóng to hay thu nhỏ quanh con trỏ, kéo nền để di chuyển, nhấp đúp một chi tiết để soi gần, nhấp đúp nền để về vừa khung, phím F để bật hoặc tắt toàn màn hình."""
+# Web từ sáng 27/12: thẻ phương án mang tên đặc trưng, có khu Chi phí & báo giá và khu Kiểm định file, xem máy tính trực tiếp.
+PHUONG_AN_MOI = """Chạy từ file đề thì trang có sẵn khung Các phương án, tối đa 4 cách cắt cho cùng đơn. Cách nào cũng cắt đúng số lượng từng cỡ và đã qua bộ kiểm.
+- Mỗi thẻ mang tên theo điểm mạnh: Hiệu suất cao nhất, Ít bàn nhất, Rẻ nhất, Cân bằng, Bàn ngắn, Xấp mỏng hoặc Dự phòng. Một cách đứng đầu nhiều mặt thì mang nhiều tên.
+- Trên thẻ có hiệu suất, tổng vải, số bàn, chi phí theo giá vải và giá bàn đang đặt; số nhỏ bên dưới là chênh lệch so với cách hiệu suất cao nhất. Trang mở sẵn cách có hiệu suất cao nhất.
+- Bấm một thẻ để xem hình, chỉnh tay và tải file theo cách đó. Mỗi phương án giữ riêng phần chỉnh tay.
+- Muốn đỡ tốn vải thì chọn Hiệu suất cao nhất. Muốn đỡ công trải và cắt thì chọn Ít bàn nhất. Bàn cắt của xưởng ngắn thì xem Bàn ngắn; vải khó cắt dày thì xem Xấp mỏng.
+Ở khu Chi phí & báo giá có ba thanh kéo số bàn, số lớp và chiều dài bàn: kéo tới mức mong muốn rồi bấm Mở phương án này để thêm một cách nữa."""
+CHI_PHI_MOI = """Khu Chi phí & báo giá (nút ở đầu trang) tính giá vốn cắt một cái: tổng mét vải nhân giá vải, cộng số bàn nhân chi phí mỗi bàn, rồi chia cho số cái.
+- Kéo giá vải hoặc chi phí mỗi bàn thì giá đổi ngay, không phải chạy lại. Có ô công may, phụ liệu và lãi để ra giá báo khách, và nút Chép báo giá.
+- Giá ban đầu, 60.000 đồng một mét vải và 500.000 đồng một bàn, chỉ là giá mẫu. Xưởng cần nhập giá thật.
+- Đơn chưa tròn lớp thì trang gợi ý thêm hoặc bớt vài cái để giá mỗi cái giảm. Nhập giá khách muốn thì trang chỉ ra cần đổi gì mới đạt.
+Đề của cuộc thi không cho giá, nên đừng coi số tiền này là chi phí thật."""
+THOI_GIAN_MOI = """Mục Thời gian tính có hai ô:
+- Giây tính mỗi sơ đồ và Số lượt tính. Khi lập kế hoạch cho cả đơn, hai số này nhân với nhau ra tổng thời gian máy được tính: mặc định 6 giây và 18 lượt thì chờ khoảng 1 phút rưỡi đến 2 phút. Máy tự chia thời gian đó, sơ đồ nào ăn nhiều vải thì được xếp lâu hơn.
+- Trong lúc chạy, trang vẽ tổng vải giảm dần. Thấy đủ tốt thì bấm Đủ rồi để dừng và dùng ngay bản tốt nhất đang có.
+- Khi chỉ xếp một sơ đồ thì chỉ dùng ô Giây tính mỗi sơ đồ.
+Cho lâu hơn thì thường khít hơn, nhưng lợi thêm ít dần. Nên chạy nhanh trước để xem, rồi tăng thời gian khi chốt."""
 _TRANG = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 if 'id="rot-control"' in _TRANG:
     THAY_MOI["sua_tay"] = SUA_TAY_MOI
+if 'id="khu-bao-gia"' in _TRANG:
+    THAY_MOI |= {"so_phuong_an": PHUONG_AN_MOI, "chi_phi": CHI_PHI_MOI, "thoi_gian": THOI_GIAN_MOI}
+    DOI_TEN = (("Mục Chiều hướng giác", "Ô Chiều hướng"), ("mục Chiều hướng giác", "ô Chiều hướng"), ("số sơ đồ thử tối đa", "số lượt tính"),
+               *((c, m) for c, m in DOI_TEN if "Cách giác" not in m))
 if 'id="phuong-an-ds"' in _TRANG:
     for _k, _v in KIEN_THUC.items():
         for _cu, _moi in DOI_TEN:

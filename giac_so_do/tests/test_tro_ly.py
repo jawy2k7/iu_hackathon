@@ -56,6 +56,13 @@ class TroLy(unittest.TestCase):
         self.assertEqual((pa["dang_xem"], pa["it_vai_nhat"], pa["it_ban_nhat"]), ("PA 2", ["PA 2"], ["PA 2"]))
         self.assertAlmostEqual(pa["ds"][0]["ton_them_so_voi_it_vai_nhat_m"], dang["tong_vai_m"], delta=0.02)
         self.assertEqual(pa["ds"][0]["hieu_suat_pct"], dang["hieu_suat_trung_binh_pct"])
+        # Web từ sáng 27/12: mỗi phương án là một đối tượng, thẻ mang tên đặc trưng
+        gia.gia = types.SimpleNamespace(vai_m=60000.0, ban=500000.0)
+        gia.cac_phuong_an = [types.SimpleNamespace(ke_hoach=k, nhan=n) for k, n in ((p.ke_hoach, ("vai",)), (kh, ("du_phong",)))]
+        pa = so_lieu.cac_phuong_an(gia, dang)["cac_phuong_an"]
+        self.assertEqual((pa["dang_xem"], pa["ds"][1]["ten"]), ("thẻ 1: Ít vải, ít bàn, rẻ nhất", "thẻ 2: Dự phòng"))
+        gia.ke_hoach = {}
+        self.assertIn("cách khác", so_lieu.cac_phuong_an(gia, dang)["cac_phuong_an"]["dang_xem"])
         gia.cac_phuong_an = []
         self.assertEqual(so_lieu.cac_phuong_an(gia, dang), {})
 

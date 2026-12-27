@@ -13,7 +13,7 @@ MO_HINH=${MO_HINH:-https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/reso
 W=${W:-/w}
 mkdir -p "$W" && cd "$W" || exit 1
 buoc() { echo "== $(date +%T) $*"; }
-dung_loi() { (cd web && sh solver_cpp/build.sh && sh solver_cpp_giac/build.sh) >dung.log 2>&1 || { buoc "dựng lõi LỖI"; tail -5 dung.log; }; }
+dung_loi() { (cd web && sh solver_cpp/build.sh && { [ ! -f solver_cpp_giac/build.sh ] || sh solver_cpp_giac/build.sh; }) >dung.log 2>&1 || { buoc "dựng lõi LỖI"; tail -5 dung.log; }; }
 dung_ke_hoach() {  # lõi của bộ lập kế hoạch cả đơn (bản tối ưu theo chạy thử, khoảng 2 phút); hỏng thì web vẫn chạy theo cách cũ
   [ -f web/chung_ket/build.sh ] || return 0
   (cd web && sh chung_ket/build.sh) >dung_kh.log 2>&1 || { buoc "dựng lõi lập kế hoạch LỖI"; tail -5 dung_kh.log; }
