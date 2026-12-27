@@ -200,6 +200,8 @@ class Planner:
         self.focus = True  # thử kế hoạch chỉ gồm một hoặc hai sơ đồ dài (team.py, _tap_trung)
         self.fill = True  # giác tiếp sơ đồ ngắn trong lúc bộ chọn kế hoạch đang tính
         self.p, self.st, self.lim, self.T = problem, st, limits, max(5.0, seconds)
+        # Sơ đồ dài nhất được phép. Chiều dài sơ đồ đã gồm biên đầu nên bàn cắt chỉ còn phải chừa biên cuối.
+        self.longest = limits.table_mm - st.margin + 0.005 if limits.table_mm else math.inf
         self.workers = workers or os.cpu_count() or 2
         self.on_change = on_change
         self.lock = threading.RLock()
@@ -221,7 +223,7 @@ class Planner:
     def _short_ratios(self) -> list[tuple[int, ...]]:
         """Mọi cách phối 1 đến 6 bộ. Bộ quá nhỏ so với khổ vải thì vài bộ không lấp đủ khổ, nên thêm các sơ đồ nhiều bộ hơn."""
         W, most = self.p.W - 2 * self.st.margin, self.lim.max_sets or self.p.total
-        table = self.lim.table_mm or TABLE
+        table = (self.lim.table_mm or TABLE) - 2 * self.st.margin
         fit = min(most, int(table * W / min(self.p.set_area[s] for s in self.p.sizes)))
         self.scan_all = math.comb(fit + len(self.p.sizes), fit) <= FEW
         many = len(self.p.sizes) > MANY
@@ -235,7 +237,7 @@ class Planner:
         if unit > 1:
             sizes = {min(most, self.p.total, max(1, round(unit * k))) for k in (0.5, 1, 2, 3, 4)}
             found += [r for n in sorted(sizes) for r in balanced_ratios(self.p, n)]
-        table = self.lim.table_mm or math.inf
+        table = self.lim.table_mm - 2 * self.st.margin if self.lim.table_mm else math.inf
         return [r for r in dict.fromkeys(found) if self._area(r) / W <= table]  # diện tích đã vượt bàn cắt thì khỏi giác
 
     # ---- trạng thái -------------------------------------------------------------------------------------------------
@@ -249,9 +251,8 @@ class Planner:
         return self.T - self.elapsed()
 
     def usable(self) -> dict[tuple, float]:
-        lim = (self.lim.table_mm + 0.005) if self.lim.table_mm else math.inf
         with self.lock:
-            return {r: c.marker.length for r, c in self.cols.items() if c.marker and c.marker.length <= lim}
+            return {r: c.marker.length for r, c in self.cols.items() if c.marker and c.marker.length <= self.longest}
 
     # ---- chạy -------------------------------------------------------------------------------------------------------
     def run(self) -> list[Plan]:
@@ -491,7 +492,7 @@ class Planner:
     def _loose(self, ratio: tuple[int, ...], m: Marker | None) -> bool:
         """Lõi so-do đôi khi không gỡ được vài hình chữ nhật giống nhau và trả về sơ đồ dài vô lý."""
         widest = max(p.width for p, n in ((p, ratio[self.p.sizes.index(p.size)]) for p in self.p.pieces) if n)
-        return m is None or m.length > max(1.02 * widest, 1.7 * self.area[ratio] / self.p.W)
+        return m is None or m.length - self.st.margin > max(1.02 * widest, 1.7 * self.area[ratio] / self.p.W)
 
     def _resolve(self):
         with self.lock:
@@ -546,12 +547,11 @@ class Planner:
 
     def _same_ratio_plans(self, out: list[Plan], best: dict[tuple, int], cap: int):
         """Giới hạn quá chặt (ví dụ tối đa 1 bộ) thì chỉ có một cách chia bộ. Khi đó đổi cách xếp để vẫn có đủ 3 phương án."""
-        lim = (self.lim.table_mm + 0.005) if self.lim.table_mm else math.inf
         used = [self.cols[r].marker.items for r in best]
         for r, m in self._other_layouts(best):
             if len(out) >= 3:
                 return
-            if m is None or m.length > lim or m.items in used:
+            if m is None or m.length > self.longest or m.items in used:
                 continue
             used.append(m.items)
             plan = self._plan(f"other{len(out)}", "Cùng tỷ lệ cỡ, cách xếp khác", best, cap)
@@ -571,7 +571,7 @@ class Planner:
 
     def tradeoff(self) -> dict:
         """Giải lại trên kho sơ đồ đã giác với từng mức bàn cắt và số bộ tối đa. Không giác thêm nên trả lời ngay."""
-        cols, cap = self.usable(), self.lim.max_plies or DEFAULT_PLIES
+        cols, cap, edge = self.usable(), self.lim.max_plies or DEFAULT_PLIES, self.st.margin  # edge: biên cuối sơ đồ
 
         def row(value, sub):
             sol = self.master.choose(sub, seconds=1) if sub else None
@@ -581,18 +581,18 @@ class Planner:
                     "spreads": sum(len(split_plies(n, cap)) for n in sol.values())}
 
         sets = [row(k, {r: v for r, v in cols.items() if sum(r) <= k}) for k in sorted({sum(r) for r in cols})]
-        lo = max((v for r, v in cols.items() if sum(r) == 1), default=0)
-        hi = max(cols.values(), default=0)
+        lo = max((v + edge for r, v in cols.items() if sum(r) == 1), default=0)
+        hi = max(cols.values(), default=0) + edge
         steps = sorted({math.ceil((lo + (hi - lo) * k / 7) / 100) * 100 for k in range(8)}) if hi > lo else []
-        table = [row(t, {r: v for r, v in cols.items() if v <= t}) for t in steps]
+        table = [row(t, {r: v for r, v in cols.items() if v + edge <= t}) for t in steps]
         return {"max_sets": [x for x in sets if x], "table_mm": [x for x in table if x]}
 
     def _why(self) -> str:
         short = []
         for i, s in enumerate(self.p.sizes):
             c = self.cols.get(tuple(int(j == i) for j in range(len(self.p.sizes))))
-            if c and c.marker and self.lim.table_mm and c.marker.length > self.lim.table_mm:
-                short.append(f"cỡ {s} cần ít nhất {c.marker.length:.0f} mm")
+            if c and c.marker and self.lim.table_mm and c.marker.length > self.longest:
+                short.append(f"cỡ {s} cần ít nhất {c.marker.length + self.st.margin:.0f} mm")
         if short:
             return f"Bàn cắt {self.lim.table_mm:g} mm quá ngắn cho một bộ: {'; '.join(short)} (theo cách xếp tốt nhất tìm được)."
         return "Chưa tìm được kế hoạch cắt đúng đơn hàng trong thời gian đã cho."

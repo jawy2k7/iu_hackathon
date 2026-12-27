@@ -9,7 +9,7 @@ from app.check import check, polygon
 from app.drawing import report_html
 from app.edit import check_marker, missing_pieces, nest_marker, suggest_ratio
 from app.model import InputError, parse
-from app.nest import Settings, SoDoJob, nest
+from app.nest import NestJob, Settings, SoDoJob, nest
 from app.plan import Infeasible, Limits, Plan, Planner, Row
 from app.report import export, metrics
 from tests.make_cases import BROKEN, build
@@ -99,6 +99,60 @@ def test_nest_modes_gap_margin(mode, gap, margin):
     assert min(q.bounds[1] for q in polys) >= margin - 0.001 and max(q.bounds[3] for q in polys) <= p.W - margin + 0.001
     if gap:
         assert min(a.distance(b) for i, a in enumerate(polys) for b in polys[:i]) >= gap - 0.001
+
+
+def frame_free(p, doc, margin, table=None):
+    """Khoảng trống nhỏ nhất tới mép trái, hai mép khổ và tới cuối bàn cắt, tính thẳng từ tọa độ trong file kết quả."""
+    points = [v for r in doc["placements"] for v in r["vertices"]]
+    xs, ys = zip(*points)
+    assert min(xs) >= margin - 0.01 and min(ys) >= margin - 0.01 and max(ys) <= p.W - margin + 0.01
+    assert table is None or max(xs) + margin <= table + 0.01
+
+
+@pytest.mark.parametrize("mode", ["one_way", "set_way", "free"])
+@pytest.mark.parametrize("margin,gap,table", [(25, 0, None), (40, 2, 2600)])
+def test_plan_keeps_frame(mode, margin, gap, table):
+    """Biên như khung tranh: cả kế hoạch không lấn vào bốn cạnh, và bàn cắt chứa đủ biên cuối."""
+    p = parse(json.loads((ROOT / "data" / "V3207-BLUE.json").read_text()))
+    lim, st = Limits(table_mm=table), Settings(mode, margin, gap)
+    for plan in Planner(p, st, lim, 6).run():
+        doc = json.loads(json.dumps(export(p, plan)))
+        frame_free(p, doc, margin, table)
+        r = check(p, doc, mode, table_mm=table, margin=margin, gap=gap)
+        assert r["ok"], r["errors"][:3]
+        assert abs(r["efficiency"] - metrics(p, plan, 1)["efficiency"]) < 1e-3
+    page = report_html(p, plan, st, lim, 6)
+    assert "bốn cạnh" in page and "stroke-dasharray" in page
+
+
+def test_judge_sees_margin_and_gap():
+    two = [placed(10, 10, 1), placed(61, 10, 2)]  # chi tiết 50 x 80, cách nhau 1 mm
+    assert judge(two, margin=10, gap=1) == set()
+    assert "margin" in judge(two, margin=11)
+    assert "gap" in judge(two, gap=1.5)
+    assert judge(two, table_mm=121, margin=10) == set()
+    assert "table" in judge(two, table_mm=120, margin=10)
+
+
+@pytest.mark.parametrize("core", [NestJob, SoDoJob])
+def test_renest_keeps_frame(core):
+    """Ép tiếp từ bản đang có vẫn giữ biên, và chiều dài báo ra khớp tọa độ."""
+    p, st = parse(json.loads((ROOT / "data" / "228.json").read_text())), Settings("set_way", margin=30)
+    m = SoDoJob(p, {"S": 1, "XL": 1}, st, 2).result()
+    again = (NestJob(p, m.ratio, st, 2, 1, m.items, m.length) if core is NestJob else SoDoJob(p, m.ratio, st, 2, start=m)).result()
+    assert not check_marker(p, again.items, st)
+    assert abs(again.length - max(v[0] for it in again.items for v in it.vertices(p))) < 0.01
+
+
+def test_locked_piece_in_frame():
+    p, st = parse(json.loads((ROOT / "data" / "V3207-BLUE.json").read_text())), Settings("set_way", margin=30)
+    m = nest_marker(p, st, 1, ratio={"S": 1, "M": 1}, workers=2)
+    m.items[0].locked = True
+    again = nest_marker(p, st, 1, items=m.items, workers=2)
+    assert (again.items[0].x, again.items[0].y) == (m.items[0].x, m.items[0].y) and not check_marker(p, again.items, st)
+    m.items[0].x -= min(v[0] for v in m.items[0].vertices(p)) - 5  # khóa ở chỗ lấn vào biên
+    with pytest.raises(InputError, match="biên"):
+        nest_marker(p, st, 1, items=m.items, workers=1)
 
 
 def export_rows(p, m):
@@ -300,9 +354,9 @@ def test_tiny_pieces_fill_the_width():
 def test_resized_marker_is_valid(mode):
     from app.breed import resize, twins
     p = parse(json.loads((ROOT / "data" / "228.json").read_text()))
-    st = Settings(mode)
+    st = Settings(mode, margin=20)
     parent = SoDoJob(p, {"S": 2, "L": 1}, st, 1).result()
-    draft = resize(p, twins(p), parent, tuple({"S": 1, "M": 1, "XL": 1}.get(s, 0) for s in p.sizes))
+    draft = resize(p, twins(p), parent, tuple({"S": 1, "M": 1, "XL": 1}.get(s, 0) for s in p.sizes), st.margin)
     child = SoDoJob(p, draft.ratio, st, 3, start=draft).result()
     assert child.ratio == {"S": 1, "M": 1, "XL": 1}
     assert not check_marker(p, child.items, st)

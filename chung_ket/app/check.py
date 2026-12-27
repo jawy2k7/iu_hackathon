@@ -44,6 +44,13 @@ def overlaps(polys: list) -> list[tuple[int, int, float]]:
     return out
 
 
+def close_pairs(polys: list, gap: float) -> list[tuple[int, int]]:
+    """Các cặp không chồng nhau nhưng cách nhau dưới `gap` mm."""
+    tree = STRtree(polys)
+    return [(i, int(j)) for i, p in enumerate(polys) for j in tree.query(p, predicate="dwithin", distance=gap)
+            if j > i and p.distance(polys[j]) < gap and overlap_depth(p, polys[j]) <= TOL]
+
+
 def rotation_of(original, placed) -> tuple[int | None, float]:
     """Góc 0 hoặc 180 khớp với các đỉnh đã đặt, kèm sai lệch lớn nhất. Lật hay méo hình đều cho sai lệch lớn."""
     best = (None, math.inf)
@@ -57,8 +64,12 @@ def rotation_of(original, placed) -> tuple[int | None, float]:
     return best
 
 
-def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=None, table_mm=None) -> dict:
-    """Trả về {ok, errors: [{code, text, marker, items}], markers: [...], efficiency, ...} tính lại từ file."""
+def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=None, table_mm=None, margin=0.0, gap=0.0) -> dict:
+    """Trả về {ok, errors: [{code, text, marker, items}], markers: [...], efficiency, ...} tính lại từ file.
+
+    margin: biên phải chừa ở bốn cạnh (mm). gap: khe tối thiểu giữa hai chi tiết (mm). Chiều dài sơ đồ vẫn theo đề: từ x = 0
+    đến điểm xa nhất của các chi tiết, nên gồm biên đầu mà không gồm biên cuối.
+    """
     errors: list[dict] = []
 
     def bad(code, text, marker=None, items=()):
@@ -116,6 +127,8 @@ def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=No
             xs, ys = [q[0] for q in v], [q[1] for q in v]
             if min(xs) < -TOL or min(ys) < -TOL or max(ys) > problem.W + TOL:
                 bad("bounds", f"Sơ đồ {mid}: {name} nằm ngoài tấm vải.", mid, [k])
+            elif margin and (min(xs) < margin - TOL or min(ys) < margin - TOL or max(ys) > problem.W - margin + TOL):
+                bad("margin", f"Sơ đồ {mid}: {name} lấn vào biên {margin:g} mm.", mid, [k])
             used = max(used, max(xs))
             polys.append(polygon(v))
             keys.append(k)
@@ -125,6 +138,10 @@ def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=No
                 a, b = result["placements"][keys[i]], result["placements"][keys[j]]
                 bad("overlap", f"Sơ đồ {mid}: {a['piece_id']} cỡ {a['size']} (bộ {a['set_id']}) chồng lên {b['piece_id']} cỡ {b['size']} (bộ {b['set_id']}).",
                     mid, [keys[i], keys[j]])
+        for i, j in close_pairs(polys, gap - TOL) if gap else ():
+            a, b = result["placements"][keys[i]], result["placements"][keys[j]]
+            bad("gap", f"Sơ đồ {mid}: {a['piece_id']} cỡ {a['size']} (bộ {a['set_id']}) cách {b['piece_id']} cỡ {b['size']} (bộ {b['set_id']}) chưa đủ {gap:g} mm.",
+                mid, [keys[i], keys[j]])
         ratio = Counter()
         rots = set()
         for sid, got in sets.items():
@@ -153,8 +170,8 @@ def check(problem: Problem, result: dict, mode: str, max_plies=None, max_sets=No
         n = sum(ratio.values())
         if max_sets and n > max_sets:
             bad("max_sets", f"Sơ đồ {mid} có {n} bộ, vượt giới hạn {max_sets} bộ.", mid)
-        if table_mm and used > table_mm + TOL:
-            bad("table", f"Sơ đồ {mid} dài {used:.1f} mm, vượt bàn cắt {table_mm:g} mm.", mid)
+        if table_mm and used + margin > table_mm + TOL:
+            bad("table", f"Sơ đồ {mid} dài {used + margin:.1f} mm, vượt bàn cắt {table_mm:g} mm.", mid)
         plies = sum(sp)
         for s, c in ratio.items():
             cut[s] += c * plies

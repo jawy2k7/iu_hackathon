@@ -44,9 +44,9 @@ def metrics(problem: Problem, plan: Plan, seconds: float) -> dict:
     }
 
 
-def proposed(plan: Plan, limits: Limits) -> dict:
-    """Ba giới hạn: giá trị người dùng nhập, hoặc giá trị phần mềm đề xuất từ phương án."""
-    longest = max(r.marker.length for r in plan.rows)
+def proposed(plan: Plan, limits: Limits, margin: float = 0.0) -> dict:
+    """Ba giới hạn: giá trị người dùng nhập, hoặc giá trị phần mềm đề xuất từ phương án. Bàn cắt gồm cả biên cuối sơ đồ."""
+    longest = max(r.marker.length for r in plan.rows) + margin
     return {
         "max_plies": {"value": limits.max_plies or max(n for r in plan.rows for n in r.spreads), "auto": not limits.max_plies},
         "max_sets": {"value": limits.max_sets or max(r.marker.sets for r in plan.rows), "auto": not limits.max_sets},

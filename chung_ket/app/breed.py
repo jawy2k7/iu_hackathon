@@ -42,7 +42,7 @@ def twins(problem: Problem) -> dict[tuple[int, str], int] | None:
     return {(k, s): at[p.id, s] for k, p in enumerate(problem.pieces) for s in problem.sizes}
 
 
-def resize(problem: Problem, twin: dict, m: Marker, child: tuple[int, ...]) -> Marker:
+def resize(problem: Problem, twin: dict, m: Marker, child: tuple[int, ...], margin: float = 0.0) -> Marker:
     """Bản nháp còn chồng: đổi cỡ vài bộ của m để thành tỷ lệ `child`, giữ trọng tâm và chiều từng chi tiết, giãn theo diện tích."""
     rank = sorted(problem.sizes, key=problem.set_area.get)
     size_of = {it.set_id: problem.pieces[it.piece].size for it in m.items}
@@ -54,5 +54,5 @@ def resize(problem: Problem, twin: dict, m: Marker, child: tuple[int, ...]) -> M
     for it in m.items:
         sign, new = -1 if it.rot == 180 else 1, twin[it.piece, to[it.set_id]]
         (ax, ay), (bx, by) = (_centroid(problem.pieces[i].vertices) for i in (it.piece, new))
-        items.append(replace(it, piece=new, x=(it.x + sign * ax) * k - sign * bx, y=it.y + sign * (ay - by)))
-    return Marker({s: n for s, n in zip(problem.sizes, child) if n}, items, m.length * k)
+        items.append(replace(it, piece=new, x=margin + (it.x - margin + sign * ax) * k - sign * bx, y=it.y + sign * (ay - by)))
+    return Marker({s: n for s, n in zip(problem.sizes, child) if n}, items, margin + (m.length - margin) * k)

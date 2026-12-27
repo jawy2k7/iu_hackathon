@@ -55,7 +55,7 @@ class Marker:
 @dataclass
 class Settings:
     mode: str = "set_way"
-    margin: float = 0.0  # chừa biên mỗi bên khổ vải (mm)
+    margin: float = 0.0  # chừa biên như khung tranh: hai mép khổ vải và hai đầu sơ đồ (mm)
     gap: float = 0.0  # khe tối thiểu giữa hai chi tiết (mm)
     pins: dict[str, int] = field(default_factory=dict)  # "id|size" hoặc "id" -> 0/180, chỉ dùng ở chế độ tự do
 
@@ -87,7 +87,7 @@ def _encode(problem: Problem, items: list[Placed], st: Settings, seconds: float,
         for it in items:
             if it.locked and set_dir.setdefault(it.set_id, it.rot) != it.rot:
                 raise NestError("Một bộ có hai chi tiết đã khóa ngược chiều nhau, trái với chế độ “Mỗi bộ 1 chiều”.")
-    out = [f"{problem.W!r} {st.margin!r} {st.gap!r} {MODES[st.mode]} {seconds!r} {seed} {start!r}", str(len(types))]
+    out = [f"{problem.W!r} {st.margin!r} {st.gap!r} {MODES[st.mode]} {seconds!r} {seed} {max(0.0, start - st.margin)!r}", str(len(types))]
     for k in types:
         v = problem.pieces[k].vertices
         out.append(f"{len(v)} " + " ".join(f"{x!r} {y!r}" for x, y in v))
@@ -97,7 +97,7 @@ def _encode(problem: Problem, items: list[Placed], st: Settings, seconds: float,
         pin = set_dir.get(it.set_id) if st.mode == "set_way" else it.pin
         out.append(
             f"{tid[it.piece]} {sets[it.set_id]} {sizes[problem.pieces[it.piece].size]} {int(it.locked)} "
-            f"{-1 if pin is None else pin // 180} {int(it.placed)} {it.x!r} {it.y!r} {it.rot // 180}"
+            f"{-1 if pin is None else pin // 180} {int(it.placed)} {it.x - st.margin!r} {it.y!r} {it.rot // 180}"
         )
     return "\n".join(out) + "\n"
 
@@ -107,7 +107,7 @@ class NestJob:
 
     def __init__(self, problem: Problem, ratio: dict[str, int], st: Settings, seconds: float, seed: int = 1,
                  items: list[Placed] | None = None, start: float = 0.0, on_better=None):
-        self.ratio, self.items, self.on_better = ratio, items or new_items(problem, ratio, st), on_better
+        self.ratio, self.items, self.on_better, self.edge = ratio, items or new_items(problem, ratio, st), on_better, st.margin
         self.marker: Marker | None = None
         self.error: str | None = None
         self.t0 = time.monotonic()
@@ -129,11 +129,11 @@ class NestJob:
                 if len(v) != 1 + 3 * len(self.items):
                     continue  # dòng bị cắt khi dừng giữa chừng
                 items = [
-                    Placed(it.piece, it.set_id, *((it.x, it.y) if it.locked else (float(v[3 * k + 1]), float(v[3 * k + 2]))),
+                    Placed(it.piece, it.set_id, *((it.x, it.y) if it.locked else (float(v[3 * k + 1]) + self.edge, float(v[3 * k + 2]))),
                            180 * int(v[3 * k + 3]), it.locked, it.pin, True)
                     for k, it in enumerate(self.items)
                 ]
-                self.marker = Marker(dict(self.ratio), items, float(v[0]), time.monotonic() - self.t0)
+                self.marker = Marker(dict(self.ratio), items, float(v[0]) + self.edge, time.monotonic() - self.t0)
                 if self.on_better:
                     self.on_better(self.marker)
             elif tag == "E":
@@ -201,13 +201,13 @@ def _raw_layout(problem: Problem, st: Settings, start: Marker, kinds: dict[int, 
 
     Theo "mỗi bộ 1 chiều" thì chi tiết thứ k có hai loại: 2k để xuôi và 2k+1 quay ngược; các chế độ khác chỉ có loại k.
     """
-    rows = [f"1 {start.length!r}"]
+    rows = [f"1 {start.length - st.margin!r}"]
     for it in start.items:
         cx, cy = _centroid(problem.pieces[it.piece].vertices)
         k, turned, sign = kinds[it.piece], it.rot == 180, -1 if it.rot == 180 else 1
         kind = 2 * k + turned if way == "set_way" else k
         angle = math.pi if turned and way == "free" else 0.0
-        rows.append(f"{kind} {angle!r} {it.x + sign * cx!r} {it.y - st.margin + sign * cy!r}")
+        rows.append(f"{kind} {angle!r} {it.x - st.margin + sign * cx!r} {it.y - st.margin + sign * cy!r}")
     return "\n".join(rows) + "\n"
 
 
@@ -271,7 +271,7 @@ class SoDoJob:
                 p, v = self.problem.pieces[k].vertices, r["vertices"]
                 far = max(range(len(p)), key=lambda i: math.dist(p[i], p[0]))
                 s = 1 if (v[far][0] - v[0][0]) * (p[far][0] - p[0][0]) + (v[far][1] - v[0][1]) * (p[far][1] - p[0][1]) > 0 else -1
-                items.append(Placed(k, sets.setdefault((r["size"], r["set_id"]), len(sets) + 1), v[0][0] - s * p[0][0], v[0][1] - s * p[0][1] + self.st.margin,
+                items.append(Placed(k, sets.setdefault((r["size"], r["set_id"]), len(sets) + 1), v[0][0] - s * p[0][0] + self.st.margin, v[0][1] - s * p[0][1] + self.st.margin,
                                     0 if s > 0 else 180, pin=pin_of(self.problem, self.st, k), placed=True))
             if items:
                 length = max(q[0] for it in items for q in it.vertices(self.problem))

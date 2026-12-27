@@ -43,7 +43,7 @@ class TeamLoop(old.Lap):
     def __init__(self, planner):
         self.pl, p, lim = planner, planner.p, planner.lim
         self.margin_w = p.W - 2 * planner.st.margin
-        table = lim.table_mm or TABLE
+        table = (lim.table_mm or TABLE) - planner.st.margin  # chiều dài sơ đồ đã gồm biên đầu, còn phải chừa biên cuối
         cd = {"kho_mm": self.margin_w, "dai_ban_mm": table + (0.005 if lim.table_mm else 0), "dau_ban_mm": 0, "max_bo": lim.max_sets or 60,
               "max_lop": max(p.order.values()), "min_lop": 1, "lop_chan": False, "cat_du": 0, "max_lan_cat": max(12, 2 * len(p.sizes)), "gia_cat_m": 0,
               "ten_co": list(p.sizes)}
@@ -53,7 +53,7 @@ class TeamLoop(old.Lap):
         self.twin = twins(p)
         self.bred: set = set()  # (sơ đồ mới, sơ đồ gốc, chiều dài gốc) đã thử
         self.active = 0  # số lượt giác sơ đồ dài đang chạy
-        old_chon.KHE = planner.st.gap + JOIN
+        old_chon.KHE = planner.st.gap + JOIN - planner.st.margin  # hai khối nối đuôi chỉ cần một biên đầu
         ml = None
         if planner.ml:  # mô hình cây học sẵn của đội (nhánh ml-ke-hoach) đoán sơ đồ nào sẽ khít trước khi giác thật
             sizes = [{"pieces": [{"vertices": x.vertices, "quantity": x.quantity} for x in p.pieces if x.size == s]} for s in p.sizes]
@@ -305,7 +305,7 @@ class TeamLoop(old.Lap):
         def one(u):
             v = source[u]
             self.bred.add((u, v, cols[v]))
-            m = resize(p, self.twin, self.so_do[v]["marker"], u)
+            m = resize(p, self.twin, self.so_do[v]["marker"], u, self.pl.st.margin)
             giay = max(MIN_RUN, min(8.0, 0.6 * sum(u)) * scale / threads)
             job = SoDoJob(p, m.ratio, self.pl.st, min(giay, self.con()), 1 + len(self.bred) + 1000 * self.pl.seed, ROWS, threads, m,
                           self.pl.can_loosen and mixed(m))

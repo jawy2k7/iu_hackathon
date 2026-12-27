@@ -23,7 +23,8 @@ Tùy chọn của `tools/solve.py`:
 | `--pin R1=180 --pin 'R2\|XL=0'` | Ở chế độ tự do: góc riêng của từng chi tiết, cho mọi cỡ hoặc một cỡ. Chi tiết không ghi thì phần mềm tự chọn góc |
 | `--plies`, `--sets`, `--table` | Số lớp tối đa, số bộ tối đa, chiều dài bàn cắt (mm). Để trống thì phần mềm tự đề xuất |
 | `--width 1450` | Chỉ để đo thử với khổ nhỏ hơn khổ trong file. Chạy thật thì bỏ, lõi đọc `W` từ file |
-| `--gap 1`, `--margin 10` | Khe giữa các chi tiết và chừa biên mỗi bên (mm), mặc định 0 |
+| `--gap 1` | Khe tối thiểu giữa các chi tiết (mm), mặc định 0 |
+| `--margin 10` | Chừa biên như khung tranh (mm), mặc định 0: hai mép khổ vải và hai đầu sơ đồ |
 | `--cores team\|both\|so_do\|nester`, `--no-ml` | Để đo riêng từng cách; bình thường không cần |
 
 Ví dụ bàn 8 m, tối đa 80 lớp, khe 1 mm, chừa biên 10 mm:

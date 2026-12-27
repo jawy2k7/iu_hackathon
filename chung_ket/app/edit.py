@@ -42,11 +42,11 @@ def missing_pieces(problem: Problem, items: list[Placed]) -> dict[int, list[dict
 
 
 def check_marker(problem: Problem, items: list[Placed], st: Settings, table_mm: float | None = None) -> list[dict]:
-    """Lỗi của một sơ đồ đang sửa tay: ra ngoài vải, chồng nhau, thiếu bộ, sai chiều, dài quá bàn cắt."""
+    """Lỗi của một sơ đồ đang sửa tay: ra ngoài vải, lấn biên, chồng nhau, sát quá khe, thiếu bộ, sai chiều, dài quá bàn cắt."""
     doc = {"markers": [{"marker_id": 1, "spreads": [1]}], "placements": [
         {"marker_id": 1, "set_id": it.set_id, "size": problem.pieces[it.piece].size, "piece_id": problem.pieces[it.piece].id,
          "vertices": it.vertices(problem)} for it in items]}
-    res = check(problem, doc, st.mode, table_mm=table_mm)
+    res = check(problem, doc, st.mode, table_mm=table_mm, margin=st.margin, gap=st.gap)
     return [e | {"text": e["text"].removeprefix("Sơ đồ 1: ")} for e in res["errors"] if e["code"] != "order"]
 
 
@@ -63,9 +63,9 @@ def nest_marker(problem: Problem, st: Settings, seconds: float, ratio: dict[str,
                 if d["missing"] < 0:
                     raise InputError(f"Bộ {sid} cỡ {d['size']} thừa {-d['missing']} chi tiết {d['id']}.")
                 items = items + [Placed(d["piece"], sid) for _ in range(d["missing"])]  # chi tiết còn thiếu: tự thêm vào
-        clash = [e["text"] for e in check_marker(problem, [it for it in items if it.locked], st) if e["code"] in ("overlap", "bounds")]
+        clash = [e["text"] for e in check_marker(problem, [it for it in items if it.locked], st) if e["code"] in ("overlap", "bounds", "margin", "gap")]
         if clash:
-            raise InputError("Các chi tiết đã khóa đang chồng nhau hoặc ra ngoài vải: " + " ".join(clash[:3]))
+            raise InputError("Các chi tiết đã khóa đang chồng nhau, sát quá khe, lấn biên hoặc ra ngoài vải: " + " ".join(clash[:3]))
         if all(it.placed for it in items) and not check_marker(problem, items, st):
             old = Marker(ratio, items, max(v[0] for it in items for v in it.vertices(problem)))
     if not ratio:

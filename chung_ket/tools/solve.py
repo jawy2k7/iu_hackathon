@@ -25,7 +25,7 @@ def read_args() -> argparse.Namespace:
     a.add_argument("--table", type=float, help="chiều dài bàn cắt (mm)")
     a.add_argument("--width", type=float, help="khổ vải tối đa (mm); file có khổ nhỏ hơn thì giữ khổ của file")
     a.add_argument("--gap", type=float, default=0, help="khe giữa các chi tiết (mm)")
-    a.add_argument("--margin", type=float, default=0, help="chừa biên mỗi bên khổ vải (mm)")
+    a.add_argument("--margin", type=float, default=0, help="chừa biên như khung tranh, đủ hai mép khổ vải và hai đầu sơ đồ (mm)")
     a.add_argument("--out", type=Path, help="thư mục ghi file kết quả và báo cáo")
     a.add_argument("--cores", default="team", choices=["team", "both", "so_do", "nester"], help="team: thử cả sơ đồ ngắn lẫn dài; còn lại để đo riêng")
     a.add_argument("--cycle", help="để đo: thứ tự các kiểu giác kỹ sơ đồ dài, chọn trong rows,blocks,press,loose,turn,nester")
@@ -63,7 +63,7 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
     all_ok = True
     for plan in plans:
         result = json.loads(json.dumps(export(problem, plan)))
-        errors = check(problem, result, o.mode, o.plies, o.sets, o.table)["errors"]
+        errors = check(problem, result, o.mode, o.plies, o.sets, o.table, o.margin, o.gap)["errors"]
         m = metrics(problem, plan, seconds)
         all_ok &= not errors
         print(f"{problem.name:18s} {plan.title:24s} {'LỖI' if errors else 'ĐẠT'} {m['efficiency']:.3f}% {m['fabric_m']:.2f} m "
@@ -78,7 +78,7 @@ def solve(path: Path, o: argparse.Namespace) -> bool:
             (o.out / f"{problem.name}.json").write_text(json.dumps(result), encoding="utf-8")
             (o.out / f"{problem.name}.html").write_text(report_html(problem, plan, settings, limits, seconds), encoding="utf-8")
     if o.verbose:
-        print("    giới hạn:", {k: v["value"] for k, v in proposed(plans[0], limits).items()})
+        print("    giới hạn:", {k: v["value"] for k, v in proposed(plans[0], limits, o.margin).items()})
     return all_ok
 
 

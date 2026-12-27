@@ -15,6 +15,14 @@ Cập nhật 26/12, nhánh `ck/loi-giac-tu-do`.
 - **Chế độ tự do: xoay riêng từ lúc dựng và phá quanh hốc lớn** (`4bd738b`): bật cả hai +0,29 ± 0,19 điểm qua 16 cặp với giới hạn khổ 1450, bàn 8 m, 80 lớp. Từng ý riêng lẻ chỉ +0,07 ± 0,16 và +0,03 ± 0,15.
 - Sau khi lấy mã mới phải chạy lại `sh build.sh`, nếu không lõi cũ làm hiệu suất tụt 5 đến 8 điểm.
 
+## Biên như khung tranh
+`Settings.margin` (`--margin`) chừa đủ bốn cạnh: hai mép khổ vải và hai đầu sơ đồ. Trước đó chỉ chừa hai mép khổ vải.
+- Tọa độ trong file kết quả và `Marker.length` đã gồm biên đầu. Chiều dài và hiệu suất tính theo mục 6 của đề (từ x = 0 đến điểm xa nhất của các chi tiết), nên không gồm biên cuối; báo cáo HTML ghi riêng số vải cho biên cuối.
+- Bàn cắt phải chứa cả biên cuối: chiều dài sơ đồ + biên không quá chiều dài bàn.
+- Web vẽ sơ đồ thì gọi `marker_svg(problem, marker, margin=st.margin)` để có khung; `proposed(plan, limits, st.margin)` trả chiều dài bàn đã gồm biên cuối.
+- `check(..., margin=, gap=)` và `check_marker` báo lỗi `margin` khi chi tiết lấn biên, `gap` khi hai chi tiết sát quá khe.
+- Đã thử 11 file BTC x 3 chế độ, 10 giây, biên 10 mm, khe 1 mm, bàn 8 m, 80 lớp: 33/33 hợp lệ, đo lại từ tọa độ thì cạnh nào cũng cách ít nhất 10 mm. Biên 0 thì kết quả không đổi.
+
 ## Số đo bản hiện tại (`4bd738b`)
 Bản `0e13e58` ghép thêm phần nhiều size và khổ vải; đơn từ 6 size trở xuống vẫn chạy cách chọn sơ đồ cũ. Trên bản đó: 113 test đạt, 11 file x 3 chế độ, 10 giây, hợp lệ 33/33. Hiệu suất 1 và 5 phút chưa đo lại trên bản ghép.
 

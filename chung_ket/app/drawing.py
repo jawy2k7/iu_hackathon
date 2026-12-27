@@ -28,16 +28,21 @@ def _path(points, closed: bool = True) -> str:
     return "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in points) + ("Z" if closed else "")
 
 
-def marker_svg(problem: Problem, m: Marker, px_width: int = 1100) -> str:
-    """Vị trí và chiều của mọi chi tiết. Mũi tên chỉ hướng gốc của rập: sang phải là 0°, sang trái là 180°."""
-    L, W = m.length, problem.W
+def marker_svg(problem: Problem, m: Marker, px_width: int = 1100, margin: float = 0.0) -> str:
+    """Vị trí và chiều của mọi chi tiết. Mũi tên chỉ hướng gốc của rập: sang phải là 0°, sang trái là 180°.
+
+    margin: biên chừa ở bốn cạnh, vẽ thành dải màu có khung nét đứt.
+    """
+    L, W = m.length + margin, problem.W
     colors = palette(problem)
     k = L / px_width  # mm trên một điểm ảnh, để chữ và nét không đổi cỡ theo độ dài sơ đồ
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{-4 * k:.2f} {-4 * k:.2f} {L + 8 * k:.2f} {W + 8 * k:.2f}"',
         f' width="100%" font-family="sans-serif" font-size="{11 * k:.2f}" stroke="#333" stroke-width="{0.7 * k:.2f}">',
-        f'<rect width="{L:.2f}" height="{W:.2f}" fill="#fff"/>',
+        f'<rect width="{L:.2f}" height="{W:.2f}" fill="{'#f1e4c8' if margin else '#fff'}"/>',
     ]
+    if margin:
+        out.append(f'<rect x="{margin:.2f}" y="{margin:.2f}" width="{L - 2 * margin:.2f}" height="{W - 2 * margin:.2f}" fill="#fff" stroke-dasharray="{5 * k:.2f}"/>')
     for it in m.items:
         p = problem.pieces[it.piece]
         v = [(x, W - y) for x, y in it.vertices(problem)]  # trục y của đề hướng lên, của SVG hướng xuống
@@ -76,7 +81,7 @@ h3{font-size:14px;margin:14px 0 4px} section{break-inside:avoid} @page{size:A4 l
 
 
 def report_html(problem: Problem, plan: Plan, st: Settings, limits: Limits, seconds: float) -> str:
-    m, chosen, sizes = metrics(problem, plan, seconds), proposed(plan, limits), [escape(s) for s in problem.sizes]
+    m, chosen, sizes = metrics(problem, plan, seconds), proposed(plan, limits, st.margin), [escape(s) for s in problem.sizes]
     markers = m["markers"]
 
     def each(key: str, digits: int, unit: str) -> str:
@@ -110,13 +115,16 @@ def report_html(problem: Problem, plan: Plan, st: Settings, limits: Limits, seco
     ], kind="info")
     figures = "".join(
         f"<section><h3>Sơ đồ {r['marker_id']}: {' + '.join(f'{n}{times}{escape(s)}' for s, n in r['ratio'].items())}, dài {_num(r['length_m'], 3)} m, "
-        f"hiệu suất {_num(r['efficiency'])}%, trải {' + '.join(map(str, r['spreads']))} lớp</h3>{marker_svg(problem, row.marker)}</section>"
+        f"hiệu suất {_num(r['efficiency'])}%, trải {' + '.join(map(str, r['spreads']))} lớp</h3>{marker_svg(problem, row.marker, margin=st.margin)}</section>"
         for r, row in zip(markers, plan.rows))
+    layers = sum(r["plies"] for r in markers)
+    edge = (f" Chừa biên {_num(st.margin, 1)} mm ở cả bốn cạnh sơ đồ (dải màu nâu nhạt). Chiều dài sơ đồ tính theo đề, từ mép vải đến điểm xa nhất"
+            f" của các chi tiết, nên đã gồm biên đầu; biên cuối cần thêm {_num(st.margin * layers / 1000, 3)} m vải cho cả đơn." if st.margin else "")
     return f"""<!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Cutting Plan {escape(problem.name)}</title><style>{CSS}</style></head><body>
 <h1>Báo cáo Cutting Plan {escape(problem.name)}</h1>
 <p>Khổ vải {_num(problem.W, 0)} mm. Đơn hàng {problem.total} sản phẩm: {order}.
-Chiều hướng giác: {MODE_NAMES[st.mode]}. Phương án: {escape(plan.title)}.</p>
+Chiều hướng giác: {MODE_NAMES[st.mode]}. Phương án: {escape(plan.title)}.{edge}</p>
 <h2>Kế hoạch cắt</h2>{plan_table}
 <h2>Bảng chỉ tiêu</h2>{metric_table}
 <h2>Ba giới hạn</h2>{limit_table}
